@@ -6,125 +6,125 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
     <x-module-header
         title="Profil & Keamanan Akun"
-        subtitle="Kelola data profil pribadi, kata sandi, dan periksa ringkasan hak akses otorisasi Anda"
+        subtitle="Kelola data pribadi, kata sandi, dan ringkasan hak akses akun Anda."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
             ['label' => 'Profil & Keamanan Akun']
         ]"
-        :badge="'Status: ' . ($user->is_active ? 'Akun Aktif' : 'Nonaktif')"
+        :badge="$user->is_active ? 'Akun Aktif' : 'Nonaktif'"
         badgeTone="{{ $user->is_active ? 'emerald' : 'rose' }}"
     />
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Left Column: User Card & Role Summary -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left Column: User Summary & Permissions -->
         <div class="space-y-6">
-            <!-- Profile Card -->
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 dark:border-white/10 p-6 shadow-xs text-center">
-                <div class="w-20 h-20 rounded-2xl bg-[#0284c7] dark:bg-[#0A84FF] text-white font-semibold text-2xl flex items-center justify-center mx-auto mb-4">
-                    {{ substr($user->name, 0, 1) }}
+            <!-- Profile Summary Surface -->
+            <section class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-6 text-center">
+                <div class="w-16 h-16 rounded-2xl bg-[#0284c7] dark:bg-[#0A84FF] text-white font-semibold text-xl flex items-center justify-center mx-auto mb-3.5">
+                    {{ strtoupper(substr($user->name, 0, 1)) }}
                 </div>
-                <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ $user->name }}</h2>
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-0">{{ $user->name }}</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">{{ $user->email }}</p>
 
-                <div class="mt-4 flex flex-wrap justify-center gap-1.5">
+                <div class="mt-3.5 flex flex-wrap justify-center gap-1.5">
                     @foreach($user->roles as $role)
-                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold font-mono bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] border border-sky-200 dark:border-sky-800">
-                            [{{ $role->code }}] {{ $role->name }}
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38BDF8]">
+                            {{ $role->code }} &middot; {{ $role->name }}
                         </span>
                     @endforeach
                 </div>
 
-                <div class="mt-6 pt-6 border-t border-slate-100 dark:border-white/10 text-left text-xs space-y-3">
-                    <div class="flex justify-between">
-                        <span class="text-slate-400 dark:text-slate-500">Jabatan:</span>
-                        <span class="font-semibold text-slate-800 dark:text-white">{{ $user->job_title ?? '-' }}</span>
+                <dl class="mt-5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] text-left text-xs divide-y divide-black/[0.04] dark:divide-white/[0.06]">
+                    <div class="flex justify-between py-2">
+                        <dt class="text-slate-500 dark:text-slate-400">Jabatan</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-white">{{ $user->job_title ?? '-' }}</dd>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-400 dark:text-slate-500">Departemen:</span>
-                        <span class="font-semibold text-slate-800 dark:text-white">{{ $user->department ?? '-' }}</span>
+                    <div class="flex justify-between py-2">
+                        <dt class="text-slate-500 dark:text-slate-400">Departemen</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-white">{{ $user->department ?? '-' }}</dd>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-400 dark:text-slate-500">No. Telepon / WA:</span>
-                        <span class="font-semibold text-slate-800 dark:text-white tabular-nums">{{ $user->phone ?? '-' }}</span>
+                    <div class="flex justify-between py-2">
+                        <dt class="text-slate-500 dark:text-slate-400">No. Telepon / WA</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-white tabular-nums">{{ $user->phone ?? '-' }}</dd>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-400 dark:text-slate-500">Terdaftar Sejak:</span>
-                        <span class="font-semibold text-slate-800 dark:text-white tabular-nums">{{ $user->created_at ? $user->created_at->format('d M Y') : '-' }}</span>
+                    <div class="flex justify-between pt-2">
+                        <dt class="text-slate-500 dark:text-slate-400">Terdaftar Sejak</dt>
+                        <dd class="font-semibold text-slate-800 dark:text-white tabular-nums">{{ $user->created_at ? $user->created_at->format('d M Y') : '-' }}</dd>
                     </div>
-                </div>
-            </div>
+                </dl>
+            </section>
 
-            <!-- Permission Summary Card -->
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 dark:border-white/10 p-6 shadow-xs">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="font-bold text-slate-900 dark:text-white text-sm flex items-center space-x-2">
+            <!-- Permission Summary Surface -->
+            <section class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-6">
+                <div class="flex items-center justify-between mb-3.5">
+                    <h3 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2 mb-0">
                         <i data-lucide="shield-check" class="w-4 h-4 text-[#0284c7]"></i>
                         <span>Hak Akses Terdaftar</span>
                     </h3>
-                    <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 text-[11px] font-bold">
-                        {{ $user->isSuperAdmin() ? 'Semua (Bypass)' : count($permissions) . ' Izin' }}
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                        {{ $user->isSuperAdmin() ? 'Semua Izin' : count($permissions) . ' Izin' }}
                     </span>
                 </div>
 
                 @if($user->isSuperAdmin())
-                    <div class="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-purple-900 dark:text-purple-200 text-xs">
-                        <div class="font-bold mb-1">SuperAdmin Privilege</div>
-                        Akun ini memiliki hak akses tanpa batas (SuperAdmin Bypass) untuk mengeksekusi semua modul sistem ERP & CEISA 4.0.
+                    <div class="p-3 rounded-xl bg-purple-500/10 text-purple-900 dark:text-purple-200 text-xs">
+                        <div class="font-bold mb-0.5">Akses SuperAdmin</div>
+                        Akun ini memiliki hak akses penuh untuk seluruh modul sistem ERP &amp; CEISA 4.0.
                     </div>
                 @else
-                    <div class="space-y-1.5 max-h-60 overflow-y-auto pr-1">
+                    <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] max-h-60 overflow-y-auto pr-1">
                         @forelse($permissions as $perm)
-                            <div class="p-2 rounded-xl bg-slate-50 dark:bg-[#2C2C2E]/60 border border-slate-100 dark:border-white/5 flex items-center justify-between text-xs">
-                                <div>
-                                    <div class="font-semibold text-slate-800 dark:text-white">{{ $perm->name }}</div>
-                                    <div class="text-[11px] text-slate-400 dark:text-slate-500 font-mono">{{ $perm->code }}</div>
+                            <div class="py-2 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <div class="font-medium text-slate-800 dark:text-white truncate">{{ $perm->name }}</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate">{{ $perm->code }}</div>
                                 </div>
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50 dark:bg-sky-950/50 text-[#0284c7]">
+                                <span class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38BDF8] shrink-0">
                                     {{ $perm->module }}
                                 </span>
                             </div>
                         @empty
-                            <p class="text-xs text-slate-400 dark:text-slate-500 italic">Belum ada izin khusus yang diberikan.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 italic py-2">Belum ada izin khusus yang diberikan.</p>
                         @endforelse
                     </div>
                 @endif
-            </div>
+            </section>
         </div>
 
         <!-- Right Column: Edit Forms -->
         <div class="lg:col-span-2 space-y-6">
             <!-- Edit Profile Form -->
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 dark:border-white/10 p-6 sm:p-8 shadow-xs">
+            <section class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-6 sm:p-7">
                 <h3 class="font-bold text-slate-900 dark:text-white text-base mb-1">Informasi Pribadi</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Perbarui nama dan kontak yang dapat dihubungi oleh tim operasional.</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Perbarui nama dan kontak yang dapat dihubungi oleh tim operasional.</p>
 
-                <form action="{{ route('profile.update') }}" method="POST" class="space-y-5">
+                <form action="{{ route('profile.update') }}" method="POST" class="space-y-4">
                     @csrf
                     @method('PUT')
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap</label>
-                            <input type="text" name="name" value="{{ old('name', $user->name) }}" required
+                            <label for="profile_name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap</label>
+                            <input id="profile_name" type="text" name="name" value="{{ old('name', $user->name) }}" required
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs font-medium focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Alamat Email (Akun)</label>
-                            <input type="email" value="{{ $user->email }}" disabled
+                            <label for="profile_email" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Alamat Email (Akun)</label>
+                            <input id="profile_email" type="email" value="{{ $user->email }}" disabled
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 text-xs font-medium cursor-not-allowed">
-                            <span class="text-[11px] text-slate-400 dark:text-slate-500">Email hanya dapat diubah oleh Administrator Sistem.</span>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">Email hanya dapat diubah oleh Administrator Sistem.</span>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nomor Telepon / WhatsApp</label>
-                            <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" placeholder="Contoh: 08123456789"
+                            <label for="profile_phone" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Telepon / WhatsApp</label>
+                            <input id="profile_phone" type="text" name="phone" value="{{ old('phone', $user->phone) }}" placeholder="Contoh: 08123456789"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs font-medium focus:ring-2 focus:ring-[#0284c7] focus:outline-none tabular-nums">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Jabatan Pekerjaan</label>
-                            <input type="text" name="job_title" value="{{ old('job_title', $user->job_title) }}"
+                            <label for="profile_job_title" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Jabatan Pekerjaan</label>
+                            <input id="profile_job_title" type="text" name="job_title" value="{{ old('job_title', $user->job_title) }}"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs font-medium focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                         </div>
                     </div>
@@ -135,33 +135,33 @@
                         </button>
                     </div>
                 </form>
-            </div>
+            </section>
 
             <!-- Change Password Form -->
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 dark:border-white/10 p-6 sm:p-8 shadow-xs">
-                <h3 class="font-bold text-slate-900 dark:text-white text-base mb-1">Keamanan & Ubah Kata Sandi</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Pastikan akun Anda terlindungi dengan menggunakan kata sandi yang aman dan tidak dibagikan kepada pihak lain.</p>
+            <section class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-6 sm:p-7">
+                <h3 class="font-bold text-slate-900 dark:text-white text-base mb-1">Keamanan &amp; Ubah Kata Sandi</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Gunakan kata sandi yang kuat dan jangan bagikan ke pihak lain.</p>
 
-                <form action="{{ route('profile.password') }}" method="POST" class="space-y-5">
+                <form action="{{ route('profile.password') }}" method="POST" class="space-y-4">
                     @csrf
                     @method('PUT')
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Kata Sandi Saat Ini</label>
-                        <input type="password" name="current_password" required placeholder="Masukkan kata sandi lama Anda"
+                        <label for="current_password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Kata Sandi Saat Ini</label>
+                        <input id="current_password" type="password" name="current_password" required placeholder="Masukkan kata sandi lama Anda"
                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs font-medium focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Kata Sandi Baru</label>
-                            <input type="password" name="password" required placeholder="Minimal 6 karakter"
+                            <label for="new_password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Kata Sandi Baru</label>
+                            <input id="new_password" type="password" name="password" required placeholder="Minimal 6 karakter"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs font-medium focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Ulangi Kata Sandi Baru</label>
-                            <input type="password" name="password_confirmation" required placeholder="Ketik ulang kata sandi baru"
+                            <label for="new_password_confirmation" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ulangi Kata Sandi Baru</label>
+                            <input id="new_password_confirmation" type="password" name="password_confirmation" required placeholder="Ketik ulang kata sandi baru"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs font-medium focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                         </div>
                     </div>
@@ -172,7 +172,7 @@
                         </button>
                     </div>
                 </form>
-            </div>
+            </section>
         </div>
     </div>
 </div>

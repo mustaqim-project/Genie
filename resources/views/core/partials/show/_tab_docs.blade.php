@@ -25,23 +25,24 @@
                     @foreach($shipment->documents as $doc)
                         @php
                             $docHasFile = !empty($doc->file_path) || in_array($doc->status, ['UPLOADED', 'VERIFIED'], true);
-                            $docStatusLabel = $doc->status === 'REJECTED' ? 'PERLU REVISI' : ($docHasFile ? 'TERLAMPIR' : 'BELUM DIUNGGAH');
+                            $docStatusLabel = $doc->status === 'REJECTED' ? 'Perlu Revisi' : ($docHasFile ? 'Terlampir' : 'Belum Diunggah');
                         @endphp
                         <div class="p-4 rounded-2xl border transition-colors flex flex-col justify-between
-                            @if($doc->status === 'REJECTED') bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/40
-                            @elseif($docHasFile) bg-emerald-50/35 dark:bg-emerald-950/15 border-emerald-200/80 dark:border-emerald-800/40
-                            @else bg-black/[0.02] dark:bg-white/[0.03] border-black/[0.06] dark:border-white/[0.06] @endif">
+                            @if($doc->status === 'REJECTED') bg-rose-500/[0.04] dark:bg-rose-950/20 border-rose-500/25 dark:border-rose-800/40
+                            @elseif($docHasFile) bg-emerald-500/[0.04] dark:bg-emerald-950/15 border-emerald-500/25 dark:border-emerald-800/40
+                            @else bg-black/[0.015] dark:bg-white/[0.03] border-black/[0.06] dark:border-white/[0.08] @endif">
                             
                             <div>
                                 <div class="flex items-center justify-between mb-2">
                                     <span class="font-mono font-bold text-xs text-slate-800 dark:text-white">
                                         {{ $doc->jenis_dokumen }}
                                     </span>
-                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono
-                                        @if($doc->status === 'REJECTED') bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 border border-rose-300/60
-                                        @elseif($docHasFile) bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60
-                                        @else bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-400 @endif">
-                                        {{ $docStatusLabel }}
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold
+                                        @if($doc->status === 'REJECTED') bg-rose-500/12 text-rose-700 dark:text-rose-300
+                                        @elseif($docHasFile) bg-emerald-500/12 text-emerald-700 dark:text-emerald-300
+                                        @else bg-black/[0.06] dark:bg-white/10 text-slate-600 dark:text-slate-400 @endif">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-current opacity-75"></span>
+                                        <span>{{ $docStatusLabel }}</span>
                                     </span>
                                 </div>
 
@@ -125,9 +126,9 @@
                 </div>
 
                 @if($shipment->itemCustomsDocuments->isNotEmpty())
-                    <div class="border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto">
+                    <div class="table-responsive border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
+                            <thead class="bg-black/[0.02] dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.08]">
                                 <tr>
                                     <th class="p-3.5">Kode &amp; Nama Dokumen</th>
                                     <th class="p-3.5">Item Kargo Terkait</th>
@@ -187,30 +188,30 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                            <i data-lucide="file-plus-2" class="w-4 h-4 text-[#0284c7]"></i>
-                            <span>Pantau Proses &amp; Upload Dokumen Tambahan / NPD ke CEISA (Step 11)</span>
+                            <i data-lucide="file-plus-2" class="w-4 h-4 text-[#0284c7] dark:text-[#0A84FF]"></i>
+                            <span>Pantau Proses &amp; Upload Dokumen Tambahan / NPD ke CEISA</span>
                         </h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            Unggah dokumen susulan (NPD Jalur Kuning/Merah, Dokumen Tambahan, COO/SKA, atau Revisi) ke arsip shipment dan dorong langsung ke CEISA 4.0 jika diperlukan.
+                            Unggah dokumen susulan (NPD, Dokumen Tambahan, COO/SKA, atau Revisi) ke arsip pengapalan dan CEISA 4.0.
                         </p>
                     </div>
                     @php
                         $drafterMonitorStep = $shipment->stepLogs?->firstWhere('step_code', 'DRAFTER_11_MONITOR_DOCS');
                     @endphp
                     @if($drafterMonitorStep)
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-sky-50 text-[#0284c7] dark:bg-sky-950/40 dark:text-sky-300 border border-sky-200/70">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-mono tabular-nums font-semibold bg-sky-500/12 text-[#0284c7] dark:text-[#0A84FF] shrink-0">
                             KPI Step 11: {{ $drafterMonitorStep->status }} ({{ $drafterMonitorStep->duration_minutes !== null ? $drafterMonitorStep->duration_minutes . 'm' : 'Aktif' }})
                         </span>
                     @endif
                 </div>
 
                 <form action="{{ route('core.document.upload-ceisa-supporting', $shipment->id) }}" method="POST" enctype="multipart/form-data"
-                      class="rounded-2xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06] p-4 space-y-3">
+                      class="rounded-2xl bg-black/[0.015] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-3">
                     @csrf
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                         <div>
-                            <label class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Jenis Dokumen Tambahan *</label>
-                            <select name="jenis_dokumen" required class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                            <label for="ceisa_sup_jenis" class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Jenis Dokumen Tambahan *</label>
+                            <select id="ceisa_sup_jenis" name="jenis_dokumen" required class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-xs">
                                 <option value="NPD (Nota Permintaan Data)">NPD (Nota Permintaan Data / Jalur Kuning-Merah)</option>
                                 <option value="DOKUMEN_TAMBAHAN">Dokumen Tambahan / Susulan Pabean</option>
                                 <option value="COO_SKA">Certificate of Origin (COO / SKA / Form D/E)</option>
@@ -220,19 +221,19 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Seri Dokumen CEISA</label>
-                            <input type="number" step="any" name="seri_dokumen" min="1" value="1"
-                                   class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs font-mono">
+                            <label for="ceisa_sup_seri" class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Seri Dokumen CEISA</label>
+                            <input id="ceisa_sup_seri" type="number" step="any" name="seri_dokumen" min="1" value="1"
+                                   class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-xs font-mono tabular-nums">
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">File Dokumen (PDF / Gambar) *</label>
-                            <input type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png" required class="w-full text-xs">
+                            <label for="ceisa_sup_file" class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">File Dokumen (PDF / Gambar) *</label>
+                            <input id="ceisa_sup_file" type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png" required class="w-full text-xs text-slate-600 dark:text-slate-300">
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs items-center">
                         <div>
-                            <input type="text" name="notes" placeholder="Catatan untuk CEISA / Tim Dok (mis. Respon NPD Bea Cukai tgl...)"
-                                   class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                            <input type="text" name="notes" aria-label="Catatan untuk CEISA atau Tim Dok" placeholder="Catatan untuk CEISA / Tim Dok (mis. Respon NPD Bea Cukai tgl...)"
+                                   class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-xs">
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">

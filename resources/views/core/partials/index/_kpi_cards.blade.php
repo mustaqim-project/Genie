@@ -1,85 +1,62 @@
-    <!-- 2. 5 APPLE HIG BENTO KPI STATS CARDS (Gabungan Proyek + BC 2.0 + BC 3.0) -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Total BC 2.0 + BC 3.0</span>
-                <div class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
-                    <i data-lucide="layers" class="w-4 h-4"></i>
+    <!-- 2. UNIFIED SEAMLESS METRIC STRIP (Gabungan Proyek + BC 2.0 + BC 3.0) -->
+    @php
+        $statTotal = (int) ($stats['total'] ?? 0);
+        $statDraft = (int) ($stats['draft'] ?? 0);
+        $statBilling = (int) ($stats['billing'] ?? 0);
+        $statReleased = (int) ($stats['released'] ?? 0);
+        $statLartas = (int) ($stats['lartas_products'] ?? 0);
+    @endphp
+    <section aria-label="Ringkasan dokumen kepabeanan"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+            <div class="p-4 sm:p-5">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Total BC 2.0 + BC 3.0</div>
+                <div class="text-[24px] font-semibold tabular-nums text-black dark:text-white tracking-tight mt-1">
+                    {{ $statTotal }}
                 </div>
-            </div>
-            <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-bold tabular-nums text-black dark:text-white tracking-tight">
-                    {{ $stats['total'] ?? 0 }}
-                </div>
-                <div class="text-[11px] text-black/50 dark:text-white/50 mt-0.5 truncate">
+                <div class="text-[11px] text-black/50 dark:text-white/50 mt-1 truncate tabular-nums">
                     {{ $stats['bc20_total'] ?? 0 }} PIB Impor &bull; {{ $stats['bc30_total'] ?? 0 }} PEB Ekspor
                 </div>
             </div>
-        </div>
 
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Draft &amp; Persiapan</span>
-                <div class="w-8 h-8 rounded-[10px] bg-[#FF9500]/10 text-[#FF9500] flex items-center justify-center">
-                    <i data-lucide="file-edit" class="w-4 h-4"></i>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Draft &amp; Persiapan</div>
+                <div class="text-[24px] font-semibold tabular-nums tracking-tight mt-1 {{ $statDraft > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-black dark:text-white' }}">
+                    {{ $statDraft }}
                 </div>
+                <div class="text-[11px] text-black/50 dark:text-white/50 mt-1 truncate">Belum submit CEISA / kumpul berkas</div>
             </div>
-            <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-bold tabular-nums text-[#FF9500] dark:text-[#FF9F0A] tracking-tight">
-                    {{ $stats['draft'] ?? 0 }}
-                </div>
-                <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">Belum submit CEISA / kumpul berkas</div>
-            </div>
-        </div>
 
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Proses &amp; Billing</span>
-                <div class="w-8 h-8 rounded-[10px] bg-[#5856D6]/10 text-[#5856D6] flex items-center justify-center">
-                    <i data-lucide="receipt" class="w-4 h-4"></i>
+            <div class="p-4 sm:p-5">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Proses &amp; Billing</div>
+                <div class="text-[24px] font-semibold tabular-nums tracking-tight mt-1 {{ $statBilling > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-black dark:text-white' }}">
+                    {{ $statBilling }}
                 </div>
+                <div class="text-[11px] text-black/50 dark:text-white/50 mt-1 truncate">Validasi CEISA &amp; MPN G3 aktif</div>
             </div>
-            <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-bold tabular-nums text-[#5856D6] dark:text-[#5E5CE6] tracking-tight">
-                    {{ $stats['billing'] ?? 0 }}
-                </div>
-                <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">Validasi CEISA &amp; MPN G3 aktif</div>
-            </div>
-        </div>
 
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">SPPB &amp; NPE Terbit</span>
-                <div class="w-8 h-8 rounded-[10px] bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
-                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">SPPB &amp; NPE Terbit</div>
+                <div class="text-[24px] font-semibold tabular-nums tracking-tight mt-1 {{ $statReleased > 0 ? 'text-[#248A3D] dark:text-[#30D158]' : 'text-black dark:text-white' }}">
+                    {{ $statReleased }}
                 </div>
-            </div>
-            <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-bold tabular-nums text-[#248A3D] dark:text-[#30D158] tracking-tight">
-                    {{ $stats['released'] ?? 0 }}
-                </div>
-                <div class="text-[11px] text-black/50 dark:text-white/50 mt-0.5 truncate">
+                <div class="text-[11px] text-black/50 dark:text-white/50 mt-1 truncate tabular-nums">
                     {{ $stats['sppb'] ?? 0 }} SPPB Impor &bull; {{ $stats['npe'] ?? 0 }} NPE Ekspor
                 </div>
             </div>
-        </div>
 
-        <a href="{{ route('core.document.index', ['lartas' => 'yes']) }}"
-           class="rounded-[16px] bg-amber-50/70 dark:bg-amber-950/20 border border-amber-500/25 dark:border-amber-400/25 p-4 flex flex-col justify-between shadow-sm relative overflow-hidden hover:border-amber-500 transition-colors col-span-2 md:col-span-1">
-            <div class="absolute -right-3 -bottom-3 w-16 h-16 bg-amber-500/10 rounded-full blur-xl pointer-events-none"></div>
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] tracking-normal font-semibold text-amber-600 dark:text-amber-400">Produk Kena Lartas</span>
-                <div class="w-8 h-8 rounded-[10px] bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            <a href="{{ route('core.document.index', ['lartas' => 'yes']) }}"
+               class="col-span-2 md:col-span-1 p-4 sm:p-5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors block {{ $statLartas > 0 ? 'bg-amber-500/[0.04]' : '' }}">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[12px] font-medium {{ $statLartas > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-black/55 dark:text-white/55' }}">Produk Kena Lartas</span>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-black/30 dark:text-white/30 shrink-0"></i>
                 </div>
-            </div>
-            <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-bold tabular-nums text-amber-600 dark:text-amber-400 tracking-tight">
-                    {{ $stats['lartas_products'] ?? 0 }} <span class="text-[12px] font-medium text-black/50 dark:text-white/50">Produk</span>
+                <div class="text-[24px] font-semibold tabular-nums tracking-tight mt-1 {{ $statLartas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-black dark:text-white' }}">
+                    {{ $statLartas }} <span class="text-[12px] font-medium text-black/50 dark:text-white/50">Produk</span>
                 </div>
-                <div class="text-[11px] text-amber-700/80 dark:text-amber-400/80 mt-0.5 truncate">
-                    {{ $stats['lartas_shipments'] ?? 0 }} dok/proyek wajib izin K/L &rarr;
+                <div class="text-[11px] mt-1 truncate tabular-nums {{ $statLartas > 0 ? 'text-amber-700/85 dark:text-amber-400/85' : 'text-black/50 dark:text-white/50' }}">
+                    {{ $stats['lartas_shipments'] ?? 0 }} dok/proyek wajib izin K/L
                 </div>
-            </div>
-        </a>
-    </div>
+            </a>
+        </div>
+    </section>

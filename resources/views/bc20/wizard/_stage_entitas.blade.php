@@ -1,7 +1,7 @@
 <div class="space-y-4">
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
         <!-- Card 1: Importir -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border-2 border-emerald-400/70 dark:border-emerald-700/60 shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">Importir</span>
                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 font-semibold text-[11px]">
@@ -59,7 +59,7 @@
         </div>
 
         <!-- Card 2: Pemilik Barang -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border-2 border-emerald-400/70 dark:border-emerald-700/60 shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">Pemilik Barang</span>
                 <div class="flex items-center gap-1.5">
@@ -106,7 +106,7 @@
         </div>
 
         <!-- Card 3: Pemusatan -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border-2 border-emerald-400/70 dark:border-emerald-700/60 shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">Pemusatan</span>
                 <div class="flex items-center gap-1.5">
@@ -146,7 +146,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
         <!-- Card 4: Pengirim -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.08] dark:border-white/10 shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">Pengirim</span>
                 <span class="text-[11px] text-slate-400">Shipper / Supplier LN</span>
@@ -179,7 +179,7 @@
         </div>
 
         <!-- Card 5: Penjual -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.08] dark:border-white/10 shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">Penjual</span>
                 <button type="button" @click="copyPengirimToPenjual()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#0284c7] hover:text-white dark:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold text-[11px] transition-colors cursor-pointer">
@@ -214,7 +214,7 @@
         </div>
 
         <!-- Card 6: PPJK -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border-2 border-emerald-400/70 dark:border-emerald-700/60 shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">PPJK</span>
                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 font-semibold text-[11px]">

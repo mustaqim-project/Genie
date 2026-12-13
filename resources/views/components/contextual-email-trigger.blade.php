@@ -66,40 +66,43 @@
     data-account-code="{{ $accountCode }}"
     data-linked-module="{{ $moduleCode }}"
     data-linkable-id="{{ $linkableId }}"
-    class="inline-flex items-center gap-1.5">
+    @keydown.escape.window="openHistory = false"
+    class="inline-flex items-center rounded-[10px] border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#2C2C2E] divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
     <a href="{{ $inboxUrl }}"
-       class="{{ $compact ? 'btn-apple-gray !h-7 !px-2.5 !text-[11px]' : 'btn-apple-gray !h-9 !px-3.5 !text-xs' }}"
-       title="Buka Kotak Masuk Webmail {{ strtoupper($accountCode) }}">
-        <i data-lucide="inbox" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
+       class="{{ $compact ? 'h-8 px-2.5 text-[11px]' : 'h-9 px-3 text-xs' }} inline-flex items-center gap-1.5 font-medium text-slate-800 dark:text-slate-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap"
+       title="Buka Kotak Masuk Email {{ strtoupper($accountCode) }}">
+        <i data-lucide="inbox" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
         <span>{{ $label }}</span>
         @if($unreadInboxCount > 0)
-            <span class="ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-mono font-bold leading-none">{{ $unreadInboxCount }}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-mono font-bold tabular-nums leading-none">{{ $unreadInboxCount }}</span>
         @endif
     </a>
 
     <a href="{{ $composeUrl }}"
-       class="{{ $compact ? 'btn-apple-gray !h-7 !px-2 !text-[11px]' : 'btn-apple-gray !h-9 !px-2.5 !text-xs' }}"
-       title="Tulis Email Baru via Webmail {{ strtoupper($accountCode) }}">
-        <i data-lucide="pen-square" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
+       class="{{ $compact ? 'h-8 px-2.5 text-[11px]' : 'h-9 px-2.5 text-xs' }} inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap"
+       aria-label="Tulis Email Baru {{ strtoupper($accountCode) }}"
+       title="Tulis Email Baru {{ strtoupper($accountCode) }}">
+        <i data-lucide="pen-square" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
         <span class="hidden sm:inline">Tulis</span>
     </a>
 
     <button type="button" @click="loadHistory()"
-            class="{{ $compact ? 'btn-apple-gray !h-7 !px-2 !text-[11px]' : 'btn-apple-gray !h-9 !px-2.5 !text-xs' }}"
+            class="{{ $compact ? 'h-8 px-2 text-[11px]' : 'h-9 px-2.5 text-xs' }} inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+            aria-label="Lihat Riwayat Email {{ strtoupper($accountCode) }}"
             title="Lihat Riwayat Thread Email {{ strtoupper($accountCode) }}">
         <i data-lucide="history" class="w-3.5 h-3.5"></i>
     </button>
 
     <!-- Thread History Drawer / Modal -->
-    <div x-show="openHistory" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 text-left">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="openHistory = false"></div>
-        <div class="relative z-10 w-full max-w-7xl bg-white dark:bg-[#1C1C1E] rounded-2xl sm:rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3">
+    <div x-show="openHistory" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6 text-left" role="dialog" aria-modal="true" aria-label="Riwayat Email">
+        <div class="fixed inset-0 bg-black/55" @click="openHistory = false"></div>
+        <div class="relative z-10 app-modal-dialog app-modal-dialog-lg bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white">Riwayat Email ({{ strtoupper($accountCode) }})</h3>
-                    <p class="text-[11px] text-slate-500">Korespondensi tercatat di Email Center</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Korespondensi tercatat di Email Center</p>
                 </div>
-                <button type="button" @click="openHistory = false" class="btn-apple-gray !p-1.5 rounded-full">
+                <button type="button" @click="openHistory = false" aria-label="Tutup riwayat email" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>

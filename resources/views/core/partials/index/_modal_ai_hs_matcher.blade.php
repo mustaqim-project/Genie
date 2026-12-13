@@ -1,11 +1,14 @@
     <!-- 5. MODAL DETEKSI & PENCOCOKAN HS CODE DENGAN PRODUK MENGGUNAKAN AI -->
     <div x-show="aiModalOpen" 
          x-cloak 
+         role="dialog"
+         aria-modal="true"
+         aria-label="Deteksi Pos Tarif HS Code dan Lartas AI"
          class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="aiModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-xs space-y-4">
+        <div @click="aiModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+        <div class="relative z-10 app-modal-dialog app-modal-dialog-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[22px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-xs space-y-4">
             
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-xl bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF] flex items-center justify-center font-semibold">
                         <i data-lucide="sparkles" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
@@ -15,7 +18,7 @@
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">Pencocokan pos tarif 8-digit BTKI, tarif BM/BK/PPN, dan persyaratan dokumen perizinan K/L.</p>
                     </div>
                 </div>
-                <button type="button" @click="aiModalOpen = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                <button type="button" @click="aiModalOpen = false" aria-label="Tutup modal deteksi HS AI" class="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -121,22 +124,22 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.06] text-center">
-                    <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[11px] text-slate-400 uppercase font-bold" x-text="direction === 'import' ? 'Bea Masuk (BM)' : 'Bea Keluar (BK)'"></span>
-                        <span class="font-mono font-bold text-xs text-slate-900 dark:text-white" x-text="(result?.rates?.bm ?? result?.bm ?? result?.rates?.bk ?? result?.bk ?? 0) + '%'"></span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] text-center overflow-hidden">
+                    <div class="p-2.5">
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-semibold" x-text="direction === 'import' ? 'Bea Masuk (BM)' : 'Bea Keluar (BK)'"></span>
+                        <span class="font-mono font-bold text-xs tabular-nums text-slate-900 dark:text-white" x-text="(result?.rates?.bm ?? result?.bm ?? result?.rates?.bk ?? result?.bk ?? 0) + '%'"></span>
                     </div>
-                    <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[11px] text-slate-400 uppercase font-bold">PPN Impor</span>
-                        <span class="font-mono font-bold text-xs text-slate-900 dark:text-white" x-text="(result?.rates?.ppn ?? result?.ppn ?? 11) + '%'"></span>
+                    <div class="p-2.5">
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-semibold">PPN Impor</span>
+                        <span class="font-mono font-bold text-xs tabular-nums text-slate-900 dark:text-white" x-text="(result?.rates?.ppn ?? result?.ppn ?? 11) + '%'"></span>
                     </div>
-                    <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[11px] text-slate-400 uppercase font-bold">AI Model Used</span>
+                    <div class="p-2.5">
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-semibold">AI Model</span>
                         <span class="font-mono font-bold text-[11px] text-indigo-600 dark:text-indigo-400" x-text="result?.ai_model_used || aiModel"></span>
                     </div>
-                    <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[11px] text-slate-400 uppercase font-bold">Confidence</span>
-                        <span class="font-mono font-bold text-xs text-emerald-600" x-text="(result?.confidence ?? 98) + '%'"></span>
+                    <div class="p-2.5">
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Akurasi</span>
+                        <span class="font-mono font-bold text-xs tabular-nums text-emerald-600 dark:text-emerald-400" x-text="(result?.confidence ?? 98) + '%'"></span>
                     </div>
                 </div>
 

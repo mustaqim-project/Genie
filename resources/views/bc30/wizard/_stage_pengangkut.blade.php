@@ -1,4 +1,4 @@
-<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4 text-xs">
+<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4 text-xs">
     <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
         <div>
             <h3 class="font-bold text-sm text-slate-900 dark:text-white">Sarana Pengangkut, TPS &amp; Jadwal Ekspor</h3>
@@ -6,7 +6,7 @@
         </div>
         <div class="flex items-center gap-2">
             <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting || isReadOnly"
-                    class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
+                    class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                 <i data-lucide="radar" class="w-3.5 h-3.5" :class="{ 'animate-spin': carrierDetecting }"></i>
                 <span x-text="carrierDetecting ? 'Mendeteksi...' : 'Deteksi Bendera & Posisi Live'"></span>
             </button>
@@ -78,6 +78,7 @@
                 <option value="__CUSTOM__">+ Ketik Kode TPS Lainnya...</option>
             </select>
             <input x-show="manualTps" x-cloak type="text" x-model="w.pengangkut.kode_tps"
+                   aria-label="Kode TPS Ekspor Manual"
                    @input="w.pengangkut.kode_tps = ($event.target.value || '').toUpperCase()"
                    :disabled="isReadOnly" placeholder="Contoh: JICT, KOJA, TPK3"
                    class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
@@ -89,8 +90,8 @@
              :class="carrierRadar.is_estimated ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/50' : 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/50'">
             <div class="flex items-center justify-between gap-2">
                 <span class="font-bold text-slate-800 dark:text-white" x-text="carrierRadar.status"></span>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase"
-                      :class="carrierRadar.is_estimated ? 'bg-amber-200/80 text-amber-900' : 'bg-emerald-200/80 text-emerald-900'"
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                      :class="carrierRadar.is_estimated ? 'bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200' : 'bg-emerald-200/80 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200'"
                       x-text="carrierRadar.badge"></span>
             </div>
             <div class="text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-4 gap-y-0.5">

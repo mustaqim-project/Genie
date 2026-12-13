@@ -1,11 +1,11 @@
     <!-- 4. DATA LEDGER TABLE GABUNGAN (BC 2.0 PIB + BC 3.0 PEB + PROYEK PENGAPALAN) -->
-    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 shadow-sm overflow-hidden flex flex-col">
-        <div class="p-4 sm:p-5 border-b border-black/5 dark:border-white/5 flex items-center justify-between gap-3 flex-wrap">
-            <div class="font-semibold text-[13px] text-black dark:text-white flex items-center space-x-2">
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
+        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 flex-wrap">
+            <div class="font-semibold text-[13px] text-black dark:text-white flex items-center gap-2">
                 <span>Ledger Gabungan BC 2.0 (PIB Impor) &amp; BC 3.0 (PEB Ekspor)</span>
-                <span class="px-2 py-0.5 rounded-full text-[11px] bg-black/[0.05] dark:bg-white/[0.08] text-black/70 dark:text-white/70 font-mono">{{ $shipments->total() }} Data</span>
+                <span class="text-[12px] text-black/50 dark:text-white/50 font-mono tabular-nums">&middot; {{ $shipments->total() }} Data</span>
             </div>
-            <div class="text-[12px] text-black/45 dark:text-white/45 hidden sm:block">
+            <div class="text-[12px] text-black/50 dark:text-white/50 hidden sm:block">
                 Menampilkan pengajuan PIB BC 2.0, PEB BC 3.0, Nomor Aju/Nopen, Lartas, Valuasi CIF/FOB, Billing/SPPB/NPE &amp; Audit Berkas
             </div>
         </div>
@@ -186,13 +186,13 @@
                             </td>
 
                             <td class="py-3.5 px-4 text-right font-mono">
-                                <span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold uppercase mb-0.5 {{ $isExport ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'bg-sky-500/10 text-[#0284c7]' }}">
+                                <div class="text-[11px] font-semibold uppercase mb-0.5 {{ $isExport ? 'text-indigo-600 dark:text-indigo-400' : 'text-[#0284c7] dark:text-[#0A84FF]' }}">
                                     {{ $entry->valuation_label }}
-                                </span>
+                                </div>
                                 <div class="font-bold text-slate-900 dark:text-white text-[12px] tabular-nums">
                                     {{ $entry->kode_valuta }} {{ number_format($entry->total_nilai, 2) }}
                                 </div>
-                                <div class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                                     Rp {{ number_format($entry->total_nilai_idr, 0, ',', '.') }}
                                 </div>
                             </td>
@@ -206,7 +206,7 @@
                                     </div>
                                     @if($ceisa->jalur)
                                         <div>
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold font-mono {{ $ceisa->jalur === 'HIJAU' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($ceisa->jalur === 'KUNING' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold font-mono {{ $ceisa->jalur === 'HIJAU' ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : ($ceisa->jalur === 'KUNING' ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300' : 'bg-rose-500/12 text-rose-700 dark:text-rose-300') }}">
                                                 Jalur {{ $ceisa->jalur }}
                                             </span>
                                         </div>
@@ -216,7 +216,7 @@
                                 @if($shp)
                                     @php
                                         $rawStatus = $shp->status ?? $shp->status_tahap;
-                                        $statusInfo = $statusMap[$rawStatus] ?? ['label' => str_replace('_', ' ', $rawStatus), 'class' => 'bg-black/[0.05] text-black/70'];
+                                        $statusInfo = $statusMap[$rawStatus] ?? ['label' => str_replace('_', ' ', $rawStatus), 'class' => 'bg-black/[0.05] dark:bg-white/[0.08] text-black/70 dark:text-white/75'];
                                     @endphp
                                     <div>
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $statusInfo['class'] }}">

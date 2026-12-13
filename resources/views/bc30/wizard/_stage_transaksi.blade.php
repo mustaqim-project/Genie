@@ -1,7 +1,7 @@
 <div class="space-y-4 text-xs">
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <!-- Card 1: Valuta, Kurs KMK & Nilai FOB -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Nilai Ekspor (FOB)</h3>
                 <button type="button" @click="fetchActiveKurs(true)" :disabled="kursLoading || isReadOnly"
@@ -34,7 +34,7 @@
                     <input type="number" step="any" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
                            title="Terkunci - gunakan tombol Sync Kurs KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
                            class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 font-mono tabular-nums cursor-not-allowed select-none">
-                    <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Terkunci · hanya diperbarui via Sync Kurs KMK</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Terkunci · hanya diperbarui via Sync Kurs KMK</div>
                 </div>
             </div>
 
@@ -65,10 +65,10 @@
         </div>
 
         <!-- Card 2: Komponen Nilai Tambahan -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <div class="pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Komponen Nilai Tambahan</h3>
-                <p class="text-[11px] text-slate-400">Diisi bila menggunakan Incoterm CFR/CIF atau jasa maklon.</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Diisi bila menggunakan Incoterm CFR/CIF atau jasa maklon.</p>
             </div>
 
             <div>
@@ -88,10 +88,10 @@
         </div>
 
         <!-- Card 3: Bank Devisa Hasil Ekspor (DHE) -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <div class="pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Bank Devisa (DHE) <span class="text-rose-500">*</span></h3>
-                <p class="text-[11px] text-slate-400">Bank penerima Devisa Hasil Ekspor wajib sesuai PP DHE SDA/Non-SDA.</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Bank penerima Devisa Hasil Ekspor wajib sesuai PP DHE SDA/Non-SDA.</p>
             </div>
 
             <div class="flex flex-wrap gap-1.5 text-[11px]">
@@ -126,7 +126,7 @@
         <button type="button"
                 x-show="!isReadOnly && totalBarangFob() > 0 && Math.abs(totalBarangFob() - Number(w.transaksi.fob || 0)) > 0.01"
                 @click="applyHeaderFobFromBarang()"
-                class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">
+                class="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-300 font-bold cursor-pointer">
             Samakan FOB Header dari Total Barang
         </button>
     </div>

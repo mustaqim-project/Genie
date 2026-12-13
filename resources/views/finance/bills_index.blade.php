@@ -17,13 +17,12 @@
              this.payAmount = amount;
              this.showPayModal = true;
          }
-     }">
+     }"
+     @keydown.escape.window="showCreateModal = false; showPayModal = false">
 
     <x-module-header
         title="Accounts Payable (AP)"
-        subtitle="Tagihan vendor pelayaran (THC/DO/Demurrage), trucking inland, terminal TPS, dan jadwal umur hutang (AP Aging)."
-        badge="Payables"
-        badge-tone="rose"
+        subtitle="Kelola tagihan vendor pelayaran, trucking inland, terminal TPS, dan jadwal umur hutang."
         :breadcrumbs="[
             ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
             ['label' => 'Accounts Payable (AP)'],
@@ -33,94 +32,82 @@
             @can('finance.bill')
             <button type="button" @click="showCreateModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
-                <span>Catat Tagihan Vendor Baru</span>
+                <span>Catat Tagihan Vendor</span>
             </button>
             @endcan
         </x-slot>
     </x-module-header>
 
-    <!-- Bento KPI Summary Grid (Horizontal Snap Slider Mobile + Grid Desktop) -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 text-xs">
-        <!-- Total Hutang AP -->
-        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Total Hutang Berjalan (AP)</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-rose-600 dark:text-rose-400">Rp {{ number_format($totalOpenAp, 0, ',', '.') }}</span>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Kewajiban pihak ketiga belum dibayar
+    {{-- Unified Seamless Metric Strip --}}
+    <section aria-label="Ringkasan Accounts Payable"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4 sm:p-5">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Total Hutang Berjalan (AP)</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ ($totalOpenAp ?? 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white' }}">Rp {{ number_format($totalOpenAp, 0, ',', '.') }}</span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Kewajiban pihak ketiga belum dibayar</div>
             </div>
-        </div>
 
-        <!-- Jatuh Tempo 7 Hari -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Jatuh Tempo &le; 7 Hari</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-amber-600 dark:text-amber-400">{{ $dueIn7Days }} <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Tagihan</span></span>
-            <div class="mt-2 text-[11px] text-amber-700 dark:text-amber-400 font-medium">
-                Perlu segera dijadwalkan bayar
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Jatuh Tempo &le; 7 Hari</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ ($dueIn7Days ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">{{ $dueIn7Days }} <span class="text-xs font-sans font-semibold text-slate-500 dark:text-slate-400">Tagihan</span></span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Perlu segera dijadwalkan bayar</div>
             </div>
-        </div>
 
-        <!-- Menunggu Approval Pimpinan -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Menunggu Approval Pimpinan</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-indigo-600 dark:text-indigo-400">{{ $pendingApprovalCount }} <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Tagihan</span></span>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Nominal &gt; Rp 10.000.000 (limitAP)
+            <div class="p-4 sm:p-5">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Menunggu Approval Pimpinan</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ ($pendingApprovalCount ?? 0) > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-900 dark:text-white' }}">{{ $pendingApprovalCount }} <span class="text-xs font-sans font-semibold text-slate-500 dark:text-slate-400">Tagihan</span></span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Nominal &gt; Rp 10.000.000</div>
             </div>
-        </div>
 
-        <!-- Terbayar Bulan Ini -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Pencairan Terbayar Bulan Ini</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">Rp {{ number_format($totalPaidThisMonth, 0, ',', '.') }}</span>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Pencairan kas & bank terverifikasi
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Terbayar Bulan Ini</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ ($totalPaidThisMonth ?? 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white' }}">Rp {{ number_format($totalPaidThisMonth, 0, ',', '.') }}</span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Pencairan kas &amp; bank terverifikasi</div>
             </div>
         </div>
+    </section>
+
+    {{-- Kebijakan Otorisasi Callout --}}
+    <div class="rounded-xl bg-sky-500/[0.07] dark:bg-sky-950/30 border-l-2 border-[#0284c7] px-4 py-2.5 flex items-start gap-2.5 text-xs text-sky-900 dark:text-sky-200">
+        <i data-lucide="shield-alert" class="w-4 h-4 text-[#0284c7] dark:text-[#38bdf8] shrink-0 mt-0.5" aria-hidden="true"></i>
+        <p class="leading-snug">
+            <strong class="font-semibold">Otorisasi Pembayaran Vendor:</strong> Tagihan di atas <strong>Rp 10.000.000</strong> memerlukan persetujuan <strong>Pimpinan</strong> sebelum pencairan dana dilakukan.
+        </p>
     </div>
 
-    <!-- Kebijakan Otorisasi Banner -->
-    <div class="mb-6 p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 flex items-start gap-3.5 text-xs text-sky-900 dark:text-sky-300">
-        <i data-lucide="shield-alert" class="w-5 h-5 text-[#0284c7] flex-shrink-0 mt-0.5"></i>
-        <div>
-            <strong class="font-bold">Standar Otorisasi Pembayaran Vendor:</strong>
-            <p class="text-sky-800 dark:text-sky-400 mt-0.5 leading-relaxed">
-                Tagihan vendor pelayaran atau pihak ketiga dengan nominal di atas <strong>Rp 10.000.000</strong> wajib diajukan oleh Finance dan disetujui oleh <strong>Pimpinan</strong> sebelum pencairan dana dari rekening kas/bank dapat dilakukan. Tagihan di bawah limit dapat langsung dicairkan oleh Finance.
-            </p>
-        </div>
-    </div>
-
-    <!-- Segmented Tab Control (Apple Style) -->
-    <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/10 mb-6 text-xs font-semibold">
+    {{-- Segmented Tab Control --}}
+    <div class="inline-flex p-1 rounded-xl bg-black/[0.05] dark:bg-white/[0.08] text-xs font-semibold">
         <button type="button" @click="activeTab = 'list'"
-                :class="activeTab === 'list' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
-            <span>Daftar Tagihan Vendor (Bills)</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-mono tabular-nums">{{ $bills->total() }}</span>
+                :class="activeTab === 'list' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="min-h-[44px] sm:min-h-0 py-2 px-4 rounded-lg transition-colors flex items-center gap-2 cursor-pointer">
+            <span>Daftar Tagihan Vendor</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">({{ $bills->total() }})</span>
         </button>
         <button type="button" @click="activeTab = 'aging'"
-                :class="activeTab === 'aging' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
-            <span>Jadwal Umur Hutang (AP Aging Schedule)</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-mono">0–90+ Hari</span>
+                :class="activeTab === 'aging' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="min-h-[44px] sm:min-h-0 py-2 px-4 rounded-lg transition-colors flex items-center gap-2 cursor-pointer">
+            <span>AP Aging Schedule</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">0–90+ Hari</span>
         </button>
     </div>
 
     <!-- TAB 1: DAFTAR TAGIHAN VENDOR -->
-    <div x-show="activeTab === 'list'">
+    <div x-show="activeTab === 'list'" class="space-y-4">
         <!-- Filter Bar -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs mb-4 text-xs">
-            <form action="{{ route('finance.bills.index') }}" method="GET" class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] text-xs">
+            <form action="{{ route('finance.bills.index') }}" method="GET" class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
-                    <select name="status" onchange="this.form.submit()" 
-                            class="px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 dark:text-white rounded-xl focus:outline-none">
+                    <select name="status" aria-label="Filter status tagihan" onchange="this.form.submit()" 
+                            class="px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 dark:text-white rounded-xl focus:outline-none">
                         <option value="ALL" {{ request('status') === 'ALL' || !request('status') ? 'selected' : '' }}>Semua Status</option>
                         <option value="PENDING" {{ request('status') === 'PENDING' ? 'selected' : '' }}>Menunggu Approval</option>
                         <option value="APPROVED" {{ request('status') === 'APPROVED' ? 'selected' : '' }}>Disetujui (Siap Bayar)</option>
                         <option value="PAID" {{ request('status') === 'PAID' ? 'selected' : '' }}>Lunas (Terbayar)</option>
                     </select>
 
-                    <select name="vendor_type" onchange="this.form.submit()" 
-                            class="px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 dark:text-white rounded-xl focus:outline-none">
+                    <select name="vendor_type" aria-label="Filter tipe vendor" onchange="this.form.submit()" 
+                            class="px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 dark:text-white rounded-xl focus:outline-none">
                         <option value="ALL" {{ request('vendor_type') === 'ALL' || !request('vendor_type') ? 'selected' : '' }}>Semua Tipe Vendor</option>
                         <option value="SHIPPING_LINE" {{ request('vendor_type') === 'SHIPPING_LINE' ? 'selected' : '' }}>Pelayaran (Shipping Line)</option>
                         <option value="TRUCKING" {{ request('vendor_type') === 'TRUCKING' ? 'selected' : '' }}>Subkon Trucking</option>
@@ -130,25 +117,25 @@
                 </div>
 
                 <div class="flex items-center gap-2 w-full sm:w-72">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari No. Ref / Shipment..."
-                           class="w-full px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 dark:text-white rounded-xl focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                    <button type="submit" class="btn-apple-filled !py-2">Cari</button>
+                    <input type="text" name="search" aria-label="Cari nomor referensi atau shipment" value="{{ request('search') }}" placeholder="Cari No. Ref / Shipment..."
+                           class="w-full px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 dark:text-white rounded-xl focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                    <button type="submit" class="btn-apple-filled !h-9 !px-3.5">Cari</button>
                 </div>
             </form>
         </div>
 
         <!-- Table Vendor Bills -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden text-xs">
-            <div class="overflow-x-auto custom-scrollbar relative">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden text-xs">
+            <div class="table-responsive relative">
                 <table class="w-full text-left border-separate border-spacing-0 min-w-max whitespace-nowrap">
-                    <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10">
+                    <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                         <tr>
-                            <th class="py-3 px-4">No. Ref & Tipe Vendor</th>
+                            <th class="py-3 px-4">No. Ref &amp; Tipe Vendor</th>
                             <th class="py-3 px-4">Shipment (Job Order)</th>
                             <th class="py-3 px-4 text-right">Nominal Tagihan</th>
                             <th class="py-3 px-4">Jatuh Tempo</th>
                             <th class="py-3 px-4 text-center">Status Tagihan</th>
-                            <th class="py-3 px-4 text-right sticky right-0 z-20 bg-slate-50 dark:bg-[#2C2C2E] border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">Aksi & Eksekusi</th>
+                            <th class="py-3 px-4 text-right sticky right-0 z-20 bg-slate-50 dark:bg-[#2C2C2E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-white/5">
@@ -206,7 +193,7 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                                <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">
                                     <!-- Aksi Approval Pimpinan -->
                                     @if($b->status === 'PENDING')
                                         @can('finance.ap_approve')
@@ -264,13 +251,13 @@
 
     <!-- TAB 2: AGING SCHEDULE UMUR HUTANG -->
     <div x-show="activeTab === 'aging'" x-cloak>
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden text-xs">
-            <div class="p-5 border-b border-slate-100 dark:border-white/10">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden text-xs">
+            <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <h2 class="font-bold text-sm text-slate-900 dark:text-white">AP Aging Schedule (Jadwal Umur Hutang per Tipe Vendor)</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Analisis jatuh tempo hutang lancar dan tagihan tertunggak untuk manajemen likuiditas kas</p>
             </div>
 
-            <div class="overflow-x-auto">
+            <div class="table-responsive">
                 <table class="w-full text-left">
                     <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10">
                         <tr>
@@ -507,10 +494,10 @@
                     </div>
 
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal yang Dicairkan / Partial (IDR) *</label>
-                        <input type="number" step="any" min="1" name="amount" :value="payAmount" required
+                        <label for="pay_bill_amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal yang Dicairkan / Partial (IDR) *</label>
+                        <input type="number" step="any" min="1" name="amount" id="pay_bill_amount" :value="payAmount" required
                                class="w-full px-3.5 py-2.5 bg-white dark:bg-[#2C2C2E] border border-slate-300 dark:border-white/15 rounded-xl text-slate-900 dark:text-white font-mono font-bold text-xs tabular-nums">
-                        <span class="text-[11px] text-slate-400 mt-1 block">Dapat dicairkan sebagian (Partial Payment) atau penuh sesuai sisa hutang.</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">Dapat dicairkan sebagian (Partial Payment) atau penuh sesuai sisa hutang.</span>
                     </div>
 
                     <div>

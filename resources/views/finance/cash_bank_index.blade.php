@@ -11,27 +11,26 @@
          showAccountModal: false,
          showEditAccountModal: false,
          editAcc: { id: '', name: '', bank: '', account_no: '', coa_account_id: '' }
-     }">
+     }"
+     @keydown.escape.window="showTrxModal = false; showTransferModal = false; showAccountModal = false; showEditAccountModal = false">
 
     <x-module-header
         title="Cash & Bank (Treasury)"
-        subtitle="Saldo multi-rekening, mutasi kas real-time, pindah buku antar-bank, dan rekonsiliasi rekening koran."
-        badge="Treasury"
-        badge-tone="emerald"
+        subtitle="Pantau saldo multi-rekening, mutasi kas real-time, pindah buku antar-bank, dan rekonsiliasi rekening koran."
         :breadcrumbs="[
             ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
             ['label' => 'Cash & Bank'],
         ]"
     >
         <x-slot name="actions">
-            <a href="{{ route('finance.cash-bank.recon.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-                <span>Bank Reconciliation</span>
-            </a>
-            <x-action-menu label="Lainnya" size="md" :width="210">
+            <x-action-menu label="Lainnya" size="md" :width="215">
+                <a href="{{ route('finance.cash-bank.recon.index') }}" class="action-menu-item">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Rekonsiliasi Bank</span>
+                </a>
                 <a href="{{ route('finance.approvals') }}" class="action-menu-item">
                     <i data-lucide="check-square" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                    <span>Approval Center</span>
+                    <span>Pusat Persetujuan</span>
                 </a>
                 <a href="{{ route('finance.reports') }}" class="action-menu-item">
                     <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
@@ -58,96 +57,84 @@
         </x-slot>
     </x-module-header>
 
-    <!-- Bento KPI Summary Grid (Horizontal Snap Slider Mobile + Grid Desktop) -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 text-xs">
-        <!-- Total Likuiditas Kas & Bank -->
-        <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-xs border border-slate-800">
-            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Total Likuiditas Kas & Bank</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-white">Rp {{ number_format($totalLiquidity, 0, ',', '.') }}</span>
-            <div class="mt-2 text-[11px] text-slate-300 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>Saldo aktif seluruh rekening operasional</span>
+    {{-- Unified Seamless Metric Strip --}}
+    <section aria-label="Ringkasan Likuiditas Kas dan Bank"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4 sm:p-5">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Total Likuiditas Kas &amp; Bank</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">Rp {{ number_format($totalLiquidity, 0, ',', '.') }}</span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Saldo aktif seluruh rekening</div>
+            </div>
+
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Kas Masuk Bulan Ini</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ ($totalInThisMonth ?? 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white' }}">Rp {{ number_format($totalInThisMonth, 0, ',', '.') }}</span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Pelunasan invoice &amp; setoran</div>
+            </div>
+
+            <div class="p-4 sm:p-5">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Kas Keluar Bulan Ini</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ ($totalOutThisMonth ?? 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white' }}">Rp {{ number_format($totalOutThisMonth, 0, ',', '.') }}</span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Pencairan vendor &amp; talangan</div>
+            </div>
+
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Rekening Kas/Bank</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">{{ $accounts->count() }} <span class="text-xs font-sans font-semibold text-slate-500 dark:text-slate-400">Rekening</span></span>
+                <div class="mt-1 text-[11px] text-[#0284c7] dark:text-[#38bdf8] font-medium">Bank Mandiri, BCA &amp; Kas Kecil</div>
             </div>
         </div>
+    </section>
 
-        <!-- Penerimaan Kas Masuk -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Kas Masuk Bulan Ini</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">Rp {{ number_format($totalInThisMonth, 0, ',', '.') }}</span>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Pelunasan invoice klien & setoran
-            </div>
-        </div>
-
-        <!-- Pengeluaran Kas Keluar -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Kas Keluar Bulan Ini</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-rose-600 dark:text-rose-400">Rp {{ number_format($totalOutThisMonth, 0, ',', '.') }}</span>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Pencairan vendor & talangan pabean
-            </div>
-        </div>
-
-        <!-- Rekening Aktif -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 dark:text-slate-500 font-bold tracking-normal block text-[11px] mb-1">Jumlah Rekening Kas/Bank</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">{{ $accounts->count() }} <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Rekening</span></span>
-            <div class="mt-2 text-[11px] text-[#0284c7] font-medium">
-                Bank Mandiri, BCA & Kas Kecil
-            </div>
-        </div>
-    </div>
-
-    <!-- Cards Rekening Per Bank -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        @foreach($accounts as $acc)
-            <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300">
-                            {{ $acc->bank }}
-                        </span>
-                        <span class="text-[11px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
-                            {{ $acc->transactions->count() }} Mutasi
+    {{-- Unified Strip Rekening Per Bank --}}
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+            @foreach($accounts as $acc)
+                <div class="p-4 sm:p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] font-bold text-[#0284c7] dark:text-[#38bdf8]">{{ $acc->bank }}</span>
+                            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">{{ $acc->transactions->count() }} Mutasi</span>
+                        </div>
+                        <div class="font-bold text-slate-900 dark:text-white text-sm">{{ $acc->name }}</div>
+                        <div class="font-mono text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">{{ $acc->account_no }}</div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06] flex items-baseline justify-between">
+                        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Saldo Saat Ini</span>
+                        <span class="text-base font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
+                            Rp {{ number_format($acc->current_balance, 0, ',', '.') }}
                         </span>
                     </div>
-                    <div class="font-bold text-slate-900 dark:text-white text-sm">{{ $acc->name }}</div>
-                    <div class="font-mono text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">{{ $acc->account_no }}</div>
                 </div>
-                <div class="mt-4 pt-3 border-t border-slate-100 dark:border-white/10 flex items-baseline justify-between">
-                    <span class="text-[11px] uppercase font-bold text-slate-400 dark:text-slate-500">Saldo Saat Ini</span>
-                    <span class="text-lg font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
-                        Rp {{ number_format($acc->current_balance, 0, ',', '.') }}
-                    </span>
-                </div>
-            </div>
-        @endforeach
+            @endforeach
+        </div>
     </div>
 
-    <!-- Segmented Tab Switcher (Apple Style) -->
-    <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-white/10 mb-6 text-xs font-semibold">
+    <!-- Segmented Tab Switcher -->
+    <div class="inline-flex p-1 rounded-xl bg-black/[0.05] dark:bg-white/[0.08] text-xs font-semibold">
         <button type="button" @click="activeTab = 'mutasi'"
-                :class="activeTab === 'mutasi' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
-            <span>Buku Mutasi Kas & Bank</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-mono tabular-nums">{{ $transactions->total() }}</span>
+                :class="activeTab === 'mutasi' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="min-h-[44px] sm:min-h-0 py-2 px-4 rounded-lg transition-colors flex items-center gap-2 cursor-pointer">
+            <span>Buku Mutasi Kas &amp; Bank</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">({{ $transactions->total() }})</span>
         </button>
         <button type="button" @click="activeTab = 'accounts'"
-                :class="activeTab === 'accounts' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
-            <span>Daftar Master Rekening Bank</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-mono tabular-nums">{{ $accounts->count() }}</span>
+                :class="activeTab === 'accounts' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="min-h-[44px] sm:min-h-0 py-2 px-4 rounded-lg transition-colors flex items-center gap-2 cursor-pointer">
+            <span>Daftar Rekening Bank</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">({{ $accounts->count() }})</span>
         </button>
     </div>
 
     <!-- TAB 1: BUKU MUTASI TRANSAKSI -->
-    <div x-show="activeTab === 'mutasi'">
+    <div x-show="activeTab === 'mutasi'" class="space-y-4">
         <!-- Filter Bar -->
-        <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs mb-4 text-xs">
-            <form action="{{ route('finance.cash-bank.index') }}" method="GET" class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] text-xs">
+            <form action="{{ route('finance.cash-bank.index') }}" method="GET" class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
-                    <select name="account_id" onchange="this.form.submit()" 
-                            class="px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 dark:text-white rounded-xl focus:outline-none">
+                    <select name="account_id" aria-label="Filter rekening kas atau bank" onchange="this.form.submit()" 
+                            class="px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 dark:text-white rounded-xl focus:outline-none">
                         <option value="ALL" {{ request('account_id') === 'ALL' || !request('account_id') ? 'selected' : '' }}>Semua Rekening Bank</option>
                         @foreach($accounts as $acc)
                             <option value="{{ $acc->id }}" {{ request('account_id') === $acc->id ? 'selected' : '' }}>
@@ -156,8 +143,8 @@
                         @endforeach
                     </select>
 
-                    <select name="direction" onchange="this.form.submit()" 
-                            class="px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 dark:text-white rounded-xl focus:outline-none">
+                    <select name="direction" aria-label="Filter arah arus kas" onchange="this.form.submit()" 
+                            class="px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 dark:text-white rounded-xl focus:outline-none">
                         <option value="" {{ !request('direction') ? 'selected' : '' }}>Semua Arus Kas</option>
                         <option value="IN" {{ request('direction') === 'IN' ? 'selected' : '' }}>Kas Masuk (+) Saja</option>
                         <option value="OUT" {{ request('direction') === 'OUT' ? 'selected' : '' }}>Kas Keluar (-) Saja</option>
@@ -165,26 +152,26 @@
                 </div>
 
                 <div class="flex items-center gap-2 w-full sm:w-72">
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari uraian transaksi / ref..."
-                           class="w-full px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 dark:text-white rounded-xl focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                    <button type="submit" class="btn-apple-filled !py-2">Cari</button>
+                    <input type="text" name="search" aria-label="Cari uraian transaksi atau referensi" value="{{ request('search') }}" placeholder="Cari uraian transaksi / ref..."
+                           class="w-full px-3 py-2 bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 dark:text-white rounded-xl focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                    <button type="submit" class="btn-apple-filled !h-9 !px-3.5">Cari</button>
                 </div>
             </form>
         </div>
 
         <!-- Table Mutasi -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden text-xs">
-            <div class="overflow-x-auto custom-scrollbar relative">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden text-xs">
+            <div class="table-responsive relative">
                 <table class="w-full text-left border-separate border-spacing-0 min-w-max whitespace-nowrap">
-                    <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10">
+                    <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                         <tr>
-                            <th class="py-3 px-4">Tanggal & Ref</th>
+                            <th class="py-3 px-4">Tanggal &amp; Ref</th>
                             <th class="py-3 px-4">Rekening Kas / Bank</th>
                             <th class="py-3 px-4">Uraian Transaksi</th>
                             <th class="py-3 px-4 text-right">Kas Masuk (IDR)</th>
                             <th class="py-3 px-4 text-right">Kas Keluar (IDR)</th>
                             <th class="py-3 px-4 text-center">Rekonsiliasi</th>
-                            <th class="py-3 px-4 text-right sticky right-0 z-20 bg-slate-50 dark:bg-[#2C2C2E] border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">Aksi</th>
+                            <th class="py-3 px-4 text-right sticky right-0 z-20 bg-slate-50 dark:bg-[#2C2C2E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-white/5 font-mono">
@@ -234,7 +221,7 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-4 text-right font-sans whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-slate-200/80 dark:border-white/10 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                                <td class="py-3 px-4 text-right font-sans whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">
                                     @can('finance.manage')
                                     <form action="{{ route('finance.cash-bank.transactions.reconcile', $t->id) }}" method="POST" class="inline-block">
                                         @csrf
@@ -266,24 +253,24 @@
 
     <!-- TAB 2: DAFTAR REKENING MASTER -->
     <div x-show="activeTab === 'accounts'" x-cloak>
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden text-xs">
-            <div class="p-5 border-b border-slate-100 dark:border-white/10 flex items-center justify-between">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden text-xs">
+            <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="font-bold text-sm text-slate-900 dark:text-white">Daftar Rekening Bank & Kas Perusahaan</h2>
+                    <h2 class="font-bold text-sm text-slate-900 dark:text-white">Daftar Rekening Bank &amp; Kas Perusahaan</h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftar akun kas penampung operasional forwarder, billing pabean, dan kas kecil</p>
                 </div>
                 @can('finance.manage')
                 <button type="button" @click="showAccountModal = true"
-                        class="btn-apple-filled !py-2 !px-3">
+                        class="btn-apple-filled !h-9 !px-3.5">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                     <span>Buka Akun Rekening Baru</span>
                 </button>
                 @endcan
             </div>
 
-            <div class="overflow-x-auto">
+            <div class="table-responsive">
                 <table class="w-full text-left">
-                    <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10">
+                    <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                         <tr>
                             <th class="py-3 px-4">Nama Rekening</th>
                             <th class="py-3 px-4">Nama Bank / Institusi</th>
@@ -294,9 +281,9 @@
                             <th class="py-3 px-4 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                    <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                         @foreach($accounts as $acc)
-                            <tr class="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
+                            <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.02]">
                                 <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">
                                     {{ $acc->name }}
                                 </td>
@@ -306,30 +293,42 @@
                                 <td class="py-3 px-4 font-mono text-slate-800 dark:text-slate-200 tabular-nums">
                                     {{ $acc->account_no }}
                                 </td>
-                                <td class="py-3 px-4 font-mono text-[11px] text-slate-500">
+                                <td class="py-3 px-4 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                                     {{ $acc->coaAccount ? $acc->coaAccount->code . ' - ' . $acc->coaAccount->name : '-' }}
                                 </td>
                                 <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                                     Rp {{ number_format($acc->current_balance, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-4 text-center">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold {{ ($acc->is_active ?? true) ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-slate-200 text-slate-600' }}">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold {{ ($acc->is_active ?? true) ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-400' }}">
                                         {{ ($acc->is_active ?? true) ? 'Aktif' : 'Nonaktif' }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                                <td class="py-3 px-4 text-right whitespace-nowrap">
                                     @can('finance.manage')
-                                    <button type="button"
-                                            @click="editAcc = {{ \Illuminate\Support\Js::from(['id'=>$acc->id,'name'=>$acc->name,'bank'=>$acc->bank,'account_no'=>$acc->account_no,'coa_account_id'=>$acc->coa_account_id ?? '']) }}; showEditAccountModal = true"
-                                            class="btn-apple-gray !py-1 !px-2 !text-[11px]">Edit</button>
-                                    <form action="{{ route('finance.cash-bank.accounts.toggle', $acc->id) }}" method="POST" class="inline-block">
-                                        @csrf @method('PATCH')
-                                        <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px]">{{ ($acc->is_active ?? true) ? 'Nonaktifkan' : 'Aktifkan' }}</button>
-                                    </form>
-                                    <form action="{{ route('finance.cash-bank.accounts.destroy', $acc->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus rekening {{ $acc->name }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button>
-                                    </form>
+                                    <x-action-menu :width="195" :title="'Opsi Rekening ' . $acc->name">
+                                        <button type="button"
+                                                @click="editAcc = {{ \Illuminate\Support\Js::from(['id'=>$acc->id,'name'=>$acc->name,'bank'=>$acc->bank,'account_no'=>$acc->account_no,'coa_account_id'=>$acc->coa_account_id ?? '']) }}; showEditAccountModal = true; open = false"
+                                                class="action-menu-item">
+                                            <i data-lucide="edit-3" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                            <span>Edit Rekening</span>
+                                        </button>
+                                        <form action="{{ route('finance.cash-bank.accounts.toggle', $acc->id) }}" method="POST">
+                                            @csrf @method('PATCH')
+                                            <button type="submit" class="action-menu-item">
+                                                <i data-lucide="{{ ($acc->is_active ?? true) ? 'pause-circle' : 'play-circle' }}" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                                                <span>{{ ($acc->is_active ?? true) ? 'Nonaktifkan' : 'Aktifkan' }}</span>
+                                            </button>
+                                        </form>
+                                        <div class="action-menu-divider"></div>
+                                        <form action="{{ route('finance.cash-bank.accounts.destroy', $acc->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus rekening {{ $acc->name }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="action-menu-item-danger">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Hapus Rekening</span>
+                                            </button>
+                                        </form>
+                                    </x-action-menu>
                                     @endcan
                                 </td>
                             </tr>
@@ -662,25 +661,37 @@
     </div>
 
     <!-- MODAL 4: EDIT MASTER REKENING KAS / BANK -->
-    <div x-show="showEditAccountModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditAccountModal = false"></div>
-        <div class="relative z-10 w-full sm:max-w-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-6 space-y-4 text-xs shadow-2xl">
+    <div x-show="showEditAccountModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="edit-acc-title">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/80" @click="showEditAccountModal = false"></div>
+        <div class="relative z-10 w-full sm:max-w-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 p-6 pb-24 sm:pb-6 space-y-4 text-xs shadow-2xl">
             <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.08]">
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Rekening Kas / Bank</h3>
-                <button type="button" @click="showEditAccountModal = false" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <h3 id="edit-acc-title" class="text-sm font-bold text-slate-900 dark:text-white">Edit Rekening Kas / Bank</h3>
+                <button type="button" @click="showEditAccountModal = false" aria-label="Tutup modal edit rekening" class="btn-apple-gray !p-1.5 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <form :action="'/finance/cash-bank/accounts/' + editAcc.id" method="POST" class="space-y-3">
                 @csrf
                 @method('PUT')
-                <input type="text" name="name" x-model="editAcc.name" required placeholder="Nama Rekening *" class="input-apple !h-9 !text-xs w-full">
-                <input type="text" name="bank" x-model="editAcc.bank" required placeholder="Nama Bank *" class="input-apple !h-9 !text-xs w-full">
-                <input type="text" name="account_no" x-model="editAcc.account_no" required placeholder="Nomor Rekening *" class="input-apple !h-9 !text-xs w-full font-mono">
-                <select name="coa_account_id" x-model="editAcc.coa_account_id" class="input-apple !h-9 !text-xs w-full">
-                    <option value="">-- Mapping Akun COA --</option>
-                    @foreach($coaAccounts ?? [] as $coa)
-                        <option value="{{ $coa->id }}">{{ $coa->code }} - {{ $coa->name }}</option>
-                    @endforeach
-                </select>
+                <div>
+                    <label for="edit_acc_name" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Rekening *</label>
+                    <input id="edit_acc_name" type="text" name="name" x-model="editAcc.name" required placeholder="Nama Rekening *" class="input-apple !h-9 !text-xs w-full">
+                </div>
+                <div>
+                    <label for="edit_acc_bank" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Bank *</label>
+                    <input id="edit_acc_bank" type="text" name="bank" x-model="editAcc.bank" required placeholder="Nama Bank *" class="input-apple !h-9 !text-xs w-full">
+                </div>
+                <div>
+                    <label for="edit_acc_no" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Rekening *</label>
+                    <input id="edit_acc_no" type="text" name="account_no" x-model="editAcc.account_no" required placeholder="Nomor Rekening *" class="input-apple !h-9 !text-xs w-full font-mono">
+                </div>
+                <div>
+                    <label for="edit_acc_coa" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Akun COA</label>
+                    <select id="edit_acc_coa" name="coa_account_id" x-model="editAcc.coa_account_id" class="input-apple !h-9 !text-xs w-full">
+                        <option value="">-- Mapping Akun COA --</option>
+                        @foreach($coaAccounts ?? [] as $coa)
+                            <option value="{{ $coa->id }}">{{ $coa->code }} - {{ $coa->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="showEditAccountModal = false" class="btn-apple-gray">Batal</button>
                     <button type="submit" class="btn-apple-filled">Simpan Perubahan</button>

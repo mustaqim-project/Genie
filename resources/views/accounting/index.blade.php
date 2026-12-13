@@ -18,9 +18,9 @@
             <form method="GET" action="{{ route('accounting.index') }}" class="flex items-center gap-2 bg-black/[0.04] dark:bg-white/[0.06] px-3 py-1.5 min-h-[38px] rounded-[10px] border border-black/[0.06] dark:border-white/[0.1] text-xs w-full sm:w-auto">
                 <input type="hidden" name="tab" :value="currentTab">
                 <span class="text-slate-500 dark:text-slate-400 font-semibold">Periode:</span>
-                <input type="date" name="date_from" value="{{ $dateFrom->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
+                <input type="date" name="date_from" aria-label="Tanggal mulai periode" value="{{ $dateFrom->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
                 <span class="text-slate-400">s/d</span>
-                <input type="date" name="date_to" value="{{ $dateTo->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
+                <input type="date" name="date_to" aria-label="Tanggal akhir periode" value="{{ $dateTo->format('Y-m-d') }}" class="bg-transparent border-0 font-medium text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer text-xs p-0" onchange="this.form.submit()">
             </form>
 
             <a href="{{ route('accounting.export-ledger', ['date_from' => $dateFrom->format('Y-m-d'), 'date_to' => $dateTo->format('Y-m-d')]) }}"
@@ -46,119 +46,111 @@
         </x-slot>
     </x-module-header>
 
-    <!-- Apple HIG Bento Grid KPI Cards (Horizontal Snap Slider Mobile + Grid Desktop) -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 mb-6">
-        <!-- Pendapatan Usaha (Revenue) -->
-        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-colors">
-            <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="tracking-normal font-bold text-[11px] text-sky-700 dark:text-sky-400">Pendapatan Usaha</span>
-                <span class="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-                </span>
+    {{-- Unified Seamless Metric Strip --}}
+    <section aria-label="Ringkasan Akuntansi"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4 sm:p-5">
+                <div class="flex items-center justify-between text-xs font-medium mb-1">
+                    <span class="font-semibold text-[11px] text-slate-500 dark:text-slate-400">Pendapatan Usaha</span>
+                    <i data-lucide="trending-up" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true"></i>
+                </div>
+                <div class="text-xl sm:text-2xl font-semibold font-mono text-slate-900 dark:text-white tracking-tight tabular-nums">
+                    Rp {{ number_format($totalRevenue, 0, ',', '.') }}
+                </div>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
+                    <span>Jasa PPJK, Trucking &amp; Handling</span>
+                    <span class="font-mono text-slate-500 dark:text-slate-400">4-xxxx</span>
+                </div>
             </div>
-            <div class="text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight tabular-nums">
-                Rp {{ number_format($totalRevenue, 0, ',', '.') }}
-            </div>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                <span>Jasa PPJK, Trucking &amp; Handling</span>
-                <span class="font-bold text-sky-600 dark:text-sky-400">Akun 4-xxxx</span>
-            </div>
-        </div>
 
-        <!-- Beban Pokok Operasional (HPP) -->
-        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-colors">
-            <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="tracking-normal font-bold text-[11px] text-rose-700 dark:text-rose-400">Beban Pokok (HPP)</span>
-                <span class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/></svg>
-                </span>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="flex items-center justify-between text-xs font-medium mb-1">
+                    <span class="font-semibold text-[11px] text-slate-500 dark:text-slate-400">Beban Pokok (HPP)</span>
+                    <i data-lucide="trending-down" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true"></i>
+                </div>
+                <div class="text-xl sm:text-2xl font-semibold font-mono tracking-tight tabular-nums {{ ($totalHpp ?? 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white' }}">
+                    Rp {{ number_format($totalHpp, 0, ',', '.') }}
+                </div>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
+                    <span>DO Pelayaran, Subkon &amp; TPS</span>
+                    <span class="font-mono text-slate-500 dark:text-slate-400">5-1xxx</span>
+                </div>
             </div>
-            <div class="text-2xl font-bold font-mono text-rose-600 dark:text-rose-400 tracking-tight tabular-nums">
-                Rp {{ number_format($totalHpp, 0, ',', '.') }}
-            </div>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                <span>DO Pelayaran, Subkon &amp; TPS</span>
-                <span class="font-bold text-rose-600 dark:text-rose-400">Akun 5-1xxx</span>
-            </div>
-        </div>
 
-        <!-- Laba Kotor (Gross Profit) -->
-        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-colors">
-            <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="tracking-normal font-bold text-[11px] text-emerald-700 dark:text-emerald-400">Laba Kotor (Gross Profit)</span>
-                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">
-                    {{ $grossMarginPct }}%
-                </span>
+            <div class="p-4 sm:p-5">
+                <div class="flex items-center justify-between text-xs font-medium mb-1">
+                    <span class="font-semibold text-[11px] text-slate-500 dark:text-slate-400">Laba Kotor (Gross Profit)</span>
+                    <span class="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">{{ $grossMarginPct }}%</span>
+                </div>
+                <div class="text-xl sm:text-2xl font-semibold font-mono tracking-tight tabular-nums {{ $grossProfit > 0 ? 'text-emerald-600 dark:text-emerald-400' : ($grossProfit < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white') }}">
+                    Rp {{ number_format($grossProfit, 0, ',', '.') }}
+                </div>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Revenue dikurangi HPP</div>
             </div>
-            <div class="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
-                Rp {{ number_format($grossProfit, 0, ',', '.') }}
-            </div>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                <span>Revenue dikurangi HPP</span>
-                <span class="font-bold text-emerald-600 dark:text-emerald-400">Margin Sehat</span>
-            </div>
-        </div>
 
-        <!-- Laba Bersih Berjalan (Net Profit) -->
-        <div class="snap-start shrink-0 w-[235px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs relative overflow-hidden group hover:border-slate-300 transition-colors">
-            <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-2">
-                <span class="tracking-normal font-bold text-[11px] text-indigo-700 dark:text-indigo-400">Laba Bersih Berjalan</span>
-                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-indigo-100 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-300">
-                    {{ $netMarginPct }}%
-                </span>
-            </div>
-            <div class="text-2xl font-bold font-mono text-indigo-600 dark:text-indigo-400 tracking-tight tabular-nums">
-                Rp {{ number_format($netOperatingProfit, 0, ',', '.') }}
-            </div>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                <span>Setelah Beban OPEX</span>
-                <span class="font-bold text-indigo-600 dark:text-indigo-400">Bottom Line</span>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="flex items-center justify-between text-xs font-medium mb-1">
+                    <span class="font-semibold text-[11px] text-slate-500 dark:text-slate-400">Laba Bersih Berjalan</span>
+                    <span class="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">{{ $netMarginPct }}%</span>
+                </div>
+                <div class="text-xl sm:text-2xl font-semibold font-mono tracking-tight tabular-nums {{ $netOperatingProfit > 0 ? 'text-indigo-600 dark:text-indigo-400' : ($netOperatingProfit < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white') }}">
+                    Rp {{ number_format($netOperatingProfit, 0, ',', '.') }}
+                </div>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Setelah Beban OPEX</div>
             </div>
         </div>
-    </div>
+    </section>
 
     <!-- Navigation Tabs -->
-    <div class="flex flex-wrap items-center gap-4 border-b border-slate-200 mb-6 text-xs font-semibold">
+    <div class="flex flex-wrap items-center gap-4 border-b border-black/[0.08] dark:border-white/[0.1] text-xs font-semibold">
         <button type="button" @click="currentTab = 'pnl'"
-                :class="currentTab === 'pnl' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
+                :class="currentTab === 'pnl' ? 'border-[#0284c7] text-[#0284c7] dark:text-[#38bdf8] border-b-2 font-bold pb-2.5' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white pb-2.5'"
+                class="cursor-pointer">
             1. Profit &amp; Loss (P&amp;L)
         </button>
         <button type="button" @click="currentTab = 'balance_sheet'"
-                :class="currentTab === 'balance_sheet' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
+                :class="currentTab === 'balance_sheet' ? 'border-[#0284c7] text-[#0284c7] dark:text-[#38bdf8] border-b-2 font-bold pb-2.5' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white pb-2.5'"
+                class="cursor-pointer">
             2. Balance Sheet (Neraca)
         </button>
         <button type="button" @click="currentTab = 'gl'"
-                :class="currentTab === 'gl' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
+                :class="currentTab === 'gl' ? 'border-[#0284c7] text-[#0284c7] dark:text-[#38bdf8] border-b-2 font-bold pb-2.5' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white pb-2.5'"
+                class="cursor-pointer">
             3. General Ledger (GL)
         </button>
         <button type="button" @click="currentTab = 'job_costing'"
-                :class="currentTab === 'job_costing' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
+                :class="currentTab === 'job_costing' ? 'border-[#0284c7] text-[#0284c7] dark:text-[#38bdf8] border-b-2 font-bold pb-2.5' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white pb-2.5'"
+                class="cursor-pointer">
             4. Job Costing (Margin)
         </button>
         <button type="button" @click="currentTab = 'trial_balance'"
-                :class="currentTab === 'trial_balance' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
+                :class="currentTab === 'trial_balance' ? 'border-[#0284c7] text-[#0284c7] dark:text-[#38bdf8] border-b-2 font-bold pb-2.5' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white pb-2.5'"
+                class="cursor-pointer">
             5. Trial Balance (Neraca Saldo)
         </button>
         <button type="button" @click="currentTab = 'aging'"
-                :class="currentTab === 'aging' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
+                :class="currentTab === 'aging' ? 'border-[#0284c7] text-[#0284c7] dark:text-[#38bdf8] border-b-2 font-bold pb-2.5' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white pb-2.5'"
+                class="cursor-pointer">
             6. AR / AP Aging
         </button>
         <button type="button" @click="currentTab = 'faktur_pajak'"
-                :class="currentTab === 'faktur_pajak' ? 'border-sky-600 text-sky-700 border-b-2 font-bold pb-2.5' : 'text-slate-500 hover:text-slate-800 pb-2.5'">
-            7. Tax Invoices &amp; Coretax ({{ ($projectTaxInvoices ?? collect())->count() }})
+                :class="currentTab === 'faktur_pajak' ? 'border-[#0284c7] text-[#0284c7] dark:text-[#38bdf8] border-b-2 font-bold pb-2.5' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white pb-2.5'"
+                class="cursor-pointer">
+            7. Faktur Pajak Project &amp; Coretax ({{ ($projectTaxInvoices ?? collect())->count() }})
         </button>
     </div>
 
     <!-- ========================================================================= -->
     <!-- TAB 1: LAPORAN LABA RUGI (PROFIT & LOSS STATEMENT) -->
     <!-- ========================================================================= -->
-    <div x-show="currentTab === 'pnl'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-slate-100 gap-2">
+    <div x-show="currentTab === 'pnl'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden p-6 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-black/[0.06] dark:border-white/[0.08] gap-2">
             <div>
-                <h3 class="font-bold text-sm text-slate-900">Laporan Laba Rugi Komprehensif (Income Statement)</h3>
-                <p class="text-[11px] text-slate-500">Periode: {{ $dateFrom->translatedFormat('d F Y') }} s/d {{ $dateTo->translatedFormat('d F Y') }}</p>
+                <h2 class="font-bold text-sm text-slate-900 dark:text-white">Laporan Laba Rugi Komprehensif (Income Statement)</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Periode: {{ $dateFrom->translatedFormat('d F Y') }} s/d {{ $dateTo->translatedFormat('d F Y') }}</p>
             </div>
-            <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px] self-start sm:self-auto">
+            <span class="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-bold text-[11px] self-start sm:self-auto tabular-nums">
                 Gross Margin: {{ $grossMarginPct }}% | Net Margin: {{ $netMarginPct }}%
             </span>
         </div>
@@ -166,88 +158,88 @@
         <div class="space-y-6">
             <!-- 1. PENDAPATAN USAHA -->
             <div>
-                <div class="flex items-center justify-between font-bold text-slate-900 pb-2 border-b border-slate-200 tracking-normal text-[11px]">
-                    <span>I. Pendapatan Usaha Logistik & PPJK (Revenue)</span>
+                <div class="flex items-center justify-between font-bold text-slate-900 dark:text-white pb-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11px]">
+                    <span>I. Pendapatan Usaha Logistik &amp; PPJK (Revenue)</span>
                     <span>Total (IDR)</span>
                 </div>
-                <div class="divide-y divide-slate-100 mt-2">
+                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] mt-2">
                     @foreach($revenueAccounts as $acc)
-                        <div class="flex items-center justify-between py-2 text-slate-700 hover:bg-slate-50/50 px-2 rounded-lg">
-                            <span class="font-mono text-slate-500">{{ $acc->code }} - <span class="text-slate-800 font-sans font-medium">{{ $acc->name }}</span></span>
-                            <span class="font-mono font-semibold text-slate-900">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
+                        <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
+                            <span class="font-mono text-slate-500 dark:text-slate-400">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
+                            <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
                         </div>
                     @endforeach
                 </div>
-                <div class="flex items-center justify-between pt-3 mt-2 border-t border-slate-200 font-bold text-sky-800 text-xs px-2">
+                <div class="flex items-center justify-between pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-sky-800 dark:text-sky-300 text-xs px-2">
                     <span>Total Pendapatan Usaha (A)</span>
-                    <span class="font-mono text-sm">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</span>
+                    <span class="font-mono text-sm tabular-nums">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</span>
                 </div>
             </div>
 
             <!-- 2. BEBAN POKOK OPERASIONAL (HPP) -->
             <div>
-                <div class="flex items-center justify-between font-bold text-slate-900 pb-2 border-b border-slate-200 tracking-normal text-[11px]">
+                <div class="flex items-center justify-between font-bold text-slate-900 dark:text-white pb-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11px]">
                     <span>II. Beban Pokok Operasional Forwarding (Cost of Goods Sold / HPP)</span>
                     <span>Total (IDR)</span>
                 </div>
-                <div class="divide-y divide-slate-100 mt-2">
+                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] mt-2">
                     @foreach($hppAccounts as $acc)
-                        <div class="flex items-center justify-between py-2 text-slate-700 hover:bg-slate-50/50 px-2 rounded-lg">
-                            <span class="font-mono text-slate-500">{{ $acc->code }} - <span class="text-slate-800 font-sans font-medium">{{ $acc->name }}</span></span>
-                            <span class="font-mono font-semibold text-rose-600">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
+                        <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
+                            <span class="font-mono text-slate-500 dark:text-slate-400">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
+                            <span class="font-mono font-semibold text-rose-600 dark:text-rose-400 tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
                         </div>
                     @endforeach
                 </div>
-                <div class="flex items-center justify-between pt-3 mt-2 border-t border-slate-200 font-bold text-rose-800 text-xs px-2">
+                <div class="flex items-center justify-between pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-rose-800 dark:text-rose-300 text-xs px-2">
                     <span>Total Beban Pokok Forwarding (B)</span>
-                    <span class="font-mono text-sm">Rp {{ number_format($totalHpp, 0, ',', '.') }}</span>
+                    <span class="font-mono text-sm tabular-nums">Rp {{ number_format($totalHpp, 0, ',', '.') }}</span>
                 </div>
             </div>
 
             <!-- LABA KOTOR -->
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between font-bold text-xs">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/10 flex items-center justify-between font-bold text-xs">
                 <div>
-                    <span class="text-slate-800 text-sm">LABA KOTOR OPERASIONAL (A - B)</span>
-                    <div class="text-[11px] text-slate-500 font-normal">Margin Laba Kotor Usaha: {{ $grossMarginPct }}%</div>
+                    <span class="text-slate-800 dark:text-white text-sm">LABA KOTOR OPERASIONAL (A - B)</span>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-normal tabular-nums">Margin Laba Kotor Usaha: {{ $grossMarginPct }}%</div>
                 </div>
-                <span class="text-base font-mono font-bold text-emerald-600">
+                <span class="text-base font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                     Rp {{ number_format($grossProfit, 0, ',', '.') }}
                 </span>
             </div>
 
             <!-- 3. BEBAN USAHA & ADMINISTRASI UMUM (OPEX) -->
             <div>
-                <div class="flex items-center justify-between font-bold text-slate-900 pb-2 border-b border-slate-200 tracking-normal text-[11px]">
-                    <span>III. Beban Usaha & Administrasi Umum (Operating Expenses / OPEX)</span>
+                <div class="flex items-center justify-between font-bold text-slate-900 dark:text-white pb-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11px]">
+                    <span>III. Beban Usaha &amp; Administrasi Umum (Operating Expenses / OPEX)</span>
                     <span>Total (IDR)</span>
                 </div>
-                <div class="divide-y divide-slate-100 mt-2">
+                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] mt-2">
                     @forelse($opexAccounts as $acc)
-                        <div class="flex items-center justify-between py-2 text-slate-700 hover:bg-slate-50/50 px-2 rounded-lg">
-                            <span class="font-mono text-slate-500">{{ $acc->code }} - <span class="text-slate-800 font-sans font-medium">{{ $acc->name }}</span></span>
-                            <span class="font-mono font-semibold text-slate-900">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
+                        <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
+                            <span class="font-mono text-slate-500 dark:text-slate-400">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
+                            <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
                         </div>
                     @empty
-                        <div class="py-2 px-2 text-slate-400 italic">Belum ada realisasi beban administrasi umum untuk periode ini.</div>
+                        <div class="py-2 px-2 text-slate-500 dark:text-slate-400 italic">Belum ada realisasi beban administrasi umum untuk periode ini.</div>
                     @endforelse
                 </div>
-                <div class="flex items-center justify-between pt-3 mt-2 border-t border-slate-200 font-bold text-slate-800 text-xs px-2">
+                <div class="flex items-center justify-between pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-slate-800 dark:text-slate-200 text-xs px-2">
                     <span>Total Beban Operasional Umum (C)</span>
-                    <span class="font-mono text-sm">Rp {{ number_format($totalOpex, 0, ',', '.') }}</span>
+                    <span class="font-mono text-sm tabular-nums">Rp {{ number_format($totalOpex, 0, ',', '.') }}</span>
                 </div>
             </div>
 
             <!-- LABA BERSIH -->
-            <div class="p-5 rounded-2xl bg-slate-900 text-white flex items-center justify-between font-bold shadow-sm">
+            <div class="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border-l-4 border-emerald-500 flex items-center justify-between font-bold">
                 <div>
-                    <span class="text-sm">LABA BERSIH OPERASIONAL BERJALAN (NET PROFIT)</span>
-                    <div class="text-[11px] text-slate-400 font-normal">Laba Kotor dikurangi Beban Operasional Umum</div>
+                    <span class="text-sm text-slate-900 dark:text-white">LABA BERSIH OPERASIONAL BERJALAN (NET PROFIT)</span>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-normal">Laba Kotor dikurangi Beban Operasional Umum</div>
                 </div>
                 <div class="text-right">
-                    <span class="text-xl font-mono text-emerald-400">
+                    <span class="text-xl font-mono tabular-nums {{ $netOperatingProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                         Rp {{ number_format($netOperatingProfit, 0, ',', '.') }}
                     </span>
-                    <div class="text-[11px] text-slate-300 font-mono">Net Margin: {{ $netMarginPct }}%</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">Net Margin: {{ $netMarginPct }}%</div>
                 </div>
             </div>
         </div>
@@ -256,22 +248,22 @@
     <!-- ========================================================================= -->
     <!-- TAB 2: NERACA KEUANGAN (BALANCE SHEET) -->
     <!-- ========================================================================= -->
-    <div x-show="currentTab === 'balance_sheet'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs" x-cloak>
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-slate-100 gap-2">
+    <div x-show="currentTab === 'balance_sheet'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden p-6 text-xs" x-cloak>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-black/[0.06] dark:border-white/[0.08] gap-2">
             <div>
-                <h3 class="font-bold text-sm text-slate-900">Neraca Posisi Keuangan (Balance Sheet)</h3>
-                <p class="text-[11px] text-slate-500">Per Tanggal: {{ $dateTo->translatedFormat('d F Y') }}</p>
+                <h2 class="font-bold text-sm text-slate-900 dark:text-white">Neraca Posisi Keuangan (Balance Sheet)</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Per Tanggal: {{ $dateTo->translatedFormat('d F Y') }}</p>
             </div>
             <div>
                 @if($isBalanceSheetBalanced)
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px]">
-                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                        NERACA SEIMBANG (ASET = KEWAJIBAN + EKUITAS)
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-bold text-[11px]">
+                        <i data-lucide="check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
+                        <span>NERACA SEIMBANG (ASET = KEWAJIBAN + EKUITAS)</span>
                     </span>
                 @else
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px]">
-                        <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                        SELISIH: Rp {{ number_format($balanceDifference, 2, ',', '.') }}
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 font-bold text-[11px] tabular-nums">
+                        <i data-lucide="x" class="w-4 h-4 text-rose-600 dark:text-rose-400" aria-hidden="true"></i>
+                        <span>SELISIH: Rp {{ number_format($balanceDifference, 2, ',', '.') }}</span>
                     </span>
                 @endif
             </div>
@@ -280,23 +272,23 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <!-- SISI KIRI: ASET (1-xxxx) -->
             <div class="space-y-4">
-                <div class="pb-2 border-b-2 border-slate-900 font-bold text-slate-900 tracking-normal text-xs flex justify-between">
+                <div class="pb-2 border-b-2 border-slate-900 dark:border-white/30 font-bold text-slate-900 dark:text-white text-xs flex justify-between">
                     <span>ASET (AKTIVA)</span>
                     <span>JUMLAH (IDR)</span>
                 </div>
                 
-                <div class="divide-y divide-slate-100">
+                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                     @foreach($assetAccounts as $acc)
-                        <div class="flex items-center justify-between py-2 text-slate-700 hover:bg-slate-50/50 px-2 rounded-lg">
-                            <span class="font-mono text-slate-500 text-[11px]">{{ $acc->code }} - <span class="text-slate-800 font-sans font-medium">{{ $acc->name }}</span></span>
-                            <span class="font-mono font-semibold text-slate-900">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
+                        <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
+                            <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
+                            <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
                         </div>
                     @endforeach
                 </div>
 
-                <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 flex items-center justify-between font-bold text-xs mt-6">
-                    <span class="text-sky-900 font-bold tracking-normal">TOTAL ASET</span>
-                    <span class="text-base font-mono text-sky-900 font-bold">
+                <div class="p-4 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/50 flex items-center justify-between font-bold text-xs mt-6">
+                    <span class="text-sky-900 dark:text-sky-200 font-bold">TOTAL ASET</span>
+                    <span class="text-base font-mono text-sky-900 dark:text-sky-200 font-bold tabular-nums">
                         Rp {{ number_format($totalAssets, 0, ',', '.') }}
                     </span>
                 </div>
@@ -306,57 +298,57 @@
             <div class="space-y-6">
                 <!-- KEWAJIBAN -->
                 <div>
-                    <div class="pb-2 border-b-2 border-slate-900 font-bold text-slate-900 tracking-normal text-xs flex justify-between">
-                        <span>KEWAJIBAN & HUTANG (PASIVA)</span>
+                    <div class="pb-2 border-b-2 border-slate-900 dark:border-white/30 font-bold text-slate-900 dark:text-white text-xs flex justify-between">
+                        <span>KEWAJIBAN &amp; HUTANG (PASIVA)</span>
                         <span>JUMLAH (IDR)</span>
                     </div>
                     
-                    <div class="divide-y divide-slate-100 mt-2">
+                    <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] mt-2">
                         @foreach($liabilityAccounts as $acc)
-                            <div class="flex items-center justify-between py-2 text-slate-700 hover:bg-slate-50/50 px-2 rounded-lg">
-                                <span class="font-mono text-slate-500 text-[11px]">{{ $acc->code }} - <span class="text-slate-800 font-sans font-medium">{{ $acc->name }}</span></span>
-                                <span class="font-mono font-semibold text-slate-900">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
+                            <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
+                                <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
+                                <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
                             </div>
                         @endforeach
                     </div>
 
-                    <div class="flex items-center justify-between pt-3 mt-2 border-t border-slate-200 font-bold text-slate-800 text-xs px-2">
+                    <div class="flex items-center justify-between pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-slate-800 dark:text-slate-200 text-xs px-2">
                         <span>Total Kewajiban</span>
-                        <span class="font-mono text-sm">Rp {{ number_format($totalLiabilities, 0, ',', '.') }}</span>
+                        <span class="font-mono text-sm tabular-nums">Rp {{ number_format($totalLiabilities, 0, ',', '.') }}</span>
                     </div>
                 </div>
 
                 <!-- EKUITAS -->
                 <div>
-                    <div class="pb-2 border-b border-slate-300 font-bold text-slate-900 tracking-normal text-[11px] flex justify-between">
-                        <span>EKUITAS & MODAL PEMILIK</span>
+                    <div class="pb-2 border-b border-black/[0.1] dark:border-white/[0.15] font-bold text-slate-900 dark:text-white text-[11px] flex justify-between">
+                        <span>EKUITAS &amp; MODAL PEMILIK</span>
                         <span>JUMLAH (IDR)</span>
                     </div>
 
-                    <div class="divide-y divide-slate-100 mt-2">
-                        <div class="flex items-center justify-between py-2 text-slate-700 hover:bg-slate-50/50 px-2 rounded-lg">
-                            <span class="font-mono text-slate-500 text-[11px]">3-1100 - <span class="text-slate-800 font-sans font-medium">Modal Disetor Saham</span></span>
-                            <span class="font-mono font-semibold text-slate-900">Rp {{ number_format($capitalPaid, 0, ',', '.') }}</span>
+                    <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] mt-2">
+                        <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 px-2">
+                            <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">3-1100 - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">Modal Disetor Saham</span></span>
+                            <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($capitalPaid, 0, ',', '.') }}</span>
                         </div>
-                        <div class="flex items-center justify-between py-2 text-slate-700 hover:bg-slate-50/50 px-2 rounded-lg">
-                            <span class="font-mono text-slate-500 text-[11px]">3-2100 - <span class="text-slate-800 font-sans font-medium">Laba Ditahan</span></span>
-                            <span class="font-mono font-semibold text-slate-900">Rp {{ number_format($retainedEarnings, 0, ',', '.') }}</span>
+                        <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 px-2">
+                            <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">3-2100 - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">Laba Ditahan</span></span>
+                            <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($retainedEarnings, 0, ',', '.') }}</span>
                         </div>
-                        <div class="flex items-center justify-between py-2 text-slate-700 hover:bg-slate-50/50 px-2 rounded-lg">
-                            <span class="font-mono text-slate-500 text-[11px]">3-3100 - <span class="text-slate-800 font-sans font-medium">Laba Periode Berjalan</span></span>
-                            <span class="font-mono font-semibold text-emerald-600">Rp {{ number_format($currentEarnings, 0, ',', '.') }}</span>
+                        <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 px-2">
+                            <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">3-3100 - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">Laba Periode Berjalan</span></span>
+                            <span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">Rp {{ number_format($currentEarnings, 0, ',', '.') }}</span>
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between pt-3 mt-2 border-t border-slate-200 font-bold text-slate-800 text-xs px-2">
+                    <div class="flex items-center justify-between pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-slate-800 dark:text-slate-200 text-xs px-2">
                         <span>Total Ekuitas</span>
-                        <span class="font-mono text-sm">Rp {{ number_format($totalEquity, 0, ',', '.') }}</span>
+                        <span class="font-mono text-sm tabular-nums">Rp {{ number_format($totalEquity, 0, ',', '.') }}</span>
                     </div>
                 </div>
 
-                <div class="p-4 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-between font-bold text-xs">
-                    <span class="text-slate-900 font-bold tracking-normal">TOTAL KEWAJIBAN & EKUITAS</span>
-                    <span class="text-base font-mono text-slate-900 font-bold">
+                <div class="p-4 rounded-xl bg-slate-100 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 flex items-center justify-between font-bold text-xs">
+                    <span class="text-slate-900 dark:text-white font-bold">TOTAL KEWAJIBAN &amp; EKUITAS</span>
+                    <span class="text-base font-mono text-slate-900 dark:text-white font-bold tabular-nums">
                         Rp {{ number_format($totalLiabilities + $totalEquity, 0, ',', '.') }}
                     </span>
                 </div>
@@ -367,11 +359,11 @@
     <!-- ========================================================================= -->
     <!-- TAB 3: BUKU BESAR & JURNAL UMUM (GENERAL LEDGER) -->
     <!-- ========================================================================= -->
-    <div x-show="currentTab === 'gl'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden" x-cloak>
-        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div x-show="currentTab === 'gl'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden" x-cloak>
+        <div class="p-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h3 class="text-xs font-bold text-slate-900">Buku Jurnal Umum Otomatis (General Ledger Entries)</h3>
-                <p class="text-[11px] text-slate-500">Seluruh entri double-entry yang dihasilkan otomatis oleh sistem maupun jurnal manual</p>
+                <h2 class="text-xs font-bold text-slate-900 dark:text-white">Buku Jurnal Umum Otomatis (General Ledger Entries)</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Seluruh entri double-entry yang dihasilkan otomatis oleh sistem maupun jurnal manual</p>
             </div>
             
             <div class="flex flex-wrap items-center gap-2">
@@ -382,9 +374,9 @@
                 </button>
 
                 <!-- Filter GL -->
-                <form method="GET" action="{{ route('accounting.index') }}" class="flex items-center gap-2">
+                <form method="GET" action="{{ route('accounting.index') }}" class="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="tab" value="gl">
-                    <select name="account_id" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none" onchange="this.form.submit()">
+                    <select name="account_id" aria-label="Filter akun COA" class="px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none" onchange="this.form.submit()">
                         <option value="">-- Semua Akun (COA) --</option>
                         @foreach($allCoas as $c)
                             <option value="{{ $c->id }}" {{ request('account_id') == $c->id ? 'selected' : '' }}>
@@ -392,73 +384,73 @@
                             </option>
                         @endforeach
                     </select>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari memo / no ref..."
-                           class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none w-44">
-                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors">
+                    <input type="text" name="search" aria-label="Cari memo atau nomor referensi jurnal" value="{{ request('search') }}" placeholder="Cari memo / no ref..."
+                           class="px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:outline-none w-44">
+                    <button type="submit" class="btn-apple-gray !h-8 !px-3 !text-xs">
                         Filter
                     </button>
                 </form>
             </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="table-responsive">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-100">
+                <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
-                        <th class="py-3 px-4">Tanggal & Ref Jurnal</th>
+                        <th class="py-3 px-4">Tanggal &amp; Ref Jurnal</th>
                         <th class="py-3 px-4">Keterangan Memo Transaksi</th>
-                        <th class="py-3 px-4">Kode & Nama Akun (COA)</th>
+                        <th class="py-3 px-4">Kode &amp; Nama Akun (COA)</th>
                         <th class="py-3 px-4 text-right">Debit (IDR)</th>
                         <th class="py-3 px-4 text-right">Kredit (IDR)</th>
                         <th class="py-3 px-4 text-center">Status</th>
                         <th class="py-3 px-4 text-center">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                     @forelse($journalEntries as $entry)
                         @foreach($entry->lines as $idx => $line)
-                            <tr class="hover:bg-slate-50/50 transition-colors {{ $idx === 0 ? 'border-t-2 border-slate-200' : '' }}">
+                            <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors {{ $idx === 0 ? 'border-t-2 border-black/[0.08] dark:border-white/[0.12]' : '' }}">
                                 @if($idx === 0)
-                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] border-r border-slate-100">
-                                        <div class="font-bold text-slate-900 font-mono">{{ $entry->entry_date ? $entry->entry_date->format('d/m/Y') : '-' }}</div>
-                                        <div class="text-[11px] text-slate-400 font-mono">JU-{{ substr($entry->id, 0, 8) }}</div>
-                                        <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600">
+                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] border-r border-black/[0.06] dark:border-white/[0.08]">
+                                        <div class="font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $entry->entry_date ? $entry->entry_date->format('d/m/Y') : '-' }}</div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">JU-{{ substr($entry->id, 0, 8) }}</div>
+                                        <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
                                             {{ $entry->source_type }}
                                         </span>
                                     </td>
-                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] border-r border-slate-100 text-slate-700 leading-relaxed">
-                                        <div class="font-medium">{{ $entry->memo }}</div>
-                                        <div class="text-[11px] text-slate-400 mt-1">Dicatat: {{ $entry->postedBy?->name ?? 'System Auto' }}</div>
+                                    <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] border-r border-black/[0.06] dark:border-white/[0.08] text-slate-700 dark:text-slate-300 leading-relaxed">
+                                        <div class="font-medium text-slate-900 dark:text-white">{{ $entry->memo }}</div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Dicatat: {{ $entry->postedBy?->name ?? 'System Auto' }}</div>
                                     </td>
                                 @endif
                                 <td class="py-2.5 px-4 font-mono">
-                                    <span class="font-bold text-slate-700">{{ $line->account?->code ?? '-' }}</span>
-                                    <span class="text-slate-500 font-sans text-[11px] ml-1">{{ $line->account?->name ?? '-' }}</span>
+                                    <span class="font-bold text-slate-700 dark:text-slate-200">{{ $line->account?->code ?? '-' }}</span>
+                                    <span class="text-slate-500 dark:text-slate-400 font-sans text-[11px] ml-1">{{ $line->account?->name ?? '-' }}</span>
                                 </td>
-                                <td class="py-2.5 px-4 text-right font-mono font-semibold {{ $line->debit > 0 ? 'text-slate-900' : 'text-slate-300' }}">
+                                <td class="py-2.5 px-4 text-right font-mono font-semibold tabular-nums {{ $line->debit > 0 ? 'text-slate-900 dark:text-white' : 'text-slate-300 dark:text-slate-600' }}">
                                     {{ $line->debit > 0 ? 'Rp ' . number_format($line->debit, 0, ',', '.') : '-' }}
                                 </td>
-                                <td class="py-2.5 px-4 text-right font-mono font-semibold {{ $line->credit > 0 ? 'text-slate-900' : 'text-slate-300' }}">
+                                <td class="py-2.5 px-4 text-right font-mono font-semibold tabular-nums {{ $line->credit > 0 ? 'text-slate-900 dark:text-white' : 'text-slate-300 dark:text-slate-600' }}">
                                     {{ $line->credit > 0 ? 'Rp ' . number_format($line->credit, 0, ',', '.') : '-' }}
                                 </td>
                                 @if($idx === 0)
                                     <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] text-center">
                                         @if($entry->is_balanced)
-                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">Balanced</span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">Balanced</span>
                                         @else
-                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800">Unbalanced</span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300">Unbalanced</span>
                                         @endif
                                     </td>
                                     <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] text-center">
                                         @if($entry->source_type !== 'REVERSAL')
                                             <form action="{{ route('accounting.reverse', $entry->id) }}" method="POST" data-confirm="Buat jurnal pembalik (Reversal) untuk entri ini?">
                                                 @csrf
-                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-[11px] cursor-pointer">
+                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-semibold text-[11px] cursor-pointer">
                                                     Balik Jurnal
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="text-[11px] text-slate-400 font-mono">REVERSAL</span>
+                                            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">REVERSAL</span>
                                         @endif
                                     </td>
                                 @endif
@@ -466,7 +458,7 @@
                         @endforeach
                     @empty
                         <tr>
-                            <td colspan="7" class="py-8 text-center text-slate-400">
+                            <td colspan="7" class="py-8 text-center text-slate-500 dark:text-slate-400">
                                 Belum ada entri jurnal akuntansi pada periode ini.
                             </td>
                         </tr>
@@ -476,7 +468,7 @@
         </div>
 
         @if($journalEntries->hasPages())
-            <div class="p-4 border-t border-slate-100">
+            <div class="p-4 border-t border-black/[0.06] dark:border-white/[0.08]">
                 {{ $journalEntries->links() }}
             </div>
         @endif
@@ -485,20 +477,20 @@
     <!-- ========================================================================= -->
     <!-- TAB 4: JOB COSTING & PROFIT MARGIN PER SHIPMENT -->
     <!-- ========================================================================= -->
-    <div x-show="currentTab === 'job_costing'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden" x-cloak>
-        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+    <div x-show="currentTab === 'job_costing'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden" x-cloak>
+        <div class="p-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
             <div>
-                <h3 class="text-xs font-bold text-slate-900">Analisis Job Costing & Profit Margin per Pengiriman (Shipment)</h3>
-                <p class="text-[11px] text-slate-500">Perbandingan riil antara pendapatan jasa forwarding vs beban langsung vendor per order order</p>
+                <h2 class="text-xs font-bold text-slate-900 dark:text-white">Analisis Job Costing &amp; Profit Margin per Pengiriman (Shipment)</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Perbandingan riil antara pendapatan jasa forwarding vs beban langsung vendor per order</p>
             </div>
-            <span class="text-xs font-semibold text-slate-500">20 Order Pengiriman Terbaru</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">20 Order Pengiriman Terbaru</span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="table-responsive">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-100">
+                <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
-                        <th class="py-3 px-4">Shipment & Aju Dokumen</th>
+                        <th class="py-3 px-4">Shipment &amp; Aju Dokumen</th>
                         <th class="py-3 px-4">Nama Importir / Klien</th>
                         <th class="py-3 px-4 text-right">Revenue Jasa (IDR)</th>
                         <th class="py-3 px-4 text-right">Beban Vendor HPP (IDR)</th>
@@ -508,58 +500,58 @@
                         <th class="py-3 px-4 text-center">Status Keuangan</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                     @forelse($shipments as $sh)
-                        <tr class="hover:bg-slate-50/50 transition-colors">
+                        <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors">
                             <td class="py-3 px-4 font-mono">
-                                <div class="font-bold text-sky-600">{{ $sh['number'] }}</div>
-                                <div class="text-[11px] text-slate-400 font-sans">Aju: {{ $sh['aju'] }} ({{ $sh['doc_type'] }})</div>
+                                <div class="font-bold text-[#0284c7] dark:text-[#38bdf8]">{{ $sh['number'] }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 font-sans">Aju: {{ $sh['aju'] }} ({{ $sh['doc_type'] }})</div>
                             </td>
                             <td class="py-3 px-4">
-                                <div class="font-semibold text-slate-800">{{ $sh['client'] }}</div>
-                                <div class="text-[11px] text-slate-400">Tahap: {{ $sh['status'] }}</div>
+                                <div class="font-semibold text-slate-800 dark:text-slate-200">{{ $sh['client'] }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400">Tahap: {{ $sh['status'] }}</div>
                             </td>
-                            <td class="py-3 px-4 text-right font-mono font-semibold text-slate-900">
+                            <td class="py-3 px-4 text-right font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                                 Rp {{ number_format($sh['revenue'], 0, ',', '.') }}
                             </td>
-                            <td class="py-3 px-4 text-right font-mono font-semibold text-rose-600">
+                            <td class="py-3 px-4 text-right font-mono font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
                                 Rp {{ number_format($sh['cost'], 0, ',', '.') }}
                             </td>
-                            <td class="py-3 px-4 text-right font-mono font-bold {{ $sh['margin_idr'] >= 0 ? 'text-emerald-600' : 'text-rose-600' }}">
+                            <td class="py-3 px-4 text-right font-mono font-bold tabular-nums {{ $sh['margin_idr'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                                 Rp {{ number_format($sh['margin_idr'], 0, ',', '.') }}
                             </td>
                             <td class="py-3 px-4 text-center">
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold font-mono {{ $sh['margin_pct'] >= 20 ? 'bg-emerald-100 text-emerald-800' : ($sh['margin_pct'] > 0 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold font-mono tabular-nums {{ $sh['margin_pct'] >= 20 ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300' : ($sh['margin_pct'] > 0 ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300' : 'bg-rose-100 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300') }}">
                                     {{ $sh['margin_pct'] }}%
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-xs">
                                 @if(($sh['tax_count'] ?? 0) > 0)
-                                    <div class="font-mono font-semibold text-slate-800">{{ $sh['tax_latest_no'] ?: ($sh['tax_count'] . ' Faktur') }}</div>
-                                    <div class="text-[10.5px] {{ !empty($sh['tax_has_efaktur']) ? 'text-emerald-700 font-semibold' : 'text-amber-700' }}">
+                                    <div class="font-mono font-semibold text-slate-800 dark:text-slate-200">{{ $sh['tax_latest_no'] ?: ($sh['tax_count'] . ' Faktur') }}</div>
+                                    <div class="text-[11px] {{ !empty($sh['tax_has_efaktur']) ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-amber-700 dark:text-amber-400' }}">
                                         {{ $sh['tax_latest_status'] ?? 'DRAFT' }}{{ !empty($sh['tax_has_efaktur']) ? ' • e-Faktur Coretax' : '' }}
                                     </div>
                                 @else
-                                    <button type="button" @click="currentTab = 'faktur_pajak'" class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer">
+                                    <button type="button" @click="currentTab = 'faktur_pajak'" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer">
                                         + Catat Faktur
                                     </button>
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-center">
                                 @if($sh['health'] === 'HEALTHY')
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">Sangat Sehat</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">Sangat Sehat</span>
                                 @elseif($sh['health'] === 'LOW_MARGIN')
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">Margin Rendah</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300">Margin Rendah</span>
                                 @elseif($sh['health'] === 'LOSS')
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800">Rugi</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300">Rugi</span>
                                 @else
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600">Belum Ditagihkan</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">Belum Ditagihkan</span>
                                 @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="py-8 text-center text-slate-400">Belum ada data shipment untuk dianalisis.</td>
+                            <td colspan="8" class="py-8 text-center text-slate-500 dark:text-slate-400">Belum ada data shipment untuk dianalisis.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -570,27 +562,27 @@
     <!-- ========================================================================= -->
     <!-- TAB 5: NERACA SALDO (TRIAL BALANCE)                                       -->
     <!-- ========================================================================= -->
-    <div x-show="currentTab === 'trial_balance'" x-cloak class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-slate-100 gap-2">
+    <div x-show="currentTab === 'trial_balance'" x-cloak class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden p-6 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-black/[0.06] dark:border-white/[0.08] gap-2">
             <div>
-                <h3 class="font-bold text-sm text-slate-900">Neraca Saldo (Trial Balance)</h3>
-                <p class="text-[11px] text-slate-500">Saldo Awal, Mutasi Periode, dan Saldo Akhir per Akun COA</p>
+                <h2 class="font-bold text-sm text-slate-900 dark:text-white">Neraca Saldo (Trial Balance)</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Saldo Awal, Mutasi Periode, dan Saldo Akhir per Akun COA</p>
             </div>
             <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-xl font-bold text-[11px] {{ $trialBalance['is_balanced'] ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                <span class="px-2.5 py-1 rounded-xl font-bold text-[11px] {{ $trialBalance['is_balanced'] ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60' }}">
                     {{ $trialBalance['is_balanced'] ? 'SEIMBANG (Debit = Kredit)' : 'TIDAK SEIMBANG' }}
                 </span>
                 <a href="{{ route('accounting.export-trial-balance', ['date_from' => $dateFrom->format('Y-m-d'), 'date_to' => $dateTo->format('Y-m-d')]) }}"
-                   class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold text-[11px] hover:bg-slate-800">
+                   class="btn-apple-gray !h-8 !px-3 !text-[11px]">
                     Export CSV
                 </a>
             </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="table-responsive">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50 text-slate-500 text-[11px] tracking-normal border-b border-slate-200">
+                    <tr class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-500 dark:text-slate-300 text-[11px] border-b border-black/[0.06] dark:border-white/[0.08]">
                         <th class="py-2.5 px-3">Kode</th>
                         <th class="py-2.5 px-3">Nama Akun</th>
                         <th class="py-2.5 px-3 text-right">Awal (D)</th>
@@ -601,31 +593,31 @@
                         <th class="py-2.5 px-3 text-right">Akhir (K)</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
+                <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06] font-mono text-[11px] tabular-nums">
                     @forelse($trialBalance['rows'] as $tb)
-                    <tr class="hover:bg-slate-50/70">
-                        <td class="py-2 px-3 text-slate-500">{{ $tb['code'] }}</td>
-                        <td class="py-2 px-3 font-sans font-medium text-slate-800">{{ $tb['name'] }}</td>
-                        <td class="py-2 px-3 text-right">{{ number_format($tb['opening_debit'], 0, ',', '.') }}</td>
-                        <td class="py-2 px-3 text-right">{{ number_format($tb['opening_credit'], 0, ',', '.') }}</td>
-                        <td class="py-2 px-3 text-right text-sky-700">{{ number_format($tb['period_debit'], 0, ',', '.') }}</td>
-                        <td class="py-2 px-3 text-right text-rose-700">{{ number_format($tb['period_credit'], 0, ',', '.') }}</td>
-                        <td class="py-2 px-3 text-right font-bold text-slate-900">{{ number_format($tb['ending_debit'], 0, ',', '.') }}</td>
-                        <td class="py-2 px-3 text-right font-bold text-slate-900">{{ number_format($tb['ending_credit'], 0, ',', '.') }}</td>
+                    <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.02]">
+                        <td class="py-2 px-3 text-slate-500 dark:text-slate-400">{{ $tb['code'] }}</td>
+                        <td class="py-2 px-3 font-sans font-medium text-slate-800 dark:text-slate-200">{{ $tb['name'] }}</td>
+                        <td class="py-2 px-3 text-right text-slate-700 dark:text-slate-300">{{ number_format($tb['opening_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2 px-3 text-right text-slate-700 dark:text-slate-300">{{ number_format($tb['opening_credit'], 0, ',', '.') }}</td>
+                        <td class="py-2 px-3 text-right text-sky-700 dark:text-sky-400">{{ number_format($tb['period_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2 px-3 text-right text-rose-700 dark:text-rose-400">{{ number_format($tb['period_credit'], 0, ',', '.') }}</td>
+                        <td class="py-2 px-3 text-right font-bold text-slate-900 dark:text-white">{{ number_format($tb['ending_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2 px-3 text-right font-bold text-slate-900 dark:text-white">{{ number_format($tb['ending_credit'], 0, ',', '.') }}</td>
                     </tr>
                     @empty
-                    <tr><td colspan="8" class="py-8 text-center font-sans text-slate-400">Belum ada mutasi jurnal pada periode ini.</td></tr>
+                    <tr><td colspan="8" class="py-8 text-center font-sans text-slate-500 dark:text-slate-400">Belum ada mutasi jurnal pada periode ini.</td></tr>
                     @endforelse
                 </tbody>
-                <tfoot class="bg-slate-50 font-bold font-mono text-[11px] border-t-2 border-slate-200">
+                <tfoot class="bg-slate-50 dark:bg-[#2C2C2E] font-bold font-mono text-[11px] border-t-2 border-black/[0.08] dark:border-white/[0.1] tabular-nums">
                     <tr>
-                        <td colspan="2" class="py-2.5 px-3 font-sans text-slate-900">TOTAL NERACA SALDO</td>
-                        <td class="py-2.5 px-3 text-right">{{ number_format($trialBalance['totals']['opening_debit'], 0, ',', '.') }}</td>
-                        <td class="py-2.5 px-3 text-right">{{ number_format($trialBalance['totals']['opening_credit'], 0, ',', '.') }}</td>
-                        <td class="py-2.5 px-3 text-right">{{ number_format($trialBalance['totals']['period_debit'], 0, ',', '.') }}</td>
-                        <td class="py-2.5 px-3 text-right">{{ number_format($trialBalance['totals']['period_credit'], 0, ',', '.') }}</td>
-                        <td class="py-2.5 px-3 text-right text-sky-800">{{ number_format($trialBalance['totals']['ending_debit'], 0, ',', '.') }}</td>
-                        <td class="py-2.5 px-3 text-right text-sky-800">{{ number_format($trialBalance['totals']['ending_credit'], 0, ',', '.') }}</td>
+                        <td colspan="2" class="py-2.5 px-3 font-sans text-slate-900 dark:text-white">TOTAL NERACA SALDO</td>
+                        <td class="py-2.5 px-3 text-right text-slate-900 dark:text-white">{{ number_format($trialBalance['totals']['opening_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2.5 px-3 text-right text-slate-900 dark:text-white">{{ number_format($trialBalance['totals']['opening_credit'], 0, ',', '.') }}</td>
+                        <td class="py-2.5 px-3 text-right text-slate-900 dark:text-white">{{ number_format($trialBalance['totals']['period_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2.5 px-3 text-right text-slate-900 dark:text-white">{{ number_format($trialBalance['totals']['period_credit'], 0, ',', '.') }}</td>
+                        <td class="py-2.5 px-3 text-right text-sky-800 dark:text-sky-300">{{ number_format($trialBalance['totals']['ending_debit'], 0, ',', '.') }}</td>
+                        <td class="py-2.5 px-3 text-right text-sky-800 dark:text-sky-300">{{ number_format($trialBalance['totals']['ending_credit'], 0, ',', '.') }}</td>
                     </tr>
                 </tfoot>
             </table>
@@ -637,18 +629,18 @@
     <!-- ========================================================================= -->
     <div x-show="currentTab === 'aging'" x-cloak class="space-y-6 text-xs">
         <!-- AR Aging -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden p-6">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
-                    <h3 class="font-bold text-sm text-slate-900">Analisis Umur Piutang Usaha (AR Aging Schedule)</h3>
-                    <p class="text-[11px] text-slate-500">Per tanggal {{ $dateTo->translatedFormat('d F Y') }}</p>
+                    <h2 class="font-bold text-sm text-slate-900 dark:text-white">Analisis Umur Piutang Usaha (AR Aging Schedule)</h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Per tanggal {{ $dateTo->translatedFormat('d F Y') }}</p>
                 </div>
-                <span class="font-mono font-bold text-sm text-sky-700">Total AR: Rp {{ number_format($arAging['buckets']['total'], 0, ',', '.') }}</span>
+                <span class="font-mono font-bold text-sm text-sky-700 dark:text-sky-400 tabular-nums">Total AR: Rp {{ number_format($arAging['buckets']['total'], 0, ',', '.') }}</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="table-responsive">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b border-slate-200">
+                        <tr class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-500 dark:text-slate-300 text-[11px] border-b border-black/[0.06] dark:border-white/[0.08]">
                             <th class="py-2 px-3">Klien</th>
                             <th class="py-2 px-3 text-right">Current</th>
                             <th class="py-2 px-3 text-right">1-30 Hari</th>
@@ -658,19 +650,19 @@
                             <th class="py-2 px-3 text-right">Total</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
+                    <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06] font-mono text-[11px] tabular-nums">
                         @forelse($arAging['entities'] as $row)
                         <tr>
-                            <td class="py-2 px-3 font-sans font-semibold text-slate-800">{{ $row['name'] }} ({{ $row['invoice_count'] }})</td>
-                            <td class="py-2 px-3 text-right">{{ number_format($row['current'], 0, ',', '.') }}</td>
-                            <td class="py-2 px-3 text-right">{{ number_format($row['1_30'], 0, ',', '.') }}</td>
-                            <td class="py-2 px-3 text-right text-amber-600">{{ number_format($row['31_60'], 0, ',', '.') }}</td>
-                            <td class="py-2 px-3 text-right text-orange-600">{{ number_format($row['61_90'], 0, ',', '.') }}</td>
-                            <td class="py-2 px-3 text-right text-rose-600 font-bold">{{ number_format($row['over_90'], 0, ',', '.') }}</td>
-                            <td class="py-2 px-3 text-right font-bold text-slate-900">{{ number_format($row['total'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 font-sans font-semibold text-slate-800 dark:text-slate-200">{{ $row['name'] }} ({{ $row['invoice_count'] }})</td>
+                            <td class="py-2 px-3 text-right text-slate-700 dark:text-slate-300">{{ number_format($row['current'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-slate-700 dark:text-slate-300">{{ number_format($row['1_30'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-amber-600 dark:text-amber-400">{{ number_format($row['31_60'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-orange-600 dark:text-orange-400">{{ number_format($row['61_90'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-rose-600 dark:text-rose-400 font-bold">{{ number_format($row['over_90'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right font-bold text-slate-900 dark:text-white">{{ number_format($row['total'], 0, ',', '.') }}</td>
                         </tr>
                         @empty
-                        <tr><td colspan="7" class="py-6 text-center font-sans text-slate-400">Tidak ada piutang belum lunas.</td></tr>
+                        <tr><td colspan="7" class="py-6 text-center font-sans text-slate-500 dark:text-slate-400">Tidak ada piutang belum lunas.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -678,18 +670,18 @@
         </div>
 
         <!-- AP Aging -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden p-6">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
-                    <h3 class="font-bold text-sm text-slate-900">Analisis Umur Hutang Vendor (AP Aging Schedule)</h3>
-                    <p class="text-[11px] text-slate-500">Per tanggal {{ $dateTo->translatedFormat('d F Y') }}</p>
+                    <h2 class="font-bold text-sm text-slate-900 dark:text-white">Analisis Umur Hutang Vendor (AP Aging Schedule)</h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Per tanggal {{ $dateTo->translatedFormat('d F Y') }}</p>
                 </div>
-                <span class="font-mono font-bold text-sm text-rose-700">Total AP: Rp {{ number_format($apAging['buckets']['total'], 0, ',', '.') }}</span>
+                <span class="font-mono font-bold text-sm text-rose-700 dark:text-rose-400 tabular-nums">Total AP: Rp {{ number_format($apAging['buckets']['total'], 0, ',', '.') }}</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="table-responsive">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b border-slate-200">
+                        <tr class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-500 dark:text-slate-300 text-[11px] border-b border-black/[0.06] dark:border-white/[0.08]">
                             <th class="py-2 px-3">Vendor</th>
                             <th class="py-2 px-3 text-right">Current</th>
                             <th class="py-2 px-3 text-right">1-30 Hari</th>
@@ -699,19 +691,19 @@
                             <th class="py-2 px-3 text-right">Total</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
+                    <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06] font-mono text-[11px] tabular-nums">
                         @forelse($apAging['entities'] as $row)
                         <tr>
-                            <td class="py-2 px-3 font-sans font-semibold text-slate-800">{{ $row['name'] }} ({{ $row['bill_count'] }})</td>
-                            <td class="py-2 px-3 text-right">{{ number_format($row['current'], 0, ',', '.') }}</td>
-                            <td class="py-2 px-3 text-right">{{ number_format($row['1_30'], 0, ',', '.') }}</td>
-                            <td class="py-2 px-3 text-right text-amber-600">{{ number_format($row['31_60'], 0, ',', '.') }}</td>
-                            <td class="py-2 px-3 text-right text-orange-600">{{ number_format($row['61_90'], 0, ',', '.') }}</td>
-                            <td class="py-2 px-3 text-right text-rose-600 font-bold">{{ number_format($row['over_90'], 0, ',', '.') }}</td>
-                            <td class="py-2 px-3 text-right font-bold text-slate-900">{{ number_format($row['total'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 font-sans font-semibold text-slate-800 dark:text-slate-200">{{ $row['name'] }} ({{ $row['bill_count'] }})</td>
+                            <td class="py-2 px-3 text-right text-slate-700 dark:text-slate-300">{{ number_format($row['current'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-slate-700 dark:text-slate-300">{{ number_format($row['1_30'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-amber-600 dark:text-amber-400">{{ number_format($row['31_60'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-orange-600 dark:text-orange-400">{{ number_format($row['61_90'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right text-rose-600 dark:text-rose-400 font-bold">{{ number_format($row['over_90'], 0, ',', '.') }}</td>
+                            <td class="py-2 px-3 text-right font-bold text-slate-900 dark:text-white">{{ number_format($row['total'], 0, ',', '.') }}</td>
                         </tr>
                         @empty
-                        <tr><td colspan="7" class="py-6 text-center font-sans text-slate-400">Tidak ada hutang vendor belum lunas.</td></tr>
+                        <tr><td colspan="7" class="py-6 text-center font-sans text-slate-500 dark:text-slate-400">Tidak ada hutang vendor belum lunas.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -734,81 +726,81 @@
     <!-- ========================================================================= -->
     <!-- MANAJEMEN PERIODE AKUNTANSI (TUTUP BUKU & BUKA KEMBALI PERIODE)           -->
     <!-- ========================================================================= -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden p-6 text-xs space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden p-6 text-xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
             <div>
-                <h3 class="font-bold text-sm text-slate-900">Manajemen Periode Akuntansi (Closing & Reopen Period)</h3>
-                <p class="text-[11px] text-slate-500">Kunci periode buku bulanan untuk mengkonsolidasi Laba/Rugi ke Laba Ditahan, atau buka kembali periode terkunci (otorisasi Pimpinan).</p>
+                <h2 class="font-bold text-sm text-slate-900 dark:text-white">Manajemen Periode Akuntansi (Closing &amp; Reopen Period)</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Kunci periode buku bulanan untuk mengkonsolidasi Laba/Rugi ke Laba Ditahan, atau buka kembali periode terkunci (otorisasi Pimpinan).</p>
             </div>
         </div>
 
-        <form action="{{ route('accounting.close-period') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+        <form action="{{ route('accounting.close-period') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end bg-slate-50 dark:bg-[#2C2C2E]/60 p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
             @csrf
             <div>
-                <label class="block font-semibold text-slate-700 mb-1">Nama Periode *</label>
-                <input type="text" name="name" required value="{{ now()->format('Y-m') }}" placeholder="Contoh: 2026-11" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-[#1C1C1E] font-mono text-xs">
+                <label for="close_period_name" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Periode *</label>
+                <input id="close_period_name" type="text" name="name" required value="{{ now()->format('Y-m') }}" placeholder="Contoh: 2026-11" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-mono text-xs">
             </div>
             <div>
-                <label class="block font-semibold text-slate-700 mb-1">Tanggal Mulai *</label>
-                <input type="date" name="start_date" required value="{{ now()->startOfMonth()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-[#1C1C1E] text-xs">
+                <label for="close_start_date" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Mulai *</label>
+                <input id="close_start_date" type="date" name="start_date" required value="{{ now()->startOfMonth()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs">
             </div>
             <div>
-                <label class="block font-semibold text-slate-700 mb-1">Tanggal Akhir *</label>
-                <input type="date" name="end_date" required value="{{ now()->endOfMonth()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-[#1C1C1E] text-xs">
+                <label for="close_end_date" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Akhir *</label>
+                <input id="close_end_date" type="date" name="end_date" required value="{{ now()->endOfMonth()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs">
             </div>
             <div>
-                <label class="block font-semibold text-slate-700 mb-1">Catatan Tutup Buku</label>
-                <input type="text" name="closing_notes" placeholder="Catatan audit..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-[#2C2C2E] text-xs">
+                <label for="close_notes" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan Tutup Buku</label>
+                <input id="close_notes" type="text" name="closing_notes" placeholder="Catatan audit..." class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
             </div>
             <div>
-                <button type="submit" class="w-full px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer">
+                <button type="submit" class="btn-apple-filled w-full !h-9 justify-center cursor-pointer">
                     Tutup Buku Periode
                 </button>
             </div>
         </form>
 
-        <div class="overflow-x-auto">
+        <div class="table-responsive">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50 text-slate-500 uppercase text-[11px] border-b border-slate-200">
+                    <tr class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-500 dark:text-slate-300 text-[11px] border-b border-black/[0.06] dark:border-white/[0.08]">
                         <th class="py-2 px-3">Periode</th>
                         <th class="py-2 px-3">Rentang Tanggal</th>
                         <th class="py-2 px-3">Status</th>
                         <th class="py-2 px-3 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 text-[11px]">
+                <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06] text-[11px]">
                     @forelse($periods ?? [] as $period)
                         <tr>
-                            <td class="py-2 px-3 font-mono font-bold text-slate-900">{{ $period->name }}</td>
-                            <td class="py-2 px-3 font-mono text-slate-600">
+                            <td class="py-2 px-3 font-mono font-bold text-slate-900 dark:text-white">{{ $period->name }}</td>
+                            <td class="py-2 px-3 font-mono text-slate-600 dark:text-slate-300 tabular-nums">
                                 {{ $period->start_date ? \Carbon\Carbon::parse($period->start_date)->format('d/m/Y') : '-' }}
                                 s/d
                                 {{ $period->end_date ? \Carbon\Carbon::parse($period->end_date)->format('d/m/Y') : '-' }}
                             </td>
                             <td class="py-2 px-3">
                                 @if($period->is_closed)
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">CLOSED / TERKUNCI</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300">CLOSED / TERKUNCI</span>
                                 @else
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">OPEN</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">OPEN</span>
                                 @endif
                             </td>
                             <td class="py-2 px-3 text-right">
                                 @if($period->is_closed)
                                     <form action="{{ route('accounting.reopen-period', $period->id) }}" method="POST" class="inline-block" data-confirm="Buka kembali periode buku {{ $period->name }}?">
                                         @csrf
-                                        <button type="submit" class="px-3 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-[11px] cursor-pointer">
+                                        <button type="submit" class="px-3 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/50 hover:bg-amber-200 dark:hover:bg-amber-950/70 text-amber-900 dark:text-amber-300 font-semibold text-[11px] cursor-pointer">
                                             Buka Kembali (Reopen)
                                         </button>
                                     </form>
                                 @else
-                                    <span class="text-slate-400 text-[11px]">Aktif Terbuka</span>
+                                    <span class="text-slate-500 dark:text-slate-400 text-[11px]">Aktif Terbuka</span>
                                 @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="py-4 text-center text-slate-400">Belum ada periode akuntansi yang dicatat.</td>
+                            <td colspan="4" class="py-4 text-center text-slate-500 dark:text-slate-400">Belum ada periode akuntansi yang dicatat.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -917,5 +909,11 @@ function updateManualEntryTotals() {
         statusEl.textContent = 'Debit: Rp ' + debit.toLocaleString('id-ID') + ' | Kredit: Rp ' + credit.toLocaleString('id-ID');
     }
 }
+
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        document.getElementById('modalManualEntry')?.classList.add('hidden');
+    }
+});
 </script>
 @endsection

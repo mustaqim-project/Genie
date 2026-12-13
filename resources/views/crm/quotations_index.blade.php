@@ -10,11 +10,12 @@
          editQuo: { id: '', origin_port: '', destination_port: '', total_estimate: 0, valid_until: '', terms: '' },
          showSendMailModal: false, 
          mailTarget: { id: '', no: '', client: '', email: '', previewUrl: '', sendUrl: '' } 
-     }">
+     }"
+     @keydown.escape.window="showCreateModal = false; showEditModal = false; showSendMailModal = false">
 
     <x-module-header
-        title="Quotations & Sales Orders"
-        subtitle="Penawaran tarif freight, customs clearance PPJK, trucking inland, konversi Sales Order (SO), dan validitas tarif kargo."
+        title="Quotations &amp; Sales Orders"
+        subtitle="Penawaran tarif freight, PPJK, trucking inland, dan konversi Sales Order."
         badge="Commercial"
         badge-tone="sky"
         :breadcrumbs="[
@@ -25,105 +26,84 @@
         <x-slot name="actions">
             <button type="button" @click="showCreateModal = true"
                     class="btn-apple-filled cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4"></i>
+                <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Buat Penawaran Baru</span>
             </button>
         </x-slot>
     </x-module-header>
 
-    <!-- Apple HIG Bento 4-KPI Summary Grid -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 mb-6">
-        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-colors">
-            <div class="w-11 h-11 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center flex-shrink-0">
-                <i data-lucide="file-text" class="w-5 h-5"></i>
+    <!-- UNIFIED SEAMLESS METRIC STRIP -->
+    <section aria-label="Ringkasan statistik penawaran"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+            <div class="p-4 sm:p-5">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Total Penawaran</div>
+                <div class="text-[24px] font-semibold text-black dark:text-white font-mono tabular-nums mt-1">{{ $stats['total'] ?? $quotations->total() }}</div>
+                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate">Semua arsip quotation</div>
             </div>
-            <div class="overflow-hidden">
-                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal">Total Penawaran</div>
-                <div class="text-xl font-semibold text-slate-900 dark:text-white font-mono tabular-nums">{{ $stats['total'] ?? $quotations->total() }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Semua arsip quotation</div>
+
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Draft Disiapkan</div>
+                <div class="text-[24px] font-semibold text-black dark:text-white font-mono tabular-nums mt-1">{{ $stats['draft'] ?? 0 }}</div>
+                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate">Kalkulasi biaya internal</div>
+            </div>
+
+            <div class="p-4 sm:p-5">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Terkirim ke Klien</div>
+                <div class="text-[24px] font-semibold font-mono tabular-nums mt-1 {{ ($stats['sent'] ?? 0) > 0 ? 'text-[#0284c7] dark:text-[#0A84FF]' : 'text-black dark:text-white' }}">{{ $stats['sent'] ?? 0 }}</div>
+                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate">Menunggu konfirmasi prospek</div>
+            </div>
+
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Deal Disetujui</div>
+                <div class="text-[24px] font-semibold font-mono tabular-nums mt-1 {{ ($stats['accepted'] ?? 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-black dark:text-white' }}">{{ $stats['accepted'] ?? 0 }}</div>
+                <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate">Siap buka proyek shipment</div>
             </div>
         </div>
+    </section>
 
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-colors">
-            <div class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center justify-center flex-shrink-0">
-                <i data-lucide="edit" class="w-5 h-5"></i>
+    <!-- Data Ledger Table & Integrated Filter -->
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="font-semibold text-[15px] text-slate-900 dark:text-white">Daftar Penawaran Harga Forwarder &amp; PPJK</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                    Menampilkan <strong>{{ $quotations->count() }}</strong> dari <strong>{{ $quotations->total() }}</strong> penawaran
+                </p>
             </div>
-            <div class="overflow-hidden">
-                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal">Draft Disiapkan</div>
-                <div class="text-xl font-semibold text-slate-700 dark:text-slate-300 font-mono tabular-nums">{{ $stats['draft'] ?? 0 }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Kalkulasi biaya internal</div>
-            </div>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-colors">
-            <div class="w-11 h-11 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center flex-shrink-0">
-                <i data-lucide="send" class="w-5 h-5"></i>
-            </div>
-            <div class="overflow-hidden">
-                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal">Terkirim ke Klien</div>
-                <div class="text-xl font-semibold text-sky-700 dark:text-sky-400 font-mono tabular-nums">{{ $stats['sent'] ?? 0 }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Menunggu konfirmasi prospek</div>
-            </div>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center space-x-3.5 hover:border-slate-300 dark:hover:border-white/20 transition-colors">
-            <div class="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
-                <i data-lucide="check-circle" class="w-5 h-5"></i>
-            </div>
-            <div class="overflow-hidden">
-                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal">Deal Disetujui</div>
-                <div class="text-xl font-semibold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{{ $stats['accepted'] ?? 0 }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Siap buka proyek shipment</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Toolbar Filter Status -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs p-4 mb-6">
-        <form method="GET" action="{{ route('crm.quotations.index') }}" class="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-                <select name="status" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                    <option value="">-- Semua Status Quotation --</option>
+            <form method="GET" action="{{ route('crm.quotations.index') }}" class="flex flex-wrap items-center gap-2 text-xs">
+                <label for="quo-status-filter" class="sr-only">Filter Status Quotation</label>
+                <select id="quo-status-filter" name="status" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                    <option value="">Semua Status Quotation</option>
                     <option value="DRAFT" {{ request('status') === 'DRAFT' ? 'selected' : '' }}>DRAFT (Kalkulasi)</option>
                     <option value="SENT" {{ request('status') === 'SENT' ? 'selected' : '' }}>SENT (Terkirim)</option>
                     <option value="ACCEPTED" {{ request('status') === 'ACCEPTED' ? 'selected' : '' }}>ACCEPTED (Disetujui / Deal)</option>
                     <option value="REJECTED" {{ request('status') === 'REJECTED' ? 'selected' : '' }}>REJECTED (Batal)</option>
                 </select>
-                <button type="submit" class="btn-apple-filled !py-2">
+                <button type="submit" class="btn-apple-gray !h-11 sm:!h-[36px] !px-4 cursor-pointer">
                     Filter
                 </button>
                 @if(request('status'))
-                    <a href="{{ route('crm.quotations.index') }}" class="btn-apple-gray !py-2">
+                    <a href="{{ route('crm.quotations.index') }}" class="btn-apple-plain !h-11 sm:!h-[36px] !px-3">
                         Reset
                     </a>
                 @endif
-            </div>
-            <div class="text-slate-400 dark:text-slate-500 text-[11px] text-right tabular-nums">
-                Menampilkan <strong>{{ $quotations->count() }}</strong> dari <strong>{{ $quotations->total() }}</strong> penawaran
-            </div>
-        </form>
-    </div>
-
-    <!-- Data Ledger Table -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden">
-        <div class="p-4 border-b border-slate-100 dark:border-white/10 flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.02]">
-            <span class="font-bold text-xs text-slate-800 dark:text-white">Daftar Penawaran Harga Forwarder & PPJK</span>
-            <span class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">Total: {{ $quotations->total() }} penawaran</span>
+            </form>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="table-responsive overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50/80 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10 uppercase text-[11px]">
+                <thead class="bg-black/[0.02] dark:bg-white/[0.03] text-black/55 dark:text-white/55 font-semibold border-b border-black/[0.06] dark:border-white/[0.08] text-[11px]">
                     <tr>
-                        <th class="py-3.5 px-4">No. Quotation & Tgl</th>
-                        <th class="py-3.5 px-4">Klien Prospek</th>
-                        <th class="py-3.5 px-4">Rute Pengiriman</th>
-                        <th class="py-3.5 px-4 text-right">Total Estimasi (IDR)</th>
-                        <th class="py-3.5 px-4 text-center">Status</th>
-                        <th class="py-3.5 px-4 text-right">Aksi</th>
+                        <th class="py-3 px-4">No. Quotation &amp; Tgl</th>
+                        <th class="py-3 px-4">Klien Prospek</th>
+                        <th class="py-3 px-4">Rute Pengiriman</th>
+                        <th class="py-3 px-4 text-right">Total Estimasi (IDR)</th>
+                        <th class="py-3 px-4 text-center">Status</th>
+                        <th class="py-3 px-4 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                     @forelse($quotations as $quo)
                         <tr class="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition-colors">
                             <td class="py-3.5 px-4 font-mono">
@@ -296,7 +276,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-4 border-t border-slate-100 dark:border-white/10">
+        <div class="p-4 border-t border-black/[0.06] dark:border-white/[0.08]">
             {{ $quotations->links() }}
         </div>
     </div>
@@ -306,6 +286,7 @@
          class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
          role="dialog"
          aria-modal="true"
+         aria-labelledby="quo-create-title"
          x-cloak>
         <div x-show="showCreateModal"
              x-transition:enter="transition ease-out duration-200"
@@ -314,7 +295,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+             class="fixed inset-0 bg-black/55"
              @click="showCreateModal = false"
              aria-hidden="true"></div>
 
@@ -325,16 +306,16 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto p-6 pb-24 sm:pb-6 text-xs">
+             class="relative z-10 app-modal-dialog app-modal-dialog-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs">
             
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-4"></div>
 
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10 mb-4">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08] mb-4">
                 <div>
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Buat Surat Penawaran Harga Baru</h3>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Penetapan tarif freight & jasa pengurusan kepabeanan</p>
+                    <h3 id="quo-create-title" class="text-sm font-bold text-slate-900 dark:text-white">Buat Surat Penawaran Harga Baru</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Penetapan tarif freight &amp; jasa pengurusan kepabeanan</p>
                 </div>
-                <button type="button" @click="showCreateModal = false" class="btn-apple-gray !p-2 rounded-full">
+                <button type="button" @click="showCreateModal = false" aria-label="Tutup modal buat penawaran" class="btn-apple-gray !p-2 rounded-full cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -342,8 +323,8 @@
             <form action="{{ route('crm.quotations.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pilih Klien / Prospek <span class="text-rose-500">*</span></label>
-                    <select name="client_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                    <label for="quo-create-client" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pilih Klien / Prospek <span class="text-rose-500">*</span></label>
+                    <select id="quo-create-client" name="client_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                         <option value="">-- Pilih Klien --</option>
                         @foreach($clients as $c)
                             <option value="{{ $c->id }}">{{ $c->name }}</option>
@@ -351,14 +332,14 @@
                     </select>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pelabuhan Asal <span class="text-rose-500">*</span></label>
-                        <input type="text" name="origin_port" list="quo-ports-list" required placeholder="Cari pelabuhan asal..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                        <label for="quo-create-origin" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pelabuhan Asal <span class="text-rose-500">*</span></label>
+                        <input id="quo-create-origin" type="text" name="origin_port" list="quo-ports-list" required placeholder="Cari pelabuhan asal..." class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pelabuhan Tujuan <span class="text-rose-500">*</span></label>
-                        <input type="text" name="destination_port" list="quo-ports-list" required placeholder="Cari pelabuhan tujuan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                        <label for="quo-create-dest" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pelabuhan Tujuan <span class="text-rose-500">*</span></label>
+                        <input id="quo-create-dest" type="text" name="destination_port" list="quo-ports-list" required placeholder="Cari pelabuhan tujuan..." class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                 </div>
                 <datalist id="quo-ports-list">
@@ -368,18 +349,18 @@
                 </datalist>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimasi Total Penawaran (IDR) <span class="text-rose-500">*</span></label>
-                    <input type="number" step="any" name="total_estimate" required placeholder="Contoh: 26800000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none font-mono">
+                    <label for="quo-create-total" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimasi Total Penawaran (IDR) <span class="text-rose-500">*</span></label>
+                    <input id="quo-create-total" type="number" step="any" name="total_estimate" required placeholder="Contoh: 26800000" class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none font-mono tabular-nums">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Masa Berlaku Penawaran Sampai</label>
-                    <input type="date" name="valid_until" value="{{ now()->addDays(30)->format('Y-m-d') }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                    <label for="quo-create-valid" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Masa Berlaku Penawaran Sampai</label>
+                    <input id="quo-create-valid" type="date" name="valid_until" value="{{ now()->addDays(30)->format('Y-m-d') }}" class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-end space-x-2">
-                    <button type="button" @click="showCreateModal = false" class="btn-apple-gray">Batal</button>
-                    <button type="submit" class="btn-apple-filled">Terbitkan Quotation</button>
+                <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-end space-x-2">
+                    <button type="button" @click="showCreateModal = false" class="btn-apple-gray cursor-pointer">Batal</button>
+                    <button type="submit" class="btn-apple-filled cursor-pointer">Terbitkan Quotation</button>
                 </div>
             </form>
         </div>
@@ -390,6 +371,7 @@
          class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
          role="dialog"
          aria-modal="true"
+         aria-labelledby="quo-mail-title"
          x-cloak>
         <div x-show="showSendMailModal"
              x-transition:enter="transition ease-out duration-200"
@@ -398,7 +380,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+             class="fixed inset-0 bg-black/55"
              @click="showSendMailModal = false"
              aria-hidden="true"></div>
 
@@ -409,30 +391,30 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto p-6 pb-24 sm:pb-6 text-xs space-y-4">
+             class="relative z-10 app-modal-dialog app-modal-dialog-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs space-y-4">
             
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-3"></div>
 
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center font-bold">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center font-bold">
                         <i data-lucide="send" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Kirim Email Penawaran Harga Resmi</h3>
+                        <h3 id="quo-mail-title" class="text-sm font-bold text-slate-900 dark:text-white">Kirim Email Penawaran Harga Resmi</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Dikirim atas nama resmi Divisi Marketing &amp; Sales</p>
                     </div>
                 </div>
-                <button type="button" @click="showSendMailModal = false" class="btn-apple-gray !p-1.5 rounded-full">
+                <button type="button" @click="showSendMailModal = false" aria-label="Tutup modal kirim email" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <!-- Identitas Pengirim Resmi Divisi Marketing -->
-            <div class="p-3 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 text-[11px] space-y-1">
-                <div class="flex items-center justify-between">
+            <div class="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 text-[11px] space-y-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="font-semibold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
-                        <i data-lucide="badge-check" class="w-3.5 h-3.5 text-amber-600"></i>
+                        <i data-lucide="badge-check" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400"></i>
                         <span>Divisi Pengirim: <strong>Marketing &amp; Sales</strong></span>
                     </span>
                     <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">
@@ -447,35 +429,35 @@
             <form :action="mailTarget.sendUrl" method="POST" class="space-y-3.5">
                 @csrf
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Penawaran</label>
-                    <input type="text" :value="mailTarget.no + ' (' + mailTarget.client + ')'" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 text-xs font-medium cursor-not-allowed">
+                    <label for="quo-mail-no" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Penawaran</label>
+                    <input id="quo-mail-no" type="text" :value="mailTarget.no + ' (' + mailTarget.client + ')'" readonly class="w-full px-3 py-2 rounded-xl bg-black/[0.03] dark:bg-white/5 border border-black/10 dark:border-white/10 text-slate-600 dark:text-slate-300 text-xs font-medium cursor-not-allowed">
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Klien Penerima <span class="text-rose-500">*</span></label>
-                    <input type="email" name="recipient_email" x-model="mailTarget.email" required placeholder="klien@perusahaan.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                    <p class="text-[11px] text-slate-400 mt-1">Dapat diubah apabila penawaran ditujukan ke PIC/departemen spesifik klien.</p>
+                    <label for="quo-mail-recipient" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Klien Penerima <span class="text-rose-500">*</span></label>
+                    <input id="quo-mail-recipient" type="email" name="recipient_email" x-model="mailTarget.email" required placeholder="klien@perusahaan.com" class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Dapat diubah apabila penawaran ditujukan ke PIC/departemen spesifik klien.</p>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan Tambahan / Pesan Pengantar (Opsional)</label>
-                    <textarea name="custom_notes" rows="3" placeholder="Tuliskan catatan khusus atau pesan negosiasi yang akan tampil pada body email..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+                    <label for="quo-mail-notes" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan Tambahan / Pesan Pengantar (Opsional)</label>
+                    <textarea id="quo-mail-notes" name="custom_notes" rows="3" placeholder="Tuliskan catatan khusus atau pesan negosiasi yang akan tampil pada body email..." class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
                 </div>
 
-                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
+                <div class="p-2.5 rounded-xl bg-black/[0.025] dark:bg-white/5 border border-black/[0.06] dark:border-white/10 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
                     <span class="flex items-center gap-1.5">
                         <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-500"></i>
                         <span>Lampiran Otomatis: <strong>Quotation PDF</strong></span>
                     </span>
-                    <a :href="mailTarget.previewUrl" target="_blank" class="text-sky-600 dark:text-sky-400 hover:underline font-semibold flex items-center gap-1" rel="noopener noreferrer">
+                    <a :href="mailTarget.previewUrl" target="_blank" class="text-[#0284c7] dark:text-[#0A84FF] hover:underline font-semibold flex items-center gap-1" rel="noopener noreferrer">
                         <span>Preview Format Email</span>
                         <i data-lucide="external-link" class="w-3 h-3"></i>
                     </a>
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-end space-x-2">
-                    <button type="button" @click="showSendMailModal = false" class="btn-apple-gray">Batal</button>
-                    <button type="submit" class="btn-apple-filled !bg-amber-600 hover:!bg-amber-700 inline-flex items-center gap-1.5 text-white">
+                <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-end space-x-2">
+                    <button type="button" @click="showSendMailModal = false" class="btn-apple-gray cursor-pointer">Batal</button>
+                    <button type="submit" class="btn-apple-filled !bg-amber-600 hover:!bg-amber-700 inline-flex items-center gap-1.5 text-white cursor-pointer">
                         <i data-lucide="send" class="w-3.5 h-3.5"></i>
                         <span>Kirim Email Penawaran Sekarang</span>
                     </button>
@@ -485,43 +467,43 @@
     </div>
 
     <!-- Modal Edit Quotation -->
-    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showEditModal = false"></div>
-        <div class="relative z-10 w-full sm:max-w-xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl p-6 space-y-4 text-xs shadow-2xl">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Surat Penawaran Harga</h3>
-                <button type="button" @click="showEditModal = false" class="btn-apple-gray !p-2 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+    <div x-show="showEditModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="quo-edit-title">
+        <div class="fixed inset-0 bg-black/55" @click="showEditModal = false"></div>
+        <div class="relative z-10 app-modal-dialog app-modal-dialog-md bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 rounded-t-[28px] sm:rounded-3xl p-6 pb-24 sm:pb-6 space-y-4 text-xs shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <h3 id="quo-edit-title" class="text-sm font-bold text-slate-900 dark:text-white">Edit Surat Penawaran Harga</h3>
+                <button type="button" @click="showEditModal = false" aria-label="Tutup modal edit penawaran" class="btn-apple-gray !p-2 rounded-full cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <form :action="'/crm/quotations/' + editQuo.id" method="POST" class="space-y-3">
                 @csrf
                 @method('PUT')
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold mb-1">Pelabuhan Asal *</label>
-                        <input type="text" name="origin_port" list="quo-ports-list" x-model="editQuo.origin_port" required class="input-apple !h-9 !text-xs w-full">
+                        <label for="quo-edit-origin" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pelabuhan Asal *</label>
+                        <input id="quo-edit-origin" type="text" name="origin_port" list="quo-ports-list" x-model="editQuo.origin_port" required class="input-apple !h-9 !text-xs w-full">
                     </div>
                     <div>
-                        <label class="block font-semibold mb-1">Pelabuhan Tujuan *</label>
-                        <input type="text" name="destination_port" list="quo-ports-list" x-model="editQuo.destination_port" required class="input-apple !h-9 !text-xs w-full">
+                        <label for="quo-edit-dest" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pelabuhan Tujuan *</label>
+                        <input id="quo-edit-dest" type="text" name="destination_port" list="quo-ports-list" x-model="editQuo.destination_port" required class="input-apple !h-9 !text-xs w-full">
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold mb-1">Estimasi Total (IDR) *</label>
-                        <input type="number" step="any" name="total_estimate" x-model="editQuo.total_estimate" min="0" required class="input-apple !h-9 !text-xs w-full font-mono">
+                        <label for="quo-edit-total" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimasi Total (IDR) *</label>
+                        <input id="quo-edit-total" type="number" step="any" name="total_estimate" x-model="editQuo.total_estimate" min="0" required class="input-apple !h-9 !text-xs w-full font-mono tabular-nums">
                     </div>
                     <div>
-                        <label class="block font-semibold mb-1">Berlaku Sampai</label>
-                        <input type="date" name="valid_until" x-model="editQuo.valid_until" class="input-apple !h-9 !text-xs w-full">
+                        <label for="quo-edit-valid" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berlaku Sampai</label>
+                        <input id="quo-edit-valid" type="date" name="valid_until" x-model="editQuo.valid_until" class="input-apple !h-9 !text-xs w-full">
                     </div>
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">Syarat & Ketentuan</label>
-                    <textarea name="terms" rows="2" x-model="editQuo.terms" class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                    <label for="quo-edit-terms" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Syarat &amp; Ketentuan</label>
+                    <textarea id="quo-edit-terms" name="terms" rows="2" x-model="editQuo.terms" class="input-apple !py-1.5 !text-xs w-full"></textarea>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="showEditModal = false" class="btn-apple-gray">Batal</button>
-                    <button type="submit" class="btn-apple-filled">Simpan Perubahan</button>
+                    <button type="button" @click="showEditModal = false" class="btn-apple-gray cursor-pointer">Batal</button>
+                    <button type="submit" class="btn-apple-filled cursor-pointer">Simpan Perubahan</button>
                 </div>
             </form>
         </div>
@@ -530,15 +512,15 @@
 </div>
 
 <!-- Modal Konversi Quotation ke Project Shipment -->
-<div id="modalConvertToProject" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modalConvertToProject').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto p-6 pb-24 sm:pb-6 text-xs space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
+<div id="modalConvertToProject" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="quo-convert-title">
+    <div onclick="document.getElementById('modalConvertToProject').classList.add('hidden')" class="fixed inset-0 bg-black/55"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-md bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-3xl border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
             <div>
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Buka Project Shipment dari Quotation</h3>
+                <h3 id="quo-convert-title" class="text-sm font-bold text-slate-900 dark:text-white">Buka Project Shipment dari Quotation</h3>
                 <p id="convertProjectLabel" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5"></p>
             </div>
-            <button type="button" onclick="document.getElementById('modalConvertToProject').classList.add('hidden')" class="btn-apple-gray !p-2 rounded-full">
+            <button type="button" onclick="document.getElementById('modalConvertToProject').classList.add('hidden')" aria-label="Tutup modal konversi proyek" class="btn-apple-gray !p-2 rounded-full cursor-pointer">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
@@ -546,29 +528,34 @@
         <form id="formConvertToProject" action="" method="POST" class="space-y-4">
             @csrf
             <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor B/L atau AWB <span class="text-rose-500">*</span></label>
-                <input type="text" name="nomor_bl_awb" required maxlength="50" placeholder="Contoh: MAEU99887766" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono">
+                <label for="quo-conv-bl" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor B/L atau AWB <span class="text-rose-500">*</span></label>
+                <input id="quo-conv-bl" type="text" name="nomor_bl_awb" required maxlength="50" placeholder="Contoh: MAEU99887766" class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
             </div>
             <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimasi Kedatangan (ETA) <span class="text-rose-500">*</span></label>
-                <input type="date" name="eta_date" required value="{{ now()->addDays(5)->toDateString() }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white">
+                <label for="quo-conv-eta" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimasi Kedatangan (ETA) <span class="text-rose-500">*</span></label>
+                <input id="quo-conv-eta" type="date" name="eta_date" required value="{{ now()->addDays(5)->toDateString() }}" class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
             </div>
             <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Layanan Kepabeanan</label>
-                <select name="jenis_layanan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white">
+                <label for="quo-conv-layanan" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Layanan Kepabeanan</label>
+                <select id="quo-conv-layanan" name="jenis_layanan" class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                     <option value="IMPORT_BC20">Impor - BC 2.0 (PIB)</option>
                     <option value="EKSPORT_BC30">Ekspor - BC 3.0 (PEB)</option>
                 </select>
             </div>
-            <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-end gap-2">
-                <button type="button" onclick="document.getElementById('modalConvertToProject').classList.add('hidden')" class="btn-apple-gray">Batal</button>
-                <button type="submit" class="btn-apple-filled !bg-teal-600 hover:!bg-teal-700">Buka Project Shipment</button>
+            <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-end gap-2">
+                <button type="button" onclick="document.getElementById('modalConvertToProject').classList.add('hidden')" class="btn-apple-gray cursor-pointer">Batal</button>
+                <button type="submit" class="btn-apple-filled !bg-teal-600 hover:!bg-teal-700 cursor-pointer">Buka Project Shipment</button>
             </div>
         </form>
     </div>
 </div>
 
 <script>
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        document.getElementById('modalConvertToProject')?.classList.add('hidden');
+    }
+});
 function openConvertToProjectModal(actionUrl, quotationNo) {
     var form = document.getElementById('formConvertToProject');
     var modal = document.getElementById('modalConvertToProject');

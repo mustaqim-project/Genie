@@ -1,15 +1,15 @@
 <div class="space-y-3">
     <!-- Top Sticky Bar for Editable PDF Preview (PEB / BC 3.0) -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl px-4 py-3 border border-black/[0.08] dark:border-white/[0.1] shadow-xs flex flex-wrap items-center justify-between gap-2">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl px-4 py-3 border border-black/[0.08] dark:border-white/[0.1] flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-            <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide"
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold"
                   :class="isReadOnly ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'"
                   x-text="isReadOnly ? 'Preview PDF BC 3.0 (PEB) - Mode Read-Only' : 'Preview PDF BC 3.0 (PEB) - Edit Langsung'"></span>
             <span class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">Perubahan di lembar formulir ini langsung tersinkron ke Wizard 9 Tahap.</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" @click="saveDraftAjax()" :disabled="saving || isReadOnly" x-show="!isReadOnly"
-                    class="px-3 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] disabled:opacity-50 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                    class="px-3 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] disabled:opacity-50 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
                 <span x-text="saving ? 'Menyimpan...' : 'Simpan Perubahan'"></span>
             </button>
@@ -45,7 +45,7 @@
         .peb-pdf-sheet .pdf-input:disabled { background: transparent; border-bottom-color: transparent; color: #0f172a; }
     </style>
 
-    <div class="peb-pdf-sheet bg-white dark:bg-[#1C1C1E] text-black border border-slate-300 shadow-lg rounded-xl overflow-x-auto p-4 sm:p-6">
+    <div class="peb-pdf-sheet bg-white text-black border border-slate-300 dark:border-white/20 rounded-xl overflow-x-auto p-4 sm:p-6">
         <div class="min-w-[680px] space-y-2.5">
             <!-- Header Official DJBC PEB -->
             <div class="flex items-start justify-between border border-black p-2.5 bg-slate-50/70">
@@ -57,7 +57,7 @@
                     <div class="text-sm font-semibold tracking-wide uppercase">PEMBERITAHUAN EKSPOR BARANG (PEB)</div>
                     <div class="text-[10px] text-slate-600 font-mono">Nomor Pengajuan: <strong>{{ $bc30->nomor_aju }}</strong></div>
                 </div>
-                <div class="text-right font-semibold text-sm font-mono border border-black px-2 py-0.5 bg-white dark:bg-[#1C1C1E]">
+                <div class="text-right font-semibold text-sm font-mono border border-black px-2 py-0.5 bg-white">
                     BC 3.0
                 </div>
             </div>
@@ -333,7 +333,7 @@
                                 </td>
                                 <td><input type="date" x-model="d.tanggalDokumen" :disabled="isReadOnly" class="pdf-input font-mono"></td>
                                 <td x-show="!isReadOnly" class="text-center">
-                                    <button type="button" @click="removeDoc(idx)" class="text-rose-600 font-bold cursor-pointer">&times;</button>
+                                    <button type="button" @click="removeDoc(idx)" aria-label="Hapus Dokumen" class="text-rose-600 font-bold cursor-pointer">&times;</button>
                                 </td>
                             </tr>
                         </template>
@@ -430,7 +430,7 @@
                                 <td><input type="text" x-model="k.jenis" :disabled="isReadOnly" class="pdf-input font-mono uppercase text-center" maxlength="3"></td>
                                 <td><input type="text" x-model="k.merk" :disabled="isReadOnly" class="pdf-input"></td>
                                 <td x-show="!isReadOnly" class="text-center">
-                                    <button type="button" @click="removeKemasanRow(kIdx)" class="text-rose-600 font-bold cursor-pointer">&times;</button>
+                                    <button type="button" @click="removeKemasanRow(kIdx)" aria-label="Hapus Kemasan" class="text-rose-600 font-bold cursor-pointer">&times;</button>
                                 </td>
                             </tr>
                         </template>
@@ -459,7 +459,7 @@
                                 <td><input type="text" x-model="c.ukuran" :disabled="isReadOnly" class="pdf-input font-mono text-center"></td>
                                 <td><input type="text" x-model="c.jenis" :disabled="isReadOnly" class="pdf-input font-mono text-center"></td>
                                 <td x-show="!isReadOnly" class="text-center">
-                                    <button type="button" @click="removeKontainerRow(cIdx)" class="text-rose-600 font-bold cursor-pointer">&times;</button>
+                                    <button type="button" @click="removeKontainerRow(cIdx)" aria-label="Hapus Kontainer" class="text-rose-600 font-bold cursor-pointer">&times;</button>
                                 </td>
                             </tr>
                         </template>
@@ -524,7 +524,7 @@
                             </select>
                         </td>
                         <td x-show="!isReadOnly" class="text-center">
-                            <button type="button" @click="removeBarang(idx)" class="text-rose-600 font-bold cursor-pointer">&times;</button>
+                            <button type="button" @click="removeBarang(idx)" aria-label="Hapus Barang" class="text-rose-600 font-bold cursor-pointer">&times;</button>
                         </td>
                     </tr>
                 </template>

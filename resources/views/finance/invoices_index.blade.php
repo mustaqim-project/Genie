@@ -3,109 +3,95 @@
 @section('title', 'Accounts Receivable (AR) - Client Invoicing')
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ ...coocaTableSort(), showSendMailModal: false, mailTarget: { id: '', no: '', client: '', email: '', total: '', previewUrl: '', sendUrl: '' } }">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
+     x-data="{ ...coocaTableSort(), showSendMailModal: false, mailTarget: { id: '', no: '', client: '', email: '', total: '', previewUrl: '', sendUrl: '' } }"
+     @keydown.escape.window="showSendMailModal = false">
 
     <x-module-header
         title="Accounts Receivable (AR)"
-        subtitle="Penagihan klien (Client Invoicing), talangan pabean (reimbursable), biaya pelayaran, jasa PPJK, dan PPN 1.1%."
-        badge="Receivables"
-        badge-tone="sky"
+        subtitle="Kelola penagihan klien, talangan pabean, biaya pelayaran, jasa PPJK, dan PPN 1.1%."
         :breadcrumbs="[
             ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
             ['label' => 'Accounts Receivable (AR)'],
         ]"
     >
         <x-slot name="actions">
-            <a href="{{ route('finance.deposits.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
-                <span>Customer Deposits</span>
-            </a>
-            @can('create', \App\Models\ClientInvoice::class)
-            <a href="{{ route('finance.invoices.create') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
-                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
-                <span>Create Invoice</span>
-            </a>
-            @endcan
             <x-action-menu label="Lainnya" size="md" :width="215">
                 <a href="{{ route('finance.index') }}" class="action-menu-item">
                     <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                     <span>Finance Overview</span>
+                </a>
+                <a href="{{ route('finance.deposits.index') }}" class="action-menu-item">
+                    <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Customer Deposits</span>
                 </a>
                 <a href="{{ route('email-center.index', ['account' => 'finance', 'compose' => 1, 'linked_module' => 'finance']) }}" class="action-menu-item">
                     <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
                     <span>Email Center Finance</span>
                 </a>
             </x-action-menu>
+            @can('create', \App\Models\ClientInvoice::class)
+            <a href="{{ route('finance.invoices.create') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+                <span>Buat Invoice</span>
+            </a>
+            @endcan
         </x-slot>
     </x-module-header>
 
-    <!-- Apple HIG Bento Grid KPI Summary (Horizontal Snap Slider Mobile + Grid Desktop) -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
-        <!-- KPI 1: Total Invoice -->
-        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-[#0284c7]/30 transition-colors">
-            <div class="w-10 h-10 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center shrink-0">
-                <i data-lucide="file-text" class="w-5 h-5"></i>
+    {{-- Unified Seamless Metric Strip --}}
+    @php
+        $arTotal = (int) ($stats['total'] ?? $invoices->total());
+        $arPaid = (int) ($stats['paid'] ?? 0);
+        $arUnpaid = (int) ($stats['unpaid'] ?? 0);
+        $arTotalAmount = (float) ($stats['total_amount'] ?? 0);
+    @endphp
+    <section aria-label="Ringkasan Accounts Receivable"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Invoice</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white font-mono tabular-nums">{{ number_format($arTotal) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Seluruh berkas terbit</div>
             </div>
-            <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Total Invoice</div>
-                <div class="text-xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $stats['total'] ?? $invoices->total() }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500">Seluruh berkas terbit</div>
-            </div>
-        </div>
 
-        <!-- KPI 2: Lunas (Paid) -->
-        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-emerald-500/30 transition-colors">
-            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Lunas (Paid)</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ $arPaid > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($arPaid) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Pembayaran terverifikasi</div>
             </div>
-            <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Lunas (Paid)</div>
-                <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{{ $stats['paid'] ?? 0 }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500">Pembayaran terverifikasi</div>
-            </div>
-        </div>
 
-        <!-- KPI 3: Menunggu Pelunasan -->
-        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-amber-500/30 transition-colors">
-            <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <i data-lucide="clock" class="w-5 h-5"></i>
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Menunggu Bayar</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ $arUnpaid > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($arUnpaid) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Piutang belum tertagih</div>
             </div>
-            <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Menunggu Bayar</div>
-                <div class="text-xl font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums">{{ $stats['unpaid'] ?? 0 }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500">Piutang belum tertagih</div>
-            </div>
-        </div>
 
-        <!-- KPI 4: Total Nilai Tagihan -->
-        <div class="p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-purple-500/30 transition-colors">
-            <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                <i data-lucide="receipt" class="w-5 h-5"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Total Nilai Tagihan</div>
-                <div class="text-base font-bold text-purple-600 dark:text-purple-400 font-mono tabular-nums truncate">Rp {{ number_format($stats['total_amount'] ?? 0, 0, ',', '.') }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500">Akumulasi seluruh invoice</div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Nilai Tagihan</div>
+                <div class="mt-1 text-lg sm:text-xl font-semibold font-mono tabular-nums truncate {{ $arTotalAmount > 0 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-900 dark:text-white' }}">Rp {{ number_format($arTotalAmount, 0, ',', '.') }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Akumulasi seluruh invoice</div>
             </div>
         </div>
-    </div>
+    </section>
 
     <!-- 2. ZONE 2: FILTER TOOLBAR -->
-    <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+    <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
         <form action="{{ route('finance.invoices.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center text-xs">
             <div class="sm:col-span-5 relative">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </div>
                 <input type="text" 
-                       name="search" 
+                       name="search"
+                       aria-label="Cari nomor invoice, klien, atau nomor proyek"
                        value="{{ request('search') }}" 
                        placeholder="Cari Nomor Invoice, Nama Klien / Importir, No Project..." 
                        class="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
             </div>
 
             <div class="sm:col-span-2">
-                <select name="invoice_type" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
+                <select name="invoice_type" aria-label="Filter jenis invoice" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                     <option value="">-- Semua Jenis --</option>
                     <option value="JASA" {{ request('invoice_type') === 'JASA' ? 'selected' : '' }}>JASA</option>
                     <option value="REMBES" {{ request('invoice_type') === 'REMBES' ? 'selected' : '' }}>REMBES</option>
@@ -114,7 +100,7 @@
             </div>
 
             <div class="sm:col-span-2">
-                <select name="status" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
+                <select name="status" aria-label="Filter status pembayaran invoice" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                     <option value="">-- Semua Status --</option>
                     <option value="UNPAID" {{ request('status') === 'UNPAID' ? 'selected' : '' }}>MENUNGGU BAYAR</option>
                     <option value="PARTIALLY_PAID" {{ request('status') === 'PARTIALLY_PAID' ? 'selected' : '' }}>CICILAN (PARSIAL)</option>
@@ -124,10 +110,10 @@
             </div>
 
             <div class="sm:col-span-3 flex items-center gap-2">
-                <button type="submit" class="btn-apple-filled flex-1 py-2 text-xs">
+                <button type="submit" class="btn-apple-filled flex-1 !h-9 text-xs">
                     Filter
                 </button>
-                <a href="{{ route('finance.invoices.index') }}" class="btn-apple-gray py-2 px-3.5 text-xs">
+                <a href="{{ route('finance.invoices.index') }}" class="btn-apple-gray !h-9 px-3.5 text-xs">
                     Reset
                 </a>
             </div>
@@ -135,24 +121,24 @@
     </div>
 
     <!-- 3. ZONE 3: DATA LEDGER TABLE -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-hidden text-xs">
-        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden text-xs">
+        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
             <span class="font-bold text-slate-900 dark:text-white text-sm">Daftar Tagihan Invoice Klien</span>
-            <span class="px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-400 font-mono text-[11px] font-bold tabular-nums">Total: {{ $invoices->total() }} invoice</span>
+            <span class="text-slate-500 dark:text-slate-400 font-mono text-[11px] font-semibold tabular-nums">{{ number_format($invoices->total()) }} invoice</span>
         </div>
 
-        <div class="overflow-x-auto custom-scrollbar relative">
+        <div class="table-responsive relative">
             <table class="w-full text-left border-separate border-spacing-0 min-w-max whitespace-nowrap">
-                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
+                <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-500 dark:text-slate-300 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
                         <th class="py-3 px-4 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors" @click="sortBy(0, 'string', $event)">
                             <div class="flex items-center gap-1">
-                                <span>No. Invoice & Tanggal</span>
+                                <span>No. Invoice &amp; Tanggal</span>
                                 <i data-lucide="chevrons-up-down" class="w-3 h-3 opacity-40"></i>
                             </div>
                         </th>
                         <th class="py-3 px-4">Klien (Importir)</th>
-                        <th class="py-3 px-4">Job Order & BL</th>
+                        <th class="py-3 px-4">Job Order &amp; BL</th>
                         <th class="py-3 px-4 text-right cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors" @click="sortBy(3, 'number', $event)">
                             <div class="flex items-center justify-end gap-1">
                                 <span>Talangan Pabean</span>
@@ -166,20 +152,19 @@
                             </div>
                         </th>
                         <th class="py-3 px-4 text-center">Status</th>
-                        <th class="py-3 px-4 text-right sticky right-0 z-20 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.06] shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">Aksi</th>
+                        <th class="py-3 px-4 text-right sticky right-0 z-20 bg-slate-50 dark:bg-[#2C2C2E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
+                <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                     @forelse($invoices as $inv)
-                        <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+                        <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors">
                             <td class="py-3.5 px-4 font-mono" data-sort-value="{{ $inv->invoice_number ?? $inv->invoice_no }}">
-                                <a href="{{ route('finance.invoices.show', $inv->id) }}" class="font-bold text-[#0284c7] hover:underline inline-flex items-center gap-1.5">
-                                    <span>{{ $inv->invoice_number ?? $inv->invoice_no }}</span>
-                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-bold uppercase {{ ($inv->invoice_type ?? 'JASA') === 'REMBES' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-sky-500/15 text-sky-700 dark:text-sky-300' }}">
-                                        {{ $inv->invoice_type ?? 'JASA' }}
-                                    </span>
+                                <a href="{{ route('finance.invoices.show', $inv->id) }}" class="font-bold text-[#0284c7] dark:text-[#38bdf8] hover:underline">
+                                    {{ $inv->invoice_number ?? $inv->invoice_no }}
                                 </a>
-                                <div class="text-[11px] text-slate-400 dark:text-slate-500 font-sans mt-0.5 tabular-nums">{{ $inv->invoice_date ? $inv->invoice_date->format('d/m/Y') : '-' }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 font-sans mt-0.5 tabular-nums">
+                                    {{ $inv->invoice_date ? $inv->invoice_date->format('d/m/Y') : '-' }} &bull; {{ $inv->invoice_type ?? 'JASA' }}
+                                </div>
                             </td>
                             <td class="py-3.5 px-4 font-semibold text-slate-800 dark:text-slate-200">
                                 {{ $inv->client->name ?? '-' }}
@@ -221,12 +206,11 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-4 text-right whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.06] shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">
                                 <div class="inline-flex items-center justify-end gap-1.5">
                                     <a href="{{ route('finance.invoices.show', $inv->id) }}"
-                                       class="btn-apple-gray text-[11px] px-2.5 py-1 inline-flex items-center gap-1">
+                                       class="btn-apple-gray !h-8 !px-2.5 !text-[11px] inline-flex items-center gap-1">
                                         <span>Detail</span>
-                                        <i data-lucide="chevron-right" class="w-3 h-3"></i>
                                     </a>
 
                                     @if($inv->status !== 'PAID')
@@ -234,16 +218,10 @@
                                             @csrf
                                             <input type="hidden" name="payment_date" value="{{ now()->format('Y-m-d') }}">
                                             <input type="hidden" name="payment_method" value="Bank Transfer BCA">
-                                            <button type="submit" class="btn-apple-filled text-[11px] px-2.5 py-1 cursor-pointer">
+                                            <button type="submit" class="btn-apple-filled !h-8 !px-2.5 !text-[11px] cursor-pointer">
                                                 Tandai Lunas
                                             </button>
                                         </form>
-                                    @else
-                                        <a href="{{ route('pdf.invoice', $inv->id) }}" target="_blank" rel="noopener noreferrer"
-                                           class="btn-apple-tinted text-[11px] px-2.5 py-1 inline-flex items-center gap-1">
-                                            <i data-lucide="printer" class="w-3 h-3"></i>
-                                            <span>PDF</span>
-                                        </a>
                                     @endif
 
                                     <x-action-menu :width="225" title="Opsi Invoice">
@@ -258,21 +236,19 @@
                                             <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0"></i>
                                             <span>Preview Email</span>
                                         </a>
-                                        @if($inv->status !== 'PAID')
-                                            <a href="{{ route('pdf.invoice', $inv->id) }}" target="_blank" rel="noopener noreferrer"
-                                               class="action-menu-item">
-                                                <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                                                <span>Cetak PDF Invoice</span>
+                                        <a href="{{ route('pdf.invoice', $inv->id) }}" target="_blank" rel="noopener noreferrer"
+                                           class="action-menu-item">
+                                            <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                            <span>Cetak PDF Invoice</span>
+                                        </a>
+                                        @if($inv->status !== 'PAID' && $inv->client && $inv->client->saldo_deposit_aktif > 0)
+                                            <div class="action-menu-divider"></div>
+                                            <a href="{{ route('finance.deposits.index', ['client_id' => $inv->client_id]) }}"
+                                               class="action-menu-item text-emerald-700 dark:text-emerald-400"
+                                               title="Saldo: Rp {{ number_format($inv->client->saldo_deposit_aktif, 0, ',', '.') }}">
+                                                <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Potong Deposit Klien</span>
                                             </a>
-                                            @if($inv->client && $inv->client->saldo_deposit_aktif > 0)
-                                                <div class="action-menu-divider"></div>
-                                                <a href="{{ route('finance.deposits.index', ['client_id' => $inv->client_id]) }}"
-                                                   class="action-menu-item text-emerald-700 dark:text-emerald-400"
-                                                   title="Saldo: Rp {{ number_format($inv->client->saldo_deposit_aktif, 0, ',', '.') }}">
-                                                    <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
-                                                    <span>Potong Deposit Klien</span>
-                                                </a>
-                                            @endif
                                         @endif
                                     </x-action-menu>
                                 </div>
@@ -297,11 +273,12 @@
         </div>
     </div>
 
-    <!-- Modal Kirim Email Tagihan Invoice P19 (Divisi Finance) -->
+    <!-- Modal Kirim Email Tagihan Invoice (Divisi Finance) -->
     <div x-show="showSendMailModal" 
          class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
          role="dialog"
          aria-modal="true"
+         aria-labelledby="ar-send-mail-title"
          x-cloak>
         <div x-show="showSendMailModal"
              x-transition:enter="transition ease-out duration-200"
@@ -310,7 +287,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+             class="fixed inset-0 bg-black/60 dark:bg-black/80"
              @click="showSendMailModal = false"
              aria-hidden="true"></div>
 
@@ -321,21 +298,21 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-slate-200/90 dark:border-white/10 shadow-2xl sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto w-full p-5 sm:p-6 pb-24 sm:pb-6 text-xs space-y-4">
+             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/[0.08] dark:border-white/10 shadow-2xl sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto w-full p-5 sm:p-6 pb-24 sm:pb-6 text-xs space-y-4">
             
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-3"></div>
 
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/10">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center font-bold">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
                         <i data-lucide="receipt" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Kirim Tagihan Invoice Klien Resmi</h3>
+                        <h3 id="ar-send-mail-title" class="text-sm font-bold text-slate-900 dark:text-white">Kirim Tagihan Invoice Klien Resmi</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Dikirim atas nama resmi Divisi Finance &amp; Billing</p>
                     </div>
                 </div>
-                <button type="button" @click="showSendMailModal = false" class="btn-apple-gray !p-1.5 rounded-full">
+                <button type="button" @click="showSendMailModal = false" aria-label="Tutup modal kirim email" class="btn-apple-gray !p-1.5 rounded-full">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>

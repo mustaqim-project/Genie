@@ -34,18 +34,18 @@
 
     <x-module-header
         title="Port Clearance & Trucking"
-        subtitle="Monitoring respon penjaluran CEISA (Hijau/Kuning/Merah), behandle, pengeluaran truk (Gate Out TPS), dan Proof of Delivery (POD)."
+        subtitle="Monitoring penjaluran CEISA, pemeriksaan fisik, pengeluaran armada, dan konfirmasi POD."
         badge="Gate Out & POD"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Operations'],
-            ['label' => 'Traffic & Logistics'],
+            ['label' => 'Operasional'],
+            ['label' => 'Traffic & Logistik'],
         ]"
     >
         <x-slot name="actions">
             <span id="offline-behandle-queue-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] font-semibold">
                 <i data-lucide="cloud-off" class="w-3.5 h-3.5"></i>
-                <span>Antrean Foto Offline: <strong id="offline-behandle-queue-count" class="font-mono">0</strong></span>
+                <span>Antrean Foto Offline: <strong id="offline-behandle-queue-count" class="font-mono tabular-nums">0</strong></span>
             </span>
             <button type="button" id="btn-retry-offline-behandle" onclick="window.flushOfflineBehandleQueue && window.flushOfflineBehandleQueue()" class="hidden btn-apple-gray !h-9 !px-3 !text-xs text-[#0284c7]">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
@@ -53,16 +53,16 @@
             </button>
 
             <x-contextual-email-trigger account-code="traffic" linked-module="traffic" linkable-type="App\Models\Shipment" label="Webmail Traffic" />
-            <a href="{{ route('core.document.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Dokumen</span>
-            </a>
             <a href="{{ route('core.traffic.ops') }}" class="btn-apple-filled !h-9 !px-3.5 !text-xs">
                 <i data-lucide="clipboard-list" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Surat Tugas &amp; Messenger</span>
             </a>
 
-            <x-action-menu label="Lainnya" size="md" :width="215">
+            <x-action-menu label="Lainnya" size="md" :width="220">
+                <a href="{{ route('core.document.index') }}" class="action-menu-item">
+                    <i data-lucide="layers" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                    <span>Shipment Orders</span>
+                </a>
                 <a href="{{ route('email-center.index', ['account' => 'traffic', 'compose' => 1, 'linked_module' => 'traffic']) }}" class="action-menu-item">
                     <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
                     <span>Email Center Traffic</span>
@@ -123,128 +123,120 @@
         $trafficCurrentPerPage = (int) request('per_page', 10);
     @endphp
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]">
-        <a href="{{ route('core.traffic.index', request()->except('stage', 'page')) }}"
-           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] p-4 shadow-2xs hover:border-[#0284c7]/40 transition-colors">
-            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
-                <span>Total Antrian Aktif</span>
-                <i data-lucide="layers" class="w-4 h-4 text-[#0284c7]"></i>
+    <section aria-label="Ringkasan kargo traffic"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-[12px]">
+            <a href="{{ route('core.traffic.index', request()->except('stage', 'page')) }}"
+               class="p-4 sm:p-5 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors block">
+                <div class="text-slate-500 dark:text-slate-400 font-medium">Total Antrian Aktif</div>
+                <div class="mt-1 text-[24px] font-semibold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">{{ number_format($tsTotal) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">Semua kargo operasional traffic</div>
+            </a>
+            <a href="{{ route('core.traffic.index', array_merge(request()->except('stage', 'page'), ['stage' => 'READY'])) }}"
+               class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors block {{ $activeStage === 'READY' ? 'bg-amber-500/[0.06]' : '' }}">
+                <div class="text-slate-500 dark:text-slate-400 font-medium">Persiapan &amp; Siap Gate Out</div>
+                <div class="mt-1 text-[24px] font-semibold font-mono tabular-nums tracking-tight {{ $tsReady > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($tsReady) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">Menunggu penugasan truk / SPPB</div>
+            </a>
+            <a href="{{ route('core.traffic.index', array_merge(request()->except('stage', 'page'), ['stage' => 'GATE_OUT'])) }}"
+               class="p-4 sm:p-5 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors block {{ $activeStage === 'GATE_OUT' ? 'bg-[#0284c7]/[0.06]' : '' }}">
+                <div class="text-slate-500 dark:text-slate-400 font-medium">Sedang Jalan (Gate Out)</div>
+                <div class="mt-1 text-[24px] font-semibold font-mono tabular-nums tracking-tight {{ $tsGateOut > 0 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-900 dark:text-white' }}">{{ number_format($tsGateOut) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">Menunggu serah terima POD</div>
+            </a>
+            <a href="{{ route('core.traffic.index', array_merge(request()->except('stage', 'page'), ['stage' => 'DELIVERED'])) }}"
+               class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors block {{ $activeStage === 'DELIVERED' ? 'bg-emerald-500/[0.06]' : '' }}">
+                <div class="text-slate-500 dark:text-slate-400 font-medium">Selesai Kirim (POD)</div>
+                <div class="mt-1 text-[24px] font-semibold font-mono tabular-nums tracking-tight {{ $tsDelivered > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($tsDelivered) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">Terkonfirmasi gudang penerima</div>
+            </a>
+        </div>
+        <div class="border-t border-black/[0.06] dark:border-white/[0.08] overflow-x-auto no-scrollbar">
+            <div class="grid grid-cols-4 min-w-[700px] lg:min-w-0 divide-x divide-black/[0.06] dark:divide-white/[0.08] text-[12px] font-medium">
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'HIJAU' ? null : 'HIJAU'])) }}"
+                   class="px-4 py-2.5 flex items-center justify-between gap-2 transition-colors {{ $activeChannel === 'HIJAU' ? 'bg-[#34C759]/12 text-[#248A3D] dark:text-[#30D158] font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }}">
+                    <span class="inline-flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-[#34C759]"></span>
+                        <span>Jalur Hijau (SPPB)</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2 font-mono tabular-nums">
+                        <span class="font-semibold">{{ $tsHijau }}</span>
+                        <span class="text-[11px] font-sans text-slate-400 dark:text-slate-500">Siap Gate Out</span>
+                    </span>
+                </a>
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'KUNING' ? null : 'KUNING'])) }}"
+                   class="px-4 py-2.5 flex items-center justify-between gap-2 transition-colors {{ $activeChannel === 'KUNING' ? 'bg-[#FF9500]/12 text-[#B25E00] dark:text-[#FF9F0A] font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }}">
+                    <span class="inline-flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-[#FF9500]"></span>
+                        <span>Jalur Kuning (SPJK)</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2 font-mono tabular-nums">
+                        <span class="font-semibold">{{ $tsKuning }}</span>
+                        <span class="text-[11px] font-sans text-slate-400 dark:text-slate-500">Periksa Dok</span>
+                    </span>
+                </a>
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'MERAH' ? null : 'MERAH'])) }}"
+                   class="px-4 py-2.5 flex items-center justify-between gap-2 transition-colors {{ $activeChannel === 'MERAH' ? 'bg-[#FF3B30]/12 text-[#C41E17] dark:text-[#FF453A] font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }}">
+                    <span class="inline-flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-[#FF3B30]"></span>
+                        <span>Jalur Merah (SPJM)</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2 font-mono tabular-nums">
+                        <span class="font-semibold">{{ $tsMerah }}</span>
+                        <span class="text-[11px] font-sans text-slate-400 dark:text-slate-500">Behandle Fisik</span>
+                    </span>
+                </a>
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'HOLD' ? null : 'HOLD'])) }}"
+                   class="px-4 py-2.5 flex items-center justify-between gap-2 transition-colors {{ $activeChannel === 'HOLD' ? 'bg-[#AF52DE]/12 text-[#8E44AD] dark:text-[#BF5AF2] font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }}">
+                    <span class="inline-flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-[#AF52DE]"></span>
+                        <span>Sengketa / Notul</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2 font-mono tabular-nums">
+                        <span class="font-semibold">{{ $tsHold }}</span>
+                        <span class="text-[11px] font-sans text-slate-400 dark:text-slate-500">SPTNP / NPD</span>
+                    </span>
+                </a>
             </div>
-            <div class="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ number_format($tsTotal) }}</div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Semua kargo operasional traffic</div>
-        </a>
-        <a href="{{ route('core.traffic.index', array_merge(request()->except('stage', 'page'), ['stage' => 'READY'])) }}"
-           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ $activeStage === 'READY' ? 'border-amber-500 ring-1 ring-amber-500/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-amber-400 transition-colors">
-            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
-                <span>Persiapan &amp; Siap Gate Out</span>
-                <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
-            </div>
-            <div class="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ number_format($tsReady) }}</div>
-            <div class="mt-0.5 text-[11px] text-amber-700 dark:text-amber-300 font-medium">Menunggu penugasan truk / SPPB</div>
-        </a>
-        <a href="{{ route('core.traffic.index', array_merge(request()->except('stage', 'page'), ['stage' => 'GATE_OUT'])) }}"
-           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ $activeStage === 'GATE_OUT' ? 'border-[#0284c7] ring-1 ring-[#0284c7]/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-[#0284c7]/60 transition-colors">
-            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
-                <span>Sedang Jalan (Gate Out)</span>
-                <i data-lucide="truck" class="w-4 h-4 text-[#0284c7]"></i>
-            </div>
-            <div class="mt-1.5 text-2xl font-bold text-[#0284c7] dark:text-[#38bdf8] font-mono tabular-nums">{{ number_format($tsGateOut) }}</div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Menunggu serah terima POD</div>
-        </a>
-        <a href="{{ route('core.traffic.index', array_merge(request()->except('stage', 'page'), ['stage' => 'DELIVERED'])) }}"
-           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ $activeStage === 'DELIVERED' ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-emerald-400 transition-colors">
-            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
-                <span>Selesai Kirim (POD)</span>
-                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
-            </div>
-            <div class="mt-1.5 text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{{ number_format($tsDelivered) }}</div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Terkonfirmasi gudang penerima</div>
-        </a>
-    </div>
-
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 text-[12px] font-semibold">
-        <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'HIJAU' ? null : 'HIJAU'])) }}"
-           class="snap-start shrink-0 w-[230px] sm:w-auto p-3.5 rounded-2xl border {{ $activeChannel === 'HIJAU' ? 'bg-[#34C759]/15 border-[#34C759]/40 ring-1 ring-[#34C759]/30 text-[#248A3D] dark:text-[#30D158] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.08] dark:border-white/[0.1] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.03]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
-            <span class="inline-flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#34C759]"></span>
-                <span>Jalur Hijau (SPPB)</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-                <span class="font-mono font-bold tabular-nums">{{ $tsHijau }}</span>
-                <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-[#34C759]/20 text-[#248A3D] dark:text-[#30D158] font-semibold">Siap Gate Out</span>
-            </span>
-        </a>
-        <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'KUNING' ? null : 'KUNING'])) }}"
-           class="snap-start shrink-0 w-[230px] sm:w-auto p-3.5 rounded-2xl border {{ $activeChannel === 'KUNING' ? 'bg-[#FF9500]/15 border-[#FF9500]/40 ring-1 ring-[#FF9500]/30 text-[#B25E00] dark:text-[#FF9F0A] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.08] dark:border-white/[0.1] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.03]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
-            <span class="inline-flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#FF9500]"></span>
-                <span>Jalur Kuning (SPJK)</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-                <span class="font-mono font-bold tabular-nums">{{ $tsKuning }}</span>
-                <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-[#FF9500]/20 text-[#B25E00] dark:text-[#FF9F0A] font-semibold">Periksa Dok</span>
-            </span>
-        </a>
-        <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'MERAH' ? null : 'MERAH'])) }}"
-           class="snap-start shrink-0 w-[230px] sm:w-auto p-3.5 rounded-2xl border {{ $activeChannel === 'MERAH' ? 'bg-[#FF3B30]/15 border-[#FF3B30]/40 ring-1 ring-[#FF3B30]/30 text-[#C41E17] dark:text-[#FF453A] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.08] dark:border-white/[0.1] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.03]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
-            <span class="inline-flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#FF3B30]"></span>
-                <span>Jalur Merah (SPJM)</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-                <span class="font-mono font-bold tabular-nums">{{ $tsMerah }}</span>
-                <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-[#FF3B30]/20 text-[#C41E17] dark:text-[#FF453A] font-semibold">Behandle Fisik</span>
-            </span>
-        </a>
-        <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'HOLD' ? null : 'HOLD'])) }}"
-           class="snap-start shrink-0 w-[230px] sm:w-auto p-3.5 rounded-2xl border {{ $activeChannel === 'HOLD' ? 'bg-[#AF52DE]/15 border-[#AF52DE]/40 ring-1 ring-[#AF52DE]/30 text-[#8E44AD] dark:text-[#BF5AF2] shadow-xs' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.08] dark:border-white/[0.1] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.03]' }} flex items-center justify-between transition-colors active:scale-[0.99]">
-            <span class="inline-flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#AF52DE]"></span>
-                <span>Sengketa / Notul</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-                <span class="font-mono font-bold tabular-nums">{{ $tsHold }}</span>
-                <span class="text-[10.5px] px-2 py-0.5 rounded-full bg-[#AF52DE]/20 text-[#8E44AD] dark:text-[#BF5AF2] font-semibold">SPTNP / NPD</span>
-            </span>
-        </a>
-    </div>
+        </div>
+    </section>
 
     <!-- 3. TABLE TRAFFIC WORKFLOW -->
-    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] shadow-2xs overflow-hidden flex flex-col">
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
         {{-- Segmented Tab Status Pekerjaan Traffic (Semua / Draft / Di Proses / Selesai) --}}
-        <div class="px-4 sm:px-5 pt-3.5 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2.5">
+        <div class="px-4 sm:px-5 pt-3.5 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[12px] font-semibold">
                 <a href="{{ route('core.traffic.index', request()->except('work_status', 'page')) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === '' ? 'bg-[#0284c7] text-white border-[#0284c7] shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10' }}">
+                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === '' ? 'bg-[#0284c7] text-white border-[#0284c7]' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
                     <span>Semua</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeTrafficWorkStatus === '' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">{{ number_format((int) ($trafficCounts['all'] ?? 0)) }}</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === '' ? 'text-white/90' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($trafficCounts['all'] ?? 0)) }}</span>
                 </a>
                 <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'DRAFT'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800 dark:border-slate-100 shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10' }}">
+                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800 dark:border-slate-100' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-slate-300 dark:bg-slate-600' : 'bg-slate-400' }}"></span>
                     <span>Draft</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeTrafficWorkStatus === 'DRAFT' ? 'bg-white/20 dark:bg-black/10' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">{{ number_format((int) ($trafficCounts['draft'] ?? 0)) }}</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === 'DRAFT' ? 'opacity-80' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($trafficCounts['draft'] ?? 0)) }}</span>
                 </a>
                 <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'PROSES'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-amber-600 text-white border-amber-600 shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-amber-50 dark:hover:bg-amber-950/30' }}">
+                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-amber-600 text-white border-amber-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-amber-50 dark:hover:bg-amber-950/30' }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-white' : 'bg-amber-500' }}"></span>
                     <span>Di Proses</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeTrafficWorkStatus === 'PROSES' ? 'bg-white/20 text-white' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300' }}">{{ number_format((int) ($trafficCounts['proses'] ?? 0)) }}</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === 'PROSES' ? 'text-white/90' : 'text-amber-700 dark:text-amber-300' }}">{{ number_format((int) ($trafficCounts['proses'] ?? 0)) }}</span>
                 </a>
                 <a href="{{ route('core.traffic.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'SELESAI'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' }}">
+                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-white' : 'bg-emerald-500' }}"></span>
                     <span>Selesai</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeTrafficWorkStatus === 'SELESAI' ? 'bg-white/20 text-white' : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' }}">{{ number_format((int) ($trafficCounts['selesai'] ?? 0)) }}</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeTrafficWorkStatus === 'SELESAI' ? 'text-white/90' : 'text-emerald-700 dark:text-emerald-300' }}">{{ number_format((int) ($trafficCounts['selesai'] ?? 0)) }}</span>
                 </a>
             </div>
-            <span class="text-[11px] text-slate-500 dark:text-slate-400">Semua pekerjaan Traffic ditampilkan (Draft, Di Proses &amp; Selesai). Filter tersedia di setiap kolom tabel.</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Menampilkan semua pekerjaan Traffic · filter per kolom tersedia di header tabel</span>
         </div>
 
-        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="p-4 sm:px-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
-                <span class="font-semibold text-[14px] text-slate-900 dark:text-white truncate">Antrian Pergerakan Kargo &amp; Armada Truk</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 font-mono font-medium tabular-nums shrink-0">{{ $shipments->total() }} Kargo</span>
+                <h2 class="font-semibold text-[14px] text-slate-900 dark:text-white truncate">Antrian Pergerakan Kargo &amp; Armada Truk</h2>
+                <span class="text-[12px] text-slate-500 dark:text-slate-400 font-mono tabular-nums shrink-0">{{ $shipments->total() }} Kargo</span>
             </div>
             <form id="traffic-filter-form" method="GET" action="{{ route('core.traffic.index') }}" class="flex flex-wrap items-center gap-2 text-[12px]">
                 @if(request()->filled('eta_alert'))
@@ -526,7 +518,7 @@
                                 <div class="font-semibold text-slate-900 dark:text-white">{{ $shp->client->name ?? '-' }}</div>
                                 <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[230px]">{{ $shp->client?->address ?? 'Tujuan: Gudang Pabrik' }}</div>
                                 @if($shp->truck_plate_number || $shp->driver_name || $rawDriverPhone !== '')
-                                    <div class="mt-1.5 p-2 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08] space-y-1 text-[11px]">
+                                    <div class="mt-1.5 pt-1.5 border-t border-black/[0.05] dark:border-white/[0.06] space-y-0.5 text-[11px]">
                                         <div class="flex flex-wrap items-center gap-1.5">
                                             <i data-lucide="truck" class="w-3 h-3 text-[#0284c7] shrink-0"></i>
                                             <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $shp->truck_plate_number ?: '-' }}</span>
@@ -548,7 +540,7 @@
                                                     @if($waDigits !== '')
                                                         <a href="https://wa.me/{{ $waDigits }}" target="_blank" rel="noopener noreferrer"
                                                            title="Hubungi Supir via WhatsApp"
-                                                           class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 font-sans text-[10px] font-bold hover:bg-emerald-100">
+                                                           class="text-emerald-700 dark:text-emerald-300 font-sans text-[11px] font-semibold hover:underline">
                                                             WA
                                                         </a>
                                                     @endif
@@ -744,15 +736,7 @@
                                             title="{{ $totalGalleryPhotos > 0 ? 'Lihat ' . $totalGalleryPhotos . ' hasil foto & keterangan' : 'Belum ada foto (klik untuk lihat / upload)' }}">
                                         <i data-lucide="images" class="w-3.5 h-3.5 shrink-0"></i>
                                         <span>Lihat Hasil Foto</span>
-                                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold leading-none {{ $totalGalleryPhotos > 0 ? 'bg-sky-600 text-white' : 'bg-slate-200 dark:bg-white/15 text-slate-600 dark:text-slate-300' }}">{{ $totalGalleryPhotos }}</span>
-                                    </button>
-
-                                    <button type="button"
-                                            data-traffic-expense="{!! $trafficExpensePayloadJson !!}"
-                                            onclick="openTrafficExpenseModalFromBtn(this)"
-                                            class="btn-apple-tinted !h-8 !px-2.5 !text-[11px] cursor-pointer">
-                                        <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
-                                        <span>Req Biaya</span>
+                                        <span class="font-mono font-bold tabular-nums {{ $totalGalleryPhotos > 0 ? 'text-sky-700 dark:text-sky-300' : 'text-slate-500 dark:text-slate-400' }}">({{ $totalGalleryPhotos }})</span>
                                     </button>
 
                                     <x-action-menu :width="256" title="Opsi Traffic & Surat Jalan">
@@ -780,7 +764,7 @@
                                                 @click="open = false"
                                                 class="action-menu-item text-sky-600 dark:text-sky-400">
                                             <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
-                                            <span>Ajukan Biaya ke Finance</span>
+                                            <span>Req Biaya ke Finance</span>
                                         </button>
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
@@ -853,9 +837,9 @@
 </div>
 
 <!-- Modal Live Tracking Pelayaran & Penerbangan (Monitoring ETA Pos 5) -->
-<div id="modal-vessel-tracking" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modal-vessel-tracking').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
+<div id="modal-vessel-tracking" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-vessel-tracking').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-lg w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
         
         <!-- Modal Header -->
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
@@ -1101,9 +1085,9 @@
 </div>
 
 <!-- Modal Gate Out TPS & Pemilihan Vendor Trucking (Apple HIG) -->
-<div id="modal-gate-out" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modal-gate-out').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
+<div id="modal-gate-out" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-gate-out').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="w-12 h-1.5 bg-black/10 dark:bg-white/10 rounded-full mx-auto mb-4 sm:hidden"></div>
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <div>
@@ -1191,9 +1175,9 @@
 </div>
 
 <!-- Modal Rekap Biaya Operasional Lapangan & Pelabuhan (DO, Storage, LOLO, Trucking) -->
-<div id="modal-cost-recap" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modal-cost-recap').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
+<div id="modal-cost-recap" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-cost-recap').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-lg w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
             <div>
                 <h3 class="text-[16px] font-bold text-black dark:text-white flex items-center gap-2">
@@ -1269,9 +1253,9 @@
 </div>
 
 <!-- Modal POD Delivery (Apple HIG z-[200] Standalone Modal Architecture) -->
-<div id="modal-pod" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modal-pod').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
+<div id="modal-pod" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-pod').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="w-12 h-1.5 bg-black/10 dark:bg-white/10 rounded-full mx-auto mb-4 sm:hidden"></div>
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <h3 class="text-[16px] font-bold text-black dark:text-white">Konfirmasi Bukti Terima (POD)</h3>
@@ -1802,9 +1786,9 @@ function openPhotoInspectionModal(shipmentId, shipmentNumber, containerNo, sealN
 </script>
 
 <!-- Modal Foto Pemeriksaan Fisik SPJM & Segel Kembali -->
-<div id="modal-inspection-photo" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modal-inspection-photo').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px]">
+<div id="modal-inspection-photo" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-inspection-photo').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl p-6 pb-24 sm:pb-6 text-[13px]">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-4">
             <div>
                 <h3 class="text-[16px] font-bold text-black dark:text-white">Upload Foto Pemeriksaan Fisik / Segel Kembali</h3>
@@ -1857,9 +1841,9 @@ function openPhotoInspectionModal(shipmentId, shipmentNumber, containerNo, sealN
 </div>
 
 <!-- Modal Atur Jalur Pabean (Hijau / Kuning / Merah / Hold) -->
-<div id="modalCustomsStatus" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modalCustomsStatus').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
+<div id="modalCustomsStatus" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modalCustomsStatus').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
             <div>
                 <h3 class="text-[16px] font-bold text-black dark:text-white">Atur Jalur Kepabeanan</h3>
@@ -1894,9 +1878,9 @@ function openPhotoInspectionModal(shipmentId, shipmentNumber, containerNo, sealN
 </div>
 
 <!-- Modal Pengajuan Biaya Operasional Traffic ke Finance (Tercatat sbg Pengeluaran & Approval Finance) -->
-<div id="modal-traffic-expense-request" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modal-traffic-expense-request').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[94vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
+<div id="modal-traffic-expense-request" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-traffic-expense-request').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[94vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
         <div class="w-12 h-1.5 bg-black/10 dark:bg-white/10 rounded-full mx-auto mb-2 sm:hidden"></div>
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
             <div>
@@ -2088,8 +2072,8 @@ function openCustomsStatusModal(actionUrl, projectNo, currentChannel) {
 
 <!-- Modal Pop-Up Galeri & Slide Hasil Foto Traffic (Dengan Keterangan & Geser/Swipe) -->
 <div id="modal-traffic-photo-gallery" class="hidden fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="tpg-title">
-    <div onclick="closeTrafficPhotoGallery()" class="fixed inset-0 bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-5xl max-h-[92vh] flex flex-col overflow-hidden rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 shadow-2xl text-[13px]">
+    <div onclick="closeTrafficPhotoGallery()" class="fixed inset-0 bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-xl w-full sm:max-w-[94vw] lg:max-w-5xl max-h-[92vh] flex flex-col overflow-hidden rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 shadow-xl text-[13px]">
         <!-- Header -->
         <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-black/[0.06] dark:border-white/10 shrink-0">
             <div class="min-w-0">
@@ -2484,6 +2468,11 @@ function renderTrafficPhotoSlide() {
     }
 
     document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            ['modal-vessel-tracking', 'modal-gate-out', 'modal-cost-recap', 'modal-pod', 'modal-inspection-photo', 'modalCustomsStatus', 'modal-traffic-expense-request'].forEach((id) => {
+                document.getElementById(id)?.classList.add('hidden');
+            });
+        }
         const modal = document.getElementById('modal-traffic-photo-gallery');
         if (!modal || modal.classList.contains('hidden')) return;
         if (e.key === 'Escape') {

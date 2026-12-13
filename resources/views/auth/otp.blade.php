@@ -18,7 +18,7 @@
         }
         body {
             font-family: var(--f);
-            background-color: #0B1120;
+            background-color: #0B0B0D;
             color: #F8FAFC;
         }
         .mk {
@@ -27,8 +27,7 @@
             width: 36px;
             height: 36px;
             border-radius: 10px;
-            background: linear-gradient(180deg, #2997FF, #0071E3);
-            box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .35), 0 2px 6px rgba(0, 113, 227, .4);
+            background: #0284c7;
             color: #fff;
             font-family: var(--fd);
             font-weight: 700;
@@ -36,12 +35,12 @@
             line-height: 1;
         }
         .btn-apple {
-            border-radius: 980px;
-            transition: all .2s var(--ease);
+            border-radius: 12px;
+            min-height: 44px;
+            transition: background-color .2s var(--ease);
         }
         .btn-apple:hover {
-            filter: brightness(1.08);
-            transform: scale(1.005);
+            filter: brightness(1.06);
         }
     </style>
 </head>
@@ -59,7 +58,7 @@
             </p>
         </div>
 
-        <div class="bg-slate-900/90 backdrop-blur-xl p-8 rounded-3xl border border-slate-800 shadow-2xl">
+        <div class="bg-[#1C1C1E] p-6 sm:p-8 rounded-2xl border border-white/[0.08]">
             <!-- Alert & Messages -->
             @if(session('info'))
                 <script>
@@ -149,8 +148,8 @@
                 @endif
 
                 <button type="submit"
-                    class="btn-apple w-full py-3.5 px-6 bg-white dark:bg-[#1C1C1E] hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-colors cursor-pointer">
-                    Verifikasi Kode & Masuk &rarr;
+                    class="btn-apple w-full py-3 px-6 bg-[#0284c7] hover:bg-[#0071E3] text-white text-sm font-semibold active:scale-95 transition-colors cursor-pointer">
+                    Verifikasi Kode &amp; Masuk &rarr;
                 </button>
             </form>
 

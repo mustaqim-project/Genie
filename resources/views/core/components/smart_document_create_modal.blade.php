@@ -435,9 +435,12 @@ if (!window.createProjectModalManagerRegistered) {
 
 <!-- Modal Form Buat Dokumen Pabean (Sama dengan Core Document) -->
 <div id="{{ $modalId }}" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
+     role="dialog"
+     aria-modal="true"
+     aria-label="{{ $title }}"
      x-data="createProjectModalManager({ defaultType: '{{ $defaultType }}', lockType: {{ $lockType ? 'true' : 'false' }}, defaultAfterAction: '{{ $defaultAfterAction }}', pfx: '{{ $pfx }}', aiAvailable: {{ !empty($aiAvailability['available']) ? 'true' : 'false' }}, aiAutoDefault: {{ !empty($aiAvailability['available']) && !empty($aiAvailability['auto_enable']) ? 'true' : 'false' }}, aiModelName: '{{ e($aiAvailability['default_model'] ?? '') }}' })">
-    <div onclick="document.getElementById('{{ $modalId }}').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-5xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
+    <div onclick="document.getElementById('{{ $modalId }}').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-xl rounded-t-[28px] sm:rounded-[22px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
         
         <!-- Header Modal & Tab Navigasi -->
         <div class="flex items-start justify-between pb-4 border-b border-black/5 dark:border-white/5 mb-4">
@@ -452,28 +455,28 @@ if (!window.createProjectModalManagerRegistered) {
                     @endif
                     <span>{{ $title }}</span>
                 </h3>
-                <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5 leading-snug">
+                <p class="text-[12px] text-black/55 dark:text-white/55 mt-0.5 leading-snug">
                     {{ $subtitle }}
                 </p>
             </div>
-            <button type="button" onclick="document.getElementById('{{ $modalId }}').classList.add('hidden')" class="p-1.5 rounded-[8px] text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer">
+            <button type="button" onclick="document.getElementById('{{ $modalId }}').classList.add('hidden')" aria-label="Tutup modal buat proyek" class="p-1.5 rounded-[8px] text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
 
-        <!-- Mode Switcher Tabs (Apple Segmented Pill) -->
+        <!-- Mode Switcher Tabs -->
         <div class="inline-flex w-full p-1 rounded-[10px] bg-black/[0.04] dark:bg-white/[0.06] border border-black/5 dark:border-white/10 mb-4 font-semibold text-[12px]">
             <button type="button" 
                     @click="tab = 'ai'" 
-                    :class="tab === 'ai' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-xs font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
+                    :class="tab === 'ai' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
                     class="flex-1 py-1.5 px-3 rounded-[8px] transition-colors flex items-center justify-center space-x-2 cursor-pointer">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                <span>Unggah Berkas & Ekstraksi Otomatis</span>
-                <span class="px-1.5 py-0.2 bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold text-[11px] rounded-full">Praktis</span>
+                <span>Unggah Berkas &amp; Ekstraksi Otomatis</span>
+                <span class="px-1.5 py-0.5 bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold text-[11px] rounded-full">Praktis</span>
             </button>
             <button type="button" 
                     @click="tab = 'manual'" 
-                    :class="tab === 'manual' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-xs font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
+                    :class="tab === 'manual' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
                     class="flex-1 py-1.5 px-3 rounded-[8px] transition-colors flex items-center justify-center space-x-1.5 cursor-pointer">
                 <i data-lucide="file-edit" class="w-3.5 h-3.5"></i>
                 <span>Form Input Manual</span>
@@ -592,53 +595,53 @@ if (!window.createProjectModalManagerRegistered) {
                         <i :data-lucide="showSpecialDocs ? 'chevron-down' : 'chevron-right'" class="w-3.5 h-3.5"></i>
                         <span>Dokumen Pendukung Khusus & Perizinan Lartas (COO Form E, Polis Asuransi, Izin K/L) - Opsional</span>
                     </button>
-                    <div x-show="showSpecialDocs" x-transition class="mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-[14px] bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5">
+                    <div x-show="showSpecialDocs" x-transition class="mt-2.5 grid grid-cols-1 sm:grid-cols-3 rounded-[14px] bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.08] divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
                         <!-- 1. COO / Form E / Form D -->
-                        <div class="p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 bg-white dark:bg-[#2C2C2E] flex flex-col justify-between">
-                            <div class="mb-1.5">
+                        <div class="p-3 flex flex-col justify-between gap-2">
+                            <div>
                                 <span class="font-semibold text-black dark:text-white text-[11px] flex items-center space-x-1">
                                     <span>Certificate of Origin (COO)</span>
                                 </span>
-                                <p class="text-[11px] text-black/50 dark:text-white/50 mt-0.5">Form E / D / AK preferensi tarif.</p>
+                                <p class="text-[11px] text-black/55 dark:text-white/55 mt-0.5">Form E / D / AK preferensi tarif.</p>
                             </div>
                             <div>
                                 <input type="file" id="{{ $pfx }}input-coo-file" name="coo_file" accept=".pdf,.png,.jpg,.jpeg" class="hidden" @change="updateFileName('coo', $event)">
                                 <button type="button" onclick="document.getElementById('{{ $pfx }}input-coo-file').click()" 
-                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-black/70 dark:text-white/70 font-semibold text-[11px] truncate cursor-pointer">
+                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/75 dark:text-white/75 font-semibold text-[11px] truncate cursor-pointer">
                                     <span x-text="fileNames.coo ? '✓ ' + fileNames.coo : 'Upload Form E / COO'"></span>
                                 </button>
                             </div>
                         </div>
 
                         <!-- 2. Polis Asuransi Pengapalan -->
-                        <div class="p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 bg-white dark:bg-[#2C2C2E] flex flex-col justify-between">
-                            <div class="mb-1.5">
+                        <div class="p-3 flex flex-col justify-between gap-2">
+                            <div>
                                 <span class="font-semibold text-black dark:text-white text-[11px] flex items-center space-x-1">
                                     <span>Polis Asuransi Pengapalan</span>
                                 </span>
-                                <p class="text-[11px] text-black/50 dark:text-white/50 mt-0.5">Marine cargo insurance / nilai pertanggungan.</p>
+                                <p class="text-[11px] text-black/55 dark:text-white/55 mt-0.5">Marine cargo insurance / nilai pertanggungan.</p>
                             </div>
                             <div>
                                 <input type="file" id="{{ $pfx }}input-insurance-file" name="insurance_file" accept=".pdf,.png,.jpg,.jpeg" class="hidden" @change="updateFileName('insurance', $event)">
                                 <button type="button" onclick="document.getElementById('{{ $pfx }}input-insurance-file').click()" 
-                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-black/70 dark:text-white/70 font-semibold text-[11px] truncate cursor-pointer">
+                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/75 dark:text-white/75 font-semibold text-[11px] truncate cursor-pointer">
                                     <span x-text="fileNames.insurance ? '✓ ' + fileNames.insurance : 'Upload Polis Asuransi'"></span>
                                 </button>
                             </div>
                         </div>
 
                         <!-- 3. Surat Perizinan Lartas Khusus -->
-                        <div class="p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 bg-white dark:bg-[#2C2C2E] flex flex-col justify-between">
-                            <div class="mb-1.5">
+                        <div class="p-3 flex flex-col justify-between gap-2">
+                            <div>
                                 <span class="font-semibold text-black dark:text-white text-[11px] flex items-center space-x-1">
                                     <span>Izin Lartas / Dokumen Khusus</span>
                                 </span>
-                                <p class="text-[11px] text-black/50 dark:text-white/50 mt-0.5">LS Kemendag, PI, SNI, SDPPI, Barantan.</p>
+                                <p class="text-[11px] text-black/55 dark:text-white/55 mt-0.5">LS Kemendag, PI, SNI, SDPPI, Barantan.</p>
                             </div>
                             <div>
                                 <input type="file" id="{{ $pfx }}input-lartas-file" name="lartas_file" accept=".pdf,.png,.jpg,.jpeg,.zip" class="hidden" @change="updateFileName('lartas', $event)">
                                 <button type="button" onclick="document.getElementById('{{ $pfx }}input-lartas-file').click()" 
-                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-black/70 dark:text-white/70 font-semibold text-[11px] truncate cursor-pointer">
+                                        class="w-full py-1.5 px-2 rounded-[6px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/75 dark:text-white/75 font-semibold text-[11px] truncate cursor-pointer">
                                     <span x-text="fileNames.lartas ? '✓ ' + fileNames.lartas : 'Upload Izin Lartas'"></span>
                                 </button>
                             </div>
@@ -676,30 +679,30 @@ if (!window.createProjectModalManagerRegistered) {
                             :disabled="scanning"
                             class="btn-apple-filled !h-9 text-[12px] disabled:opacity-50 shrink-0 cursor-pointer">
                         <i data-lucide="scan-line" class="w-3.5 h-3.5" x-show="!scanning"></i>
-                        <span x-show="scanning" class="animate-spin">⏳</span>
+                        <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin" x-show="scanning" x-cloak></i>
                         <span x-text="scanning ? 'Memindai Bundle...' : 'Pindai & Auto-Detect'"></span>
                     </button>
                 </div>
 
-                <!-- CARD HASIL AUTO-DETEKSI DOKUMEN -->
-                <div x-show="scanned" class="p-4 rounded-[14px] bg-[#34C759]/10 border border-[#34C759]/20 text-[12px] space-y-3">
-                    <div class="flex items-center justify-between border-b border-[#34C759]/20 pb-2">
+                <!-- HASIL AUTO-DETEKSI DOKUMEN (Unified Surface) -->
+                <div x-show="scanned" class="rounded-[14px] bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 text-[12px] overflow-hidden">
+                    <div class="px-4 py-3 flex items-center justify-between border-b border-[#34C759]/20">
                         <div class="flex items-center space-x-2">
-                            <span class="w-5 h-5 rounded-full bg-[#34C759] text-white flex items-center justify-center font-bold text-xs">✓</span>
+                            <span class="w-5 h-5 rounded-full bg-[#34C759] text-white flex items-center justify-center font-bold text-xs shrink-0">&#10003;</span>
                             <div>
                                 <span class="font-bold text-[#248A3D] dark:text-[#30D158] text-[13px]">Bundle Dokumen Terdeteksi &amp; Siap Masuk Form CEISA</span>
                                 <span class="text-[11px] text-[#248A3D]/80 dark:text-[#30D158]/80 block" x-text="'Engine: ' + (detected.extraction_mode === 'AI_HYBRID' ? 'AI Hybrid + Rule Engine' : 'Rule Engine Offline (100% Tanpa AI)')"></span>
                             </div>
                         </div>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[#34C759]/20 text-[#248A3D] dark:text-[#30D158]"
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold tabular-nums bg-[#34C759]/20 text-[#248A3D] dark:text-[#30D158]"
                               x-text="'Skor Kesiapan ' + (crossValidation?.score || 95) + '%'"></span>
                     </div>
 
                     <!-- Cross Validation Checks -->
-                    <div x-show="crossValidation && crossValidation.checks" class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px]">
+                    <div x-show="crossValidation && crossValidation.checks" class="grid grid-cols-1 sm:grid-cols-3 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.06] dark:border-white/[0.08] divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-[11px]">
                         <template x-for="(chk, cIdx) in (crossValidation?.checks || [])" :key="cIdx">
-                            <div class="px-2.5 py-1.5 rounded-[8px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 flex items-start gap-1.5">
-                                <span :class="chk.status === 'ok' ? 'text-[#34C759]' : 'text-amber-500'" class="font-bold mt-0.2" x-text="chk.status === 'ok' ? '✓' : '!'"></span>
+                            <div class="px-3 py-2 flex items-start gap-1.5">
+                                <span :class="chk.status === 'ok' ? 'text-[#34C759]' : 'text-amber-500'" class="font-bold" x-text="chk.status === 'ok' ? '✓' : '!'"></span>
                                 <div class="min-w-0">
                                     <div class="font-semibold text-black dark:text-white truncate" x-text="chk.label"></div>
                                     <div class="text-black/55 dark:text-white/55 truncate" x-text="chk.detail"></div>
@@ -709,49 +712,49 @@ if (!window.createProjectModalManagerRegistered) {
                     </div>
 
                     <!-- Ringkasan Profil Klien & Pemasok -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                        <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[11px] text-black/45 dark:text-white/45 font-bold block tracking-normal">Klien Pemilik Barang:</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.06] dark:border-white/[0.08] divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-[11px]">
+                        <div class="p-3">
+                            <span class="text-[11px] text-black/50 dark:text-white/50 font-semibold block">Klien Pemilik Barang</span>
                             <strong class="text-black dark:text-white block font-semibold text-[12px] mt-0.5" x-text="detected.client_name || '-'"></strong>
-                            <span class="text-[11px] font-mono text-black/50 dark:text-white/50 block">NPWP: <span x-text="detected.client_npwp || '-'"></span></span>
+                            <span class="text-[11px] font-mono text-black/55 dark:text-white/55 block">NPWP: <span x-text="detected.client_npwp || '-'"></span></span>
                         </div>
-                        <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[11px] text-black/45 dark:text-white/45 font-bold block tracking-normal">Mitra Luar Negeri (Pemasok/Pembeli):</span>
+                        <div class="p-3">
+                            <span class="text-[11px] text-black/50 dark:text-white/50 font-semibold block">Mitra Luar Negeri (Pemasok/Pembeli)</span>
                             <strong class="text-black dark:text-white block font-semibold text-[12px] mt-0.5" x-text="detected.exporter_name || '-'"></strong>
-                            <span class="text-[11px] text-black/50 dark:text-white/50 block truncate" x-text="detected.exporter_address || '-'"></span>
+                            <span class="text-[11px] text-black/55 dark:text-white/55 block truncate" x-text="detected.exporter_address || '-'"></span>
                         </div>
                     </div>
 
-                    <!-- 4 Kartu Parameter Utama Logistik & Kepabeanan -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                        <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[11px] text-black/45 dark:text-white/45 block font-bold">Nomor B/L & Kontainer:</span>
+                    <!-- 4 Parameter Utama Logistik & Kepabeanan -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.06] dark:border-white/[0.08] divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-[11px]">
+                        <div class="p-3">
+                            <span class="text-[11px] text-black/50 dark:text-white/50 block font-semibold">Nomor B/L &amp; Kontainer</span>
                             <strong class="font-mono text-black dark:text-white block text-[12px] mt-0.5" x-text="detected.bl_number || '-'"></strong>
-                            <span class="text-[11px] font-mono text-black/50 dark:text-white/50 truncate block" x-text="detected.nomor_kontainer || '-'"></span>
+                            <span class="text-[11px] font-mono text-black/55 dark:text-white/55 truncate block" x-text="detected.nomor_kontainer || '-'"></span>
                         </div>
-                        <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[11px] text-black/45 dark:text-white/45 block font-bold">Pelayaran & Kapal:</span>
+                        <div class="p-3">
+                            <span class="text-[11px] text-black/50 dark:text-white/50 block font-semibold">Pelayaran &amp; Kapal</span>
                             <strong class="text-black dark:text-white truncate block text-[12px] mt-0.5" x-text="detected.shipping_vendor_name || '-'"></strong>
-                            <span class="text-[11px] text-black/50 dark:text-white/50 font-mono block" x-text="(detected.vessel_name || '-') + ' / ' + (detected.voyage_number || '-')"></span>
+                            <span class="text-[11px] text-black/55 dark:text-white/55 font-mono block" x-text="(detected.vessel_name || '-') + ' / ' + (detected.voyage_number || '-')"></span>
                         </div>
-                        <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[11px] text-black/45 dark:text-white/45 block font-bold">Nilai Komersial (CIF/FOB):</span>
+                        <div class="p-3">
+                            <span class="text-[11px] text-black/50 dark:text-white/50 block font-semibold">Nilai Komersial (CIF/FOB)</span>
                             <strong class="text-[#248A3D] dark:text-[#30D158] font-mono block text-[12px] mt-0.5 tabular-nums" x-text="(detected.currency || 'USD') + ' ' + Number(detected.total_cif || detected.total_fob || 0).toLocaleString()"></strong>
-                            <span class="text-[11px] text-black/50 dark:text-white/50 block">Kurs: <span class="font-mono tabular-nums" x-text="Number(detected.ndbm_kurs || 15850).toLocaleString()"></span></span>
+                            <span class="text-[11px] text-black/55 dark:text-white/55 block">Kurs: <span class="font-mono tabular-nums" x-text="Number(detected.ndbm_kurs || 15850).toLocaleString()"></span></span>
                         </div>
-                        <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 shadow-2xs">
-                            <span class="text-[11px] text-black/45 dark:text-white/45 block font-bold">Kemasan & Bobot:</span>
-                            <strong class="text-black dark:text-white block text-[12px] mt-0.5" x-text="(detected.total_kemasan || 0) + ' ' + (detected.jenis_kemasan || 'PKGS')"></strong>
-                            <span class="text-[11px] text-black/50 dark:text-white/50 font-mono block" x-text="'Bruto: ' + Number(detected.total_bruto || 0).toLocaleString() + ' Kg'"></span>
+                        <div class="p-3">
+                            <span class="text-[11px] text-black/50 dark:text-white/50 block font-semibold">Kemasan &amp; Bobot</span>
+                            <strong class="text-black dark:text-white block text-[12px] mt-0.5 tabular-nums" x-text="(detected.total_kemasan || 0) + ' ' + (detected.jenis_kemasan || 'PKGS')"></strong>
+                            <span class="text-[11px] text-black/55 dark:text-white/55 font-mono tabular-nums block" x-text="'Bruto: ' + Number(detected.total_bruto || 0).toLocaleString() + ' Kg'"></span>
                         </div>
                     </div>
 
                     <!-- Status Pos Tarif BTKI & Tombol Toggle Rincian -->
-                    <div class="bg-white dark:bg-[#1C1C1E] p-2.5 rounded-[10px] border border-black/5 dark:border-white/5 flex items-center justify-between shadow-2xs">
+                    <div class="bg-white dark:bg-[#1C1C1E] px-3.5 py-2.5 flex items-center justify-between">
                         <div class="flex items-center space-x-2">
                             <i data-lucide="list" class="w-4 h-4 text-[#5856D6]"></i>
                             <span class="font-medium text-black dark:text-white">
-                                Pos Tarif BTKI: <strong class="text-[#5856D6] dark:text-[#5E5CE6]" x-text="(detected.items?.length || 0) + ' Item Kargo Terklasifikasi Otomatis'"></strong>
+                                Pos Tarif BTKI: <strong class="text-[#5856D6] dark:text-[#5E5CE6] tabular-nums" x-text="(detected.items?.length || 0) + ' Item Kargo Terklasifikasi Otomatis'"></strong>
                             </span>
                         </div>
                         <button type="button" @click="showDetails = !showDetails" class="btn-apple-tinted !h-7 !px-2.5 !text-[11px] cursor-pointer">
@@ -1047,9 +1050,11 @@ if (!window.createProjectModalManagerRegistered) {
              class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6"
              role="dialog"
              aria-modal="true"
+             aria-label="Tambah Klien Baru Cepat"
+             @keydown.escape.window="showQuickClientModal = false"
              x-cloak>
-            <div @click="showQuickClientModal = false" class="fixed inset-0 bg-black/60 backdrop-blur-md"></div>
-            <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[22px] border border-black/10 dark:border-white/10 shadow-2xl p-5 pb-24 sm:pb-6 text-xs">
+            <div @click="showQuickClientModal = false" class="fixed inset-0 bg-black/60"></div>
+            <div class="relative z-10 app-modal-dialog app-modal-dialog-md bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[22px] border border-black/10 dark:border-white/10 shadow-2xl p-5 pb-24 sm:pb-6 text-xs">
                 <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5 mb-3">
                     <div class="flex items-center space-x-2">
                         <div class="w-8 h-8 rounded-lg bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
@@ -1057,10 +1062,10 @@ if (!window.createProjectModalManagerRegistered) {
                         </div>
                         <div>
                             <h4 class="text-sm font-bold text-black dark:text-white">Tambah Klien Baru Cepat</h4>
-                            <p class="text-[11px] text-black/50 dark:text-white/50">Daftarkan pemilik barang baru ke database</p>
+                            <p class="text-[11px] text-black/55 dark:text-white/55">Daftarkan pemilik barang baru ke database</p>
                         </div>
                     </div>
-                    <button type="button" @click="showQuickClientModal = false" class="p-1 rounded text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white cursor-pointer">
+                    <button type="button" @click="showQuickClientModal = false" aria-label="Tutup modal tambah klien" class="p-1.5 rounded text-black/45 dark:text-white/45 hover:text-black dark:hover:text-white cursor-pointer">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>

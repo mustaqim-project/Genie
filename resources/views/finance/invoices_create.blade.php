@@ -283,39 +283,39 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
         <!-- Left 8 Cols: Builder & Form -->
         <div class="lg:col-span-8 space-y-6">
 
-            <!-- Card 1: Sumber Invoice -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+            <!-- Section 1: Sumber Invoice -->
+            <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] space-y-4">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900 dark:text-white">Sumber Tagihan Invoice</h2>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tautkan ke proyek pengiriman untuk mengimpor biaya project atau buat invoice mandiri.</p>
                 </div>
 
                 <!-- Mode Selector -->
-                <div class="bg-black/[0.04] dark:bg-white/[0.05] p-1 rounded-2xl grid grid-cols-2 gap-1">
+                <div class="bg-black/[0.04] dark:bg-white/[0.05] p-1 rounded-2xl grid grid-cols-1 sm:grid-cols-2 gap-1">
                     <button type="button"
                             @click="switchSourceMode('project')"
-                            :class="sourceMode === 'project' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
-                            class="py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                            :class="sourceMode === 'project' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#38bdf8] font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
+                            class="min-h-[44px] sm:min-h-0 py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
                         <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>
                         <span>Ambil dari Project &amp; Pengeluaran</span>
                     </button>
                     <button type="button"
                             @click="switchSourceMode('standalone')"
-                            :class="sourceMode === 'standalone' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
-                            class="py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                            :class="sourceMode === 'standalone' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#38bdf8] font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'"
+                            class="min-h-[44px] sm:min-h-0 py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
                         <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
                         <span>Buat Invoice Mandiri (Custom Item)</span>
                     </button>
                 </div>
 
                 <!-- Pemilihan Project jika mode project -->
-                <div x-show="sourceMode === 'project'" class="p-4 rounded-2xl bg-sky-50/60 dark:bg-sky-950/20 border border-sky-200/80 dark:border-sky-800/40 space-y-3">
+                <div x-show="sourceMode === 'project'" class="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
                     <div>
-                        <label class="block font-bold text-slate-800 dark:text-white mb-1">Pilih Project / Shipment <span class="font-medium text-sky-700 dark:text-sky-400">(Otomatis memuat Klien &amp; Pengeluaran Project)</span></label>
-                        <select name="shipment_id"
+                        <label for="inv_shipment_id" class="block font-bold text-slate-800 dark:text-white mb-1">Pilih Project / Shipment <span class="font-medium text-sky-700 dark:text-sky-400">(Otomatis memuat Klien &amp; Pengeluaran Project)</span></label>
+                        <select id="inv_shipment_id" name="shipment_id"
                                 x-model="selectedShipmentId"
                                 @change="onProjectChange()"
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                             <option value="">-- Pilih Project / Nomor B/L --</option>
                             @foreach($shipments as $s)
                                 <option value="{{ $s->id }}">{{ $s->project_no ?? $s->shipment_number }} - {{ $s->client?->name ?? 'Tanpa Klien' }} (B/L: {{ $s->nomor_bl_awb ?? '-' }})</option>
@@ -387,8 +387,8 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                 </div>
             </div>
 
-            <!-- Card 2: Informasi Invoice & Pengaturan Pendataan Internal -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-5">
+            <!-- Section 2: Informasi Invoice & Pengaturan Pendataan Internal -->
+            <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] space-y-5">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900 dark:text-white">Informasi Invoice &amp; Klien</h2>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Data penerima tagihan, tanggal penerbitan, serta batas jatuh tempo pembayaran.</p>
@@ -396,8 +396,8 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="sm:col-span-2">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Klien / Importir <span class="text-rose-500">*</span></label>
-                        <select name="client_id" x-model="clientId" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                        <label for="inv_client_id" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Klien / Importir <span class="text-rose-500">*</span></label>
+                        <select id="inv_client_id" name="client_id" x-model="clientId" required class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                             <option value="">-- Pilih Importir / Klien --</option>
                             @foreach($clients as $c)
                                 <option value="{{ $c->id }}">{{ $c->name }} (NPWP: {{ $c->npwp ?? '-' }})</option>
@@ -405,37 +405,37 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                         </select>
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Terbit <span class="text-rose-500">*</span></label>
-                        <input type="date" name="tanggal" required value="{{ old('tanggal', now()->format('Y-m-d')) }}" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                        <label for="inv_tanggal" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Terbit <span class="text-rose-500">*</span></label>
+                        <input id="inv_tanggal" type="date" name="tanggal" required value="{{ old('tanggal', now()->format('Y-m-d')) }}" class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jatuh Tempo (Due Date) <span class="text-rose-500">*</span></label>
-                        <input type="date" name="jatuh_tempo" required value="{{ old('jatuh_tempo', now()->addDays(14)->format('Y-m-d')) }}" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                        <label for="inv_jatuh_tempo" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jatuh Tempo (Due Date) <span class="text-rose-500">*</span></label>
+                        <input id="inv_jatuh_tempo" type="date" name="jatuh_tempo" required value="{{ old('jatuh_tempo', now()->addDays(14)->format('Y-m-d')) }}" class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Bukti Pengeluaran (Opsional)</label>
-                        <input type="file" name="proof_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px] py-1.5 text-slate-600 dark:text-slate-300">
+                        <label for="inv_proof_file" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Bukti Pengeluaran (Opsional)</label>
+                        <input id="inv_proof_file" type="file" name="proof_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px] py-1.5 text-slate-600 dark:text-slate-300">
                     </div>
                 </div>
 
                 <!-- Sub-section: Pengaturan Pendataan & Pajak (Internal) -->
-                <div class="pt-4 border-t border-slate-100 dark:border-white/10 space-y-3">
+                <div class="pt-4 border-t border-black/[0.06] dark:border-white/10 space-y-3">
                     <div>
                         <h3 class="text-xs font-bold text-slate-800 dark:text-slate-200">Pengaturan Pendataan &amp; Pajak (Internal)</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">Hanya untuk keperluan klasifikasi pembukuan internal &amp; perhitungan pajak, tidak ditampilkan pada invoice klien.</p>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Klasifikasi Invoice (Internal)</label>
-                            <select name="invoice_type" x-model="invoiceType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                            <label for="inv_invoice_type" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Klasifikasi Invoice (Internal)</label>
+                            <select id="inv_invoice_type" name="invoice_type" x-model="invoiceType" class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                 <option value="GABUNGAN">Invoice Gabungan (Jasa + Rembes)</option>
                                 <option value="JASA">Invoice Jasa (HPP + PPN {{ $taxConfig['ppn_jasa_pct'] ?? 1.1 }}% + PPh)</option>
                                 <option value="REMBES">Invoice Rembes (Cost-to-Cost Bebas PPN)</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Potongan PPh (Setting Pajak)</label>
-                            <select name="pph_type" x-model="pphType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                            <label for="inv_pph_type" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Potongan PPh (Setting Pajak)</label>
+                            <select id="inv_pph_type" name="pph_type" x-model="pphType" class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                 <option value="NONE">Tanpa PPh (0%)</option>
                                 <option value="PPH_23">PPh Pasal 23 ({{ $taxConfig['pph23_pct'] ?? 2.0 }}%)</option>
                                 <option value="PPH_FINAL">PPh Final ({{ $taxConfig['pph_final_pct'] ?? 0.5 }}%)</option>
@@ -445,8 +445,8 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                 </div>
             </div>
 
-            <!-- Card 3: Builder Daftar Item Tagihan Dinamis -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+            <!-- Section 3: Builder Daftar Item Tagihan Dinamis -->
+            <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 class="text-sm font-bold text-slate-900 dark:text-white">Daftar Item Tagihan Invoice</h2>
@@ -454,63 +454,63 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         @if($masterCostItems->isNotEmpty())
-                            <select x-model="selectedMasterId" @change="addMasterItem()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-[11px] font-semibold">
+                            <select x-model="selectedMasterId" @change="addMasterItem()" aria-label="Pilih komponen dari Master Biaya" class="px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-[11px] font-semibold">
                                 <option value="">+ Dari Master Biaya...</option>
                                 @foreach($masterCostItems as $mc)
                                     <option value="{{ $mc->id }}">{{ $mc->name }} (Rp {{ number_format($mc->default_price_idr ?? 0, 0, ',', '.') }})</option>
                                 @endforeach
                             </select>
                         @endif
-                        <button type="button" @click="addEmptyItem()" class="btn-apple-tinted !h-8 !px-3 text-[11px] cursor-pointer inline-flex items-center gap-1">
+                        <button type="button" @click="addEmptyItem()" class="btn-apple-tinted !h-9 sm:!h-8 !px-3 text-[11px] cursor-pointer inline-flex items-center gap-1">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                             <span>Tambah Item Manual</span>
                         </button>
                     </div>
                 </div>
 
-                <div class="space-y-3">
+                <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08] border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-hidden">
                     <template x-for="(item, idx) in items" :key="item.uid">
-                        <div class="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-3">
+                        <div class="p-3.5 sm:p-4 bg-white dark:bg-[#1C1C1E] space-y-3">
                             <input type="hidden" :name="'items[' + idx + '][cost_item_id]'" :value="item.cost_item_id">
                             <input type="hidden" :name="'items[' + idx + '][cost_bucket]'" :value="item.cost_bucket">
 
                             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                                 <div class="sm:col-span-5">
                                     <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Deskripsi Item <span class="text-rose-500">*</span></label>
-                                    <input type="text" :name="'items[' + idx + '][description]'" x-model="item.description" required placeholder="Contoh: Jasa Handling / Bea Masuk / Trucking" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
+                                    <input type="text" :name="'items[' + idx + '][description]'" x-model="item.description" required placeholder="Contoh: Jasa Handling / Bea Masuk / Trucking" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs">
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Qty</label>
-                                    <input type="number" step="any" min="0.01" :name="'items[' + idx + '][qty]'" x-model.number="item.qty" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs font-mono">
+                                    <input type="number" step="any" min="0.01" :name="'items[' + idx + '][qty]'" x-model.number="item.qty" class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-mono tabular-nums">
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Satuan</label>
-                                    <input type="text" :name="'items[' + idx + '][unit]'" x-model="item.unit" list="invoice-unit-options" maxlength="30" placeholder="Shipment" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
+                                    <input type="text" :name="'items[' + idx + '][unit]'" x-model="item.unit" list="invoice-unit-options" maxlength="30" placeholder="Shipment" class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs">
                                 </div>
                                 <div class="sm:col-span-3">
                                     <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Harga Satuan (IDR) <span class="text-rose-500">*</span></label>
-                                    <input type="number" step="any" min="0" :name="'items[' + idx + '][unit_price_idr]'" x-model.number="item.unit_price_idr" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs font-mono">
+                                    <input type="number" step="any" min="0" :name="'items[' + idx + '][unit_price_idr]'" x-model.number="item.unit_price_idr" required class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-mono tabular-nums">
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center pt-2 border-t border-slate-200/70 dark:border-white/10">
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
                                 <div class="sm:col-span-4">
                                     <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Pendataan (Internal)</label>
-                                    <select :name="'items[' + idx + '][line_kind]'" x-model="item.line_kind" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs font-semibold">
+                                    <select :name="'items[' + idx + '][line_kind]'" x-model="item.line_kind" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-semibold">
                                         <option value="JASA">JASA (Kena PPN)</option>
                                         <option value="REMBES">REMBES (Non-PPN)</option>
                                     </select>
                                 </div>
                                 <div class="sm:col-span-4">
                                     <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">HPP Item (IDR Opsional)</label>
-                                    <input type="number" step="any" min="0" :name="'items[' + idx + '][hpp_idr]'" x-model.number="item.hpp_idr" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs font-mono">
+                                    <input type="number" step="any" min="0" :name="'items[' + idx + '][hpp_idr]'" x-model.number="item.hpp_idr" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-mono tabular-nums">
                                 </div>
                                 <div class="sm:col-span-3 text-left sm:text-right">
                                     <span class="block text-[11px] text-slate-500 dark:text-slate-400">Subtotal Baris</span>
                                     <span class="font-mono font-bold text-slate-900 dark:text-white tabular-nums" x-text="'Rp ' + lineAmount(item).toLocaleString('id-ID')"></span>
                                 </div>
                                 <div class="sm:col-span-1 flex justify-end">
-                                    <button type="button" @click="removeItemRow(idx)" class="p-2 rounded-lg text-rose-500 hover:bg-rose-500/10 cursor-pointer" title="Hapus Baris">
+                                    <button type="button" @click="removeItemRow(idx)" aria-label="Hapus baris item" class="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 p-2 rounded-lg text-rose-500 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer" title="Hapus Baris">
                                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                                     </button>
                                 </div>
@@ -520,10 +520,10 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                 </div>
             </div>
 
-            <!-- Card 4: Catatan / Instruksi Pembayaran -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-2">
+            <!-- Section 4: Catatan / Instruksi Pembayaran -->
+            <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] space-y-2">
                 <label for="invoice-catatan" class="block text-sm font-bold text-slate-900 dark:text-white">Catatan / Instruksi Pembayaran</label>
-                <textarea id="invoice-catatan" name="catatan" rows="3" placeholder="Contoh: Harap transfer ke Rekening BCA PT Agung Trans Solusindo..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">{{ old('catatan') }}</textarea>
+                <textarea id="invoice-catatan" name="catatan" rows="3" placeholder="Contoh: Harap transfer ke Rekening BCA PT Agung Trans Solusindo..." class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] focus:outline-none">{{ old('catatan') }}</textarea>
             </div>
 
         </div>
@@ -532,8 +532,8 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
         <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-20 lg:self-start">
 
             <!-- Ringkasan Tagihan Invoice (Klien) -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
-                <div class="pb-3 border-b border-slate-100 dark:border-white/10">
+            <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] space-y-4">
+                <div class="pb-3 border-b border-black/[0.06] dark:border-white/10">
                     <h2 class="text-sm font-bold text-slate-900 dark:text-white">Ringkasan Tagihan Invoice</h2>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Total nilai tagihan yang tercetak untuk klien</p>
                 </div>
@@ -547,13 +547,13 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                         <span class="font-sans">PPN (<span x-text="invoiceType === 'REMBES' ? '0' : ppnRatePct"></span>%):</span>
                         <span class="font-semibold text-sky-600 dark:text-sky-400 tabular-nums" x-text="'Rp ' + ppn.toLocaleString('id-ID')"></span>
                     </div>
-                    <div class="pt-3 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
+                    <div class="pt-3 border-t border-black/[0.06] dark:border-white/10 flex items-center justify-between">
                         <span class="font-sans text-xs font-bold text-slate-900 dark:text-white">Total Tagihan (IDR):</span>
-                        <span class="text-lg font-bold text-[#0284c7] tabular-nums" x-text="'Rp ' + total.toLocaleString('id-ID')"></span>
+                        <span class="text-lg font-bold text-[#0284c7] dark:text-[#38bdf8] tabular-nums" x-text="'Rp ' + total.toLocaleString('id-ID')"></span>
                     </div>
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 dark:border-white/10 flex flex-col gap-2.5">
+                <div class="pt-3 border-t border-black/[0.06] dark:border-white/10 flex flex-col gap-2.5">
                     <button type="submit" class="btn-apple-filled w-full justify-center !h-10 !text-xs">
                         <i data-lucide="check" class="w-4 h-4"></i>
                         <span>Terbitkan Invoice Klien</span>
@@ -565,7 +565,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
             </div>
 
             <!-- Ringkasan Pendataan Internal (Akuntansi & Pajak) -->
-            <div class="bg-slate-50 dark:bg-[#1C1C1E] p-5 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 space-y-3">
+            <div class="bg-slate-50 dark:bg-[#1C1C1E] p-5 rounded-2xl border border-dashed border-black/15 dark:border-white/15 space-y-3">
                 <div class="pb-2 border-b border-slate-200 dark:border-white/10">
                     <h3 class="text-xs font-bold text-slate-900 dark:text-white">Ringkasan Pendataan Internal</h3>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tidak tampil pada invoice cetak klien</p>

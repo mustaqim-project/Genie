@@ -46,17 +46,18 @@
         $doDoneCount = $doLogs->where('status', 'COMPLETED')->count();
     @endphp
     @if($kpiStepLogs->isNotEmpty())
-    <div x-data="{ showKpiDetail: false }" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-xs space-y-3">
+    <div x-data="{ showKpiDetail: false }" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-3 text-xs">
                 <span class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <i data-lucide="activity" class="w-4 h-4 text-[#0284c7]"></i>
+                    <i data-lucide="activity" class="w-4 h-4 text-[#0284c7] dark:text-[#0A84FF]"></i>
                     <span>KPI SLA Per Step</span>
                 </span>
-                <span class="px-2.5 py-0.5 rounded-full font-mono bg-sky-50 text-[#0284c7] dark:bg-sky-950/40 dark:text-sky-300 border border-sky-200/70">
+                <span class="text-[11px] font-mono tabular-nums text-[#0284c7] dark:text-[#0A84FF] font-semibold">
                     Tim Dok: {{ $drafterDoneCount }}/11 Step
                 </span>
-                <span class="px-2.5 py-0.5 rounded-full font-mono bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/70">
+                <span class="text-black/20 dark:text-white/20">&middot;</span>
+                <span class="text-[11px] font-mono tabular-nums text-amber-700 dark:text-amber-300 font-semibold">
                     Tim DO: {{ $doDoneCount }}/9 Step
                 </span>
             </div>
@@ -69,33 +70,35 @@
                 </a>
             </div>
         </div>
-        <div x-show="showKpiDetail" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] text-xs">
-            @foreach([['Tim Dok (Drafter - 11 Step)', $drafterLogs], ['Tim Dok (DO / Slim - 9 Step)', $doLogs]] as [$trackLabel, $trackRows])
-            <div class="space-y-1.5">
+        <div x-show="showKpiDetail" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] text-xs">
+            @foreach([['Tim Dok (Drafter - 11 Step)', $drafterLogs], ['Tim Dok (DO - 9 Step)', $doLogs]] as [$trackLabel, $trackRows])
+            <div>
                 <div class="font-bold text-slate-800 dark:text-slate-100 mb-2">{{ $trackLabel }}</div>
-                @foreach($trackRows as $st)
-                <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.04] dark:border-white/[0.05]">
-                    <div class="min-w-0">
-                        <span class="font-mono font-bold text-slate-500 mr-1">#{{ $st->step_number }}</span>
-                        <span class="text-slate-800 dark:text-slate-200">{{ $st->step_title }}</span>
-                        @if($st->revision_count > 0)
-                            <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-mono">Rev: {{ $st->revision_count }}x</span>
-                        @endif
+                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] rounded-xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+                    @foreach($trackRows as $st)
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 bg-black/[0.015] dark:bg-white/[0.02]">
+                        <div class="min-w-0">
+                            <span class="font-mono font-bold text-slate-500 dark:text-slate-400 mr-1">#{{ $st->step_number }}</span>
+                            <span class="text-slate-800 dark:text-slate-200">{{ $st->step_title }}</span>
+                            @if($st->revision_count > 0)
+                                <span class="ml-1 text-[11px] font-mono text-amber-700 dark:text-amber-300">(Rev {{ $st->revision_count }}x)</span>
+                            @endif
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 font-mono text-[11px] tabular-nums">
+                            @if($st->duration_minutes !== null)
+                                <span class="text-slate-500 dark:text-slate-400">{{ $st->duration_minutes }}m/{{ $st->target_sla_minutes }}m</span>
+                            @endif
+                            <span class="px-2 py-0.5 rounded-full font-semibold
+                                {{ $st->sla_status === 'LATE' ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
+                                    : ($st->status === 'COMPLETED' ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                                    : ($st->status === 'IN_PROGRESS' ? 'bg-sky-500/12 text-[#0284c7] dark:text-[#0A84FF]'
+                                    : 'bg-black/[0.05] text-slate-500 dark:bg-white/10 dark:text-slate-400')) }}">
+                                {{ $st->status === 'COMPLETED' && $st->sla_status ? $st->sla_status : $st->status }}
+                            </span>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
-                        @if($st->duration_minutes !== null)
-                            <span class="text-slate-500">{{ $st->duration_minutes }}m/{{ $st->target_sla_minutes }}m</span>
-                        @endif
-                        <span class="px-2 py-0.5 rounded-full font-semibold
-                            {{ $st->sla_status === 'LATE' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                                : ($st->status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                : ($st->status === 'IN_PROGRESS' ? 'bg-sky-100 text-[#0284c7] dark:bg-sky-950/50 dark:text-sky-300'
-                                : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400')) }}">
-                            {{ $st->status === 'COMPLETED' && $st->sla_status ? $st->sla_status : $st->status }}
-                        </span>
-                    </div>
+                    @endforeach
                 </div>
-                @endforeach
             </div>
             @endforeach
         </div>
@@ -116,37 +119,37 @@
     <div id="workspace-tabs" 
          x-data="{ activeTab: 'docs' }"
          x-on:switch-workspace-tab.window="activeTab = $event.detail"
-         class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-hidden scroll-mt-6">
+         class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden scroll-mt-6">
         
-        <div class="border-b border-black/[0.06] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.02] p-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-            <div class="flex items-center gap-1.5 overflow-x-auto">
+        <div class="border-b border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 <button type="button" @click="activeTab = 'docs'"
-                        :class="activeTab === 'docs' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                        class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                        :class="activeTab === 'docs' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF]' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                        class="min-h-[40px] sm:min-h-0 py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
                     <i data-lucide="files" class="w-3.5 h-3.5"></i>
                     <span>Berkas Proyek &amp; Lampiran</span>
-                    <span class="px-1.5 py-0.2 rounded-md text-[11px] bg-black/5 dark:bg-white/10 font-mono">{{ $shipment->documents->count() }}</span>
+                    <span class="font-mono tabular-nums text-[11px] text-black/50 dark:text-white/50">({{ $shipment->documents->count() }})</span>
                 </button>
 
                 <button type="button" @click="activeTab = 'ops'"
-                        :class="activeTab === 'ops' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                        class="py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
+                        :class="activeTab === 'ops' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF]' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                        class="min-h-[40px] sm:min-h-0 py-2 px-3.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer">
                     <i data-lucide="truck" class="w-3.5 h-3.5"></i>
                     <span>DO Pelayaran &amp; Lapangan</span>
                 </button>
             </div>
 
-            <div class="flex items-center gap-1.5 overflow-x-auto">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 <a href="{{ $wsBcEditUrl }}"
-                   class="py-1.5 px-3 rounded-xl border border-[#0284c7]/25 bg-[#0284c7]/5 hover:bg-[#0284c7]/10 text-[#0284c7] transition-colors whitespace-nowrap inline-flex items-center gap-1.5 text-[11px] font-semibold">
+                   class="min-h-[38px] sm:min-h-0 py-1.5 px-3 rounded-xl border border-[#0284c7]/25 bg-[#0284c7]/8 hover:bg-[#0284c7]/14 text-[#0284c7] dark:text-[#0A84FF] transition-colors whitespace-nowrap inline-flex items-center gap-1.5 text-[11px] font-semibold">
                     <i data-lucide="package" class="w-3.5 h-3.5"></i>
                     <span>Barang, HS &amp; Dokumen ({{ $wsBcLabel }})</span>
-                    <span class="px-1.5 py-0.2 rounded-md bg-[#0284c7]/15 font-mono">{{ $shipment->items->count() }}</span>
+                    <span class="font-mono tabular-nums">({{ $shipment->items->count() }})</span>
                     <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
                 </a>
 
                 <a href="{{ $wsBcShowUrl }}"
-                   class="py-1.5 px-3 rounded-xl border border-purple-300/70 dark:border-purple-800/60 bg-purple-50/70 dark:bg-purple-950/30 hover:bg-purple-100/70 text-purple-700 dark:text-purple-300 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 text-[11px] font-semibold">
+                   class="min-h-[38px] sm:min-h-0 py-1.5 px-3 rounded-xl border border-indigo-300/60 dark:border-indigo-700/60 bg-indigo-500/8 hover:bg-indigo-500/14 text-indigo-700 dark:text-indigo-300 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 text-[11px] font-semibold">
                     <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
                     <span>Approval &amp; CEISA ({{ $wsBcLabel }})</span>
                     <i data-lucide="arrow-up-right" class="w-3 h-3"></i>

@@ -39,7 +39,7 @@
 
     <!-- 2. Banner Transparan Alur & Inspeksi Dokumen (Billing / NPE Terbit - Standard Sky-Blue BC 2.0) -->
     @if($isBillingLocked)
-    <div class="p-4 sm:p-5 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-900/50 text-slate-800 dark:text-slate-200 text-xs flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+    <div class="p-4 sm:p-5 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/50 text-slate-800 dark:text-slate-200 text-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-start sm:items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/50 text-[#0284c7] flex items-center justify-center shrink-0">
                 <i data-lucide="shield-check" class="w-5 h-5"></i>
@@ -60,13 +60,13 @@
         </div>
         <div class="flex items-center gap-2 shrink-0">
             <a href="{{ route('bc30.edit', $bc30->id) }}"
-               class="btn-apple-filled text-xs inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl shadow-xs">
+               class="btn-apple-filled text-xs inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl">
                 <i data-lucide="eye" class="w-4 h-4"></i>
                 <span>Buka Wizard 9 Tahap (Inspeksi)</span>
             </a>
             <button type="button"
                     onclick="document.getElementById('modal-upload-pelengkap-bc30')?.classList.remove('hidden')"
-                    class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer text-xs shadow-2xs">
+                    class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer text-xs">
                 <i data-lucide="upload" class="w-3.5 h-3.5 text-[#0284c7]"></i>
                 <span>Unggah Berkas Fisik</span>
             </button>
@@ -82,7 +82,7 @@
         $bc30Subtitle = 'Kantor Pabean Muat: ' . $bc30->kode_kantor . ' (' . $bc30->nama_kantor . ') · Dibuat: ' . $bc30->created_at->format('d/m/Y H:i')
             . ($bc30->ceisa_header_id ? ' · Header ID: ' . $bc30->ceisa_header_id : '')
             . ($bc30->submitted_at ? ' · Terkirim: ' . $bc30->submitted_at->format('d/m/Y H:i') : '');
-        $bc30Badge = 'BC 3.0 · ' . $bc30->status . ($bc30->jalur ? ' · Jalur ' . $bc30->jalur : '') . ' · v' . ($bc30->version_number ?? 1);
+        $bc30Badge = 'BC 3.0 (PEB) · ' . $bc30->status . ($bc30->jalur ? ' · Jalur ' . $bc30->jalur : '') . ' · v' . ($bc30->version_number ?? 1);
     @endphp
     <x-module-header
         :title="$bc30->nomor_aju"
@@ -90,6 +90,7 @@
         :badge="$bc30Badge"
         badge-tone="sky"
         :breadcrumbs="[
+            ['label' => 'Semua Proyek', 'url' => route('core.document.index')],
             ['label' => 'BC 3.0 (Ekspor)', 'url' => route('bc30.index')],
             ['label' => $bc30->nomor_aju],
         ]"
@@ -229,10 +230,10 @@
     </x-module-header>
 
     <!-- Banner Status & Pelacakan 11 Pos Ekspor -->
-    <div class="rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 sm:p-5 shadow-xs space-y-4">
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4">
         <!-- Diagnostic Banner saat SUBMISSION_PENDING_RETRY atau REJECT -->
         @if(!empty($errorDiagnosis) && in_array(strtoupper((string) $bc30->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true))
-            <div class="mt-4 p-4 rounded-2xl border text-xs space-y-2 {{ strtoupper((string) $bc30->status) === 'SUBMISSION_PENDING_RETRY' ? 'bg-orange-50/90 dark:bg-orange-950/30 border-orange-300 dark:border-orange-800/60 text-orange-900 dark:text-orange-200' : 'bg-rose-50/90 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800/60 text-rose-900 dark:text-rose-200' }}">
+            <div class="p-4 rounded-xl border text-xs space-y-2 {{ strtoupper((string) $bc30->status) === 'SUBMISSION_PENDING_RETRY' ? 'bg-orange-50/90 dark:bg-orange-950/30 border-orange-300 dark:border-orange-800/60 text-orange-900 dark:text-orange-200' : 'bg-rose-50/90 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800/60 text-rose-900 dark:text-rose-200' }}">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2 font-bold">
                         <i data-lucide="alert-octagon" class="w-4 h-4 shrink-0"></i>
@@ -250,7 +251,7 @@
             $compErrors = $compliance['errors'] ?? [];
             $compWarnings = $compliance['warnings'] ?? [];
         @endphp
-        <div class="mt-4 p-3.5 rounded-2xl border text-xs space-y-2 {{ empty($compErrors) ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200' : 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/50 text-rose-900 dark:text-rose-200' }}">
+        <div class="p-3.5 rounded-xl border text-xs space-y-2 {{ empty($compErrors) ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200' : 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/50 text-rose-900 dark:text-rose-200' }}">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <i data-lucide="{{ empty($compErrors) ? 'shield-check' : 'shield-alert' }}" class="w-4 h-4 shrink-0"></i>
@@ -349,7 +350,7 @@
     @if($bc30->kode_billing || $bc30->nomor_sppb_npe)
     <div class="grid grid-cols-1 {{ ($bc30->kode_billing && $bc30->nomor_sppb_npe) ? 'md:grid-cols-2' : '' }} gap-5">
         @if($bc30->kode_billing)
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-amber-500/35 border-l-4 border-l-amber-500 shadow-xs">
+            <div id="billing-card" class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-amber-500/35 border-l-4 border-l-amber-500">
                 <div class="flex items-center justify-between mb-4">
                     <span class="px-2.5 py-0.5 rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-300 font-semibold text-xs">
                         Kode Billing Ekspor MPN G3
@@ -369,7 +370,7 @@
         @endif
 
         @if($bc30->nomor_sppb_npe)
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-emerald-500/35 border-l-4 border-l-emerald-500 shadow-xs">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-emerald-500/35 border-l-4 border-l-emerald-500">
                 <div class="flex items-center justify-between mb-4">
                     <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-semibold text-xs">
                         Respon Resmi: Nota Pelayanan Ekspor (NPE) Terbit
@@ -393,7 +394,7 @@
 
     <!-- 6. Operasional 11 Pos & Delegasi SLA Tim Ekspor (Terorganisir di Bawah Ringkasan Utama) -->
     @if(isset($shipment))
-        <details class="group bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-hidden">
+        <details class="group bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
             <summary class="px-5 py-4 cursor-pointer flex items-center justify-between gap-3 text-xs font-bold text-slate-800 dark:text-white hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] flex items-center justify-center shrink-0">
@@ -416,90 +417,90 @@
     @endif
 
     <!-- Ringkasan Nilai Pabean, Pungutan Ekspor, Entitas & Kesiapan Barang -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-6">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] space-y-6">
         <div>
             <h2 class="text-base font-bold text-slate-900 dark:text-white mb-4">Ringkasan Devisa Ekspor (FOB) &amp; Kewajiban Pungutan</h2>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-4">
-                <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                    <span class="text-slate-400 dark:text-slate-500 block font-medium">Devisa Ekspor FOB ({{ $bc30->kode_valuta }})</span>
-                    <span class="font-mono font-bold text-slate-800 dark:text-white text-sm tabular-nums">{{ $bc30->kode_valuta }} {{ number_format($bc30->total_nilai, 2) }}</span>
+            <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.06] text-xs mb-4">
+                <div class="p-3.5">
+                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Devisa Ekspor FOB ({{ $bc30->kode_valuta }})</span>
+                    <span class="font-mono font-bold text-slate-900 dark:text-white text-sm tabular-nums">{{ $bc30->kode_valuta }} {{ number_format($bc30->total_nilai, 2) }}</span>
                 </div>
-                <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                    <span class="text-slate-400 dark:text-slate-500 block font-medium">Kurs KMK (NDPBM)</span>
-                    <span class="font-mono font-bold text-slate-800 dark:text-white text-sm tabular-nums">Rp {{ number_format($bc30->ndbm_kurs, 2, ',', '.') }}</span>
+                <div class="p-3.5">
+                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Kurs KMK (NDPBM)</span>
+                    <span class="font-mono font-bold text-slate-900 dark:text-white text-sm tabular-nums">Rp {{ number_format($bc30->ndbm_kurs, 2, ',', '.') }}</span>
                 </div>
-                <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                    <span class="text-slate-400 dark:text-slate-500 block font-medium">Total Devisa IDR</span>
-                    <span class="font-mono font-bold text-slate-800 dark:text-white text-sm tabular-nums">Rp {{ number_format($bc30->total_nilai_idr, 0, ',', '.') }}</span>
+                <div class="p-3.5">
+                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Total Devisa IDR</span>
+                    <span class="font-mono font-bold text-slate-900 dark:text-white text-sm tabular-nums">Rp {{ number_format($bc30->total_nilai_idr, 0, ',', '.') }}</span>
                 </div>
-                <div class="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06]">
-                    <span class="text-slate-400 dark:text-slate-500 block font-medium">Bruto / Netto / Kemasan</span>
-                    <span class="font-mono font-bold text-slate-800 dark:text-white text-sm tabular-nums">{{ number_format($bc30->total_bruto, 2) }} / {{ number_format($bc30->total_netto, 2) }} KG</span>
-                    <div class="text-[11px] text-slate-400 font-mono mt-0.5">{{ $bc30->total_kemasan ?? 0 }} Kemasan | {{ $bc30->total_kontainer ?? 0 }} Kontainer</div>
+                <div class="p-3.5">
+                    <span class="text-slate-500 dark:text-slate-400 block font-medium">Bruto / Netto / Kemasan</span>
+                    <span class="font-mono font-bold text-slate-900 dark:text-white text-sm tabular-nums">{{ number_format($bc30->total_bruto, 2) }} / {{ number_format($bc30->total_netto, 2) }} KG</span>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5 tabular-nums">{{ $bc30->total_kemasan ?? 0 }} Kemasan | {{ $bc30->total_kontainer ?? 0 }} Kontainer</div>
                 </div>
             </div>
 
             <!-- Matriks Pungutan Ekspor (Bea Keluar & Dana Sawit) -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
-                    <span class="text-slate-500 font-semibold">Bea Keluar (BK)</span>
+            <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.06] text-xs">
+                <div class="p-3.5 flex items-center justify-between">
+                    <span class="text-slate-500 dark:text-slate-400 font-semibold">Bea Keluar (BK)</span>
                     <span class="font-mono font-bold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format((float) ($headerData['totalBkIdr'] ?? ($headerData['totalBeaKeluar'] ?? 0)), 0, ',', '.') }}</span>
                 </div>
-                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
-                    <span class="text-slate-500 font-semibold">Dana Sawit / BPDPKS</span>
+                <div class="p-3.5 flex items-center justify-between">
+                    <span class="text-slate-500 dark:text-slate-400 font-semibold">Dana Sawit / BPDPKS</span>
                     <span class="font-mono font-bold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format((float) ($headerData['totalDanaSawitIdr'] ?? ($payload['totalDanaSawit'] ?? 0)), 0, ',', '.') }}</span>
                 </div>
-                <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50 flex items-center justify-between">
+                <div class="p-3.5 bg-emerald-50/60 dark:bg-emerald-950/25 flex items-center justify-between">
                     <span class="text-emerald-800 dark:text-emerald-300 font-bold">Total Pungutan Ekspor</span>
                     <span class="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">Rp {{ number_format((float) ($headerData['totalPungutanIdr'] ?? ($bc30->total_billing ?? 0)), 0, ',', '.') }}</span>
                 </div>
             </div>
         </div>
 
-        <!-- Entitas & Kesiapan Barang + Pengangkut (2-Column Bento) -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-            <div class="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] space-y-3">
+        <!-- Entitas & Kesiapan Barang + Pengangkut -->
+        <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-slate-50/40 dark:bg-white/[0.02] grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.06] text-xs">
+            <div class="p-4 space-y-3">
                 <h3 class="text-xs font-bold text-slate-700 dark:text-slate-300 tracking-normal">Identitas Entitas Ekspor</h3>
-                <div class="space-y-2">
+                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.06]">
                     @foreach($entitasList as $ent)
                         @php
                             $roleMap = ['2' => 'Eksportir', '7' => 'Pemilik Barang', '8' => 'Penerima (Consignee)', '6' => 'Pembeli LN (Buyer)', '4' => 'PPJK'];
                             $roleName = $roleMap[(string) ($ent['kodeEntitas'] ?? '')] ?? ('Entitas ' . ($ent['kodeEntitas'] ?? '-'));
                         @endphp
-                        <div class="p-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.06] flex items-start justify-between gap-2">
+                        <div class="p-3 flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <span class="text-[11px] font-bold uppercase text-[#0284c7]">{{ $roleName }}</span>
+                                <span class="text-[11px] font-bold text-[#0284c7]">{{ $roleName }}</span>
                                 <div class="font-bold text-slate-900 dark:text-white truncate">{{ $ent['namaEntitas'] ?? '-' }}</div>
-                                <div class="text-[11px] text-slate-500 truncate">{{ $ent['alamatEntitas'] ?? '-' }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $ent['alamatEntitas'] ?? '-' }}</div>
                             </div>
-                            <span class="font-mono text-[11px] text-slate-500 shrink-0">{{ $ent['nomorIdentitas'] ?? ($ent['kodeNegara'] ?? '-') }}</span>
+                            <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">{{ $ent['nomorIdentitas'] ?? ($ent['kodeNegara'] ?? '-') }}</span>
                         </div>
                     @endforeach
                 </div>
             </div>
 
-            <div class="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] space-y-3">
+            <div class="p-4 space-y-3">
                 <h3 class="text-xs font-bold text-slate-700 dark:text-slate-300 tracking-normal">Kesiapan Barang (PKB), Pengangkut &amp; Bank DHE</h3>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block">PIC Kesiapan Barang</span>
+                        <span class="text-slate-500 dark:text-slate-400 block">PIC Kesiapan Barang</span>
                         <span class="font-bold text-slate-800 dark:text-white">{{ $kesiapan['namaPic'] ?? ($bc30->pic_pembuat ?? '-') }}</span>
-                        <div class="text-[11px] text-slate-500 font-mono">{{ $kesiapan['nomorTelpPic'] ?? ($bc30->telepon_pembuat ?? '-') }}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">{{ $kesiapan['nomorTelpPic'] ?? ($bc30->telepon_pembuat ?? '-') }}</div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block">Lokasi &amp; Tgl Siap Periksa</span>
+                        <span class="text-slate-500 dark:text-slate-400 block">Lokasi &amp; Tgl Siap Periksa</span>
                         <span class="font-semibold text-slate-800 dark:text-white">{{ $kesiapan['lokasiSiapPeriksa'] ?? ($bc30->lokasi_siap_periksa ?? '-') }}</span>
-                        <div class="text-[11px] text-slate-500 font-mono">{{ $kesiapan['tanggalPkb'] ?? ($bc30->tanggal_periksa?->format('d/m/Y') ?? '-') }}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">{{ $kesiapan['tanggalPkb'] ?? ($bc30->tanggal_periksa?->format('d/m/Y') ?? '-') }}</div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block">Sarana Pengangkut &amp; Rute</span>
+                        <span class="text-slate-500 dark:text-slate-400 block">Sarana Pengangkut &amp; Rute</span>
                         <span class="font-bold text-slate-800 dark:text-white">{{ $angkut['namaPengangkut'] ?? '-' }} {{ !empty($angkut['nomorPengangkut']) ? '(' . $angkut['nomorPengangkut'] . ')' : '' }}</span>
-                        <div class="text-[11px] text-slate-500 font-mono">{{ $payload['kodePelMuat'] ?? '-' }} &rarr; {{ $payload['kodePelTujuan'] ?? '-' }} ({{ $payload['kodeNegaraTujuan'] ?? '-' }})</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ $payload['kodePelMuat'] ?? '-' }} &rarr; {{ $payload['kodePelTujuan'] ?? '-' }} ({{ $payload['kodeNegaraTujuan'] ?? '-' }})</div>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block">Bank Devisa Hasil Ekspor</span>
+                        <span class="text-slate-500 dark:text-slate-400 block">Bank Devisa Hasil Ekspor</span>
                         <span class="font-bold text-[#0284c7]">{{ $bankDevisa['namaBank'] ?? ($bc30->bank_nama ?? '-') }}</span>
-                        <div class="text-[11px] text-slate-500 font-mono">Kode: {{ $bankDevisa['kodeBank'] ?? ($bc30->bank_kode ?? '-') }}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">Kode: {{ $bankDevisa['kodeBank'] ?? ($bc30->bank_kode ?? '-') }}</div>
                     </div>
                 </div>
                 @if(!empty($kontainerList) || !empty($kemasanList))
@@ -510,7 +511,7 @@
                             </span>
                         @endforeach
                         @foreach($kontainerList as $kt)
-                            <span class="px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] border border-sky-200/80 font-mono text-[11px] font-bold">
+                            <span class="px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] border border-sky-200 dark:border-sky-800/50 font-mono text-[11px] font-bold">
                                 {{ $kt['nomorKontainer'] ?? '-' }} ({{ $kt['kodeUkuranKontainer'] ?? '40' }}ft)
                             </span>
                         @endforeach
@@ -538,7 +539,7 @@
         @endphp
         <div>
             <h3 class="text-xs font-bold text-slate-700 dark:text-slate-300 tracking-normal mb-2">Rincian Barang Ekspor yang Diberitahukan</h3>
-            <div class="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-2xl">
+            <div class="table-responsive border border-black/[0.06] dark:border-white/[0.08] rounded-xl">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
                         <tr>
@@ -618,7 +619,7 @@
                 </span>
                 <span class="text-slate-400 dark:text-slate-500 font-mono text-[11px]">{{ count($dokumenList) }} Dokumen Terlampir</span>
             </h3>
-            <div class="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-2xl">
+            <div class="table-responsive border border-black/[0.06] dark:border-white/[0.08] rounded-xl">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
                         <tr>
@@ -686,7 +687,7 @@
             $rawJsonText = json_encode($bc30->raw_payload ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}';
             $responseJsonText = json_encode($bc30->last_response ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{}';
         @endphp
-        <details class="group bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.06]" x-data="{ jsonTab: 'official', copiedJson: false }">
+        <details class="group pt-4 border-t border-black/[0.06] dark:border-white/[0.06]" x-data="{ jsonTab: 'official', copiedJson: false }">
             <summary class="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <i data-lucide="braces" class="w-4 h-4 text-[#0284c7]"></i>
@@ -697,13 +698,13 @@
             <div class="mt-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="inline-flex p-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] text-[11px] font-semibold">
-                        <button type="button" @click="jsonTab = 'official'" :class="jsonTab === 'official' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-2xs' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1 rounded-lg transition-colors cursor-pointer">
+                        <button type="button" @click="jsonTab = 'official'" :class="jsonTab === 'official' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1 rounded-lg transition-colors cursor-pointer">
                             Payload Resmi CEISA {{ $officialSchemaVersion }}
                         </button>
-                        <button type="button" @click="jsonTab = 'internal'" :class="jsonTab === 'internal' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-2xs' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1 rounded-lg transition-colors cursor-pointer">
+                        <button type="button" @click="jsonTab = 'internal'" :class="jsonTab === 'internal' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1 rounded-lg transition-colors cursor-pointer">
                             Payload Internal GENIE
                         </button>
-                        <button type="button" @click="jsonTab = 'response'" :class="jsonTab === 'response' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-2xs' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1 rounded-lg transition-colors cursor-pointer">
+                        <button type="button" @click="jsonTab = 'response'" :class="jsonTab === 'response' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'" class="px-3 py-1 rounded-lg transition-colors cursor-pointer">
                             Respon Gateway DJBC
                         </button>
                     </div>
@@ -739,17 +740,17 @@
     </div>
 
     <!-- Riwayat Versi & Revisi Dokumen (Audit Versioning CEISA 4.0) -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <i data-lucide="history" class="w-4 h-4 text-[#0284c7]"></i>
                 <span>Riwayat Versi &amp; Jejak Revisi Dokumen PEB</span>
             </h2>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 tabular-nums">
                 Versi Aktif: v{{ $bc30->version_number ?? 1 }} ({{ $bc30->versions->count() }} Catatan)
             </span>
         </div>
-        <div class="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-2xl">
+        <div class="table-responsive border border-black/[0.06] dark:border-white/[0.08] rounded-xl">
             <table class="w-full text-left text-xs">
                 <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
                     <tr>
@@ -786,12 +787,12 @@
     </div>
 
     <!-- Audit Logs & Troubleshooting API CEISA -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
         <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
             <i data-lucide="scroll-text" class="w-4 h-4 text-[#0284c7]"></i>
             <span>Audit Log &amp; Troubleshooting Transmisi API CEISA</span>
         </h2>
-        <div class="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-2xl">
+        <div class="table-responsive border border-black/[0.06] dark:border-white/[0.08] rounded-xl">
             <table class="w-full text-left text-xs">
                 <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
                     <tr>
@@ -871,8 +872,8 @@
         <form id="form-upload-pelengkap-bc30" action="{{ route('bc30.upload-document', $bc30->id) }}" method="POST" enctype="multipart/form-data" class="p-5 sm:p-6 space-y-3.5 text-xs overflow-y-auto flex-1 pb-24 sm:pb-6">
             @csrf
             <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Dokumen <span class="text-rose-500">*</span></label>
-                <select name="kode_dokumen" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc30_upload_kode" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Dokumen <span class="text-rose-500">*</span></label>
+                <select id="bc30_upload_kode" name="kode_dokumen" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     <option value="380">380 - Commercial Invoice</option>
                     <option value="217">217 - Packing List</option>
                     <option value="705">705 - Bill of Lading (B/L) / Booking Confirmation</option>
@@ -886,19 +887,19 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Dokumen</label>
-                    <input type="text" name="nomor_dokumen" placeholder="Contoh: INV-EXP-2026-001" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                    <label for="bc30_upload_nomor" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Dokumen</label>
+                    <input id="bc30_upload_nomor" type="text" name="nomor_dokumen" placeholder="Contoh: INV-EXP-2026-001" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Dokumen</label>
-                    <input type="date" name="tanggal_dokumen" value="{{ date('Y-m-d') }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                    <label for="bc30_upload_tanggal" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Dokumen</label>
+                    <input id="bc30_upload_tanggal" type="date" name="tanggal_dokumen" value="{{ date('Y-m-d') }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                 </div>
             </div>
 
             <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pilih Berkas (PDF / Gambar) <span class="text-rose-500">*</span></label>
-                <input type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg,.webp" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7] hover:file:bg-[#0284c7]/20 cursor-pointer">
-                <span class="text-[11px] text-slate-400 mt-1 block">Format didukung: PDF, PNG, JPG, JPEG (Maks. 10 MB). Berkas akan terintegrasi ke panel preview split-screen.</span>
+                <label for="bc30_upload_file" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pilih Berkas (PDF / Gambar) <span class="text-rose-500">*</span></label>
+                <input id="bc30_upload_file" type="file" name="file" required accept=".pdf,.png,.jpg,.jpeg,.webp" class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7] hover:file:bg-[#0284c7]/20 cursor-pointer">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">Format didukung: PDF, PNG, JPG, JPEG (Maks. 10 MB). Berkas akan terintegrasi ke panel preview split-screen.</span>
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">

@@ -1,4 +1,4 @@
-<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-5">
+<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] space-y-5">
     <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
         <div>
             <h2 class="text-sm font-bold text-slate-900 dark:text-white">1. Header Dokumen Pabean (PIB / BC 2.0)</h2>
@@ -11,12 +11,12 @@
     <div class="rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/30 px-3.5 py-2.5 text-[11px] space-y-1.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-bold text-sky-900 dark:text-sky-200 inline-flex items-center gap-1.5">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-600"></i>
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
                 Skema PIB Aktif (Auto-Deteksi OCR — Dapat Diedit Staff)
             </span>
-            <span class="text-[10px] font-medium text-sky-700 dark:text-sky-300" x-show="w.header.detected_schema_label" x-text="w.header.detected_schema_label"></span>
+            <span class="text-[11px] font-medium text-sky-700 dark:text-sky-300" x-show="w.header.detected_schema_label" x-text="w.header.detected_schema_label"></span>
         </div>
-        <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold">
+        <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
             <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
                   x-text="'PIB: ' + (w.header.kode_jenis_prosedur === '2' ? '2 - Berkala' : '1 - Biasa')"></span>
             <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
@@ -28,16 +28,16 @@
             <span class="px-2 py-0.5 rounded-md bg-white dark:bg-[#2C2C2E] border border-sky-200 dark:border-white/10 text-slate-700 dark:text-slate-200"
                   x-text="'Nilai: ' + (w.transaksi.kode_jenis_nilai || w.header.kode_jenis_nilai || 'NTR')"></span>
             <span x-show="(w.header.flag_vd || 'T') === 'Y'"
-                  class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200">Voluntary Declaration (Y)</span>
+                  class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">Voluntary Declaration (Y)</span>
         </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc20_hdr_pelabuhan" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Pelabuhan <span class="text-rose-500">*</span>
             </label>
-            <select x-model="w.header.pelabuhan_bongkar"
+            <select id="bc20_hdr_pelabuhan" x-model="w.header.pelabuhan_bongkar"
                     @change="w.pengangkut.pelabuhan_bongkar = w.header.pelabuhan_bongkar"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($refOptions['pelabuhan'] as $code => $label)

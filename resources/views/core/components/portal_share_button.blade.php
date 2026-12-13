@@ -36,7 +36,7 @@
 <button type="button"
         onclick="window.openSharedPortalModalFromBtn(this)"
         data-portal-payload='@json($portalPayload)'
-        class="{{ $btnSizeClass }} border inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer relative {{ $isPortalActive ? 'border-[#0284c7]/40 bg-[#0284c7]/10 text-[#0284c7]' : 'border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10' }}"
+        class="{{ $btnSizeClass }} border inline-flex items-center justify-center transition-colors cursor-pointer relative {{ $isPortalActive ? 'border-[#0284c7]/40 bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38BDF8]' : 'border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10' }}"
         title="Bagikan Tautan Pelacakan Portal Klien &amp; Atur Timer"
         aria-label="Share ke Client ({{ $shipment->project_no }})">
     <i data-lucide="share-2" class="w-4 h-4"></i>

@@ -1,24 +1,26 @@
-<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4 text-xs">
+<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4 text-xs">
     <!-- Top Live BTKI Database Search Bar (Pencarian Cepat Pos Tarif) -->
     <div class="space-y-1.5 relative">
         <div class="flex items-center justify-between">
-            <label class="block font-bold text-slate-800 dark:text-slate-100 text-xs">Lihat Database Pos Tarif (BTKI 2022)</label>
-            <span class="text-[11px] text-slate-400 font-mono">11.574 Pos Tarif Resmi DJBC - Tekan untuk Autocomplete</span>
+            <label for="bc20_btki_search_input" class="block font-bold text-slate-800 dark:text-slate-100 text-xs">Lihat Database Pos Tarif (BTKI 2022)</label>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">11.574 Pos Tarif Resmi DJBC - Tekan untuk Autocomplete</span>
         </div>
         <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
-            <input type="text"
+            <input id="bc20_btki_search_input"
+                   type="text"
                    x-model="btkiSearchInput"
                    @input.debounce.300ms="onBtkiSearchInput()"
-                   placeholder="Search by description, HS code, brand... (press Enter to search)"
+                   placeholder="Cari berdasarkan uraian barang, kode HS, atau merek..."
                    class="w-full pl-9 pr-14 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs placeholder:text-slate-400 focus:ring-2 focus:ring-[#0284c7]/20 focus:border-[#0284c7]">
             <div class="absolute right-3 top-2.5 flex items-center gap-1.5">
                 <button type="button" x-show="btkiSearchInput" @click="btkiSearchInput = ''; btkiSearchOpen = false"
+                        aria-label="Hapus pencarian BTKI"
                         class="p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer" title="Hapus pencarian">
                     <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
                 <template x-if="btkiSearchLoading">
-                    <div class="w-4 h-4 border-2 border-[#0284c7] border-t-transparent rounded-full animate-spin"></div>
+                    <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-[#0284c7]"></i>
                 </template>
             </div>
         </div>
@@ -48,10 +50,10 @@
         <div x-show="btkiSearchOpen && btkiSearchResults.length > 0"
              @click.away="btkiSearchOpen = false"
              x-cloak
-             class="absolute left-0 right-0 top-full mt-1 z-30 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/15 shadow-2xl max-h-72 overflow-y-auto divide-y divide-black/5 dark:divide-white/5">
-            <div class="p-2.5 bg-slate-50 dark:bg-white/[0.04] text-[11px] font-bold text-slate-500 tracking-normal flex justify-between items-center">
+             class="absolute left-0 right-0 top-full mt-1 z-30 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/15 shadow-lg max-h-72 overflow-y-auto divide-y divide-black/5 dark:divide-white/5">
+            <div class="p-2.5 bg-slate-50 dark:bg-white/[0.04] text-[11px] font-bold text-slate-500 dark:text-slate-400 tracking-normal flex justify-between items-center">
                 <span>Hasil Pencarian Database BTKI 2022</span>
-                <span class="text-[#0284c7]" x-text="btkiSearchResults.length + ' Pos Ditemukan'"></span>
+                <span class="text-[#0284c7] tabular-nums" x-text="btkiSearchResults.length + ' Pos Ditemukan'"></span>
             </div>
             <template x-for="item in btkiSearchResults" :key="item.code">
                 <div @click="selectBtkiSearchItem(item)"
@@ -59,13 +61,13 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <span class="font-mono font-bold text-[#0284c7]" x-text="item.code"></span>
-                            <span class="px-1.5 py-0.2 rounded text-[11px] font-bold"
-                                  :class="item.has_lartas ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
+                            <span class="px-1.5 py-0.5 rounded text-[11px] font-bold"
+                                  :class="item.has_lartas ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'"
                                   x-text="item.has_lartas ? 'LARTAS' : 'NON LARTAS'"></span>
                         </div>
                         <p class="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-1 mt-0.5" x-text="item.description"></p>
                     </div>
-                    <div class="text-right shrink-0 font-mono text-[11px] text-slate-500">
+                    <div class="text-right shrink-0 font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         <div>BM: <strong class="text-slate-800 dark:text-white" x-text="(item.duty_bm || 0) + '%'"></strong></div>
                         <div>PPN: <strong x-text="(item.duty_ppn || 11) + '%'"></strong> <span class="mx-1">/</span> PPh: <strong x-text="(item.duty_pph || 2.5) + '%'"></strong></div>
                     </div>
@@ -77,84 +79,90 @@
     <!-- Toolbar -->
     <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
         <div class="flex flex-wrap items-center gap-2">
-            <span class="px-2.5 py-1 rounded-lg bg-[#0284c7] text-white font-bold font-mono" x-text="'TOTAL: ' + w.barang.length"></span>
+            <span class="px-2.5 py-1 rounded-lg bg-[#0284c7] text-white font-bold font-mono tabular-nums" x-text="'TOTAL: ' + w.barang.length"></span>
             <div class="relative">
                 <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
-                <input type="text" x-model="barangSearch" placeholder="Cari berdasarkan uraian atau HS code..."
+                <input type="text" x-model="barangSearch" aria-label="Cari barang dalam daftar" placeholder="Cari berdasarkan uraian atau HS code..."
                        class="pl-8 pr-3 py-1.5 w-64 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
             </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <!-- Tombol Rekomendasi HS Code Cerdas Batch (AI / BTKI) -->
-            <button type="button" @click="autoRecommendAllHs()" :disabled="autoRecommendLoading"
-                    class="px-3.5 py-1.5 rounded-xl border border-amber-300/80 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-900 dark:text-amber-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors">
-                <template x-if="!autoRecommendLoading">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
-                </template>
-                <template x-if="autoRecommendLoading">
-                    <div class="w-3.5 h-3.5 border-2 border-amber-600 border-t-transparent rounded-full animate-spin"></div>
-                </template>
-                <span x-text="autoRecommendLoading ? 'Menganalisis Pos Tarif...' : 'Rekomendasi HS Cerdas (AI / BTKI)'"></span>
-            </button>
+            <!-- Utilitas Barang Dropdown -->
+            <div class="relative" x-data="{ brgUtilOpen: false }">
+                <button type="button" @click="brgUtilOpen = !brgUtilOpen" @click.outside="brgUtilOpen = false"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-500"></i>
+                    <span>Utilitas</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+                </button>
+                <div x-show="brgUtilOpen" x-cloak
+                     class="absolute right-0 mt-1.5 w-64 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 shadow-lg py-1.5 z-30 text-xs">
+                    <button type="button" @click="autoRecommendAllHs(); brgUtilOpen = false" :disabled="autoRecommendLoading"
+                            class="w-full flex items-center gap-2 px-3.5 py-2 text-amber-800 dark:text-amber-300 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left disabled:opacity-50">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                        <span x-text="autoRecommendLoading ? 'Menganalisis Pos Tarif...' : 'Rekomendasi HS Cerdas (AI / BTKI)'"></span>
+                    </button>
+                    <button type="button" @click="csvImportModalOpen = true; brgUtilOpen = false"
+                            class="w-full flex items-center gap-2 px-3.5 py-2 text-indigo-700 dark:text-indigo-300 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Paste Excel / CSV</span>
+                    </button>
+                    <button type="button" @click="syncAllHsRates(); brgUtilOpen = false" :disabled="syncingRates"
+                            class="w-full flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left disabled:opacity-50">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600 shrink-0" :class="syncingRates ? 'animate-spin' : ''"></i>
+                        <span x-text="syncingRates ? 'Menyinkronkan...' : 'Sync Tarif BTKI'"></span>
+                    </button>
+                </div>
+            </div>
 
-            <button type="button" @click="csvImportModalOpen = true"
-                    class="px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/30 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                <span>Paste Excel / CSV</span>
-            </button>
-            <button type="button" @click="openNewBarangModal()"
-                    class="px-3 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                <span>Tambah Barang</span>
-            </button>
             <button type="button" @click="syncKolom33FromFormE(true)"
-                    class="px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/30 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    class="px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     title="Sesuaikan otomatis isi Kolom 33 seluruh barang dengan dokumen Form E (861)">
                 <i data-lucide="file-badge" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Sesuaikan Kolom 33 (Form E)</span>
             </button>
-            <button type="button" @click="syncAllHsRates()" :disabled="syncingRates"
-                    class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600" :class="syncingRates ? 'animate-spin' : ''"></i>
-                <span x-text="syncingRates ? 'Menyinkronkan...' : 'Sync Tarif BTKI'"></span>
+            <button type="button" @click="openNewBarangModal()"
+                    class="px-3.5 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Tambah Barang</span>
             </button>
         </div>
     </div>
 
     <!-- Rekonsiliasi Real-Time: Total Barang vs Header Transaksi -->
     <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-[11px]">
-        <div class="flex flex-wrap items-center gap-3 font-mono">
+        <div class="flex flex-wrap items-center gap-3 font-mono tabular-nums">
             <div>
-                <span class="text-slate-500">Total FOB Barang:</span>
+                <span class="text-slate-500 dark:text-slate-400">Total FOB Barang:</span>
                 <strong class="text-slate-900 dark:text-white" x-text="(w.transaksi.kode_valuta || 'USD') + ' ' + formatDecimal(totalBarangFob())"></strong>
-                <span class="text-slate-400">(Header: <span x-text="formatDecimal(w.transaksi.fob || 0)"></span>)</span>
+                <span class="text-slate-500 dark:text-slate-400">(Header: <span x-text="formatDecimal(w.transaksi.fob || 0)"></span>)</span>
             </div>
             <span class="text-slate-300 dark:text-slate-700">|</span>
             <div>
-                <span class="text-slate-500">Total Netto:</span>
+                <span class="text-slate-500 dark:text-slate-400">Total Netto:</span>
                 <strong class="text-slate-900 dark:text-white" x-text="formatDecimal(totalBarangNetto()) + ' kg'"></strong>
-                <span class="text-slate-400">(Header: <span x-text="formatDecimal(w.transaksi.netto || 0)"></span> kg)</span>
+                <span class="text-slate-500 dark:text-slate-400">(Header: <span x-text="formatDecimal(w.transaksi.netto || 0)"></span> kg)</span>
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <button type="button"
                     x-show="totalBarangFob() > 0 && Math.abs(totalBarangFob() - Number(w.transaksi.fob || 0)) > 0.01"
                     @click="applyHeaderFobFromBarang()"
-                    class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">
+                    class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-900/60 text-amber-900 dark:text-amber-300 font-bold cursor-pointer">
                 Samakan FOB Header
             </button>
             <button type="button"
                     x-show="Number(w.transaksi.netto || 0) > 0 && Math.abs(totalBarangNetto() - Number(w.transaksi.netto || 0)) > 0.5"
                     @click="prorateNettoToBarang()"
-                    class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold cursor-pointer">
+                    class="px-2.5 py-1 rounded-lg bg-sky-100 dark:bg-sky-950/60 hover:bg-sky-200 dark:hover:bg-sky-900/60 text-sky-900 dark:text-sky-300 font-bold cursor-pointer">
                 Proporsikan Netto dari Header
             </button>
         </div>
     </div>
 
     <!-- Table Barang -->
-    <div class="overflow-x-auto rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
+    <div class="table-responsive rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
         <table class="w-full text-xs text-left">
             <thead class="bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                 <tr>
@@ -173,7 +181,7 @@
                     <th class="px-3 py-2.5 text-center">PPN</th>
                     <th class="px-3 py-2.5 text-center">PPH</th>
                     <th class="px-3 py-2.5 text-center">BM</th>
-                    <th class="px-3 py-2.5 text-center sticky right-0 z-20 bg-slate-50 dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] shadow-[-6px_0_12px_rgba(0,0,0,0.06)]">Aksi</th>
+                    <th class="px-3 py-2.5 text-center sticky right-0 z-20 bg-slate-50 dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
@@ -206,7 +214,7 @@
                                 </select>
                                 <template x-if="item.pernyataan_lartas === 'LARTAS' && !(item.barang_dokumen && item.barang_dokumen.length > 0)">
                                     <button type="button" @click="goToStep(3)"
-                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60 text-[10px] font-semibold transition-colors whitespace-nowrap"
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60 text-[11px] font-semibold transition-colors whitespace-nowrap"
                                             title="Item terkena Lartas namun belum ada dokumen izin tertaut. Klik untuk melampirkan di Tahap 3 (Dokumen).">
                                         <span>Belum ada izin</span>
                                         <span>&rarr;</span>
@@ -235,7 +243,7 @@
                                 <select :value="getKolom33Preset(w.barang[item._origIdx])"
                                         @change="applyKolom33Preset(w.barang[item._origIdx], $event.target.value)"
                                         aria-label="Pilih Skema Fasilitas Kolom 33"
-                                        class="flex-1 px-2 py-1 rounded-md border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 text-[10px] font-semibold focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
+                                        class="flex-1 px-2 py-1 rounded-md border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 text-[11px] font-semibold focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
                                     <template x-for="p in kolom33Presets" :key="'tbl-col33-' + p.key">
                                         <option :value="p.key" x-text="p.label"></option>
                                     </template>
@@ -243,7 +251,7 @@
                                 <button type="button"
                                         @click="refreshAutoKolom33(w.barang[item._origIdx], true)"
                                         title="Auto-Deteksi Fasilitas, Persyaratan & No. Urut"
-                                        class="px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold cursor-pointer shrink-0">
+                                        class="px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold cursor-pointer shrink-0">
                                     Auto
                                 </button>
                             </div>
@@ -295,25 +303,25 @@
                                 <select x-model="w.barang[item._origIdx].kode_fasilitas_bm"
                                         @change="onBmFacilityChange(w.barang[item._origIdx]); recalculatePungutan(false)"
                                         aria-label="Kode Fasilitas Tarif BM"
-                                        class="w-full px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 text-[10px] font-semibold">
+                                        class="w-full px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 text-[11px] font-semibold">
                                     @foreach($refOptions['fasilitas_tarif'] as $fCode => $fLabel)
                                         <option value="{{ $fCode }}">{{ $fLabel }}</option>
                                     @endforeach
                                 </select>
                             </div>
                         </td>
-                        <td class="px-3 py-3 text-center whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xs border-l border-black/[0.06] dark:border-white/[0.08] shadow-[-6px_0_12px_rgba(0,0,0,0.06)]">
+                        <td class="px-3 py-3 text-center whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">
                             <div class="flex items-center justify-center gap-1">
-                                <button type="button" @click="openEditBarangModal(item._origIdx)" title="Edit barang" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer">
+                                <button type="button" @click="openEditBarangModal(item._origIdx)" title="Edit barang" aria-label="Edit barang" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10 cursor-pointer">
                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                 </button>
-                                <button type="button" @click="openHsRecommendationModal(item._origIdx)" title="Rekomendasikan HS Code Cerdas" class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer">
+                                <button type="button" @click="openHsRecommendationModal(item._origIdx)" title="Rekomendasikan HS Code Cerdas" aria-label="Rekomendasikan HS Code Cerdas" class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 cursor-pointer">
                                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                                 </button>
-                                <button type="button" @click="duplicateBarang(item._origIdx)" title="Duplikat barang" class="p-1.5 rounded-lg text-[#0284c7] hover:bg-[#0284c7]/10 cursor-pointer">
+                                <button type="button" @click="duplicateBarang(item._origIdx)" title="Duplikat barang" aria-label="Duplikat barang" class="p-1.5 rounded-lg text-[#0284c7] hover:bg-[#0284c7]/10 cursor-pointer">
                                     <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                                 </button>
-                                <button type="button" @click="removeBarang(item._origIdx)" x-show="w.barang.length > 1" title="Hapus barang" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
+                                <button type="button" @click="removeBarang(item._origIdx)" x-show="w.barang.length > 1" title="Hapus barang" aria-label="Hapus barang" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
@@ -442,7 +450,7 @@
                             </div>
                             <div class="shrink-0">
                                 <button type="button" @click="activeRecommendIndex !== null ? applyHsRecommendation(cand) : applyHsRecommendationToModal(cand)"
-                                        class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors">
+                                        class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors">
                                     <i data-lucide="check" class="w-3.5 h-3.5"></i>
                                     <span>Gunakan Ini</span>
                                 </button>
@@ -648,7 +656,7 @@
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] space-y-2">
                     <div class="flex items-center justify-between">
                         <label class="block font-bold text-slate-700 dark:text-slate-200">BM (%)</label>
-                        <button type="button" @click="lookupHsForModal()" class="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer">Auto BTKI</button>
+                        <button type="button" @click="lookupHsForModal()" class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer">Auto BTKI</button>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5">
                         <input type="number" step="any" x-model.number="barangForm.tarif_bm" @input="recalculatePungutan(false)" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono">
@@ -754,6 +762,7 @@
             </div>
             <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
             <textarea x-model="csvImportText" rows="7"
+                      aria-label="Data CSV atau Excel multi-barang impor"
                       placeholder="38244000;PCE EARLY STRENGTH TYPE;4;TNE;4000;3460&#10;38244000;PCE WR-2 ADMIXTURE;2;TNE;2000;1680"
                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs"></textarea>
             <div class="flex justify-end gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">

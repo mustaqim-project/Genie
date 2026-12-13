@@ -1,9 +1,9 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
     <!-- Card 1: Harga -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
         <div class="flex items-center justify-between pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
             <h3 class="font-bold text-sm text-slate-900 dark:text-white">Harga</h3>
-            <span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 text-[11px] font-semibold">
+            <span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 text-[11px] font-semibold">
                 &#9888; Pastikan valuta sesuai
             </span>
         </div>
@@ -38,8 +38,8 @@
                 <input type="number" step="any" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
                        title="Terkunci - gunakan tombol Sync KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
                        class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 font-mono tabular-nums cursor-not-allowed select-none">
-                <div class="text-[11px] text-slate-400 mt-0.5 truncate" x-show="kmkInfo?.nomor_kmk" x-text="(kmkInfo?.nomor_kmk || '') + (kmkInfo?.periode ? ' (' + kmkInfo.periode + ')' : '')"></div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Terkunci · hanya diperbarui via Sync KMK</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate" x-show="kmkInfo?.nomor_kmk" x-text="(kmkInfo?.nomor_kmk || '') + (kmkInfo?.periode ? ' (' + kmkInfo.periode + ')' : '')"></div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Terkunci · hanya diperbarui via Sync KMK</div>
             </div>
         </div>
 
@@ -86,7 +86,7 @@
     </div>
 
     <!-- Card 2: Harga Lainnya -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
         <div class="pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
             <h3 class="font-bold text-sm text-slate-900 dark:text-white">Harga Lainnya</h3>
         </div>
@@ -152,7 +152,7 @@
     </div>
 
     <!-- Card 3: Berat -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
         <div class="pb-2 border-b border-black/[0.06] dark:border-white/[0.06]">
             <h3 class="font-bold text-sm text-slate-900 dark:text-white">Berat</h3>
         </div>

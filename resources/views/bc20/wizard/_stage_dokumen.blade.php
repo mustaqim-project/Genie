@@ -1,33 +1,52 @@
-<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
     <!-- Toolbar Dokumen -->
     <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
         <div class="flex items-center gap-2">
-            <span class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20 font-bold text-xs font-mono"
+            <span class="px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20 font-bold text-xs font-mono tabular-nums"
                   x-text="'TOTAL: ' + w.dokumen.length"></span>
             <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Dokumen Pelengkap Pabean (PIB)</span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
-            <!-- Toggle AI / Vision OCR & Re-Sync -->
-            <button type="button" @click="toggleAiExtraction()"
-                    :class="useAiExtraction ? 'bg-purple-600 text-white border-purple-600' : 'bg-white dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/15 hover:bg-slate-50'"
-                    class="px-3 py-1.5 rounded-xl border font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                    :title="aiConfigured ? 'Aktifkan AI/Vision OCR saat scan gambar atau layout invoice bervariasi' : 'API Key AI belum dikonfigurasi di Pengaturan'">
-                <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i>
-                <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
-            </button>
-            <button type="button" @click="resyncFromDocuments()"
-                    :disabled="resyncing || isReadOnly"
-                    class="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
-                    title="Baca ulang berkas PDF/Gambar tersimpan dan sinkronkan otomatis ke Wizard PIB">
-                <i data-lucide="scan-text" class="w-3.5 h-3.5" :class="resyncing ? 'animate-spin' : ''"></i>
-                <span x-text="resyncing ? 'Membaca Dokumen...' : (useAiExtraction ? 'Re-Sync AI Vision' : 'Re-Sync Ekstraksi')"></span>
-            </button>
+            <!-- Utilitas Dokumen Dropdown -->
+            <div class="relative" x-data="{ docUtilOpen: false }">
+                <button type="button" @click="docUtilOpen = !docUtilOpen" @click.outside="docUtilOpen = false"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-500"></i>
+                    <span>Utilitas</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+                </button>
+                <div x-show="docUtilOpen" x-cloak
+                     class="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 shadow-lg py-1.5 z-30 text-xs">
+                    <button type="button" @click="toggleAiExtraction(); docUtilOpen = false"
+                            class="w-full flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
+                        <i data-lucide="scan-eye" class="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0"></i>
+                        <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
+                    </button>
+                    <button type="button" @click="resyncFromDocuments(); docUtilOpen = false"
+                            :disabled="resyncing || isReadOnly"
+                            class="w-full flex items-center gap-2 px-3.5 py-2 text-emerald-700 dark:text-emerald-300 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left disabled:opacity-50">
+                        <i data-lucide="scan-text" class="w-3.5 h-3.5 shrink-0" :class="resyncing ? 'animate-spin' : ''"></i>
+                        <span x-text="resyncing ? 'Membaca Dokumen...' : (useAiExtraction ? 'Re-Sync AI Vision' : 'Re-Sync Ekstraksi')"></span>
+                    </button>
+                    <div class="my-1 border-t border-black/[0.06] dark:border-white/[0.08]"></div>
+                    <button type="button" @click="validateEcooDocs(); docUtilOpen = false"
+                            class="w-full flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                        <span>Validasi eCOO</span>
+                    </button>
+                    <button type="button" @click="sortDocumentsAuto(); docUtilOpen = false"
+                            class="w-full flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
+                        <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                        <span>Urutkan Otomatis</span>
+                    </button>
+                </div>
+            </div>
 
             <!-- Unggah PDF / Bundle (Multi-File / ZIP) Cerdas -->
             <button type="button" @click="$refs.wizardBundleUploadInput.click()"
                     :disabled="bundleUploading"
-                    class="px-3.5 py-1.5 rounded-xl border border-indigo-500/30 bg-indigo-50 hover:bg-indigo-100/80 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 transition-colors"
+                    class="px-3.5 py-1.5 rounded-xl border border-indigo-500/30 bg-indigo-50 hover:bg-indigo-100/80 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
                     title="Unggah satu atau banyak file PDF sekaligus (Invoice, PL, BL, SKA) atau file ZIP. Sistem otomatis membedakan jenis dokumen & menautkan ke tabel.">
                 <template x-if="bundleUploading">
                     <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
@@ -39,23 +58,9 @@
             </button>
             <input type="file" x-ref="wizardBundleUploadInput" class="hidden" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.zip,.xlsx,.xls,.csv,.txt" @change="handleWizardBundleUpload($event)">
 
-            <!-- Validasi & Sortir Otomatis -->
-            <button type="button" @click="validateEcooDocs()"
-                    class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                    title="Cek keaktifan dokumen e-COO (861)">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
-                <span>Validasi eCOO</span>
-            </button>
-            <button type="button" @click="sortDocumentsAuto()"
-                    class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                    title="Urutkan dokumen otomatis sesuai regulasi Ditjen Bea Cukai (380 -> 705 -> 861 -> 217 -> 430)">
-                <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                <span>Urutkan Otomatis</span>
-            </button>
-
             <!-- Isi Manual -->
             <button type="button" @click="openNewDocModal()"
-                    class="px-3.5 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                    class="px-3.5 py-1.5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     title="Tambah data dokumen pelengkap secara manual dengan fitur auto-fill & lampirkan berkas">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>+ Isi manual</span>
@@ -88,7 +93,7 @@
     </div>
 
     <!-- Table Dokumen Pelengkap -->
-    <div class="overflow-x-auto rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
+    <div class="table-responsive rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
         <table class="w-full text-xs text-left">
             <thead class="bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                 <tr>
@@ -98,7 +103,7 @@
                     <th class="px-3 py-2.5">Nomor Dokumen</th>
                     <th class="px-3 py-2.5">Tanggal</th>
                     <th class="px-3 py-2.5 text-center">Status Berkas</th>
-                    <th class="px-3 py-2.5 text-center sticky right-0 z-20 bg-slate-50 dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] shadow-[-6px_0_12px_rgba(0,0,0,0.06)]">Aksi & Re-Upload</th>
+                    <th class="px-3 py-2.5 text-center sticky right-0 z-20 bg-slate-50 dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">Aksi &amp; Re-Upload</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
@@ -120,9 +125,9 @@
                                 <span class="px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 font-mono text-[11px] text-slate-500" x-text="doc.kodeDokumen"></span>
                             </div>
                             <div x-show="doc.namaDokumen && doc.namaDokumen !== getDocTypeLabel(doc.kodeDokumen)"
-                                 class="text-[10.5px] text-slate-400 dark:text-slate-500 mt-0.5"
+                                 class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"
                                  x-text="getDocTypeLabel(doc.kodeDokumen)"></div>
-                            <div class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/30 text-[#0284c7] dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/40 text-[10px] font-medium">
+                            <div class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/30 text-[#0284c7] dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/40 text-[11px] font-medium">
                                 <i data-lucide="arrow-right" class="w-2.5 h-2.5 shrink-0"></i>
                                 <span x-text="'PIB: ' + getDocPlacement(doc.kodeDokumen).pib_section"></span>
                             </div>
@@ -131,7 +136,7 @@
                         <!-- eCOO Status -->
                         <td class="px-3 py-3 text-center text-slate-500 dark:text-slate-400">
                             <span x-text="doc.ecooStatus || '-'"
-                                  :class="(doc.ecooStatus && doc.ecooStatus !== '-') ? 'px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]' : ''"></span>
+                                  :class="(doc.ecooStatus && doc.ecooStatus !== '-') ? 'px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold text-[11px]' : ''"></span>
                         </td>
 
                         <!-- Nomor Dokumen -->
@@ -176,12 +181,13 @@
                         </td>
 
                         <!-- Aksi & Re-Upload Per Baris -->
-                        <td class="px-3 py-3 whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xs border-l border-black/[0.06] dark:border-white/[0.08] shadow-[-6px_0_12px_rgba(0,0,0,0.06)]" @click.stop>
+                        <td class="px-3 py-3 whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right" @click.stop>
                             <div class="flex items-center justify-center gap-1">
                                 <!-- Re-upload / Unggah File Khusus Baris Ini -->
                                 <button type="button"
                                         @click="$refs['reuploadInput_' + idx].click()"
                                         :disabled="singleDocUploadingIndex === idx"
+                                        aria-label="Unggah ulang file dokumen"
                                         :title="doc.shipmentDocumentId ? 'Ganti / upload ulang file PDF untuk seri #' + doc.seriDokumen : 'Unggah file PDF fisik untuk seri #' + doc.seriDokumen"
                                         :class="doc.shipmentDocumentId ? 'text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30' : 'text-[#0284c7] hover:bg-[#0284c7]/10'"
                                         class="p-1.5 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1">
@@ -255,8 +261,8 @@
                 <!-- Jenis Dokumen (Pencarian 70+ Jenis Standar CEISA 4.0) -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                        <label class="font-semibold text-slate-700 dark:text-slate-300">Jenis Dokumen Pabean <span class="text-rose-500">*</span></label>
-                        <span class="px-2 py-0.5 rounded-full bg-[#0284c7]/10 text-[#0284c7] font-mono font-semibold text-[10px]"
+                        <label for="bc20_doc_type_search" class="font-semibold text-slate-700 dark:text-slate-300">Jenis Dokumen Pabean <span class="text-rose-500">*</span></label>
+                        <span class="px-2 py-0.5 rounded-full bg-[#0284c7]/10 text-[#0284c7] font-mono font-semibold text-[11px]"
                               x-text="totalDocCatalogCount + ' jenis dokumen CEISA 4.0'"></span>
                     </div>
 
@@ -266,7 +272,7 @@
                             <button type="button"
                                     @click="docForm.kodeDokumen = qp.code"
                                     :class="String(docForm.kodeDokumen) === String(qp.code)
-                                        ? 'bg-[#0284c7] text-white border-[#0284c7] shadow-2xs'
+                                        ? 'bg-[#0284c7] text-white border-[#0284c7]'
                                         : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10'"
                                     class="px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer">
                                 <span class="font-mono opacity-80" x-text="qp.code"></span>
@@ -278,11 +284,13 @@
                     <!-- Pencarian Cepat + Pilihan Aktif -->
                     <div class="relative">
                         <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                        <input type="text"
+                        <input id="bc20_doc_type_search"
+                               type="text"
                                x-model="docTypeSearch"
                                placeholder="Cari jenis atau kode dokumen (misal: COA, Manifest, Spesifikasi, MSDS, 800, 707)..."
                                class="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
                         <button type="button" x-show="docTypeSearch" @click="docTypeSearch = ''"
+                                aria-label="Reset pencarian jenis dokumen"
                                 class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer" title="Reset pencarian">
                             <i data-lucide="x" class="w-3.5 h-3.5"></i>
                         </button>
@@ -295,11 +303,11 @@
                                 <span class="px-2 py-0.5 rounded-md bg-[#0284c7] text-white font-mono font-bold text-[11px] shrink-0" x-text="docForm.kodeDokumen"></span>
                                 <span class="font-semibold text-slate-900 dark:text-white truncate" x-text="getDocTypeLabel(docForm.kodeDokumen)"></span>
                             </div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#0284c7] shrink-0">Terpilih</span>
+                            <span class="text-[11px] font-bold text-[#0284c7] shrink-0">Terpilih</span>
                         </div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-sky-800 dark:text-sky-200 pt-1 border-t border-sky-200/60 dark:border-sky-800/40">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-sky-800 dark:text-sky-200 pt-1 border-t border-sky-200/60 dark:border-sky-800/40">
                             <span><strong>Penempatan Otomatis PIB:</strong> <span x-text="getDocPlacement(docForm.kodeDokumen).pib_section"></span></span>
-                            <span x-show="getDocPlacement(docForm.kodeDokumen).auto_link_barang" class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 font-semibold text-[10px]">Taut Otomatis ke Barang</span>
+                            <span x-show="getDocPlacement(docForm.kodeDokumen).auto_link_barang" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 font-semibold text-[11px]">Taut Otomatis ke Barang</span>
                         </div>
                     </div>
 
@@ -307,7 +315,7 @@
                     <div class="max-h-48 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50/60 dark:bg-[#2C2C2E]/60 p-1.5 space-y-2">
                         <template x-for="grp in filteredDocGroups" :key="'grp20-' + grp.group">
                             <div>
-                                <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500" x-text="grp.group"></div>
+                                <div class="px-2 py-1 text-[11px] font-bold text-slate-500 dark:text-slate-400" x-text="grp.group"></div>
                                 <div class="space-y-0.5">
                                     <template x-for="item in grp.items" :key="'opt20-' + item.code">
                                         <button type="button"

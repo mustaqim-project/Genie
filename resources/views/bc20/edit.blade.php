@@ -2644,7 +2644,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-36 lg:pb-28" x-data="bc20WizardManager()">
     <!-- Top Compact Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#1C1C1E] rounded-2xl px-5 py-3.5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#1C1C1E] rounded-2xl px-5 py-3.5 border border-black/[0.06] dark:border-white/[0.08]">
         <div class="flex flex-wrap items-center gap-3">
             <a href="{{ route('bc20.show', $bc20->id) }}" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 transition-colors" title="Kembali ke Ringkasan BC 2.0">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -2665,10 +2665,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </div>
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
             <!-- Toast / Save Status -->
             <template x-if="saveToast.message">
-                <div :class="saveToast.type === 'error' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
+                <div :class="saveToast.type === 'error' ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800' : (saveToast.type === 'warning' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800')"
                      class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5">
                     <span x-text="saveToast.message"></span>
                 </div>
@@ -2677,77 +2677,82 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <!-- Readiness Audit Pill -->
             <button type="button" @click="goToStep(9); runComplianceCheck()"
                     :class="(compliance?.errors?.length || 0) === 0 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'"
-                    class="px-2.5 h-9 rounded-xl border text-[11px] font-bold font-mono inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity shadow-2xs"
-                    title="Lihat & jalankan Audit Kepatuhan CEISA 4.0 di Tahap 9">
+                    class="px-2.5 h-9 rounded-xl border text-[11px] font-bold font-mono tabular-nums inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+                    title="Lihat &amp; jalankan Audit Kepatuhan CEISA 4.0 di Tahap 9">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
                 <span x-text="(compliance?.score ?? 100) + '% Siap'"></span>
             </button>
 
-            <!-- Tautan Terpadu ke Cockpit Tracking Dokumen (11 Pos Operasional) -->
-            <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc20->nomor_aju]) }}"
-               target="_blank"
-               class="w-9 h-9 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
-               title="Cockpit Tracking Dokumen (11 Pos Operasional)"
-               aria-label="Cockpit Tracking Dokumen (11 Pos Operasional)" rel="noopener noreferrer">
-                <i data-lucide="compass" class="w-4 h-4"></i>
-            </a>
-
             <!-- Share ke Client (Portal Pelacakan Klien) -->
             @include('core.components.portal_share_button', ['shipment' => $shipment, 'size' => 'md'])
 
-            <!-- Toggle AI / Vision OCR + Tombol Cerdas Sinkron Ulang -->
-            <button type="button" @click="toggleAiExtraction()" x-show="!isReadOnly"
-                    :class="useAiExtraction ? 'bg-purple-600 text-white border-purple-600 shadow-xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/15 hover:bg-slate-50'"
-                    class="h-9 px-2.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                    :title="aiConfigured ? 'Toggle AI / Vision OCR untuk membaca PDF scan gambar & layout invoice kompleks' : 'API Key AI belum dikonfigurasi di Pengaturan'">
-                <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i>
-                <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
-            </button>
-
-            <button type="button" @click="resyncFromDocuments()" :disabled="resyncing || isReadOnly"
-                    x-show="!isReadOnly"
-                    class="w-9 h-9 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
-                    :title="useAiExtraction ? 'Sinkron Ulang dari Berkas PDF/Scan (Mode AI/Vision Aktif)' : 'Sinkron Ulang dari Berkas PDF / Dokumen Fisik'"
-                    aria-label="Sinkron Ulang dari Berkas PDF / Dokumen Fisik">
-                <template x-if="!resyncing">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i>
-                </template>
-                <template x-if="resyncing">
-                    <div class="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-                </template>
-            </button>
-
-            <!-- Tombol Simpan Draft (Nonaktif jika Mode Inspeksi Read-Only) -->
-            <button type="button" @click="saveDraftAjax()" :disabled="saving || isReadOnly"
-                    x-show="!isReadOnly"
-                    class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
-                    title="Simpan Draft"
-                    aria-label="Simpan Draft">
-                <template x-if="!saving">
-                    <i data-lucide="save" class="w-4 h-4 text-[#0284c7]"></i>
-                </template>
-                <template x-if="saving">
-                    <div class="w-4 h-4 border-2 border-[#0284c7] border-t-transparent rounded-full animate-spin"></div>
-                </template>
-            </button>
-
-            <!-- Tombol Toggle Preview PDF PIB (Edit Langsung Formulir) -->
+            <!-- Toggle Preview PDF PIB (Edit Langsung Formulir) -->
             <button type="button" @click="toggleEditorMode()"
-                    :class="editorMode === 'pdf' ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:bg-slate-50'"
-                    class="h-9 px-2.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
+                    :class="editorMode === 'pdf' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:bg-slate-50 dark:hover:bg-white/10'"
+                    class="h-9 px-3 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     title="Lihat &amp; Edit langsung di tampilan formulir PDF BC 2.0 (PIB)">
                 <i data-lucide="file-pen-line" class="w-3.5 h-3.5"></i>
                 <span x-text="editorMode === 'pdf' ? 'Mode Wizard' : 'Preview PDF PIB'"></span>
             </button>
 
-            <!-- Tombol Toggle Preview PDF / Dokumen Fisik -->
-            <button type="button" @click="togglePreview()"
-                    :class="showPreview ? 'bg-[#0284c7]/10 text-[#0284c7] border-[#0284c7]/30' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-white/10 dark:text-slate-200 dark:border-white/15'"
-                    class="w-9 h-9 rounded-xl border inline-flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
-                    :title="showPreview ? 'Tutup Panel Preview Berkas' : 'Buka Panel Preview Berkas (' + previewFiles.length + ')'"
-                    :aria-label="showPreview ? 'Tutup Panel Preview Berkas' : 'Buka Panel Preview Berkas'">
-                <i data-lucide="panel-left" class="w-4 h-4"></i>
+            <!-- Simpan Draft (Primary CTA saat editable) -->
+            <button type="button" @click="saveDraftAjax()" :disabled="saving || isReadOnly"
+                    x-show="!isReadOnly"
+                    class="h-9 px-3 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    title="Simpan Draft"
+                    aria-label="Simpan Draft">
+                <template x-if="!saving">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                </template>
+                <template x-if="saving">
+                    <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+                </template>
+                <span x-text="saving ? 'Menyimpan...' : 'Simpan Draft'"></span>
             </button>
+
+            <!-- Menu Utilitas Sekunder -->
+            <div class="relative" x-data="{ toolOpen: false }">
+                <button type="button" @click="toolOpen = !toolOpen" @click.outside="toolOpen = false"
+                        class="h-9 px-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        aria-label="Menu Utilitas Editor">
+                    <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Lainnya</span>
+                </button>
+                <div x-show="toolOpen" x-cloak
+                     class="absolute right-0 mt-1.5 w-60 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 shadow-lg py-1.5 z-40 text-xs">
+                    <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc20->nomor_aju]) }}"
+                       target="_blank" rel="noopener noreferrer"
+                       class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10">
+                        <i data-lucide="compass" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                        <span>Tracking 11 Pos Operasional</span>
+                    </a>
+                    <button type="button" @click="togglePreview(); toolOpen = false"
+                            class="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
+                        <span class="inline-flex items-center gap-2">
+                            <i data-lucide="panel-left" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                            <span x-text="showPreview ? 'Tutup Panel Preview Berkas' : 'Buka Panel Preview Berkas'"></span>
+                        </span>
+                        <span class="font-mono text-[11px] text-slate-400 tabular-nums" x-text="previewFiles.length"></span>
+                    </button>
+                    <template x-if="!isReadOnly">
+                        <div>
+                            <div class="my-1 border-t border-black/[0.06] dark:border-white/[0.08]"></div>
+                            <button type="button" @click="toggleAiExtraction(); toolOpen = false"
+                                    class="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
+                                <span class="inline-flex items-center gap-2">
+                                    <i data-lucide="scan-eye" class="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0"></i>
+                                    <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
+                                </span>
+                            </button>
+                            <button type="button" @click="resyncFromDocuments(); toolOpen = false" :disabled="resyncing"
+                                    class="w-full flex items-center gap-2 px-3.5 py-2 text-indigo-700 dark:text-indigo-300 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left disabled:opacity-50">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span x-text="resyncing ? 'Menyinkronkan...' : 'Sinkron Ulang dari Berkas'"></span>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -2760,7 +2765,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
     <!-- Mode Notice Banners -->
     @if($isReadOnly)
-        <div class="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-xs flex items-center justify-between gap-3 shadow-xs">
+        <div class="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-xs flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <i data-lucide="lock" class="w-5 h-5 text-amber-600 shrink-0"></i>
                 <div>
@@ -2768,10 +2773,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <p class="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">Dokumen telah berstatus Billing / Respon Resmi di CEISA DJBC (Kode Billing: <span class="font-mono font-bold">{{ $bc20->kode_billing ?? '-' }}</span>). Seluruh 9 tahapan pabean dan berkas dokumen dapat ditinjau secara transparan. Pengubahan data pabean dinonaktifkan, namun Anda tetap dapat mengunggah berkas fisik pelengkap.</p>
                 </div>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-amber-200/80 dark:bg-amber-900/60 font-bold font-mono text-[11px] uppercase shrink-0">Terkunci Fiskal</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-200/80 dark:bg-amber-900/60 font-bold font-mono text-[11px] shrink-0">Terkunci Fiskal</span>
         </div>
     @elseif($isBillingLocked && $isFromCeisaPull)
-        <div class="p-4 rounded-2xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-300/80 dark:border-sky-800/60 text-sky-950 dark:text-sky-200 text-xs flex items-center justify-between gap-3 shadow-xs">
+        <div class="p-4 rounded-2xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-300/80 dark:border-sky-800/60 text-sky-950 dark:text-sky-200 text-xs flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <i data-lucide="info" class="w-5 h-5 text-[#0284c7] shrink-0"></i>
                 <div>
@@ -2779,7 +2784,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <p class="text-[11px] text-sky-800 dark:text-sky-300 mt-0.5">Dokumen ini ditarik langsung dari CEISA DJBC. Anda dapat melengkapi rincian kontainer, kemasan, dokumen pelengkap, dan mengunggah berkas fisik untuk kebutuhan internal &amp; pengurusan Delivery Order (DO) di GENIE. Pengiriman ulang ke CEISA dinonaktifkan karena respon resmi telah terbit.</p>
                 </div>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-sky-200/80 dark:bg-sky-900/60 font-bold font-mono text-[11px] uppercase shrink-0">Data Tarikan CEISA</span>
+            <span class="px-2.5 py-1 rounded-lg bg-sky-200/80 dark:bg-sky-900/60 font-bold font-mono text-[11px] shrink-0">Data Tarikan CEISA</span>
         </div>
     @elseif(!$isDraft)
         <div class="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-xs flex items-center gap-3">
@@ -2805,7 +2810,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- LEFT PANE: LIVE DOCUMENT PREVIEW (PDF / IMAGE) -->
             <div x-show="showPreview" x-cloak class="lg:col-span-5 min-w-0 lg:sticky lg:top-4">
-                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.08] dark:border-white/[0.1] shadow-sm overflow-hidden flex flex-col h-[720px]">
+                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.08] dark:border-white/[0.1] overflow-hidden flex flex-col h-[720px]">
                     <!-- Preview Header Bar -->
                     <div class="px-4 py-2.5 bg-slate-50 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
@@ -2841,12 +2846,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <!-- Doc Pager -->
                         <div class="flex items-center gap-1">
                             <button type="button" @click="prevPreviewDoc()" :disabled="previewFiles.length <= 1"
+                                    aria-label="Dokumen Preview Sebelumnya"
                                     class="p-1 rounded-lg border border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer">
                                 <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
                             </button>
-                            <span class="font-mono font-semibold text-slate-700 dark:text-slate-200 px-1 text-[11px]"
+                            <span class="font-mono font-semibold text-slate-700 dark:text-slate-200 px-1 text-[11px] tabular-nums"
                                   x-text="previewFiles.length > 0 ? ((activePreviewIndex + 1) + '/' + previewFiles.length) : '0/0'"></span>
                             <button type="button" @click="nextPreviewDoc()" :disabled="previewFiles.length <= 1"
+                                    aria-label="Dokumen Preview Berikutnya"
                                     class="p-1 rounded-lg border border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer">
                                 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
                             </button>
@@ -2855,6 +2862,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <!-- Doc Selector Dropdown -->
                         <div class="flex items-center gap-1 flex-1 min-w-[120px] max-w-[200px]">
                             <select x-show="previewFiles.length > 0" @change="setPreviewIndex(parseInt($event.target.value, 10))" :value="activePreviewIndex"
+                                    aria-label="Pilih Berkas Preview"
                                     class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-[11px] font-medium truncate">
                                 <template x-for="(pf, pIdx) in previewFiles" :key="pf.id">
                                     <option :value="pIdx" x-text="(pIdx + 1) + '. ' + pf.nama_file"></option>
@@ -2865,9 +2873,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <!-- Image Zoom Controls -->
                         <template x-if="activePreviewFile && activePreviewFile.is_image">
                             <div class="flex items-center gap-1">
-                                <button type="button" @click="previewZoom = Math.max(50, previewZoom - 15)" class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-white/15 text-[11px] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/10">-</button>
-                                <span class="font-mono text-[11px] w-9 text-center" x-text="previewZoom + '%'"></span>
-                                <button type="button" @click="previewZoom = Math.min(200, previewZoom + 15)" class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-white/15 text-[11px] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/10">+</button>
+                                <button type="button" @click="previewZoom = Math.max(50, previewZoom - 15)" aria-label="Perkecil Gambar" class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-white/15 text-[11px] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/10">-</button>
+                                <span class="font-mono text-[11px] w-9 text-center tabular-nums" x-text="previewZoom + '%'"></span>
+                                <button type="button" @click="previewZoom = Math.min(200, previewZoom + 15)" aria-label="Perbesar Gambar" class="px-1.5 py-0.5 rounded border border-slate-200 dark:border-white/15 text-[11px] cursor-pointer hover:bg-slate-100 dark:hover:bg-white/10">+</button>
                             </div>
                         </template>
 
@@ -2876,23 +2884,25 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <div class="flex items-center gap-1">
                                 <!-- PDF Page Nav -->
                                 <button type="button" @click="prevPdfPage()" :disabled="pdfPageNum <= 1 || pdfLoading"
+                                        aria-label="Halaman PDF Sebelumnya"
                                         class="p-0.5 px-1 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer">
                                     &lsaquo;
                                 </button>
-                                <span class="font-mono text-[11px] text-slate-700 dark:text-slate-200 px-0.5 whitespace-nowrap"
+                                <span class="font-mono text-[11px] text-slate-700 dark:text-slate-200 px-0.5 whitespace-nowrap tabular-nums"
                                       x-text="'Hal ' + pdfPageNum + '/' + (pdfTotalPages || 1)"></span>
                                 <button type="button" @click="nextPdfPage()" :disabled="pdfPageNum >= pdfTotalPages || pdfLoading"
+                                        aria-label="Halaman PDF Berikutnya"
                                         class="p-0.5 px-1 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer">
                                     &rsaquo;
                                 </button>
 
                                 <!-- PDF Zoom -->
-                                <button type="button" @click="zoomPdf(-0.2)" :disabled="pdfLoading"
+                                <button type="button" @click="zoomPdf(-0.2)" :disabled="pdfLoading" aria-label="Perkecil PDF"
                                         class="p-0.5 px-1.5 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">-</button>
-                                <span class="font-mono text-[11px] w-9 text-center" x-text="Math.round(pdfScale * 100) + '%'"></span>
-                                <button type="button" @click="zoomPdf(0.2)" :disabled="pdfLoading"
+                                <span class="font-mono text-[11px] w-9 text-center tabular-nums" x-text="Math.round(pdfScale * 100) + '%'"></span>
+                                <button type="button" @click="zoomPdf(0.2)" :disabled="pdfLoading" aria-label="Perbesar PDF"
                                         class="p-0.5 px-1.5 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">+</button>
-                                <button type="button" @click="rotatePdf()" :disabled="pdfLoading" title="Putar 90 derajat"
+                                <button type="button" @click="rotatePdf()" :disabled="pdfLoading" title="Putar 90 derajat" aria-label="Putar PDF 90 Derajat"
                                         class="p-1 rounded border border-slate-200 dark:border-white/15 text-[11px] hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
                                     <i data-lucide="rotate-cw" class="w-3 h-3"></i>
                                 </button>
@@ -2968,7 +2978,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                                 <!-- Scrollable Canvas Container -->
                                 <div class="flex-1 overflow-auto p-3 flex flex-col items-center justify-start bg-slate-200/50 dark:bg-black/40">
-                                    <div class="relative inline-block shadow-xl rounded-lg bg-white dark:bg-[#1C1C1E] my-auto shrink-0">
+                                    <div class="relative inline-block rounded-lg bg-white dark:bg-[#1C1C1E] my-auto shrink-0 border border-black/10 dark:border-white/10">
                                         <canvas id="pdfCanvasViewer" class="block rounded-lg"></canvas>
                                         <div id="pdfHighlightLayer" class="pointer-events-none absolute inset-0 overflow-hidden rounded-lg"></div>
                                     </div>
@@ -3020,17 +3030,17 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                 <div x-show="editorMode === 'wizard'" class="space-y-4">
                     <!-- 9-Stage Horizontal Stepper -->
-                    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-2 border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-x-auto">
+                    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-2 border border-black/[0.06] dark:border-white/[0.08] overflow-x-auto">
                         <div class="flex items-center gap-1 min-w-max">
                             <template x-for="st in steps" :key="st.id">
                                 <button type="button" @click="goToStep(st.id)"
                                         :class="activeStep === st.id
-                                            ? 'bg-[#0284c7]/10 border-[#0284c7]/40 text-[#0284c7] font-bold shadow-xs'
+                                            ? 'bg-[#0284c7]/10 border-[#0284c7]/40 text-[#0284c7] font-bold'
                                             : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04] font-medium'"
                                         class="px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer">
                                     <span :class="activeStep === st.id
                                             ? 'bg-[#0284c7] text-white border-[#0284c7]'
-                                            : (isStepComplete(st.id) ? 'bg-emerald-50 border-emerald-500 text-emerald-600' : 'bg-slate-100 dark:bg-white/10 border-slate-300 dark:border-white/20 text-slate-500')"
+                                            : (isStepComplete(st.id) ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-600 dark:text-emerald-400' : 'bg-slate-100 dark:bg-white/10 border-slate-300 dark:border-white/20 text-slate-500 dark:text-slate-400')"
                                           class="w-5 h-5 rounded-full border text-[11px] font-bold flex items-center justify-center shrink-0">
                                         <span x-show="isStepComplete(st.id) && activeStep !== st.id">&check;</span>
                                         <span x-show="!isStepComplete(st.id) || activeStep === st.id" x-text="st.id"></span>
@@ -3055,8 +3065,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </div>
         </div>
 
-        <!-- Sticky Bottom Wizard Navigation Bar (Optimasi User Experience) -->
-        <div class="app-fixed-bar fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] py-3 transition-[padding] duration-250 ease-out shadow-lg">
+        <!-- Sticky Bottom Wizard Navigation Bar -->
+        <div class="app-fixed-bar fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-[#1C1C1E] border-t border-black/[0.08] dark:border-white/[0.1] py-3 transition-[padding] duration-250 ease-out">
             <div class="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <!-- Left: Stage Status & Quick Info -->
                 <div class="flex items-center gap-3">
@@ -3078,7 +3088,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                     <!-- Inline Save Toast -->
                     <template x-if="saveToast.message">
-                        <span :class="saveToast.type === 'error' ? 'text-rose-600' : 'text-emerald-600'"
+                        <span :class="saveToast.type === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'"
                               class="text-[11px] font-semibold flex items-center gap-1 ml-2">
                             <i data-lucide="check" class="w-3.5 h-3.5"></i>
                             <span x-text="saveToast.message"></span>
@@ -3120,21 +3130,21 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <!-- Tombol Selanjutnya / Selesai -->
                     <template x-if="activeStep < 9">
                         <button type="button" @click="nextStep()"
-                                class="h-9 px-5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm cursor-pointer transition-colors">
+                                class="h-9 px-5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
                             <span>Selanjutnya</span>
                             <i data-lucide="chevron-right" class="w-4 h-4 shrink-0"></i>
                         </button>
                     </template>
                     <template x-if="activeStep === 9 && !isReadOnly">
                         <button type="submit"
-                                class="h-9 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm cursor-pointer transition-colors">
+                                class="h-9 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
                             <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
                             <span>Simpan &amp; Selesai</span>
                         </button>
                     </template>
                     <template x-if="activeStep === 9 && isReadOnly">
                         <a href="{{ route('bc20.show', $bc20->id) }}"
-                           class="h-9 px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm cursor-pointer transition-colors">
+                           class="h-9 px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
                             <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
                             <span>Selesai Meninjau (Kembali)</span>
                         </a>

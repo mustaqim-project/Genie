@@ -5,42 +5,44 @@
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
+    @php $aiIsReady = !empty($aiAvailability['available']); @endphp
     <x-module-header
-        title="AI Customs Assistant"
-        subtitle="Pemindaian cerdas Packing List, pencocokan otomatis pos tarif HS Code BTKI 2022, audit kepatuhan Lartas Bea Cukai, serta penyusunan deklarasi PIB (BC 2.0) dan PEB (BC 3.0)."
-        :badge="strtoupper($aiProvider ?? 'OpenAI') . ' v3.0'"
-        badge-tone="sky"
+        title="Asisten AI Kepabeanan"
+        subtitle="Pemindaian Packing List, pencocokan pos tarif HS Code BTKI 2022, audit Lartas, serta penyusunan draft PIB &amp; PEB."
+        :badge="$aiIsReady ? 'Gateway AI Siap' : 'Rule Engine Offline'"
+        :badge-tone="$aiIsReady ? 'emerald' : 'amber'"
         :breadcrumbs="[
-            ['label' => 'Administration', 'url' => route('setting.index')],
-            ['label' => 'AI Customs Assistant'],
+            ['label' => 'Pengaturan', 'url' => route('setting.index')],
+            ['label' => 'Asisten AI Kepabeanan'],
         ]"
     >
         <x-slot name="actions">
-            @php $aiIsReady = !empty($aiAvailability['available']); @endphp
-            <span class="inline-flex items-center px-3 py-1.5 rounded-xl {{ $aiIsReady ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60' }} border text-xs font-semibold whitespace-nowrap">
-                <span class="w-2 h-2 rounded-full {{ $aiIsReady ? 'bg-emerald-600' : 'bg-amber-500' }} mr-2"></span>
-                {{ $aiIsReady ? 'Gateway AI: SIAP AKTIF' : 'AI Belum Aktif (Rule Engine Offline Siap)' }}
-            </span>
-            <a href="{{ route('settings.mcp') }}" class="btn-apple-gray !h-9 !px-3.5 text-xs">
-                <i data-lucide="cpu" class="w-3.5 h-3.5 text-black/60 dark:text-white/60 shrink-0"></i>
-                <span>MCP Hub Schema</span>
-            </a>
-            <button type="button" onclick="openAiConfigModal()" class="btn-apple-filled !h-9 !px-3.5 text-xs">
-                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0"></i>
+            <button type="button" onclick="openAiConfigModal()" class="btn-apple-filled cursor-pointer">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
                 <span>Setting API Provider</span>
             </button>
+            <x-action-menu label="Lainnya" size="md" :width="210" title="Navigasi AI &amp; MCP">
+                <a href="{{ route('settings.mcp') }}" role="menuitem" class="action-menu-item">
+                    <i data-lucide="cpu" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
+                    <span>MCP Hub Schema</span>
+                </a>
+                <a href="{{ route('core.document.index') }}" role="menuitem" class="action-menu-item">
+                    <i data-lucide="folder-kanban" class="w-4 h-4 text-black/55 dark:text-white/55 shrink-0"></i>
+                    <span>Proyek Pengapalan</span>
+                </a>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 
     <!-- Active AI Engine Banner & Model Selector Bar -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.08] dark:border-white/[0.10] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="space-y-1 min-w-0 flex-1">
             <div class="flex items-center space-x-2 text-black/55 dark:text-white/55 text-[12px] font-medium">
                 <i data-lucide="cpu" class="w-4 h-4 text-[#0284c7] dark:text-[#0A84FF] shrink-0"></i>
                 <span>Gateway Endpoint ({{ strtoupper($aiProvider ?? 'OpenAI') }})</span>
             </div>
-            <div class="font-mono text-xs text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1.5 truncate">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <div class="font-mono text-xs {{ $aiIsReady ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400' }} font-semibold flex items-center gap-1.5 truncate">
+                <span class="w-2 h-2 rounded-full {{ $aiIsReady ? 'bg-emerald-500' : 'bg-amber-500' }} shrink-0"></span>
                 <span class="truncate">{{ $aiEndpoint ?? 'https://api.openai.com/v1' }}</span>
             </div>
             <p class="text-[12px] text-black/55 dark:text-white/55">Pencocokan pos tarif 8-digit BTKI 2022, ekstraksi dokumen, &amp; audit Lartas.</p>
@@ -48,7 +50,7 @@
 
         <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
             <label for="global_ai_model" class="text-xs text-black/60 dark:text-white/60 font-medium shrink-0">Model AI Aktif:</label>
-            <select id="global_ai_model" onchange="syncSelectedModel(this.value)" class="w-full sm:w-auto max-w-full sm:max-w-xs px-3.5 py-2 rounded-xl bg-black/[0.03] dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-black dark:text-white font-mono text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#0284c7] truncate">
+            <select id="global_ai_model" onchange="syncSelectedModel(this.value)" class="w-full sm:w-auto max-w-full sm:max-w-xs min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl bg-black/[0.03] dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-black dark:text-white font-mono text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#0284c7] truncate">
                 <optgroup label="OpenAI Codex Astra (Rekomendasi Utama)">
                     <option value="cx/gpt-6-astra" {{ ($defaultModel ?? '') === 'cx/gpt-6-astra' ? 'selected' : '' }}>cx/gpt-6-astra (Balanced & Cepat) [REKOMENDASI]</option>
                     <option value="cx/gpt-6-astra-xhigh" {{ ($defaultModel ?? '') === 'cx/gpt-6-astra-xhigh' ? 'selected' : '' }}>cx/gpt-6-astra-xhigh (Ultra High Precision)</option>
@@ -77,76 +79,76 @@
     </div>
 
     <!-- Top Grid: Daily Briefing & Human-in-the-Loop Approval Queue -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <!-- AI Briefing Proaktif -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 shadow-xs lg:col-span-1 border border-black/[0.08] dark:border-white/[0.10] flex flex-col justify-between">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 lg:col-span-1 border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between">
             <div>
-                <div class="flex items-center space-x-2 text-[#0284c7] dark:text-[#0A84FF] text-[12px] font-medium mb-2">
+                <div class="flex items-center space-x-2 text-[#0284c7] dark:text-[#0A84FF] text-[12px] font-medium mb-1.5">
                     <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
-                    <span>Customs Intelligence Briefing</span>
+                    <span>Ringkasan Kapabilitas</span>
                 </div>
-                <h2 class="text-base font-semibold text-slate-900 dark:text-white mb-2">Analisis Kepabeanan &amp; Risiko</h2>
-                <div class="space-y-3 text-xs text-slate-600 dark:text-slate-300 mt-4">
-                    <div class="p-3 rounded-xl bg-black/[0.025] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06]">
+                <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white mb-3">Analisis Kepabeanan &amp; Risiko</h2>
+                <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08] text-xs text-slate-600 dark:text-slate-300">
+                    <div class="py-2.5 first:pt-0">
                         <strong class="text-slate-900 dark:text-white block font-semibold mb-0.5">Integrasi OpenAI &amp; BTKI 2022</strong>
-                        AI memindai dokumen Packing List secara holistik, mengekstrak uraian, kemasan, bobot, FOB, serta mencocokkan pos tarif 8-digit.
+                        AI memindai dokumen Packing List, mengekstrak uraian, kemasan, bobot, FOB, serta mencocokkan pos tarif 8-digit.
                     </div>
-                    <div class="p-3 rounded-xl bg-black/[0.025] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06]">
+                    <div class="py-2.5">
                         <strong class="text-slate-900 dark:text-white block font-semibold mb-0.5">Audit Perizinan Lartas</strong>
                         Mendeteksi dokumen izin wajib (LS Kemendag, SNI Wajib, SDPPI, V-Legal Kayu, Karantina, BPOM).
                     </div>
-                    <div class="p-3 rounded-xl bg-black/[0.025] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.06]">
-                        <strong class="text-slate-900 dark:text-white block font-semibold mb-0.5">Human-in-the-Loop</strong>
-                        Hasil pencocokan AI dapat ditinjau dan langsung diaplikasikan ke formulir draft PIB (BC 2.0) atau PEB (BC 3.0).
+                    <div class="py-2.5 last:pb-0">
+                        <strong class="text-slate-900 dark:text-white block font-semibold mb-0.5">Kontrol Operasional (HITL)</strong>
+                        Hasil pencocokan AI dapat ditinjau sebelum diaplikasikan ke formulir draft PIB (BC 2.0) atau PEB (BC 3.0).
                     </div>
                 </div>
             </div>
-            <div class="mt-6 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+            <div class="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
                 <span>Engine: OpenAI BTKI 2022</span>
-                <span class="font-mono text-[#0284c7] dark:text-[#0A84FF]" id="current_model_pill">cx/gpt-6-astra</span>
+                <span class="font-mono text-[#0284c7] dark:text-[#0A84FF]" id="current_model_pill">{{ $defaultModel ?? 'cx/gpt-6-astra' }}</span>
             </div>
         </div>
 
-        <!-- Antrian Usulan Aksi & Approval Manusia (Human-in-the-Loop) -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.08] dark:border-white/[0.10] shadow-xs lg:col-span-2 flex flex-col justify-between">
+        <!-- Antrian Usulan Aksi & Approval Manusia -->
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] lg:col-span-2 flex flex-col justify-between">
             <div>
-                <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08] mb-4">
+                <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08] mb-2">
                     <div>
-                        <h2 class="font-semibold text-sm text-slate-900 dark:text-white">Antrian Usulan Tindakan AI (Pending Approvals)</h2>
+                        <h2 class="font-semibold text-[15px] text-slate-900 dark:text-white">Antrian Usulan Tindakan AI</h2>
                         <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">Keputusan final pabean &amp; submit CEISA 4.0 tetap memerlukan konfirmasi staf operasional.</p>
                     </div>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
-                        {{ $pendingApprovals }} Dokumen Menunggu
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums {{ ($pendingApprovals ?? 0) > 0 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-black/[0.05] dark:bg-white/[0.08] text-slate-600 dark:text-slate-300' }}">
+                        {{ $pendingApprovals }} Menunggu
                     </span>
                 </div>
 
-                <div class="space-y-3">
-                    <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
+                <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                    <div class="py-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2 mb-1">
                                 <span class="font-semibold text-slate-900 dark:text-white">Pencocokan Packing List dengan Pos Tarif HS Code &amp; PIB BC 2.0</span>
-                                <span class="px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 text-[11px] font-medium font-mono">TOOL: MATCH_PACKING_LIST</span>
+                                <span class="text-[11px] font-mono text-sky-700 dark:text-sky-400">MATCH_PACKING_LIST</span>
                             </div>
-                            <p class="text-slate-600 dark:text-slate-300 text-[12px]">Sistem AI secara otomatis mengekstrak tabel barang, memetakan ke pos tarif 8-digit, dan memvalidasi bobot serta kemasan 3-Way Matching.</p>
-                            <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Status Gateway: <strong class="font-mono text-emerald-700 dark:text-emerald-400">ONLINE / READY</strong></div>
+                            <p class="text-slate-600 dark:text-slate-300 text-[12px]">Mengekstrak tabel barang, memetakan ke pos tarif 8-digit, dan memvalidasi bobot serta kemasan 3-Way Matching.</p>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Status: <strong class="font-mono text-emerald-700 dark:text-emerald-400">SIAP</strong></div>
                         </div>
-                        <div class="flex items-center space-x-2 shrink-0">
+                        <div class="flex items-center shrink-0">
                             <a href="{{ route('core.document.index') }}" class="btn-apple-gray !h-9 !px-3.5 text-xs">
                                 Review Proyek
                             </a>
                         </div>
                     </div>
 
-                    <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
+                    <div class="py-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2 mb-1">
-                                <span class="font-semibold text-slate-900 dark:text-white">Deteksi Otomatis Dokumen Tambahan Lartas Baru (Karantina / LS / SNI)</span>
-                                <span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-medium font-mono">TOOL: LARTAS_AUDIT</span>
+                                <span class="font-semibold text-slate-900 dark:text-white">Deteksi Dokumen Tambahan Lartas (Karantina / LS / SNI)</span>
+                                <span class="text-[11px] font-mono text-amber-700 dark:text-amber-400">LARTAS_AUDIT</span>
                             </div>
                             <p class="text-slate-600 dark:text-slate-300 text-[12px]">Memeriksa kepatuhan izin instansi terkait sebelum deklarasi dikirimkan ke CEISA 4.0 DJBC.</p>
                         </div>
-                        <div class="flex items-center space-x-2 shrink-0">
-                            <span class="px-2.5 py-1 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold text-[11px]">
+                        <div class="flex items-center shrink-0">
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-semibold text-[11px]">
                                 Real-Time Sync
                             </span>
                         </div>
@@ -155,36 +157,36 @@
             </div>
 
             <div class="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                <span>Human-in-the-Loop Protection: AKTIF</span>
-                <span>Audit Trail Logging: AKTIF</span>
+                <span>Kontrol Operasional: Aktif</span>
+                <span>Audit Trail Logging: Aktif</span>
             </div>
         </div>
     </div>
 
     <!-- MAIN SECTION: AI Agent & MCP Server Interactive Workbench -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-sm p-6 mb-8 text-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-4 mb-6">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.08] pb-4 mb-5">
             <div>
-                <h2 class="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                    <i data-lucide="scan-search" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
-                    <span>AI Packing List & HS Code Matcher Workbench</span>
+                <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="scan-search" class="w-4 h-4 text-[#0284c7] dark:text-[#0A84FF] shrink-0" aria-hidden="true"></i>
+                    <span>Workbench Packing List &amp; HS Code Matcher</span>
                 </h2>
-                <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Uji coba interaktif pengunggahan berkas packing list, pencocokan pos tarif BTKI 2022 via OpenAI Engine, audit izin lartas, dan rekomendasi PIB / PEB.</p>
+                <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Unggah berkas packing list atau tempel teks komoditas untuk mencocokkan pos tarif BTKI 2022, audit Lartas, dan draf PIB/PEB.</p>
             </div>
 
             <!-- Tab Buttons -->
-            <div class="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 dark:bg-white/[0.06] rounded-2xl">
-                <button type="button" onclick="switchWorkbenchTab('scanner')" id="tab-btn-scanner" class="px-3.5 py-2 sm:py-1.5 rounded-xl font-bold text-xs bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-1 p-1 bg-black/[0.04] dark:bg-white/[0.06] rounded-xl">
+                <button type="button" onclick="switchWorkbenchTab('scanner')" id="tab-btn-scanner" class="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-lg font-semibold text-xs bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5">
                     <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
-                    <span>Packing List & HS Matcher (AI)</span>
+                    <span>Packing List &amp; HS Matcher</span>
                 </button>
-                <button type="button" onclick="switchWorkbenchTab('lookup')" id="tab-btn-lookup" class="px-3.5 py-2 sm:py-1.5 rounded-xl font-bold text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5">
+                <button type="button" onclick="switchWorkbenchTab('lookup')" id="tab-btn-lookup" class="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-lg font-semibold text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5">
                     <i data-lucide="search" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
-                    <span>HS Code & Lartas Lookup</span>
+                    <span>HS Code &amp; Lartas Lookup</span>
                 </button>
-                <button type="button" onclick="switchWorkbenchTab('mcp-docs')" id="tab-btn-mcp-docs" class="px-3.5 py-2 sm:py-1.5 rounded-xl font-bold text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5">
+                <button type="button" onclick="switchWorkbenchTab('mcp-docs')" id="tab-btn-mcp-docs" class="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-lg font-semibold text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5">
                     <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
-                    <span>OpenAI & MCP Config</span>
+                    <span>OpenAI &amp; MCP Config</span>
                 </button>
             </div>
         </div>
@@ -194,24 +196,24 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
                 <!-- Left Column: Input Form -->
-                <div class="lg:col-span-5 space-y-4">
+                <div class="lg:col-span-5 divide-y divide-black/[0.06] dark:divide-white/[0.08] space-y-4">
                     <!-- 1. Pilihan Model & Arah Pengapalan -->
-                    <div class="bg-black/[0.025] dark:bg-white/[0.03] p-4 rounded-2xl border border-black/[0.08] dark:border-white/[0.08] space-y-3">
+                    <div class="pb-4 space-y-3">
                         <div class="flex items-center justify-between">
                             <span class="font-semibold text-slate-800 dark:text-white text-xs">1. Pengaturan AI &amp; Alur Pabean</span>
-                            <span class="text-[11px] text-[#0284c7] dark:text-[#0A84FF] font-semibold font-mono" id="model_badge_display">cx/gpt-6-astra</span>
+                            <span class="text-[11px] text-[#0284c7] dark:text-[#0A84FF] font-semibold font-mono" id="model_badge_display">{{ $defaultModel ?? 'cx/gpt-6-astra' }}</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
-                                <label class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1">Arah Pengapalan:</label>
-                                <select id="workbench_direction" class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-semibold text-xs">
+                                <label for="workbench_direction" class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1">Arah Pengapalan:</label>
+                                <select id="workbench_direction" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-semibold text-xs">
                                     <option value="IMPORT_BC20" selected>Impor &rarr; PIB (BC 2.0)</option>
                                     <option value="EKSPORT_BC30">Ekspor &rarr; PEB (BC 3.0)</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1">Pilih Model AI:</label>
-                                <select id="workbench_model_select" onchange="syncSelectedModel(this.value)" class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-semibold text-xs">
+                                <label for="workbench_model_select" class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1">Pilih Model AI:</label>
+                                <select id="workbench_model_select" onchange="syncSelectedModel(this.value)" class="w-full min-h-[40px] px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-semibold text-xs">
                                     <option value="cx/gpt-6-astra" selected>cx/gpt-6-astra (Rekomendasi)</option>
                                     <option value="cx/gpt-6-astra-xhigh">cx/gpt-6-astra-xhigh</option>
                                     <option value="cx/gpt-5.6-terra">cx/gpt-5.6-terra (Customs)</option>
@@ -227,12 +229,12 @@
                     </div>
 
                     <!-- 2. Target Shipment Opsional -->
-                    <div class="bg-black/[0.025] dark:bg-white/[0.03] p-4 rounded-2xl border border-black/[0.08] dark:border-white/[0.08] space-y-2">
+                    <div class="pb-4 space-y-2">
                         <div class="font-semibold text-slate-800 dark:text-white text-xs flex items-center justify-between">
-                            <span>2. Target Proyek Shipment (Opsional)</span>
-                            <span class="text-[11px] text-slate-400">Sinkronisasi otomatis</span>
+                            <label for="workbench_shipment_id">2. Target Proyek Shipment (Opsional)</label>
+                            <span class="text-[11px] text-slate-400 dark:text-slate-500">Sinkronisasi otomatis</span>
                         </div>
-                        <select id="workbench_shipment_id" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-semibold text-xs">
+                        <select id="workbench_shipment_id" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-semibold text-xs">
                             <option value="">-- Mode Simulasi Mandiri (Tanpa Simpan) --</option>
                             @foreach($activeShipments as $s)
                                 <option value="{{ $s->id }}">{{ $s->shipment_number ?? $s->project_no }} - {{ $s->client->name ?? 'Klien' }} ({{ $s->jenis_layanan ?? $s->type }})</option>
@@ -241,19 +243,19 @@
                     </div>
 
                     <!-- 3. Berkas Upload -->
-                    <div class="bg-black/[0.025] dark:bg-white/[0.03] p-4 rounded-2xl border border-black/[0.08] dark:border-white/[0.08] space-y-2">
+                    <div class="pb-4 space-y-2">
                         <div class="font-semibold text-slate-800 dark:text-white text-xs flex items-center justify-between">
-                            <span>3. Unggah Berkas Dokumen Packing List</span>
-                            <span class="text-[11px] text-slate-400">PDF, Excel, CSV, Gambar, TXT</span>
+                            <label for="workbench_file_input">3. Unggah Berkas Dokumen Packing List</label>
+                            <span class="text-[11px] text-slate-400 dark:text-slate-500">PDF, Excel, CSV, Gambar, TXT</span>
                         </div>
                         <input type="file" id="workbench_file_input" accept=".pdf,.xlsx,.xls,.csv,.txt,.jpg,.jpeg,.png"
                                class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-900 dark:file:bg-white file:text-white dark:file:text-slate-900 hover:file:opacity-90 cursor-pointer">
                     </div>
 
                     <!-- 4. Teks Mentah / Paste -->
-                    <div class="bg-black/[0.025] dark:bg-white/[0.03] p-4 rounded-2xl border border-black/[0.08] dark:border-white/[0.08] space-y-2">
+                    <div class="pb-2 space-y-2">
                         <div class="flex items-center justify-between">
-                            <span class="font-semibold text-slate-800 dark:text-white text-xs">4. Atau Tempel Teks Dokumen / Packing List:</span>
+                            <label for="workbench_raw_text" class="font-semibold text-slate-800 dark:text-white text-xs">4. Atau Tempel Teks Dokumen / Packing List:</label>
                             <div class="flex items-center gap-2">
                                 <button type="button" onclick="loadSampleImport()" class="text-[11px] text-[#0284c7] dark:text-[#0A84FF] hover:underline font-semibold cursor-pointer">
                                     Contoh Impor
@@ -265,11 +267,11 @@
                             </div>
                         </div>
                         <textarea id="workbench_raw_text" rows="6" placeholder="Tempelkan baris packing list, invoice, atau uraian komoditas di sini"
-                                  class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 font-mono text-[12px] bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284c7]"></textarea>
+                                  class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 font-mono text-[12px] bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284c7]"></textarea>
                     </div>
 
                     <!-- Tombol Eksekusi -->
-                    <div class="pt-1 flex">
+                    <div class="pt-4 border-t-0 flex">
                         <button type="button" onclick="executeWorkbenchScan()" id="btn-run-scan"
                                 class="btn-apple-filled w-full sm:w-auto !h-11 !px-6 text-xs">
                             <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
@@ -282,60 +284,57 @@
                 <div class="lg:col-span-7 flex flex-col justify-between">
                     <div id="workbench_result_container" class="space-y-4">
                         <!-- Placeholder State -->
-                        <div id="workbench_empty_state" class="p-12 text-center border-2 border-dashed border-slate-200 dark:border-white/15 rounded-3xl text-slate-400 space-y-3 bg-slate-50/50 dark:bg-white/[0.02]">
-                            <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 flex items-center justify-center">
+                        <div id="workbench_empty_state" class="p-10 text-center border border-dashed border-black/15 dark:border-white/15 rounded-2xl text-slate-500 dark:text-slate-400 space-y-3 bg-black/[0.015] dark:bg-white/[0.02]">
+                            <div class="w-12 h-12 mx-auto rounded-2xl bg-black/[0.04] dark:bg-white/10 text-slate-500 dark:text-slate-300 flex items-center justify-center">
                                 <i data-lucide="package" class="w-6 h-6" aria-hidden="true"></i>
                             </div>
-                            <div class="font-bold text-slate-700 dark:text-slate-200 text-sm">Hasil Pencocokan AI Packing List & HS Code Akan Tampil di Sini</div>
-                            <p class="text-[11px] text-slate-400 max-w-md mx-auto">
-                                Unggah berkas dokumen packing list atau gunakan tombol <span class="font-semibold text-indigo-600 dark:text-indigo-400 cursor-pointer" onclick="loadSampleImport()">"+ Contoh Impor"</span> di sebelah kiri, lalu klik <span class="font-semibold text-slate-800 dark:text-slate-200">"Jalankan Pencocokan HS Code AI"</span>.
+                            <div class="font-semibold text-slate-800 dark:text-slate-200 text-sm">Hasil Pencocokan AI Packing List &amp; HS Code Akan Tampil di Sini</div>
+                            <p class="text-[12px] text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                                Unggah berkas dokumen packing list atau klik <button type="button" class="font-semibold text-[#0284c7] dark:text-[#0A84FF] hover:underline cursor-pointer" onclick="loadSampleImport()">Contoh Impor</button> di sebelah kiri, lalu klik <span class="font-semibold text-slate-800 dark:text-slate-200">Jalankan Pencocokan HS Code AI</span>.
                             </p>
-                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 text-[11px] font-mono">
-                                <span>Powered by OpenAI & CEISA 4.0 BTKI 2022</span>
-                            </div>
                         </div>
 
                         <!-- Result Card (Initially Hidden) -->
                         <div id="workbench_result_card" class="hidden space-y-4">
 
                             <!-- Header Result & Recommendation -->
-                            <div class="p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs" id="result_banner_box">
+                            <div class="p-4 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] flex flex-col sm:flex-row sm:items-center justify-between gap-3" id="result_banner_box">
                                 <div class="flex items-center space-x-3">
-                                    <span class="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-black/30 border border-black/10 dark:border-white/10 font-mono text-xs font-semibold tracking-tight text-slate-800 dark:text-white shrink-0" id="result_icon">PIB</span>
+                                    <span class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-black/30 border border-black/10 dark:border-white/10 font-mono text-xs font-semibold tracking-tight text-slate-800 dark:text-white shrink-0" id="result_icon">PIB</span>
                                     <div>
-                                        <div class="flex items-center space-x-2">
-                                            <span class="font-semibold text-slate-900 text-sm" id="result_decl_title">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="font-semibold text-slate-900 dark:text-white text-sm" id="result_decl_title">
                                                 Rekomendasi Dokumen: PIB (BC 2.0 IMPOR)
                                             </span>
                                             <span class="px-2 py-0.5 rounded text-[11px] font-bold font-mono" id="result_badge_direction">
                                                 IMPORT_BC20
                                             </span>
                                         </div>
-                                        <p class="text-slate-600 text-[11px] mt-0.5" id="result_desc">
-                                            Sistem mendeteksi arah pengapalan & pos tarif komoditas secara otomatis.
+                                        <p class="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5" id="result_desc">
+                                            Sistem mendeteksi arah pengapalan &amp; pos tarif komoditas secara otomatis.
                                         </p>
                                     </div>
                                 </div>
                                 <div id="result_apply_action" class="shrink-0 flex items-center gap-2"></div>
                             </div>
 
-                            <!-- Metrics Summary Pills -->
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                                    <div class="text-[11px] font-bold text-slate-400 uppercase">Total Barang</div>
-                                    <div class="font-mono font-semibold text-slate-900 text-sm" id="metric_total_items">0 Item</div>
+                            <!-- Unified Metric Strip -->
+                            <div class="rounded-2xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+                                <div class="p-3 text-center">
+                                    <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Barang</div>
+                                    <div class="font-mono font-semibold tabular-nums text-slate-900 dark:text-white text-sm mt-0.5" id="metric_total_items">0 Item</div>
                                 </div>
-                                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                                    <div class="text-[11px] font-bold text-slate-400 uppercase">Total Kemasan</div>
-                                    <div class="font-mono font-semibold text-slate-900 text-sm" id="metric_total_pkg">0 Pkg</div>
+                                <div class="p-3 text-center">
+                                    <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Kemasan</div>
+                                    <div class="font-mono font-semibold tabular-nums text-slate-900 dark:text-white text-sm mt-0.5" id="metric_total_pkg">0 Pkg</div>
                                 </div>
-                                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                                    <div class="text-[11px] font-bold text-slate-400 uppercase">Bobot Bruto / Netto</div>
-                                    <div class="font-mono font-semibold text-slate-900 text-xs" id="metric_weights">0 / 0 Kg</div>
+                                <div class="p-3 text-center">
+                                    <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Bruto / Netto</div>
+                                    <div class="font-mono font-semibold tabular-nums text-slate-900 dark:text-white text-xs mt-1" id="metric_weights">0 / 0 Kg</div>
                                 </div>
-                                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-center">
-                                    <div class="text-[11px] font-bold text-slate-400 uppercase">Total Nilai FOB</div>
-                                    <div class="font-mono font-semibold text-indigo-700 text-sm" id="metric_total_fob">USD 0.00</div>
+                                <div class="p-3 text-center">
+                                    <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Nilai FOB</div>
+                                    <div class="font-mono font-semibold tabular-nums text-slate-900 dark:text-white text-sm mt-0.5" id="metric_total_fob">USD 0.00</div>
                                 </div>
                             </div>
 
@@ -349,17 +348,17 @@
                             </div>
 
                             <!-- Table of Detected Goods -->
-                            <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-                                <div class="bg-slate-50 px-4 py-2.5 font-bold text-slate-800 text-xs flex justify-between items-center border-b border-slate-200">
+                            <div class="border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-hidden">
+                                <div class="bg-black/[0.02] dark:bg-white/[0.03] px-4 py-2.5 font-semibold text-slate-800 dark:text-white text-xs flex justify-between items-center border-b border-black/[0.06] dark:border-white/[0.08]">
                                     <div class="flex items-center space-x-2">
-                                        <span>Rincian Barang & Pencocokan HS Code BTKI 2022</span>
-                                        <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-mono font-bold" id="result_model_tag">OpenAI cx/gpt-6-astra</span>
+                                        <span>Rincian Barang &amp; HS Code BTKI 2022</span>
+                                        <span class="font-mono text-[#0284c7] dark:text-[#0A84FF] text-[11px]" id="result_model_tag">OpenAI cx/gpt-6-astra</span>
                                     </div>
-                                    <span class="font-mono text-slate-500 text-[11px]" id="result_items_count">0 Items</span>
+                                    <span class="font-mono tabular-nums text-slate-500 dark:text-slate-400 text-[11px]" id="result_items_count">0 Items</span>
                                 </div>
-                                <div class="overflow-x-auto max-h-80 overflow-y-auto">
+                                <div class="table-responsive overflow-x-auto max-h-80 overflow-y-auto">
                                     <table class="w-full text-left text-xs">
-                                        <thead class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200 text-[11px]">
+                                        <thead class="bg-black/[0.02] dark:bg-white/[0.03] text-black/55 dark:text-white/55 font-semibold border-b border-black/[0.06] dark:border-white/[0.08] text-[11px]">
                                             <tr>
                                                 <th class="py-2.5 px-3">No</th>
                                                 <th class="py-2.5 px-3">Pos Tarif (HS)</th>
@@ -371,15 +370,15 @@
                                                 <th class="py-2.5 px-3 text-center">Lartas</th>
                                             </tr>
                                         </thead>
-                                        <tbody id="result_items_tbody" class="divide-y divide-slate-100">
+                                        <tbody id="result_items_tbody" class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                                         </tbody>
                                     </table>
                                 </div>
                             </div>
 
                             <!-- Direct Create Declaration Action Bar -->
-                            <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div class="text-[11px] text-slate-600">
+                            <div class="p-3 bg-black/[0.02] dark:bg-white/[0.03] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="text-[11px] text-slate-600 dark:text-slate-300">
                                     <span>Gunakan hasil pencocokan AI ini untuk langsung mengisi formulir pabean:</span>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
@@ -396,10 +395,10 @@
 
                             <!-- Raw JSON Toggle -->
                             <div class="pt-1">
-                                <details class="group bg-slate-900 text-white rounded-2xl overflow-hidden">
-                                    <summary class="px-4 py-2 text-xs font-mono font-bold cursor-pointer hover:bg-slate-800 flex items-center justify-between">
-                                        <span class="text-indigo-300">Respon Mentah AI & Data JSON Terstruktur</span>
-                                        <span class="text-[11px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                                <details class="group bg-slate-900 dark:bg-black/60 text-white rounded-2xl overflow-hidden border border-black/10 dark:border-white/10">
+                                    <summary class="px-4 py-2.5 text-xs font-mono font-semibold cursor-pointer hover:bg-slate-800 flex items-center justify-between">
+                                        <span class="text-sky-300">Respon Mentah AI &amp; Data JSON Terstruktur</span>
+                                        <span class="text-[11px] text-slate-400 group-open:rotate-180 transition-transform">&#9660;</span>
                                     </summary>
                                     <pre id="result_raw_json" class="p-4 text-[11px] font-mono text-emerald-300 overflow-x-auto bg-black/40 max-h-56"></pre>
                                 </details>
@@ -414,55 +413,55 @@
 
         <!-- TAB 2: HS Code & Lartas Lookup -->
         <div id="tab-content-lookup" class="hidden space-y-6">
-            <div class="max-w-3xl bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
+            <div class="max-w-3xl bg-black/[0.02] dark:bg-white/[0.03] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] space-y-4">
                 <div>
-                    <label class="block font-bold text-slate-800 mb-1">Cari Pos Tarif HS Code 8-Digit atau Ketikkan Uraian Komoditas (Didukung AI):</label>
-                    <p class="text-[11px] text-slate-500 mb-2">Masukkan nama barang, spesifikasi teknis, atau nomor kode HS untuk mencocokkan pos tarif BTKI 2022 beserta tarif BM, PPN, PPh, BK dan izin Lartas.</p>
-                    <div class="flex space-x-2">
-                        <input type="text" id="lookup_query_input" placeholder="Misal: Sepatu Olahraga Sneakers, Beras Ketan Hitam, Kopi Arabika, 8504.40.90, Mesin Jahit Industri"
-                               class="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-mono text-xs bg-white dark:bg-[#1C1C1E] focus:outline-none focus:ring-2 focus:ring-sky-500">
-                        <button type="button" onclick="executeHsLookup()" id="btn-lookup-hs" class="btn-apple-filled !h-10 !px-5 !text-xs shrink-0">
+                    <label for="lookup_query_input" class="block font-semibold text-slate-800 dark:text-white mb-1">Cari Pos Tarif HS Code 8-Digit atau Ketikkan Uraian Komoditas:</label>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2.5">Masukkan nama barang, spesifikasi teknis, atau kode HS untuk mencocokkan pos tarif BTKI 2022 beserta tarif BM, PPN, PPh, BK dan izin Lartas.</p>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="lookup_query_input" placeholder="Misal: Sepatu Olahraga Sneakers, Kopi Arabika, 8504.40.90, Mesin Jahit Industri"
+                               class="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 font-mono text-xs bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
+                        <button type="button" onclick="executeHsLookup()" id="btn-lookup-hs" class="btn-apple-filled !h-11 sm:!h-10 !px-5 !text-xs shrink-0">
                             <i data-lucide="search" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                             <span>Cari via AI</span>
                         </button>
                     </div>
                 </div>
 
-                <div id="lookup_result_box" class="hidden bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200 space-y-3.5 shadow-sm">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div id="lookup_result_box" class="hidden bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] space-y-3.5">
+                    <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-2.5">
                         <div class="flex items-center space-x-2">
-                            <span class="font-mono font-semibold text-sky-800 text-base" id="lookup_res_code">8504.40.90</span>
-                            <span class="px-2 py-0.5 rounded text-[11px] font-bold font-mono bg-sky-100 text-sky-800" id="lookup_res_clean">85044090</span>
+                            <span class="font-mono font-semibold text-[#0284c7] dark:text-[#0A84FF] text-base" id="lookup_res_code">8504.40.90</span>
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold font-mono bg-sky-500/12 text-sky-700 dark:text-sky-300" id="lookup_res_clean">85044090</span>
                         </div>
                         <span id="lookup_res_lartas_badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold">LARTAS</span>
                     </div>
 
                     <div>
-                        <strong class="block text-slate-900 font-bold text-sm" id="lookup_res_desc">Deskripsi</strong>
-                        <div class="text-[11px] text-slate-600 mt-1 font-mono bg-slate-50 p-2.5 rounded-xl border border-slate-200/60" id="lookup_res_legal">Dasar Hukum</div>
+                        <strong class="block text-slate-900 dark:text-white font-semibold text-sm" id="lookup_res_desc">Deskripsi</strong>
+                        <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-1.5 font-mono bg-black/[0.025] dark:bg-white/[0.04] p-2.5 rounded-xl border border-black/[0.06] dark:border-white/[0.06]" id="lookup_res_legal">Dasar Hukum</div>
                     </div>
 
-                    <div class="grid grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl text-center font-mono text-xs border border-slate-200/60">
-                        <div class="p-1">
-                            <span class="text-[11px] text-slate-400 block font-bold">BEA MASUK (BM)</span>
-                            <strong class="text-slate-900" id="lookup_res_bm">5%</strong>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] rounded-xl text-center font-mono text-xs border border-black/[0.06] dark:border-white/[0.08]">
+                        <div class="p-2.5">
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium font-sans">Bea Masuk (BM)</span>
+                            <strong class="text-slate-900 dark:text-white tabular-nums" id="lookup_res_bm">5%</strong>
                         </div>
-                        <div class="p-1">
-                            <span class="text-[11px] text-slate-400 block font-bold">PPN</span>
-                            <strong class="text-slate-900" id="lookup_res_ppn">11%</strong>
+                        <div class="p-2.5">
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium font-sans">PPN</span>
+                            <strong class="text-slate-900 dark:text-white tabular-nums" id="lookup_res_ppn">11%</strong>
                         </div>
-                        <div class="p-1">
-                            <span class="text-[11px] text-slate-400 block font-bold">PPH 22</span>
-                            <strong class="text-slate-900" id="lookup_res_pph">2.5%</strong>
+                        <div class="p-2.5">
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium font-sans">PPh 22</span>
+                            <strong class="text-slate-900 dark:text-white tabular-nums" id="lookup_res_pph">2.5%</strong>
                         </div>
-                        <div class="p-1">
-                            <span class="text-[11px] text-slate-400 block font-bold">BEA KELUAR (BK)</span>
-                            <strong class="text-slate-900" id="lookup_res_bk">0%</strong>
+                        <div class="p-2.5">
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium font-sans">Bea Keluar (BK)</span>
+                            <strong class="text-slate-900 dark:text-white tabular-nums" id="lookup_res_bk">0%</strong>
                         </div>
                     </div>
 
                     <div id="lookup_res_docs_container" class="space-y-1.5 pt-1">
-                        <span class="text-[11px] font-bold tracking-normal text-slate-500">Ketentuan Perizinan / Dokumen Lartas Wajib:</span>
+                        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Ketentuan Perizinan / Dokumen Lartas Wajib:</span>
                         <div id="lookup_res_docs_list" class="space-y-1.5 text-[11px]"></div>
                     </div>
                 </div>
@@ -472,58 +471,58 @@
         <!-- TAB 3: MCP & OpenAI Config -->
         <div id="tab-content-mcp-docs" class="hidden space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                <div class="p-5 rounded-2xl bg-slate-900 text-white space-y-3.5">
-                    <div class="font-bold text-sm text-indigo-300 flex items-center gap-2">
-                        <i data-lucide="bot" class="w-4 h-4 text-indigo-300 shrink-0" aria-hidden="true"></i>
-                        <span>Konfigurasi OpenAI Gateway & Model</span>
+                <div class="p-5 rounded-2xl bg-slate-900 text-white space-y-3.5 border border-black/10 dark:border-white/10">
+                    <div class="font-semibold text-sm text-sky-300 flex items-center gap-2">
+                        <i data-lucide="bot" class="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true"></i>
+                        <span>Konfigurasi OpenAI Gateway &amp; Model</span>
                     </div>
-                    <p class="text-[11px] text-slate-300">Gateway OpenAI-compatible ini terhubung ke tunnel server AI berkemampuan tinggi dengan 13 varian model:</p>
-                    <div class="p-3 rounded-xl bg-black/60 font-mono text-[11px] space-y-1.5 text-slate-200 border border-white/10">
-                        <div><strong class="text-indigo-400">Endpoint:</strong> <span class="text-emerald-300">{{ $aiEndpoint ?: config('ai.endpoint', 'https://api.openai.com/v1') }}</span></div>
-                        <div><strong class="text-indigo-400">Auth:</strong> {{ !empty($aiApiKeyMasked) ? 'Bearer ' . $aiApiKeyMasked . ' (Active)' : 'Belum dikonfigurasi' }}</div>
-                        <div><strong class="text-indigo-400">Default Model:</strong> {{ $defaultModel ?? config('ai.default_model', 'cx/gpt-6-astra') }}</div>
+                    <p class="text-[11px] text-slate-300">Gateway OpenAI-compatible ini mendukung 13 varian model untuk ekstraksi dan klasifikasi kepabeanan:</p>
+                    <div class="p-3 rounded-xl bg-black/50 font-mono text-[11px] space-y-1.5 text-slate-200 border border-white/10">
+                        <div><strong class="text-sky-300">Endpoint:</strong> <span class="text-emerald-300">{{ $aiEndpoint ?: config('ai.endpoint', 'https://api.openai.com/v1') }}</span></div>
+                        <div><strong class="text-sky-300">Auth:</strong> {{ !empty($aiApiKeyMasked) ? 'Bearer ' . $aiApiKeyMasked . ' (Active)' : 'Belum dikonfigurasi' }}</div>
+                        <div><strong class="text-sky-300">Default Model:</strong> {{ $defaultModel ?? config('ai.default_model', 'cx/gpt-6-astra') }}</div>
                     </div>
                     <div class="pt-2">
-                        <span class="text-[11px] font-bold text-slate-400 tracking-normal">Daftar Model Tersedia:</span>
+                        <span class="text-[11px] font-semibold text-slate-400">Daftar Model Tersedia:</span>
                         <div class="grid grid-cols-2 gap-1.5 mt-2 font-mono text-[11px]">
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-6-astra-xhigh</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-6-astra</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-5.6-sol-xhigh</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-5.6-sol</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-5.6-terra</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-sky-300">cx/gpt-5.6-luna</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-amber-300">cx/gpt-5.5-xhigh</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-amber-300">cx/gpt-5.5</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-amber-300">cx/gpt-5.4</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-emerald-300">ag/gemini-3.8-flash-high</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-emerald-300">ag/gemini-3.8-flash-med</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-emerald-300">ag/gemini-3.8-flash-low</div>
-                            <div class="p-1.5 rounded bg-white/5 dark:bg-[#1C1C1E] border border-white/5 text-emerald-300">ag/gemini-3.7-flash-high</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-6-astra-xhigh</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-6-astra</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-5.6-sol-xhigh</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-5.6-sol</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-5.6-terra</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-sky-300">cx/gpt-5.6-luna</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-amber-300">cx/gpt-5.5-xhigh</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-amber-300">cx/gpt-5.5</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-amber-300">cx/gpt-5.4</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-emerald-300">ag/gemini-3.8-flash-high</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-emerald-300">ag/gemini-3.8-flash-med</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-emerald-300">ag/gemini-3.8-flash-low</div>
+                            <div class="p-1.5 rounded bg-white/5 border border-white/5 text-emerald-300">ag/gemini-3.7-flash-high</div>
                         </div>
                     </div>
                 </div>
 
-                <div class="p-5 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-3">
-                    <div class="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2">
-                        <i data-lucide="globe" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
-                        <span>Endpoint Internal Web & API</span>
+                <div class="p-5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] space-y-3">
+                    <div class="font-semibold text-sm text-slate-800 dark:text-white flex items-center gap-2">
+                        <i data-lucide="globe" class="w-4 h-4 text-[#0284c7] dark:text-[#0A84FF] shrink-0" aria-hidden="true"></i>
+                        <span>Endpoint Internal Web &amp; API</span>
                     </div>
-                    <div class="space-y-2 font-mono text-[11px]">
-                        <div class="p-2.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200">
-                            <span class="font-bold text-emerald-700">POST</span> /ai/match-packing-list
-                            <div class="text-[11px] text-slate-500 font-sans mt-0.5">Mencocokkan file/teks Packing List dengan pos tarif BTKI 2022 via OpenAI Engine.</div>
+                    <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08] font-mono text-[11px]">
+                        <div class="py-2.5 first:pt-0">
+                            <span class="font-bold text-emerald-700 dark:text-emerald-400">POST</span> <span class="text-slate-800 dark:text-slate-200">/ai/match-packing-list</span>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-sans mt-0.5">Mencocokkan file/teks Packing List dengan pos tarif BTKI 2022 via OpenAI Engine.</div>
                         </div>
-                        <div class="p-2.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200">
-                            <span class="font-bold text-emerald-700">POST</span> /ai/classify-hs
-                            <div class="text-[11px] text-slate-500 font-sans mt-0.5">Klasifikasi komoditas tunggal ke pos tarif 8-digit.</div>
+                        <div class="py-2.5">
+                            <span class="font-bold text-emerald-700 dark:text-emerald-400">POST</span> <span class="text-slate-800 dark:text-slate-200">/ai/classify-hs</span>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-sans mt-0.5">Klasifikasi komoditas tunggal ke pos tarif 8-digit.</div>
                         </div>
-                        <div class="p-2.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200">
-                            <span class="font-bold text-sky-700">POST</span> /core/document/parse-documents
-                            <div class="text-[11px] text-slate-500 font-sans mt-0.5">Ekstraksi berkas pabean di form pembuatan PIB BC 2.0 & PEB BC 3.0.</div>
+                        <div class="py-2.5">
+                            <span class="font-bold text-sky-700 dark:text-sky-400">POST</span> <span class="text-slate-800 dark:text-slate-200">/core/document/parse-documents</span>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-sans mt-0.5">Ekstraksi berkas pabean di form pembuatan PIB BC 2.0 &amp; PEB BC 3.0.</div>
                         </div>
-                        <div class="p-2.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200">
-                            <span class="font-bold text-slate-700">POST</span> /api/mcp/parse-packing-list
-                            <div class="text-[11px] text-slate-500 font-sans mt-0.5">Endpoint MCP Protocol resmi untuk Claude / Cursor / Antigravity.</div>
+                        <div class="py-2.5 last:pb-0">
+                            <span class="font-bold text-slate-700 dark:text-slate-300">POST</span> <span class="text-slate-800 dark:text-slate-200">/api/mcp/parse-packing-list</span>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-sans mt-0.5">Endpoint MCP Protocol resmi untuk integrasi eksternal.</div>
                         </div>
                     </div>
                 </div>
@@ -551,10 +550,10 @@
             const btn = document.getElementById(`tab-btn-${t}`);
             const content = document.getElementById(`tab-content-${t}`);
             if (t === tab) {
-                btn.className = 'px-3.5 py-1.5 rounded-xl font-bold text-xs bg-white text-slate-900 shadow-sm transition-colors cursor-pointer';
+                btn.className = 'min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-lg font-semibold text-xs bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5';
                 content.classList.remove('hidden');
             } else {
-                btn.className = 'px-3.5 py-1.5 rounded-xl font-bold text-xs text-slate-600 hover:text-slate-900 transition-colors cursor-pointer';
+                btn.className = 'min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-lg font-semibold text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5';
                 content.classList.add('hidden');
             }
         });
@@ -656,17 +655,17 @@ ITEMS:
             const isExport = (data.recommendation === 'PEB' || data.direction === 'EKSPORT_BC30' || data.detected_type === 'EXPORT');
             
             if (isExport) {
-                banner.className = 'p-4 rounded-2xl border bg-amber-50/80 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs';
+                banner.className = 'p-4 rounded-2xl border bg-amber-50/80 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
                 icon.textContent = 'PEB';
                 title.textContent = 'Rekomendasi Dokumen: Pemberitahuan Ekspor Barang (PEB BC 3.0)';
-                badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold font-mono bg-amber-100 text-amber-800 border border-amber-300';
+                badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold font-mono bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60';
                 badge.textContent = 'EKSPORT_BC30';
                 desc.textContent = data.analysis_summary || 'Terdeteksi pengapalan Ekspor dari pelabuhan muat Indonesia.';
             } else {
-                banner.className = 'p-4 rounded-2xl border bg-sky-50/80 dark:bg-sky-950/20 border-sky-300 dark:border-sky-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs';
+                banner.className = 'p-4 rounded-2xl border bg-sky-50/80 dark:bg-sky-950/20 border-sky-300 dark:border-sky-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
                 icon.textContent = 'PIB';
                 title.textContent = 'Rekomendasi Dokumen: Pemberitahuan Impor Barang (PIB BC 2.0)';
-                badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold font-mono bg-sky-100 text-sky-800 border border-sky-300';
+                badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold font-mono bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-700/60';
                 badge.textContent = 'IMPORT_BC20';
                 desc.textContent = data.analysis_summary || 'Terdeteksi pengapalan Impor dengan tujuan pelabuhan bongkar Indonesia.';
             }
@@ -719,14 +718,14 @@ ITEMS:
 
             items.forEach((it, i) => {
                 const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50 transition-colors';
+                tr.className = 'hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors';
                 const hasLartas = !!it.has_lartas;
                 const safeHs = esc(it.kode_hs || '');
                 tr.innerHTML = `
-                    <td class="py-2.5 px-3 font-mono text-slate-400 font-semibold">${esc(it.nomor_urut || (i + 1))}</td>
+                    <td class="py-2.5 px-3 font-mono text-slate-500 dark:text-slate-400 font-semibold">${esc(it.nomor_urut || (i + 1))}</td>
                     <td class="py-2.5 px-3">
                         <div class="flex items-center space-x-1.5">
-                            <span class="font-mono font-bold text-sky-800 text-xs">${safeHs}</span>
+                            <span class="font-mono font-bold text-[#0284c7] dark:text-[#0A84FF] text-xs">${safeHs}</span>
                             <button type="button" data-copy-hs="${safeHs}" title="Salin Pos Tarif" aria-label="Salin Pos Tarif" class="btn-copy-hs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                             </button>
@@ -734,19 +733,19 @@ ITEMS:
                         <div class="text-[11px] text-slate-400 font-mono">Conf: ${(Number(it.hs_confidence_score || 0) * 100).toFixed(0)}%</div>
                     </td>
                     <td class="py-2.5 px-3 max-w-xs">
-                        <div class="font-bold text-slate-900 leading-tight">${esc(it.uraian_barang)}</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${esc(it.hs_legal_basis || it.hs_reasoning || '-')}</div>
+                        <div class="font-semibold text-slate-900 dark:text-white leading-tight">${esc(it.uraian_barang)}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">${esc(it.hs_legal_basis || it.hs_reasoning || '-')}</div>
                     </td>
-                    <td class="py-2.5 px-3 text-right font-mono font-semibold">${esc(it.jumlah_kemasan)} ${esc(it.jenis_kemasan)}</td>
-                    <td class="py-2.5 px-3 text-right font-mono text-slate-700">${Number(it.berat_bruto || 0).toLocaleString('id-ID')}</td>
-                    <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">${esc(it.kode_valuta || 'USD')} ${Number(it.nilai_fob || 0).toLocaleString('id-ID', {minimumFractionDigits: 2})}</td>
-                    <td class="py-2.5 px-3 text-center font-mono text-[11px]">
-                        <span class="text-slate-700">BM: <strong>${Number(it.tarif_bm_persen || 0)}%</strong></span> |
-                        <span class="text-slate-700">PPN: <strong>${Number(it.tarif_ppn_persen || 0)}%</strong></span>
-                        ${Number(it.tarif_bk_persen || 0) > 0 ? `<div class="text-amber-700 font-bold">BK: ${Number(it.tarif_bk_persen)}%</div>` : ''}
+                    <td class="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200">${esc(it.jumlah_kemasan)} ${esc(it.jenis_kemasan)}</td>
+                    <td class="py-2.5 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">${Number(it.berat_bruto || 0).toLocaleString('id-ID')}</td>
+                    <td class="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-white">${esc(it.kode_valuta || 'USD')} ${Number(it.nilai_fob || 0).toLocaleString('id-ID', {minimumFractionDigits: 2})}</td>
+                    <td class="py-2.5 px-3 text-center font-mono tabular-nums text-[11px]">
+                        <span class="text-slate-700 dark:text-slate-300">BM: <strong>${Number(it.tarif_bm_persen || 0)}%</strong></span> |
+                        <span class="text-slate-700 dark:text-slate-300">PPN: <strong>${Number(it.tarif_ppn_persen || 0)}%</strong></span>
+                        ${Number(it.tarif_bk_persen || 0) > 0 ? `<div class="text-amber-700 dark:text-amber-400 font-bold">BK: ${Number(it.tarif_bk_persen)}%</div>` : ''}
                     </td>
                     <td class="py-2.5 px-3 text-center">
-                        <span class="px-2 py-0.5 rounded text-[11px] font-bold ${hasLartas ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'}">
+                        <span class="px-2 py-0.5 rounded text-[11px] font-bold ${hasLartas ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'}">
                             ${hasLartas ? 'LARTAS' : 'BEBAS'}
                         </span>
                     </td>
@@ -811,10 +810,10 @@ ITEMS:
 
                 const badge = document.getElementById('lookup_res_lartas_badge');
                 if (d.has_lartas) {
-                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300';
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60';
                     badge.textContent = 'LARTAS (Wajib Izin)';
                 } else {
-                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60';
                     badge.textContent = 'NON-LARTAS (Bebas Izin)';
                 }
 
@@ -824,10 +823,10 @@ ITEMS:
                 if (d.required_documents && d.required_documents.length > 0) {
                     d.required_documents.forEach(doc => {
                         const div = document.createElement('div');
-                        div.className = 'p-2 rounded bg-slate-50 border border-slate-200 flex justify-between items-center';
+                        div.className = 'p-2.5 rounded-xl bg-black/[0.025] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08] flex justify-between items-center text-slate-800 dark:text-slate-200';
                         div.innerHTML = `
                             <span><strong>[${escDoc(doc.kode_dokumen)}]</strong> ${escDoc(doc.nama_dokumen)}</span>
-                            <span class="text-[11px] text-slate-500 font-sans">${escDoc(doc.instansi)}</span>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 font-sans">${escDoc(doc.instansi)}</span>
                         `;
                         docsList.appendChild(div);
                     });
@@ -849,10 +848,10 @@ ITEMS:
     }
 </script>
 
-    <!-- Modal Konfigurasi AI Provider & API Gateway (Apple HIG Adaptive Full-Size Canvas) -->
-    <div id="ai_config_modal" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div onclick="closeAiConfigModal()" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
+    <!-- Modal Konfigurasi AI Provider & API Gateway -->
+    <div id="ai_config_modal" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="ai-config-modal-title">
+        <div onclick="closeAiConfigModal()" class="fixed inset-0 bg-black/55"></div>
+        <div class="relative z-10 app-modal-dialog app-modal-dialog-xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
             <!-- Mobile Sheet Drag Handle -->
             <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
                 <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
@@ -864,7 +863,7 @@ ITEMS:
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     </div>
                     <div class="min-w-0">
-                        <h3 class="font-bold text-base text-slate-900 dark:text-white truncate">Pengaturan API Gateway & Provider AI</h3>
+                        <h3 id="ai-config-modal-title" class="font-bold text-base text-slate-900 dark:text-white truncate">Pengaturan API Gateway &amp; Provider AI</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Sesuaikan endpoint, model, dan API key untuk OpenAI, Gemini, OpenRouter, atau 9Router</p>
                     </div>
                 </div>
@@ -1000,6 +999,12 @@ ITEMS:
         function closeAiConfigModal() {
             document.getElementById('ai_config_modal').classList.add('hidden');
         }
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const m = document.getElementById('ai_config_modal');
+                if (m && !m.classList.contains('hidden')) closeAiConfigModal();
+            }
+        });
 
         function selectAiPreset(prov) {
             document.getElementById('cfg_provider').value = prov;

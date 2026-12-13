@@ -14,13 +14,13 @@
             --fd: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", sans-serif;
             --ease: cubic-bezier(.25, .1, .25, 1);
         }
-        body { font-family: var(--f); background-color: #0B1120; color: #F8FAFC; }
+        body { font-family: var(--f); background-color: #0B0B0D; color: #F8FAFC; }
         .mk {
             display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
-            background: #0071E3;
+            background: #0284c7;
             color: #fff; font-family: var(--fd); font-weight: 700; font-size: 20px;
         }
-        .btn-apple { border-radius: 980px; transition: background-color .18s var(--ease), opacity .18s var(--ease); }
+        .btn-apple { border-radius: 12px; min-height: 44px; transition: background-color .18s var(--ease), opacity .18s var(--ease); }
         .btn-apple:hover { filter: brightness(1.06); }
     </style>
 </head>
@@ -34,7 +34,7 @@
             </p>
         </div>
 
-        <div class="bg-slate-900/90 backdrop-blur-xl p-8 rounded-3xl border border-slate-800 shadow-2xl">
+        <div class="bg-[#1C1C1E] p-6 sm:p-8 rounded-2xl border border-white/[0.08]">
             @if($errors->any())
                 <div class="mb-5 p-3.5 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-300 text-xs">
                     {{ $errors->first() }}
@@ -51,7 +51,7 @@
                 </div>
 
                 <button type="submit"
-                    class="btn-apple w-full py-3.5 px-6 bg-white dark:bg-[#1C1C1E] hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-colors cursor-pointer">
+                    class="btn-apple w-full py-3 px-6 bg-[#0284c7] hover:bg-[#0071E3] text-white text-sm font-semibold active:scale-95 transition-colors cursor-pointer">
                     Kirim Tautan Reset &rarr;
                 </button>
             </form>

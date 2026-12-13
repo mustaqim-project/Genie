@@ -1,6 +1,6 @@
 <div class="space-y-4 text-xs">
     <!-- Card 1: Eksportir -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
             <div>
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Eksportir (Perusahaan Lokal)</h3>
@@ -54,7 +54,7 @@
     </div>
 
     <!-- Card 2: Pemilik Barang -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
             <div>
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Pemilik Barang</h3>
@@ -84,7 +84,7 @@
     </div>
 
     <!-- Card 3: Pembeli / Penerima Luar Negeri -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
             <div>
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Pembeli / Penerima Luar Negeri (Buyer/Consignee)</h3>
@@ -112,7 +112,7 @@
     </div>
 
     <!-- Card 4: PPJK (Opsional) -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
             <div>
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">PPJK (Pengusaha Pengurusan Jasa Kepabeanan)</h3>

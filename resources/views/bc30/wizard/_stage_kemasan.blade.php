@@ -1,7 +1,7 @@
 <div class="space-y-4 text-xs">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <!-- Left Card: Multi-Row Kemasan -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div class="flex items-center gap-2">
                     <h3 class="font-bold text-sm text-slate-900 dark:text-white">Kemasan Ekspor</h3>
@@ -14,7 +14,7 @@
                 </button>
             </div>
 
-            <div class="overflow-x-auto rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
+            <div class="table-responsive rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
                 <table class="w-full text-xs text-left">
                     <thead class="bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                         <tr>
@@ -28,12 +28,12 @@
                     <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                         <template x-for="(k, kIdx) in w.kemasan.rows" :key="kIdx">
                             <tr>
-                                <td class="px-3 py-2 text-center font-mono font-bold text-slate-700 dark:text-slate-200" x-text="kIdx + 1"></td>
+                                <td class="px-3 py-2 text-center font-mono font-bold text-slate-700 dark:text-slate-200 tabular-nums" x-text="kIdx + 1"></td>
                                 <td class="px-3 py-2">
-                                    <input type="number" step="any" min="1" x-model.number="k.jumlah" :disabled="isReadOnly" class="w-20 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+                                    <input type="number" step="any" min="1" x-model.number="k.jumlah" :disabled="isReadOnly" aria-label="Jumlah Kemasan" class="w-20 px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
                                 </td>
                                 <td class="px-3 py-2">
-                                    <select x-model="k.jenis" :disabled="isReadOnly" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                                    <select x-model="k.jenis" :disabled="isReadOnly" aria-label="Jenis Kemasan" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                                         @foreach(($refOptions['kemasan'] ?? ['PK' => 'PK - PACKAGE', 'BG' => 'BG - BAG', 'CT' => 'CT - CARTON', 'PX' => 'PX - PALLET', 'DR' => 'DR - DRUM', 'CS' => 'CS - CASE', 'RO' => 'RO - ROLL']) as $code => $label)
                                             <option value="{{ $code }}">{{ $label }}</option>
                                         @endforeach
@@ -46,10 +46,10 @@
                                     </select>
                                 </td>
                                 <td class="px-3 py-2">
-                                    <input type="text" x-model="k.merk" :disabled="isReadOnly" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase">
+                                    <input type="text" x-model="k.merk" :disabled="isReadOnly" aria-label="Merek Kemasan" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase">
                                 </td>
                                 <td class="px-3 py-2 text-center">
-                                    <button type="button" @click="removeKemasanRow(kIdx)" x-show="!isReadOnly && w.kemasan.rows.length > 1" title="Hapus" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
+                                    <button type="button" @click="removeKemasanRow(kIdx)" x-show="!isReadOnly && w.kemasan.rows.length > 1" title="Hapus" aria-label="Hapus Kemasan" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
                                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                     </button>
                                 </td>
@@ -76,11 +76,11 @@
         </div>
 
         <!-- Right Card: Multi-Row Peti Kemas (Mendukung 0 kontainer untuk LCL/Udara) -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div class="flex items-center gap-2">
                     <h3 class="font-bold text-sm text-slate-900 dark:text-white">Peti Kemas (Kontainer FCL)</h3>
-                    <span class="px-2 py-0.5 rounded-md bg-[#0284c7]/10 text-[#0284c7] font-mono font-bold text-[11px]" x-text="'TOTAL: ' + w.kemasan.kontainer_rows.length"></span>
+                    <span class="px-2 py-0.5 rounded-md bg-[#0284c7]/10 text-[#0284c7] font-mono font-bold text-[11px] tabular-nums" x-text="'TOTAL: ' + w.kemasan.kontainer_rows.length"></span>
                 </div>
                 <button type="button" @click="addKontainerRow()" :disabled="isReadOnly"
                         class="px-3 py-1.5 rounded-xl border border-[#0284c7]/30 text-[#0284c7] hover:bg-[#0284c7]/10 font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50">
@@ -89,7 +89,7 @@
                 </button>
             </div>
 
-            <div class="overflow-x-auto rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
+            <div class="table-responsive rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
                 <table class="w-full text-xs text-left">
                     <thead class="bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                         <tr>
@@ -103,9 +103,10 @@
                     <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                         <template x-for="(c, cIdx) in w.kemasan.kontainer_rows" :key="cIdx">
                             <tr>
-                                <td class="px-3 py-2 text-center font-mono font-bold text-slate-700 dark:text-slate-200" x-text="cIdx + 1"></td>
+                                <td class="px-3 py-2 text-center font-mono font-bold text-slate-700 dark:text-slate-200 tabular-nums" x-text="cIdx + 1"></td>
                                 <td class="px-3 py-2">
                                     <input type="text" x-model="c.nomor"
+                                           aria-label="Nomor Kontainer Ekspor"
                                            @input="c.nomor = ($event.target.value || '').toUpperCase().replace(/\s+/g, '')"
                                            :disabled="isReadOnly" placeholder="MSKU1234567"
                                            class="w-full min-w-[120px] px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
@@ -114,21 +115,21 @@
                                     </div>
                                 </td>
                                 <td class="px-3 py-2">
-                                    <select x-model="c.ukuran" :disabled="isReadOnly" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                                    <select x-model="c.ukuran" :disabled="isReadOnly" aria-label="Ukuran Kontainer Ekspor" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                                         <option value="20">20 Feet</option>
                                         <option value="40">40 Feet</option>
                                         <option value="45">45 Feet</option>
                                     </select>
                                 </td>
                                 <td class="px-3 py-2">
-                                    <select x-model="c.jenis" :disabled="isReadOnly" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                                    <select x-model="c.jenis" :disabled="isReadOnly" aria-label="Jenis Kontainer Ekspor" class="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                                         <option value="8">8 - FCL</option>
                                         <option value="7">7 - LCL</option>
                                         <option value="4">4 - Empty</option>
                                     </select>
                                 </td>
                                 <td class="px-3 py-2 text-center">
-                                    <button type="button" @click="removeKontainerRow(cIdx)" x-show="!isReadOnly" title="Hapus" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
+                                    <button type="button" @click="removeKontainerRow(cIdx)" x-show="!isReadOnly" title="Hapus" aria-label="Hapus Kontainer" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
                                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                     </button>
                                 </td>
@@ -153,7 +154,7 @@
     </div>
 
     <!-- Card 3: Kesiapan Barang Ekspor (PKB - Mandatory CEISA 4.0 BC 3.0) -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
             <div>
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Kesiapan Barang Ekspor (PKB)</h3>

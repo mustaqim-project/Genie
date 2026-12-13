@@ -1,12 +1,12 @@
 <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-end gap-2">
         <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting"
-                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
+                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="radar" class="w-3.5 h-3.5" :class="{ 'animate-spin': carrierDetecting }"></i>
             <span x-text="carrierDetecting ? 'Mendeteksi AIS/ADS-B...' : 'Deteksi Bendera & ETA Live (Open API)'"></span>
         </button>
         <button type="button" @click="smartSyncBc11()"
-                class="px-3.5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer">
+                class="px-3.5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
             <span>Smart Sync dengan BC 1.1</span>
         </button>
@@ -14,7 +14,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
         <!-- Card 1: BC 1.1 -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">BC 1.1</span>
 
             <div>
@@ -50,7 +50,7 @@
         </div>
 
         <!-- Card 2: Pengangkutan -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">Pengangkutan</span>
 
             <div>
@@ -108,8 +108,8 @@
                      :class="carrierRadar.is_estimated ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/50' : 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/50'">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-bold text-slate-800 dark:text-white" x-text="carrierRadar.status"></span>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase"
-                              :class="carrierRadar.is_estimated ? 'bg-amber-200/80 text-amber-900' : 'bg-emerald-200/80 text-emerald-900'"
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                              :class="carrierRadar.is_estimated ? 'bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200' : 'bg-emerald-200/80 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200'"
                               x-text="carrierRadar.badge"></span>
                     </div>
                     <div class="text-slate-600 dark:text-slate-300 space-y-0.5">
@@ -137,7 +137,7 @@
                                         :disabled="isReadOnly"
                                         @click="applyCarrierEta(primaryDate, carrierRadar.is_arrived ? 'ATA Sandar API' : 'ETA Live API')"
                                         :class="w.pengangkut.tanggal_tiba === primaryDate
-                                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                                            ? 'bg-emerald-600 text-white border-emerald-600'
                                             : 'bg-white dark:bg-[#2C2C2E] text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40'"
                                         class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 transition-colors"
                                         x-text="w.pengangkut.tanggal_tiba === primaryDate
@@ -149,7 +149,7 @@
                                             :disabled="isReadOnly"
                                             @click="applyCarrierEta(carrierRadar.eta_date_ymd, 'ETA AIS')"
                                             :class="w.pengangkut.tanggal_tiba === carrierRadar.eta_date_ymd
-                                                ? 'bg-[#0284c7] text-white border-[#0284c7] shadow-2xs'
+                                                ? 'bg-[#0284c7] text-white border-[#0284c7]'
                                                 : 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-sky-300 border-sky-300 dark:border-sky-700 hover:bg-sky-50 dark:hover:bg-sky-900/30'"
                                             class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 transition-colors"
                                             x-text="w.pengangkut.tanggal_tiba === carrierRadar.eta_date_ymd
@@ -165,7 +165,7 @@
         </div>
 
         <!-- Card 3: Pelabuhan & Tempat Penimbunan -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] space-y-3">
             <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">Pelabuhan & Tempat Penimbunan</span>
 
             <div>
@@ -236,20 +236,21 @@
                     <option value="__CUSTOM__">+ Ketik Kode TPS Lainnya...</option>
                 </select>
                 <input x-show="manualTps" x-cloak type="text" x-model="w.pengangkut.kode_tps"
+                       aria-label="Kode TPS Manual"
                        @input="w.pengangkut.kode_tps = ($event.target.value || '').toUpperCase()"
                        placeholder="Ketik kode TPS (cth: TPS1 / JICT / NPCT1)"
                        class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Notice of Arrival (NOA)</label>
+                <label for="bc20_noa_file" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Notice of Arrival (NOA)</label>
                 <div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E]">
-                    <input type="file" accept=".pdf,.png,.jpg,.jpeg" @change="handleWizardDocUpload($event, 'noa')" class="text-[11px] w-full text-slate-600 dark:text-slate-300">
+                    <input id="bc20_noa_file" type="file" accept=".pdf,.png,.jpg,.jpeg" @change="handleWizardDocUpload($event, 'noa')" class="text-[11px] w-full text-slate-600 dark:text-slate-300">
                     <button type="button" x-show="w.pengangkut.noa_document_id" @click="previewByDocId(w.pengangkut.noa_document_id)"
                             class="px-2 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] font-semibold text-[11px] shrink-0 cursor-pointer">
                         Preview NOA
                     </button>
                 </div>
-                <span class="text-[11px] text-slate-400">Ukuran file maksimum: 10MB</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Ukuran file maksimum: 10MB</span>
             </div>
         </div>
     </div>

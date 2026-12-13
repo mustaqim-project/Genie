@@ -6,22 +6,22 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Delivery Order (DO) Management"
-        subtitle="Email DO pelayaran dengan body & subjek editable + multi-CC, jadwal ETA, bundel dokumen PDF, Surat Tugas DO & SPJM, serta pengajuan pembayaran."
+        title="Delivery Order (DO)"
+        subtitle="Kelola email permintaan DO pelayaran, jadwal ETA, bundel dokumen PDF, dan pengajuan pembayaran."
         badge="DO Release & Free Time"
         badge-tone="amber"
         :breadcrumbs="[
-            ['label' => 'Operations'],
+            ['label' => 'Operasional'],
             ['label' => 'Delivery Order (DO)'],
         ]"
     >
         <x-slot name="actions">
             <x-contextual-email-trigger account-code="do" linked-module="do" linkable-type="App\Models\Shipment" label="Email Center DO" />
-            <a href="{{ route('core.document.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Shipment Orders</span>
-            </a>
             <x-action-menu label="Lainnya" size="md" :width="235">
+                <a href="{{ route('core.document.index') }}" class="action-menu-item">
+                    <i data-lucide="layers" class="w-4 h-4 text-slate-500 shrink-0"></i>
+                    <span>Shipment Orders</span>
+                </a>
                 <a href="{{ route('reports.workflow-kpi.index') }}" class="action-menu-item">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
                     <span>Operational KPI &amp; SLA</span>
@@ -34,7 +34,7 @@
         </x-slot>
     </x-module-header>
 
-    {{-- Enterprise KPI Summary Strip DO --}}
+    {{-- Unified Seamless Metric Strip DO --}}
     @php
         $doKpiTotal = (int) ($doSummary['total_active'] ?? $shipments->total());
         $doKpiPending = (int) ($doSummary['pending_count'] ?? 0);
@@ -42,57 +42,48 @@
         $doKpiSpjm = (int) ($doSummary['spjm_count'] ?? 0);
         $doKpiAlert = (int) ($doSummary['alert_count'] ?? 0);
     @endphp
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]">
-        <a href="{{ route('core.do.index') }}"
-           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] p-4 shadow-2xs hover:border-[#0284c7]/40 transition-colors">
-            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
-                <span>Total Antrian DO Aktif</span>
-                <i data-lucide="layers" class="w-4 h-4 text-[#0284c7]"></i>
-            </div>
-            <div class="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ number_format($doKpiTotal) }}</div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Semua proyek PIB &amp; PEB berjalan</div>
-        </a>
-        <a href="{{ route('core.do.index', array_merge(request()->except('status_do', 'page'), ['status_do' => 'REQUESTED'])) }}"
-           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ request('status_do') === 'REQUESTED' ? 'border-amber-500 ring-1 ring-amber-500/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-amber-400 transition-colors">
-            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
-                <span>Dalam Proses Penebusan</span>
-                <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
-            </div>
-            <div class="mt-1.5 text-2xl font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums">{{ number_format($doKpiPending) }}</div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Menunggu email / pembayaran / rilis DO</div>
-        </a>
-        <a href="{{ route('core.do.index', array_merge(request()->except('status_do', 'page'), ['status_do' => 'RELEASED'])) }}"
-           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ request('status_do') === 'RELEASED' ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-emerald-400 transition-colors">
-            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
-                <span>DO Released (Valid)</span>
-                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
-            </div>
-            <div class="mt-1.5 text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{{ number_format($doKpiReleased) }}</div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">DO resmi terbit &amp; siap pengeluaran</div>
-        </a>
-        <a href="{{ route('core.do.index', array_merge(request()->except('status_do', 'page'), ['status_do' => 'SPJM'])) }}"
-           class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ request('status_do') === 'SPJM' ? 'border-rose-500 ring-1 ring-rose-500/30' : 'border-black/[0.08] dark:border-white/[0.1]' }} p-4 shadow-2xs hover:border-rose-400 transition-colors">
-            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 font-medium">
-                <span>Valid Alert &amp; SPJM</span>
-                <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i>
-            </div>
-            <div class="mt-1.5 flex items-baseline gap-2">
-                <span class="text-2xl font-bold text-rose-600 dark:text-rose-400 font-mono tabular-nums">{{ number_format($doKpiAlert) }}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 font-mono">SPJM: {{ $doKpiSpjm }}</span>
-            </div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Expired/Alert &le;3h &amp; Jalur Merah</div>
-        </a>
-    </div>
+    <section aria-label="Ringkasan antrian DO"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-[12px]">
+            <a href="{{ route('core.do.index') }}"
+               class="p-4 sm:p-5 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors block">
+                <div class="text-slate-500 dark:text-slate-400 font-medium">Total Antrian DO Aktif</div>
+                <div class="mt-1 text-[24px] font-semibold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">{{ number_format($doKpiTotal) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">Semua proyek PIB &amp; PEB berjalan</div>
+            </a>
+            <a href="{{ route('core.do.index', array_merge(request()->except('status_do', 'page'), ['status_do' => 'REQUESTED'])) }}"
+               class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors block {{ request('status_do') === 'REQUESTED' ? 'bg-amber-500/[0.06]' : '' }}">
+                <div class="text-slate-500 dark:text-slate-400 font-medium">Dalam Proses Penebusan</div>
+                <div class="mt-1 text-[24px] font-semibold font-mono tabular-nums tracking-tight {{ $doKpiPending > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($doKpiPending) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">Menunggu email, bayar, atau rilis DO</div>
+            </a>
+            <a href="{{ route('core.do.index', array_merge(request()->except('status_do', 'page'), ['status_do' => 'RELEASED'])) }}"
+               class="p-4 sm:p-5 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors block {{ request('status_do') === 'RELEASED' ? 'bg-emerald-500/[0.06]' : '' }}">
+                <div class="text-slate-500 dark:text-slate-400 font-medium">DO Released (Valid)</div>
+                <div class="mt-1 text-[24px] font-semibold font-mono tabular-nums tracking-tight {{ $doKpiReleased > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($doKpiReleased) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">DO resmi terbit &amp; siap pengeluaran</div>
+            </a>
+            <a href="{{ route('core.do.index', array_merge(request()->except('status_do', 'page'), ['status_do' => 'SPJM'])) }}"
+               class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors block {{ request('status_do') === 'SPJM' ? 'bg-rose-500/[0.06]' : '' }}">
+                <div class="text-slate-500 dark:text-slate-400 font-medium">Valid Alert &amp; SPJM</div>
+                <div class="mt-1 flex items-baseline gap-2">
+                    <span class="text-[24px] font-semibold font-mono tabular-nums tracking-tight {{ $doKpiAlert > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($doKpiAlert) }}</span>
+                    <span class="text-[11px] font-mono tabular-nums {{ $doKpiSpjm > 0 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-500 dark:text-slate-400' }}">SPJM: {{ $doKpiSpjm }}</span>
+                </div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">Alert &le; 3h &amp; Jalur Merah</div>
+            </a>
+        </div>
+    </section>
 
-    {{-- Peringatan Operasional Free Time & SPJM (Tenang & Terintegrasi) --}}
-    <div class="rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/40 px-4 py-3 text-[13px] text-amber-900 dark:text-amber-200 flex items-start gap-3">
+    {{-- Peringatan Operasional Free Time & SPJM --}}
+    <div class="rounded-xl bg-amber-500/[0.07] dark:bg-amber-950/25 border-l-2 border-amber-500 px-4 py-2.5 text-[12.5px] text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
         <i data-lucide="alert-triangle" aria-hidden="true" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
-        <p class="leading-relaxed">
-            <strong class="font-semibold">Monitoring Free Time &amp; SPJM:</strong> Kontainer wajib ditebus sebelum masa free time habis. Jika proyek berstatus <strong class="font-semibold">SPJM / Jalur Merah</strong>, terbitkan Surat Tugas SPJM untuk tim lapangan.
+        <p class="leading-snug">
+            <strong class="font-semibold">Monitoring Free Time &amp; SPJM:</strong> Kontainer wajib ditebus sebelum masa free time habis; untuk status SPJM / Jalur Merah, terbitkan Surat Tugas SPJM bagi tim lapangan.
         </p>
     </div>
 
-    {{-- Monitoring Masa Berlaku Valid DO (Neutral Surface + Grouped Inset List, Tanpa Card Nesting) --}}
+    {{-- Monitoring Masa Berlaku Valid DO (Single Surface, Tanpa Card Nesting) --}}
     @php
         $summaryExpired = (int) ($validDoSummary['expired_count'] ?? 0);
         $summaryCritical = (int) ($validDoSummary['critical_count'] ?? 0);
@@ -101,43 +92,43 @@
         $hasValidDoAlert = ($summaryExpired + $summaryCritical + $summaryWarning + $summaryMissing) > 0;
         $activeValidStatus = request('valid_do_status');
     @endphp
-    <section aria-labelledby="valid-do-monitoring-heading" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ $hasValidDoAlert ? 'border-rose-200/90 dark:border-rose-900/60' : 'border-black/[0.08] dark:border-white/[0.1]' }} shadow-2xs p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <section aria-labelledby="valid-do-monitoring-heading" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border {{ $hasValidDoAlert ? 'border-rose-200/90 dark:border-rose-900/50' : 'border-black/[0.06] dark:border-white/[0.08]' }} overflow-hidden">
+        <div class="p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex items-start gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 {{ $hasValidDoAlert ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400' : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400' }}">
+                <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 {{ $hasValidDoAlert ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' }}">
                     <i data-lucide="{{ $hasValidDoAlert ? 'alarm-clock' : 'shield-check' }}" aria-hidden="true" class="w-4 h-4"></i>
                 </div>
                 <div class="min-w-0">
                     <h2 id="valid-do-monitoring-heading" class="text-[14px] font-semibold text-slate-900 dark:text-white leading-snug">
                         Monitoring Masa Berlaku Valid DO &amp; Persiapan Perpanjangan DO
                     </h2>
-                    <p class="text-[12px] text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
-                        Tanggal Valid DO wajib dicatat saat upload Valid DO agar tim siap mengajukan perpanjangan DO sebelum masa berlaku habis.
+                    <p class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                        Catat tanggal Valid DO saat unggah berkas agar perpanjangan diajukan sebelum masa berlaku habis.
                     </p>
                 </div>
             </div>
 
-            {{-- Horizontal Snap Pill Strip on Mobile / Clean Filter Pills on Desktop --}}
+            {{-- Filter Pills --}}
             <div class="flex items-center gap-2 overflow-x-auto snap-x pb-1 lg:pb-0 text-[12px] font-medium tabular-nums shrink-0">
                 <a href="{{ route('core.do.index', array_merge(request()->except('valid_do_status', 'page'), ['valid_do_status' => 'expired'])) }}"
-                   class="snap-start inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] {{ $activeValidStatus === 'expired' ? 'bg-rose-600 text-white border-rose-600 font-semibold' : ($summaryExpired > 0 ? 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-800/60' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-white/[0.04] dark:text-slate-300 dark:border-white/10') }}">
+                   class="snap-start inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] {{ $activeValidStatus === 'expired' ? 'bg-rose-600 text-white border-rose-600 font-semibold' : ($summaryExpired > 0 ? 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-800/60' : 'bg-black/[0.02] text-slate-600 border-black/[0.08] hover:bg-black/[0.05] dark:bg-white/[0.04] dark:text-slate-300 dark:border-white/10') }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $activeValidStatus === 'expired' ? 'bg-white' : ($summaryExpired > 0 ? 'bg-rose-500' : 'bg-slate-400') }}" aria-hidden="true"></span>
                     <span>Expired: {{ $summaryExpired }}</span>
                 </a>
                 <a href="{{ route('core.do.index', array_merge(request()->except('valid_do_status', 'page'), ['valid_do_status' => 'expiring'])) }}"
-                   class="snap-start inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] {{ $activeValidStatus === 'expiring' ? 'bg-amber-600 text-white border-amber-600 font-semibold' : ($summaryCritical > 0 ? 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-800/60' : ($summaryWarning > 0 ? 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800/60' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-white/[0.04] dark:text-slate-300 dark:border-white/10')) }}">
+                   class="snap-start inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] {{ $activeValidStatus === 'expiring' ? 'bg-amber-600 text-white border-amber-600 font-semibold' : ($summaryCritical > 0 ? 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-800/60' : ($summaryWarning > 0 ? 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800/60' : 'bg-black/[0.02] text-slate-600 border-black/[0.08] hover:bg-black/[0.05] dark:bg-white/[0.04] dark:text-slate-300 dark:border-white/10')) }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $activeValidStatus === 'expiring' ? 'bg-white' : ($summaryCritical > 0 ? 'bg-rose-500' : ($summaryWarning > 0 ? 'bg-amber-500' : 'bg-slate-400')) }}" aria-hidden="true"></span>
                     <span>Alert &le; H-5: {{ $summaryCritical + $summaryWarning }} (Merah H-2: {{ $summaryCritical }} &bull; Kuning: {{ $summaryWarning }})</span>
                 </a>
                 @if($summaryMissing > 0)
                     <a href="{{ route('core.do.index', array_merge(request()->except('valid_do_status', 'page'), ['valid_do_status' => 'missing_date'])) }}"
-                       class="snap-start inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] {{ $activeValidStatus === 'missing_date' ? 'bg-indigo-600 text-white border-indigo-600 font-semibold' : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-200 dark:border-indigo-800/60' }}">
+                       class="snap-start inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] {{ $activeValidStatus === 'missing_date' ? 'bg-indigo-600 text-white border-indigo-600 font-semibold' : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-200 dark:border-indigo-800/60' }}">
                         <span>Tanpa Tgl Valid: {{ $summaryMissing }}</span>
                     </a>
                 @endif
                 @if($activeValidStatus)
                     <a href="{{ route('core.do.index', request()->except('valid_do_status', 'page')) }}"
-                       class="snap-start inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap shrink-0">
+                       class="snap-start inline-flex items-center gap-1 min-h-[44px] sm:min-h-[34px] px-2.5 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition-colors whitespace-nowrap shrink-0">
                         <i data-lucide="x" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Reset</span>
                     </a>
@@ -146,7 +137,7 @@
         </div>
 
         @if(($expiringDoAlerts ?? collect())->isNotEmpty())
-            <div class="rounded-xl border border-black/[0.08] dark:border-white/[0.1] divide-y divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden bg-slate-50/60 dark:bg-white/[0.02]">
+            <div class="border-t border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                 @foreach($expiringDoAlerts as $alertShp)
                     @php
                         $isPastAlert = $alertShp->do_expired_at->isPast();
@@ -176,12 +167,12 @@
                         ];
                         $alertExtPayloadJson = htmlspecialchars(json_encode($alertExtPayload, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                     @endphp
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 sm:px-5 py-3 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors">
                         <div class="min-w-0 space-y-0.5">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <a href="{{ route('core.document.show', $alertShp->id) }}" class="font-mono font-semibold text-[13px] text-[#0284c7] dark:text-[#38bdf8] hover:underline tabular-nums">{{ $alertShp->project_no }}</a>
                                 @php $isCriticalH2 = $isPastAlert || $hoursLeft <= 48; @endphp
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums {{ $isCriticalH2 ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200' }}">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums {{ $isCriticalH2 ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300' : 'bg-amber-500/12 text-amber-800 dark:text-amber-300' }}">
                                     {{ $isPastAlert ? 'EXPIRED (MERAH)' : ($hoursLeft <= 48 ? "KRITIS H-2 ({$hoursLeft}j)" : 'ALERT H-' . max(3, (int) ceil($hoursLeft / 24))) }}
                                 </span>
                             </div>
@@ -225,41 +216,41 @@
         ])->contains(fn ($k) => request()->filled($k));
         $doCurrentPerPage = (int) request('per_page', 10);
     @endphp
-    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] shadow-2xs overflow-hidden flex flex-col">
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
         {{-- Segmented Tab Status Pekerjaan DO (Semua / Draft / Di Proses / Selesai) --}}
-        <div class="px-4 sm:px-5 pt-3.5 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-2.5">
+        <div class="px-4 sm:px-5 pt-3.5 pb-2.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[12px] font-semibold">
                 <a href="{{ route('core.do.index', request()->except('work_status', 'page')) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === '' ? 'bg-[#0284c7] text-white border-[#0284c7] shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10' }}">
+                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === '' ? 'bg-[#0284c7] text-white border-[#0284c7]' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
                     <span>Semua</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeDoWorkStatus === '' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">{{ number_format((int) ($doCounts['all'] ?? 0)) }}</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === '' ? 'text-white/90' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($doCounts['all'] ?? 0)) }}</span>
                 </a>
                 <a href="{{ route('core.do.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'DRAFT'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'DRAFT' ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800 dark:border-slate-100 shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10' }}">
+                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'DRAFT' ? 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-800 dark:border-slate-100' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-black/[0.05] dark:hover:bg-white/10' }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $activeDoWorkStatus === 'DRAFT' ? 'bg-slate-300 dark:bg-slate-600' : 'bg-slate-400' }}"></span>
                     <span>Draft</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeDoWorkStatus === 'DRAFT' ? 'bg-white/20 dark:bg-black/10' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">{{ number_format((int) ($doCounts['draft'] ?? 0)) }}</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === 'DRAFT' ? 'opacity-80' : 'text-slate-500 dark:text-slate-400' }}">{{ number_format((int) ($doCounts['draft'] ?? 0)) }}</span>
                 </a>
                 <a href="{{ route('core.do.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'PROSES'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'PROSES' ? 'bg-amber-600 text-white border-amber-600 shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-amber-50 dark:hover:bg-amber-950/30' }}">
+                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'PROSES' ? 'bg-amber-600 text-white border-amber-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-amber-50 dark:hover:bg-amber-950/30' }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $activeDoWorkStatus === 'PROSES' ? 'bg-white' : 'bg-amber-500' }}"></span>
                     <span>Di Proses</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeDoWorkStatus === 'PROSES' ? 'bg-white/20 text-white' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300' }}">{{ number_format((int) ($doCounts['proses'] ?? 0)) }}</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === 'PROSES' ? 'text-white/90' : 'text-amber-700 dark:text-amber-300' }}">{{ number_format((int) ($doCounts['proses'] ?? 0)) }}</span>
                 </a>
                 <a href="{{ route('core.do.index', array_merge(request()->except('work_status', 'page'), ['work_status' => 'SELESAI'])) }}"
-                   class="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'SELESAI' ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs' : 'bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 border-black/10 dark:border-white/15 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' }}">
+                   class="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 py-1 rounded-xl border transition-colors whitespace-nowrap {{ $activeDoWorkStatus === 'SELESAI' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-black/[0.02] dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.08] dark:border-white/12 hover:bg-emerald-50 dark:hover:bg-emerald-950/30' }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $activeDoWorkStatus === 'SELESAI' ? 'bg-white' : 'bg-emerald-500' }}"></span>
                     <span>Selesai</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono tabular-nums {{ $activeDoWorkStatus === 'SELESAI' ? 'bg-white/20 text-white' : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' }}">{{ number_format((int) ($doCounts['selesai'] ?? 0)) }}</span>
+                    <span class="font-mono tabular-nums text-[11px] {{ $activeDoWorkStatus === 'SELESAI' ? 'text-white/90' : 'text-emerald-700 dark:text-emerald-300' }}">{{ number_format((int) ($doCounts['selesai'] ?? 0)) }}</span>
                 </a>
             </div>
-            <span class="text-[11px] text-slate-500 dark:text-slate-400">Semua pekerjaan DO ditampilkan (termasuk Draft &amp; Selesai). Filter tersedia di setiap kolom tabel.</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Menampilkan semua pekerjaan DO · filter per kolom tersedia di header tabel</span>
         </div>
 
-        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="p-4 sm:px-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
                 <h2 class="font-semibold text-[14px] text-slate-900 dark:text-white truncate">Antrian Shipment Tim DO</h2>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 font-mono font-medium tabular-nums shrink-0">{{ $shipments->total() }} Data</span>
+                <span class="text-[12px] text-slate-500 dark:text-slate-400 font-mono tabular-nums shrink-0">{{ $shipments->total() }} Data</span>
             </div>
             <form id="do-filter-form" method="GET" action="{{ route('core.do.index') }}" class="flex flex-wrap items-center gap-2 text-[12px]">
                 @if(request()->filled('eta_alert'))
@@ -487,13 +478,11 @@
                                 <div class="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 mt-1">{{ $shp->status_tahap ?? 'DRAFT' }}</div>
                             </td>
                             <td class="py-3.5 px-4 min-w-[200px]">
-                                <div class="flex flex-wrap items-center gap-1.5 font-mono">
+                                <div class="flex flex-wrap items-center gap-2 font-mono">
                                     <a href="{{ route('core.document.show', $shp->id) }}" class="font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline tabular-nums">{{ $shp->project_no }}</a>
-                                    @if($shp->jenis_layanan === 'EKSPORT_BC30')
-                                        <span class="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50">BC 3.0 PEB</span>
-                                    @else
-                                        <span class="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-[#0284c7] dark:bg-sky-950/50 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/50">BC 2.0 PIB</span>
-                                    @endif
+                                    <span class="text-[11px] font-medium {{ $shp->jenis_layanan === 'EKSPORT_BC30' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400' }}">
+                                        {{ $shp->jenis_layanan === 'EKSPORT_BC30' ? 'BC 3.0 PEB' : 'BC 2.0 PIB' }}
+                                    </span>
                                 </div>
                                 <div class="text-[12px] text-slate-600 dark:text-slate-300 font-mono mt-1 tabular-nums">BL: {{ $shp->nomor_bl_awb ?? '-' }}</div>
                                 <div class="text-[12px] text-slate-500 dark:text-slate-400 truncate max-w-[240px]">{{ $shp->client?->nama_perusahaan ?? $shp->client?->name ?? '-' }}</div>
@@ -747,10 +736,10 @@
 
 <!-- Modal 1: Double Konfirmasi Rilis DO (Tanpa Form Input) -->
 <div id="modal-release-do" role="dialog" aria-modal="true" aria-labelledby="modal-release-do-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
-    <div onclick="closeDoModal('modal-release-do')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
-        <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
-            <div class="max-w-2xl mx-auto w-full flex items-center justify-between gap-3">
+    <div onclick="closeDoModal('modal-release-do')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-xl border border-black/[0.08] dark:border-white/[0.12]">
+        <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-6 py-4">
+            <div class="w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                         <i data-lucide="check-circle" aria-hidden="true" class="w-4 h-4"></i>
@@ -766,22 +755,22 @@
                 </button>
             </div>
         </div>
-        <div class="flex-1 w-full px-5 sm:px-8 py-8 flex items-center justify-center">
-            <form id="form-release-do" action="" method="POST" class="max-w-2xl w-full space-y-5">
+        <div class="flex-1 w-full px-5 sm:px-6 py-6">
+            <form id="form-release-do" action="" method="POST" class="w-full space-y-5">
                 @csrf
-                <div class="rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.08] dark:border-white/[0.1] p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                     <div>
-                        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">No. Proyek</div>
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">No. Proyek</div>
                         <div id="release_do_proj" class="font-mono font-bold text-[15px] text-slate-900 dark:text-white">-</div>
                     </div>
                     <div class="text-right">
-                        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">No. B/L</div>
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">No. B/L</div>
                         <div id="release_do_bl" class="font-mono font-semibold text-[13px] text-slate-700 dark:text-slate-200">-</div>
                     </div>
                 </div>
 
                 <!-- Langkah 1: Konfirmasi Awal + Input Tanggal & No. DO -->
-                <div id="release_do_step1" class="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-5 space-y-4">
+                <div id="release_do_step1" class="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-500/[0.05] p-4 sm:p-5 space-y-4">
                     <div class="flex items-start gap-3">
                         <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0">1/2</div>
                         <div class="space-y-1">
@@ -848,9 +837,9 @@
 
 <!-- Modal 2: Email DO (Real Email Client: Header, Body, Footer, Multi-CC & Attachments + Live Preview) -->
 <div id="modal-do-email" role="dialog" aria-modal="true" aria-labelledby="modal-do-email-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
-    <div onclick="closeDoModal('modal-do-email')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
-        <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
+    <div onclick="closeDoModal('modal-do-email')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-xl w-full max-w-6xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-xl border border-black/[0.08] dark:border-white/[0.12]">
+        <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
             <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38bdf8] flex items-center justify-center shrink-0">
@@ -1035,9 +1024,9 @@
 
 <!-- Modal 3: Edit / Sync API ETA (Tim DO) -->
 <div id="modal-do-eta" role="dialog" aria-modal="true" aria-labelledby="modal-do-eta-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
-    <div onclick="closeDoModal('modal-do-eta')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
-        <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
+    <div onclick="closeDoModal('modal-do-eta')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-lg w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-xl border border-black/[0.08] dark:border-white/[0.12]">
+        <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-6 py-4">
             <div class="max-w-3xl mx-auto w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] dark:text-[#38bdf8] flex items-center justify-center shrink-0">
@@ -1100,9 +1089,9 @@
 
 <!-- Modal 4: Upload Fleksibel Dokumen DO -->
 <div id="modal-do-docs" role="dialog" aria-modal="true" aria-labelledby="modal-do-docs-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
-    <div onclick="closeDoModal('modal-do-docs')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
-        <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
+    <div onclick="closeDoModal('modal-do-docs')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-lg w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-xl border border-black/[0.08] dark:border-white/[0.12]">
+        <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-6 py-4">
             <div class="max-w-3xl mx-auto w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] dark:text-[#38bdf8] flex items-center justify-center shrink-0">
@@ -1177,9 +1166,9 @@
 
 <!-- Modal 5: Pengajuan Pembayaran DO (Opsi 1 Finance vs Opsi 2 Client) -->
 <div id="modal-do-payment" role="dialog" aria-modal="true" aria-labelledby="modal-do-payment-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
-    <div onclick="closeDoModal('modal-do-payment')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
-        <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
+    <div onclick="closeDoModal('modal-do-payment')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-xl w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-xl border border-black/[0.08] dark:border-white/[0.12]">
+        <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-6 py-4">
             <div class="max-w-5xl mx-auto w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -1329,9 +1318,9 @@
 
 <!-- Modal 6: Perpanjangan DO -->
 <div id="modal-do-extension" role="dialog" aria-modal="true" aria-labelledby="modal-do-extension-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
-    <div onclick="closeDoModal('modal-do-extension')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
-        <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
+    <div onclick="closeDoModal('modal-do-extension')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-xl w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-xl border border-black/[0.08] dark:border-white/[0.12]">
+        <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-6 py-4">
             <div class="max-w-5xl mx-auto w-full flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -1438,8 +1427,8 @@
 
 <!-- Modal 7: Input / Edit Tanggal & Nomor DO oleh Staff -->
 <div id="modal-do-dates" role="dialog" aria-modal="true" aria-labelledby="modal-do-dates-title" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
-    <div onclick="closeDoModal('modal-do-dates')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full max-w-xl rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] shadow-2xl border border-black/[0.08] dark:border-white/[0.12] overflow-hidden">
+    <div onclick="closeDoModal('modal-do-dates')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1C1C1E] text-[13px] shadow-xl border border-black/[0.08] dark:border-white/[0.12] overflow-hidden">
         <div class="px-5 py-4 border-b border-black/[0.08] dark:border-white/[0.1] flex items-center justify-between gap-3">
             <div>
                 <h3 id="modal-do-dates-title" class="text-[15px] font-semibold text-slate-900 dark:text-white">Input / Edit Tanggal &amp; Nomor DO</h3>

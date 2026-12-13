@@ -56,15 +56,15 @@
         var expiredLabel = document.getElementById('portal-expired-label');
 
         if (portalStatus === 'ACTIVE' && portalUrl) {
-            statusBadge.className = 'font-bold px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#34C759]/15 text-[#248A3D]';
+            statusBadge.className = 'font-bold px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]';
             statusBadge.innerText = 'AKTIF';
             expiredLabel.innerText = expiresAt ? expiresAt + ' WIB' : 'Aktif';
         } else if (portalStatus === 'EXPIRED') {
-            statusBadge.className = 'font-bold px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#FF3B30]/15 text-[#C41E17]';
+            statusBadge.className = 'font-bold px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]';
             statusBadge.innerText = 'KEDALUWARSA';
             expiredLabel.innerText = expiresAt ? 'Berakhir pada ' + expiresAt + ' WIB' : 'Kedaluwarsa';
         } else {
-            statusBadge.className = 'font-bold px-2 py-0.5 rounded-full text-[11px] font-mono bg-black/10 text-black/60';
+            statusBadge.className = 'font-bold px-2 py-0.5 rounded-full text-[11px] font-mono bg-black/10 dark:bg-white/10 text-black/60 dark:text-white/70';
             statusBadge.innerText = 'BELUM DIBUAT';
             expiredLabel.innerText = 'Klik Generate Link di bawah untuk membuat tautan.';
         }

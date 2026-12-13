@@ -15,7 +15,7 @@
         : ($docModel?->cif ?? ($docModel?->total_nilai ?? ($rawDocPayload['cif'] ?? null)));
 @endphp
 @if(isset($shipment) && $docModel)
-<div class="rounded-2xl bg-white/95 dark:bg-[#1C1C1E]/95 border border-black/[0.06] dark:border-white/[0.08] p-5 shadow-xs space-y-4">
+<div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
             <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -41,18 +41,18 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-        <div class="rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] p-3.5 space-y-1.5">
+    <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-black/[0.06] dark:divide-white/[0.06] text-xs">
+        <div class="p-3.5 space-y-1.5">
             <div class="font-semibold text-slate-700 dark:text-slate-200">Data Lokal GENIE ({{ $docLabel }})</div>
-            <div class="flex justify-between gap-2"><span class="text-slate-500">Nomor Aju</span><span class="font-mono font-semibold">{{ $docModel->nomor_aju ?? '-' }}</span></div>
-            <div class="flex justify-between gap-2"><span class="text-slate-500">Nilai {{ $docLabel === 'PEB' ? 'FOB' : 'CIF' }} / Valuta</span><span class="font-mono font-semibold">{{ $localValuta }} {{ $localAmount !== null ? number_format((float) $localAmount, 2, ',', '.') : '-' }}</span></div>
-            <div class="flex justify-between gap-2"><span class="text-slate-500">Status Approval Draft</span><span class="font-mono">{{ $shipment->doc_review_status ?? 'DRAFT' }}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Nomor Aju</span><span class="font-mono font-semibold tabular-nums">{{ $docModel->nomor_aju ?? '-' }}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Nilai {{ $docLabel === 'PEB' ? 'FOB' : 'CIF' }} / Valuta</span><span class="font-mono font-semibold tabular-nums">{{ $localValuta }} {{ $localAmount !== null ? number_format((float) $localAmount, 2, ',', '.') : '-' }}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Status Approval Draft</span><span class="font-mono">{{ $shipment->doc_review_status ?? 'DRAFT' }}</span></div>
         </div>
-        <div class="rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] p-3.5 space-y-1.5">
+        <div class="p-3.5 space-y-1.5">
             <div class="font-semibold text-slate-700 dark:text-slate-200">Hasil Respon Gateway CEISA 4.0</div>
-            <div class="flex justify-between gap-2"><span class="text-slate-500">Status Gateway</span><span class="font-mono font-semibold">{{ $docUpperStatus }}</span></div>
-            <div class="flex justify-between gap-2"><span class="text-slate-500">No. Daftar / Billing</span><span class="font-mono">{{ $docModel->nomor_daftar ?? '-' }} / {{ $docModel->kode_billing ?? ($lastResData['kodeBilling'] ?? '-') }}</span></div>
-            <div class="flex justify-between gap-2"><span class="text-slate-500">Pesan CEISA</span><span class="truncate max-w-[260px]" title="{{ $docModel->status_description }}">{{ $lastResData['message'] ?? ($docModel->status_description ?: '-') }}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Status Gateway</span><span class="font-mono font-semibold">{{ $docUpperStatus }}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">No. Daftar / Billing</span><span class="font-mono tabular-nums">{{ $docModel->nomor_daftar ?? '-' }} / {{ $docModel->kode_billing ?? ($lastResData['kodeBilling'] ?? '-') }}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500 dark:text-slate-400">Pesan CEISA</span><span class="truncate max-w-[260px]" title="{{ $docModel->status_description }}">{{ $lastResData['message'] ?? ($docModel->status_description ?: '-') }}</span></div>
         </div>
     </div>
 
@@ -76,8 +76,9 @@
         @elseif($hasSubmittedToCeisa)
             <form action="{{ route($verifyRouteName, $docModel->id) }}" method="POST" class="flex flex-col sm:flex-row sm:items-center gap-2 w-full justify-between">
                 @csrf
-                <input type="text" name="notes" placeholder="Catatan hasil cek kesesuaian data CEISA vs GENIE (opsional)..."
-                       class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                <label class="sr-only" for="ceisa_verify_notes_{{ $docModel->id }}">Catatan Verifikasi CEISA</label>
+                <input id="ceisa_verify_notes_{{ $docModel->id }}" type="text" name="notes" placeholder="Catatan hasil cek kesesuaian data CEISA vs GENIE (opsional)..."
+                       class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                 <button type="submit" class="btn-apple-filled !h-9 !px-4 text-xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
                     <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
                     <span>Verifikasi Hasil CEISA Sesuai (Step 6)</span>

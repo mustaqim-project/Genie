@@ -27,24 +27,26 @@
         badge="SMTP & IMAP"
         badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Administration', 'url' => route('setting.index')],
+            ['label' => 'Pengaturan Sistem', 'url' => route('setting.index')],
             ['label' => 'Email Center', 'url' => route('email-center.index')],
-            ['label' => 'Email Accounts (IMAP/SMTP)'],
+            ['label' => 'Akun Email Divisi'],
         ]"
     >
         <x-slot name="actions">
-            <a href="{{ route('email-center.index') }}" class="btn-apple-gray whitespace-nowrap min-h-[44px] sm:min-h-[38px]">
-                <i data-lucide="inbox" class="w-4 h-4"></i>
-                <span>Inbox</span>
-            </a>
-            <a href="{{ route('email-center.automations') }}" class="btn-apple-gray whitespace-nowrap min-h-[44px] sm:min-h-[38px]">
-                <i data-lucide="workflow" class="w-4 h-4"></i>
-                <span>Automation</span>
-            </a>
             <button type="button" @click="showAddAccountModal = true" class="btn-apple-filled whitespace-nowrap min-h-[44px] sm:min-h-[38px] cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4"></i>
+                <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
                 <span>Tambah Akun</span>
             </button>
+            <x-action-menu label="Lainnya" size="md" :width="210">
+                <a href="{{ route('email-center.index') }}" class="action-menu-item">
+                    <i data-lucide="inbox" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
+                    <span>Kotak Email (Inbox)</span>
+                </a>
+                <a href="{{ route('email-center.automations') }}" class="action-menu-item">
+                    <i data-lucide="workflow" class="w-3.5 h-3.5 text-purple-600 shrink-0" aria-hidden="true"></i>
+                    <span>Aturan Otomasi</span>
+                </a>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 
@@ -71,38 +73,38 @@
     </div>
 
     <!-- Compact Summary & Filter Bar -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] px-4 py-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" @click="statusFilter = 'all'"
                     :class="statusFilter === 'all' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/10'"
-                    class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                    class="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer tabular-nums">
                 Semua (<span x-text="totalCount()"></span>)
             </button>
             <button type="button" @click="statusFilter = 'active'"
                     :class="statusFilter === 'active' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/10'"
-                    class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                    class="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer tabular-nums">
                 Aktif (<span x-text="activeCount()"></span>)
             </button>
             <button type="button" @click="statusFilter = 'inactive'"
                     :class="statusFilter === 'inactive' ? 'bg-amber-600 text-white' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/10'"
-                    class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                    class="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer tabular-nums">
                 Nonaktif (<span x-text="inactiveCount()"></span>)
             </button>
             <span class="hidden sm:inline-block h-4 w-px bg-black/10 dark:bg-white/10 mx-1"></span>
-            <span class="text-xs text-slate-500 dark:text-slate-400">
+            <span class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 IMAP Aktif: <strong class="text-slate-800 dark:text-slate-200 font-semibold" x-text="imapCount()"></strong>
             </span>
         </div>
 
         <div class="w-full lg:w-72">
-            <input type="search" x-model="searchQuery"
+            <input type="search" x-model="searchQuery" aria-label="Cari akun email divisi"
                    placeholder="Cari nama divisi, kode, atau email..."
                    class="input-apple !h-9 !text-xs w-full">
         </div>
     </div>
 
     <!-- Grouped Inset List of Accounts (Single Outer Container, Progressive Disclosure) -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-sm divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.06] dark:divide-white/[0.08]">
         @foreach($accounts as $account)
             @php
                 $isCoreAccount = in_array($account->code, \App\Models\EmailAccount::CODES, true);
@@ -143,6 +145,7 @@
                     <div class="shrink-0 flex items-center justify-between sm:justify-end gap-3 pt-1 sm:pt-0">
                         <button type="button"
                                 role="switch"
+                                aria-label="Aktifkan atau nonaktifkan akun {{ $account->name }}"
                                 :aria-checked="isAccountActive('{{ $account->id }}') ? 'true' : 'false'"
                                 :disabled="isToggling('{{ $account->id }}')"
                                 @click="toggleAccountStatus('{{ $account->id }}', '{{ route('email-center.accounts.toggle', $account->id) }}')"
@@ -188,11 +191,11 @@
                                    class="text-[11px] text-sky-700 dark:text-sky-300 font-medium"></p>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <button type="button" @click="applyProviderPreset('{{ $account->id }}', 'gmail')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer">Gmail / Workspace</button>
-                                <button type="button" @click="applyProviderPreset('{{ $account->id }}', 'hostinger')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer">Hostinger</button>
-                                <button type="button" @click="applyProviderPreset('{{ $account->id }}', 'cpanel')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer">cPanel / Roundcube</button>
-                                <button type="button" @click="applyProviderPreset('{{ $account->id }}', 'outlook')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer">Outlook / M365</button>
-                                <button type="button" @click="applyProviderPreset('{{ $account->id }}', 'zoho')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer">Zoho Mail</button>
+                                <button type="button" @click="applyProviderPreset('{{ $account->id }}', 'gmail')" class="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer">Gmail / Workspace</button>
+                                <button type="button" @click="applyProviderPreset('{{ $account->id }}', 'hostinger')" class="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer">Hostinger Webmail</button>
+                                <button type="button" @click="applyProviderPreset('{{ $account->id }}', 'cpanel')" class="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer">cPanel / Roundcube</button>
+                                <button type="button" @click="applyProviderPreset('{{ $account->id }}', 'outlook')" class="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer">Outlook / M365</button>
+                                <button type="button" @click="applyProviderPreset('{{ $account->id }}', 'zoho')" class="min-h-[44px] sm:min-h-[28px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-sky-100 dark:hover:bg-sky-900/40 cursor-pointer">Zoho Mail</button>
                             </div>
                         </div>
 
@@ -388,16 +391,16 @@
     </div>
 
     <!-- Modal Tambah Akun Email Baru (Full-Size & Mobile Adaptive Sheet) -->
-    <div x-show="showAddAccountModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div class="fixed inset-0 bg-black/60 backdrop-blur-md" @click="showAddAccountModal = false"></div>
-        <div class="relative z-10 w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-5 sm:p-6 pb-24 sm:pb-6 space-y-5 text-xs shadow-2xl border border-black/[0.06] dark:border-white/[0.1]">
+    <div x-show="showAddAccountModal" x-cloak @keydown.escape.window="showAddAccountModal = false" role="dialog" aria-modal="true" aria-label="Tambah Akun Email Divisi Baru" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60" @click="showAddAccountModal = false"></div>
+        <div class="relative z-10 w-full app-modal-dialog max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-5 text-xs shadow-2xl border border-black/[0.08] dark:border-white/[0.1]">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.08] dark:border-white/[0.1]">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Akun Email Divisi Baru</h3>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Setiap akun terisolasi dengan kredensial SMTP/IMAP &amp; hak akses modul sendiri.</p>
                 </div>
-                <button type="button" @click="showAddAccountModal = false" class="btn-apple-gray !p-2 rounded-full cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
+                <button type="button" @click="showAddAccountModal = false" aria-label="Tutup Modal Tambah Akun" class="btn-apple-gray !p-2 rounded-full cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
                 </button>
             </div>
 

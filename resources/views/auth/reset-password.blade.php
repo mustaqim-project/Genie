@@ -7,13 +7,13 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0B1120; color: #F8FAFC; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Plus Jakarta Sans", sans-serif; background-color: #0B0B0D; color: #F8FAFC; }
         .mk {
             display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
-            background: #0071E3;
+            background: #0284c7;
             color: #fff; font-weight: 700; font-size: 20px;
         }
-        .btn-apple { border-radius: 980px; transition: background-color .18s cubic-bezier(.22, 1, .36, 1); }
+        .btn-apple { border-radius: 12px; min-height: 44px; transition: background-color .18s cubic-bezier(.22, 1, .36, 1); }
         .btn-apple:hover { filter: brightness(1.06); }
     </style>
 </head>
@@ -27,7 +27,7 @@
             </p>
         </div>
 
-        <div class="bg-slate-900/90 backdrop-blur-xl p-8 rounded-3xl border border-slate-800 shadow-2xl">
+        <div class="bg-[#1C1C1E] p-6 sm:p-8 rounded-2xl border border-white/[0.08]">
             @if($errors->any())
                 <div class="mb-5 p-3.5 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-300 text-xs">
                     {{ $errors->first() }}
@@ -46,7 +46,7 @@
                         class="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
                 </div>
 
-                <!-- Password Strength Meter Visual (Apple Prototype) -->
+                <!-- Indikator Kekuatan Kata Sandi -->
                 <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800/80 space-y-2.5">
                     <div class="flex gap-1.5">
                         <div id="bar1" class="h-1.5 flex-1 rounded-full bg-slate-800 transition-colors"></div>
@@ -88,8 +88,8 @@
                 </div>
 
                 <button type="submit"
-                    class="btn-apple w-full py-3.5 px-6 bg-white dark:bg-[#1C1C1E] hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-colors cursor-pointer">
-                    Simpan Sandi Baru & Masuk &rarr;
+                    class="btn-apple w-full py-3 px-6 bg-[#0284c7] hover:bg-[#0071E3] text-white text-sm font-semibold active:scale-95 transition-colors cursor-pointer">
+                    Simpan Sandi Baru &amp; Masuk &rarr;
                 </button>
             </form>
         </div>

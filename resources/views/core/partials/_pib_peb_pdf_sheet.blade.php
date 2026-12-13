@@ -75,7 +75,7 @@
     }
 </style>
 
-<div id="pdf-page-1" class="review-ceisa-sheet border border-slate-300 shadow-lg rounded-xl p-4 sm:p-6">
+<div id="pdf-page-1" class="review-ceisa-sheet border border-slate-300 dark:border-white/20 rounded-xl p-4 sm:p-6">
     @if($docKind !== 'PEB')
         {{-- ======================================================================= --}}
         {{-- PREVIEW BC 2.0 (PIB) — 100% SELARAS DENGAN /bc-20/{id}/edit             --}}

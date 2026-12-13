@@ -280,14 +280,14 @@ window.pibPebReviewWorkspace = function () {
      class="space-y-3">
 
     <!-- Compact Top Status & Approval Bar -->
-    <div class="px-3.5 py-2.5 rounded-2xl border {{ $reviewStatus === 'APPROVED' ? 'bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/40' : ($reviewStatus === 'CHANGES_REQUESTED' ? 'bg-amber-50/75 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/40' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.08] dark:border-white/[0.1]') }} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs">
+    <div class="px-3.5 py-2.5 rounded-2xl border {{ $reviewStatus === 'APPROVED' ? 'bg-emerald-50 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/40' : ($reviewStatus === 'CHANGES_REQUESTED' ? 'bg-amber-50 dark:bg-amber-950/25 border-amber-200 dark:border-amber-800/40' : 'bg-white dark:bg-[#1C1C1E] border-black/[0.08] dark:border-white/[0.1]') }} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono
                 {{ $reviewStatus === 'APPROVED' ? 'bg-emerald-600 text-white' : ($reviewStatus === 'CHANGES_REQUESTED' ? 'bg-amber-500 text-white' : 'bg-[#0284c7] text-white') }}">
                 {{ $docKind }} • {{ $reviewStatus }}
             </span>
-            <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300">Rev-{{ (int) ($shipment->doc_review_revision ?? 1) }}</span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 tabular-nums">Rev-{{ (int) ($shipment->doc_review_revision ?? 1) }}</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold tabular-nums">
                 <span x-text="approvedCount + ' / {{ $totalChecklistCount }}'">0 / {{ $totalChecklistCount }}</span> Terperiksa
             </span>
             @if($totalCommentsCount > 0)
@@ -308,9 +308,10 @@ window.pibPebReviewWorkspace = function () {
                 <form action="{{ $approveAction }}" method="POST" class="inline-flex items-center gap-2">
                     @csrf
                     @if($isPortal)
-                        <input type="text" name="signer_name" placeholder="Nama PIC Penyetuju..." class="h-8 px-2.5 rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs w-40">
+                        <label for="portal-approve-signer-{{ $shipment->id }}" class="sr-only">Nama PIC Penyetuju</label>
+                        <input id="portal-approve-signer-{{ $shipment->id }}" type="text" name="signer_name" placeholder="Nama PIC Penyetuju..." class="h-8 px-2.5 rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs w-40">
                     @endif
-                    <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs inline-flex items-center gap-1.5 cursor-pointer">
+                    <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                         <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
                         <span>{{ $isPortal ? 'Setujui Draft ' . $docKind : 'Approve SPV / Manager' }}</span>
                     </button>
@@ -323,7 +324,7 @@ window.pibPebReviewWorkspace = function () {
     <!-- 3-PANE SPLIT WORKSPACE: CHECKLIST | DRAFT PDF | LAMPIRAN VIEWER     -->
     <!-- =================================================================== -->
     <div :class="gridColumnsClass"
-         class="grid grid-cols-1 gap-0 border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden bg-white dark:bg-[#1C1C1E] shadow-sm xl:h-[calc(100vh-145px)] xl:min-h-[640px]">
+         class="grid grid-cols-1 gap-0 border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden bg-white dark:bg-[#1C1C1E] xl:h-[calc(100vh-145px)] xl:min-h-[640px]">
 
         <!-- --------------------------------------------------------------- -->
         <!-- PANE 1 (KIRI): CHECKLIST SIDEBAR                                -->
@@ -449,7 +450,7 @@ window.pibPebReviewWorkspace = function () {
                     </button>
                     <button type="button"
                             @click="zoom = 100"
-                            class="px-2 h-7 rounded-lg border border-slate-200 dark:border-white/15 text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer"
+                            class="px-2 h-7 rounded-lg border border-slate-200 dark:border-white/15 text-[11px] font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer"
                             title="Reset Zoom 100%"
                             x-text="zoom + '%'">100%</button>
                     <button type="button"
@@ -567,7 +568,7 @@ window.pibPebReviewWorkspace = function () {
                 <div class="flex-1 overflow-auto p-2 flex flex-col min-h-0">
                     <template x-if="currentDoc && currentDoc.file_exists && currentDoc.is_pdf">
                         <iframe :src="currentDoc.url"
-                                class="w-full flex-1 min-h-[560px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E] shadow-2xs"
+                                class="w-full flex-1 min-h-[560px] rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E]"
                                 title="Pratinjau Dokumen Pendukung"></iframe>
                     </template>
 
@@ -576,7 +577,7 @@ window.pibPebReviewWorkspace = function () {
                             <img :src="currentDoc.url"
                                  :alt="currentDoc.name"
                                  :style="'width: ' + docZoom + '%; max-width: none;'"
-                                 class="rounded shadow-xs object-contain">
+                                 class="rounded object-contain">
                         </div>
                     </template>
 
@@ -597,7 +598,7 @@ window.pibPebReviewWorkspace = function () {
                     </template>
 
                     <template x-if="currentDoc && !currentDoc.file_exists">
-                        <div class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-white/80 dark:bg-[#1C1C1E] rounded-xl border border-dashed border-amber-300 dark:border-amber-700/60 space-y-2">
+                        <div class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-white dark:bg-[#1C1C1E] rounded-xl border border-dashed border-amber-300 dark:border-amber-700/60 space-y-2">
                             <div class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="15" x2="15" y2="15"></line></svg>
                             </div>
@@ -610,7 +611,7 @@ window.pibPebReviewWorkspace = function () {
                     </template>
 
                     <template x-if="!currentDoc">
-                        <div class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-white/80 dark:bg-[#1C1C1E] rounded-xl border border-dashed border-slate-300 dark:border-white/15 space-y-2">
+                        <div class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-white dark:bg-[#1C1C1E] rounded-xl border border-dashed border-slate-300 dark:border-white/15 space-y-2">
                             <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/10 text-slate-400 flex items-center justify-center">
                                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
                             </div>
@@ -635,7 +636,7 @@ window.pibPebReviewWorkspace = function () {
          role="dialog"
          aria-modal="true">
         <div @click="commentModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/15 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 max-h-[92vh] overflow-y-auto">
+        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/15 p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-white/10">
                 <div>
                     <span class="text-[11px] font-bold tracking-normal text-rose-600 dark:text-rose-400">Catatan &amp; Koreksi Draft {{ $docKind }}</span>

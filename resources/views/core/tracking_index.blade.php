@@ -32,126 +32,110 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Shipment Tracking (11-Stage Workflow)"
-        subtitle="Monitoring visual 11 tahapan shipment (Customs Clearance hingga AR Invoice), status penjaluran, target SLA, dan penugasan PIC."
+        title="Tracking Project & Workflow 11 Pos"
+        subtitle="Pantau 11 tahapan pengapalan, penjaluran pabean, target SLA, dan penugasan PIC."
         badge="Real-Time Cockpit"
         badge-tone="emerald"
-        :breadcrumbs="[['label' => 'Shipment Tracking']]"
+        :breadcrumbs="[
+            ['label' => 'Operasional'],
+            ['label' => 'Tracking 11 Pos'],
+        ]"
     >
         <x-slot name="actions">
-            @if($kpis['incomplete_pic_count'] > 0)
-            <form action="{{ route('core.tracking.auto-assign-all') }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Tugaskan PIC secara otomatis dengan beban kerja terendah untuk semua proyek yang belum lengkap?');">
-                @csrf
-                <button type="submit" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                    <i data-lucide="user-check" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                    <span>Auto-Assign PIC ({{ $kpis['incomplete_pic_count'] }})</span>
-                </button>
-            </form>
-            @endif
-
-            <button type="button" onclick="document.getElementById('modal-sla-11pos').classList.remove('hidden')" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="gauge" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"></i>
-                <span>SLA 11 Pos &amp; Laporan</span>
-            </button>
-
             <a href="{{ route('core.document.index') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="folder-plus" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Buka Proyek Baru</span>
             </a>
+
+            <x-action-menu label="Lainnya" size="md" :width="240">
+                @if($kpis['incomplete_pic_count'] > 0)
+                    <form action="{{ route('core.tracking.auto-assign-all') }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Tugaskan PIC secara otomatis dengan beban kerja terendah untuk semua proyek yang belum lengkap?');">
+                        @csrf
+                        <button type="submit" class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
+                            <i data-lucide="user-check" class="w-4 h-4 shrink-0"></i>
+                            <span>Auto-Assign PIC ({{ $kpis['incomplete_pic_count'] }})</span>
+                        </button>
+                    </form>
+                @endif
+                <button type="button" onclick="document.getElementById('modal-sla-11pos').classList.remove('hidden')" class="action-menu-item">
+                    <i data-lucide="gauge" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                    <span>SLA 11 Pos &amp; Laporan</span>
+                </button>
+                <div class="action-menu-divider"></div>
+                <a href="{{ route('core.do.index') }}" class="action-menu-item">
+                    <i data-lucide="package-check" class="w-4 h-4 text-slate-500 shrink-0"></i>
+                    <span>Antrian Tim DO</span>
+                </a>
+                <a href="{{ route('core.traffic.index') }}" class="action-menu-item">
+                    <i data-lucide="truck" class="w-4 h-4 text-slate-500 shrink-0"></i>
+                    <span>Port Clearance &amp; Trucking</span>
+                </a>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 
     @if(session('success'))
-    <div class="rounded-[12px] bg-[#34C759]/10 border border-[#34C759]/20 px-4 py-3 flex items-center gap-3 text-[#248A3D] dark:text-[#30D158] text-[13px] font-medium">
+    <div class="rounded-xl bg-[#34C759]/10 border border-[#34C759]/20 px-4 py-3 flex items-center gap-3 text-[#248A3D] dark:text-[#30D158] text-[13px] font-medium">
         <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
         <span>{{ session('success') }}</span>
     </div>
     @endif
 
-    <!-- 2. HORIZONTAL SNAP KPI STATS (Mobile Slider + Desktop 4-Col Grid) -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
-        <!-- Card 1: Project Aktif -->
-        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-[12px] font-medium text-black/55 dark:text-white/55">Project Aktif</span>
-                <div class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
-                    <i data-lucide="ship" class="w-4 h-4"></i>
-                </div>
-            </div>
-            <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-semibold tabular-nums text-black dark:text-white tracking-tight">
+    <!-- 2. UNIFIED SEAMLESS KPI METRIC STRIP -->
+    <section aria-label="Ringkasan metrik tracking 11 pos"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+            <div class="p-4 sm:p-5">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Project Aktif</div>
+                <div class="text-[24px] font-semibold tabular-nums text-black dark:text-white tracking-tight mt-1">
                     {{ $kpis['total_active'] }}
                 </div>
                 <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">Sedang dalam proses operasional</div>
             </div>
-        </div>
 
-        <!-- Card 2: Tahap Terlambat (Overdue SLA) -->
-        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-[12px] font-medium text-black/55 dark:text-white/55">Overdue SLA</span>
-                <div class="w-8 h-8 rounded-[10px] {{ $kpis['late_count'] > 0 ? 'bg-[#FF3B30]/10 text-[#FF3B30]' : 'bg-black/5 dark:bg-white/5 text-black/40 dark:text-white/40' }} flex items-center justify-center">
-                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-                </div>
-            </div>
-            <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-semibold tabular-nums {{ $kpis['late_count'] > 0 ? 'text-[#FF3B30]' : 'text-black dark:text-white' }} tracking-tight">
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Overdue SLA</div>
+                <div class="text-[24px] font-semibold tabular-nums {{ $kpis['late_count'] > 0 ? 'text-[#FF3B30]' : 'text-black dark:text-white' }} tracking-tight mt-1">
                     {{ $kpis['late_count'] }}
                 </div>
                 <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">Melebihi target batas waktu SLA</div>
             </div>
-        </div>
 
-        <!-- Card 3: Belum Lengkap PIC -->
-        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-[12px] font-medium text-black/55 dark:text-white/55">PIC Belum Lengkap</span>
-                <div class="w-8 h-8 rounded-[10px] {{ $kpis['incomplete_pic_count'] > 0 ? 'bg-[#FF9500]/10 text-[#FF9500]' : 'bg-[#34C759]/10 text-[#34C759]' }} flex items-center justify-center">
-                    <i data-lucide="user-x" class="w-4 h-4"></i>
-                </div>
-            </div>
-            <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-semibold tabular-nums {{ $kpis['incomplete_pic_count'] > 0 ? 'text-[#FF9500]' : 'text-[#34C759]' }} tracking-tight">
+            <div class="p-4 sm:p-5">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">PIC Belum Lengkap</div>
+                <div class="text-[24px] font-semibold tabular-nums {{ $kpis['incomplete_pic_count'] > 0 ? 'text-[#FF9500]' : 'text-black dark:text-white' }} tracking-tight mt-1">
                     {{ $kpis['incomplete_pic_count'] }}
                 </div>
                 <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">
                     {{ $kpis['incomplete_pic_count'] > 0 ? 'Perlu penugasan staf pelaksana' : 'Semua pos telah memiliki PIC' }}
                 </div>
             </div>
-        </div>
 
-        <!-- Card 4: Tugas Saya Aktif -->
-        <div class="snap-start shrink-0 w-[220px] sm:w-auto rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col justify-between shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-[12px] font-medium text-black/55 dark:text-white/55">Tugas Saya Saat Ini</span>
-                <div class="w-8 h-8 rounded-[10px] bg-[#5856D6]/10 text-[#5856D6] flex items-center justify-center">
-                    <i data-lucide="sparkles" class="w-4 h-4"></i>
-                </div>
-            </div>
-            <div class="mt-2">
-                <div class="text-[22px] sm:text-[24px] font-semibold tabular-nums text-[#5856D6] dark:text-[#5E5CE6] tracking-tight">
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[12px] font-medium text-black/55 dark:text-white/55">Tugas Saya Saat Ini</div>
+                <div class="text-[24px] font-semibold tabular-nums {{ $kpis['my_tasks_count'] > 0 ? 'text-[#5856D6] dark:text-[#5E5CE6]' : 'text-black dark:text-white' }} tracking-tight mt-1">
                     {{ $kpis['my_tasks_count'] }}
                 </div>
                 <div class="text-[11px] text-black/45 dark:text-white/45 mt-0.5 truncate">Pos aktif memerlukan tindakan Anda</div>
             </div>
         </div>
-    </div>
+    </section>
 
     <!-- 3. MAIN SECTION: COCKPIT MATRIKS 11 POS SHIPMENT -->
-    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 overflow-hidden shadow-sm">
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
         
         <!-- Table Toolbar & Filters -->
-        <div class="p-4 border-b border-black/5 dark:border-white/5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div class="p-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
                 <!-- View Mode Switcher: Tracking Dok Excel vs Matrix 11 Pos -->
                 <div class="inline-flex p-1 bg-[#0284c7]/10 rounded-[10px]">
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['mode' => 'tracking_dok'])) }}"
-                       class="px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 {{ $mode === 'tracking_dok' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-sm' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">
+                       class="px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 {{ $mode === 'tracking_dok' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7]' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">
                         <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
                         <span>Tracking Dok (Excel)</span>
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['mode' => 'matrix'])) }}"
-                       class="px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 {{ $mode === 'matrix' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-sm' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">
+                       class="px-3 py-1.5 rounded-[8px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 {{ $mode === 'matrix' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7]' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">
                         <i data-lucide="kanban" class="w-3.5 h-3.5"></i>
                         <span>Matriks 11 Pos</span>
                     </a>
@@ -160,15 +144,15 @@
                 <!-- Direction Filter: Semua / Import / Export -->
                 <div class="inline-flex p-1 bg-black/[0.04] dark:bg-white/[0.06] rounded-[10px]">
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['direction' => 'all'])) }}"
-                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $direction === 'all' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/60 dark:text-white/60' }}">
+                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $direction === 'all' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white' : 'text-black/60 dark:text-white/60' }}">
                         Semua
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['direction' => 'IMPORT'])) }}"
-                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $direction === 'IMPORT' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-sm' : 'text-black/60 dark:text-white/60' }}">
+                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $direction === 'IMPORT' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7]' : 'text-black/60 dark:text-white/60' }}">
                         Impor
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['direction' => 'EXPORT'])) }}"
-                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $direction === 'EXPORT' ? 'bg-white dark:bg-[#2C2C2E] text-[#AF52DE] shadow-sm' : 'text-black/60 dark:text-white/60' }}">
+                       class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $direction === 'EXPORT' ? 'bg-white dark:bg-[#2C2C2E] text-[#AF52DE]' : 'text-black/60 dark:text-white/60' }}">
                         Ekspor
                     </a>
                 </div>
@@ -176,43 +160,43 @@
                 <!-- Filter Tugas -->
                 <div class="inline-flex p-1 bg-black/[0.04] dark:bg-white/[0.06] rounded-[10px]">
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['filter' => 'all'])) }}"
-                       class="px-3 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $filter !== 'me' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/60 dark:text-white/60' }}">
+                       class="px-3 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ $filter !== 'me' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white' : 'text-black/60 dark:text-white/60' }}">
                         Semua ({{ $kpis['total_active'] }})
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['filter' => 'me'])) }}"
-                       class="px-3 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors flex items-center gap-1.5 {{ $filter === 'me' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/60 dark:text-white/60' }}">
+                       class="px-3 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors flex items-center gap-1.5 {{ $filter === 'me' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white' : 'text-black/60 dark:text-white/60' }}">
                         <span>Tugas Saya</span>
                         @if($kpis['my_tasks_count'] > 0)
-                        <span class="w-4 h-4 rounded-full bg-[#0284c7] text-white text-[11px] flex items-center justify-center font-bold">
+                        <span class="w-4 h-4 rounded-full bg-[#0284c7] text-white text-[11px] flex items-center justify-center font-bold tabular-nums">
                             {{ $kpis['my_tasks_count'] }}
                         </span>
                         @endif
                     </a>
                 </div>
 
-                <!-- Filter Prioritas Kerja (Low, Medium, High, Urgent) - Sesuai MoM Poin 10 -->
+                <!-- Filter Prioritas Kerja -->
                 <div class="inline-flex p-1 bg-black/[0.04] dark:bg-white/[0.06] rounded-[10px]">
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['priority' => ''])) }}"
-                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ !request('priority') ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-sm' : 'text-black/50' }}">
+                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ !request('priority') ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white' : 'text-black/55 dark:text-white/55' }}">
                         Prioritas: Semua
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['priority' => 'URGENT'])) }}"
-                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-bold transition-colors {{ request('priority') == 'URGENT' ? 'bg-rose-600 text-white shadow-sm' : 'text-rose-600 dark:text-rose-400' }}"
+                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-bold transition-colors {{ request('priority') == 'URGENT' ? 'bg-rose-600 text-white' : 'text-rose-600 dark:text-rose-400' }}"
                        title="Prioritas Urgent (Free time sisa <= 1 hari / SPJM Hold)">
                         Urgent
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['priority' => 'HIGH'])) }}"
-                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-bold transition-colors {{ request('priority') == 'HIGH' ? 'bg-amber-500 text-white shadow-sm' : 'text-amber-600 dark:text-amber-400' }}"
+                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-bold transition-colors {{ request('priority') == 'HIGH' ? 'bg-amber-500 text-white' : 'text-amber-600 dark:text-amber-400' }}"
                        title="Prioritas High (Jalur Merah / Free time sisa <= 3 hari)">
                         High
                     </a>
                     <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['priority' => 'MEDIUM'])) }}"
-                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ request('priority') == 'MEDIUM' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 dark:text-blue-400' }}">
+                       class="px-2 py-1.5 rounded-[8px] text-[11px] font-semibold transition-colors {{ request('priority') == 'MEDIUM' ? 'bg-blue-600 text-white' : 'text-blue-600 dark:text-blue-400' }}">
                         Medium
                     </a>
                 </div>
 
-                <!-- Filter Overdue Deadline - Sesuai MoM Poin 10 -->
+                <!-- Filter Overdue Deadline -->
                 <a href="{{ route('core.tracking.index', array_merge(request()->query(), ['overdue' => request('overdue') == '1' ? '' : '1'])) }}"
                    class="px-2.5 py-1.5 rounded-[10px] text-[11px] font-bold transition-colors flex items-center gap-1.5 border {{ request('overdue') == '1' ? 'bg-rose-50 border-rose-300 text-rose-700 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300' : 'bg-black/[0.04] dark:bg-white/[0.06] border-transparent text-slate-600 dark:text-slate-400 hover:text-rose-600' }}">
                     <i data-lucide="clock-alert" class="w-3.5 h-3.5 text-rose-500"></i>
@@ -226,13 +210,14 @@
                 <input type="hidden" name="direction" value="{{ $direction }}">
                 <input type="hidden" name="mode" value="{{ $mode }}">
                 <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-black/40 dark:text-white/40"></i>
-                <input type="text" 
-                       name="search" 
-                       value="{{ $search }}" 
-                       placeholder="Cari Project, B/L, Kontainer, ODOO, atau Klien..." 
-                       class="w-full pl-9 pr-8 py-1.5 rounded-[9px] bg-black/[0.03] dark:bg-white/[0.05] border border-black/5 dark:border-white/10 text-[12px] text-black dark:text-white placeholder:text-black/35 dark:placeholder:text-white/35 focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
+                <input type="text"
+                       name="search"
+                       aria-label="Cari proyek, B/L, kontainer, ODOO, atau klien"
+                       value="{{ $search }}"
+                       placeholder="Cari Project, B/L, Kontainer, ODOO, atau Klien..."
+                       class="w-full min-h-[38px] pl-9 pr-8 py-1.5 rounded-[9px] bg-black/[0.03] dark:bg-white/[0.05] border border-black/10 dark:border-white/10 text-[12px] text-black dark:text-white placeholder:text-black/35 dark:placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                 @if($search)
-                <a href="{{ route('core.tracking.index', ['filter' => $filter, 'direction' => $direction, 'mode' => $mode]) }}" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white">
+                <a href="{{ route('core.tracking.index', ['filter' => $filter, 'direction' => $direction, 'mode' => $mode]) }}" aria-label="Hapus pencarian" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white">
                     <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </a>
                 @endif
@@ -241,9 +226,9 @@
 
         @if($mode === 'tracking_dok')
         <!-- ============================================================== -->
-        <!-- MODE 1: TRACKING DOK (TAMPILAN EXCEL OPERASIONAL ATRANS)      -->
+        <!-- MODE 1: TRACKING DOK (TAMPILAN TABEL OPERASIONAL)               -->
         <!-- ============================================================== -->
-        <div class="overflow-x-auto custom-scrollbar relative">
+        <div class="table-responsive overflow-x-auto custom-scrollbar relative">
             <table class="w-full text-left border-separate border-spacing-0 min-w-max text-[11px] whitespace-nowrap">
                 <thead>
                     <tr class="bg-black/[0.025] dark:bg-white/[0.03] text-[11px] font-bold tracking-normal text-black/55 dark:text-white/55 whitespace-nowrap">
@@ -279,7 +264,7 @@
                                 <span class="px-1.5 py-0.5 rounded text-[11px] font-bold shrink-0 {{ $isExport ? 'bg-[#AF52DE]/15 text-[#AF52DE]' : 'bg-[#0284c7]/15 text-[#0284c7]' }}">
                                     {{ $isExport ? 'EXP' : 'IMP' }}
                                 </span>
-                                <!-- Priority Indicator Badge (Sesuai MoM Poin 10) -->
+                                <!-- Priority Indicator Badge -->
                                 @php
                                     $priLevel = $s->priority_level;
                                 @endphp
@@ -640,7 +625,7 @@
         <!-- MODE 2: MATRIKS 11 POS WORKFLOW                                -->
         <!-- ============================================================== -->
         <!-- Matrix Table -->
-        <div class="overflow-x-auto custom-scrollbar relative">
+        <div class="table-responsive overflow-x-auto custom-scrollbar relative">
             <table class="w-full text-left border-separate border-spacing-0 min-w-max whitespace-nowrap">
                 <thead>
                     <tr class="bg-black/[0.015] dark:bg-white/[0.02] text-[11px] font-bold tracking-normal text-black/45 dark:text-white/45 whitespace-nowrap">
@@ -864,24 +849,24 @@
     </div>
 
     <!-- 4. SECTION BEBAN KERJA TIM OPERASIONAL (TEAM WORKLOAD & PIC ALLOCATION) -->
-    <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 overflow-hidden shadow-sm">
-        <div class="p-4 border-b border-black/5 dark:border-white/5 flex items-center justify-between">
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="p-4 sm:px-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
             <div>
-                <div class="flex items-center gap-2">
-                    <h2 class="text-[16px] font-bold text-black dark:text-white tracking-tight">
+                <div class="flex items-center gap-2.5">
+                    <h2 class="text-[15px] font-semibold text-black dark:text-white tracking-tight">
                         Matriks Beban Kerja Staf Pelaksana
                     </h2>
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7]">
+                    <span class="text-[12px] font-medium text-[#0284c7] dark:text-[#38bdf8] tabular-nums">
                         {{ $workloads->count() }} Anggota Tim
                     </span>
                 </div>
                 <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5">
-                    Distribusi tugas aktif per karyawan berdasarkan peran forwarder untuk mencegah ketimpangan beban kerja.
+                    Distribusi tugas aktif per karyawan berdasarkan peran untuk menjaga keseimbangan beban kerja.
                 </p>
             </div>
         </div>
 
-        <div class="overflow-x-auto custom-scrollbar">
+        <div class="table-responsive overflow-x-auto custom-scrollbar">
             <table class="w-full text-left border-collapse min-w-[850px]">
                 <thead>
                     <tr class="border-b border-black/5 dark:border-white/5 bg-black/[0.015] dark:bg-white/[0.02] text-[11px] font-bold tracking-normal text-black/45 dark:text-white/45">
@@ -924,20 +909,18 @@
                         </td>
 
                         <!-- Peran Staf -->
-                        <td class="py-3 px-3">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-black/[0.05] dark:bg-white/[0.08] text-black/70 dark:text-white/70">
-                                {{ $wl['role_name'] }}
-                            </span>
+                        <td class="py-3 px-3 text-black/75 dark:text-white/75 font-medium">
+                            {{ $wl['role_name'] }}
                         </td>
 
                         <!-- Pos Berjalan -->
-                        <td class="py-3 px-3 text-center">
+                        <td class="py-3 px-3 text-center tabular-nums">
                             @if($currentActive > 0)
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7]">
+                            <span class="font-semibold text-[#0284c7] dark:text-[#38bdf8]">
                                 {{ $currentActive }} Pos
                             </span>
                             @else
-                            <span class="text-black/30 dark:text-white/30 text-[11px]">0</span>
+                            <span class="text-black/35 dark:text-white/35">0</span>
                             @endif
                         </td>
 
@@ -1007,9 +990,9 @@
 </div>
 
 <!-- MODAL QUICK EDIT TRACKING DOK -->
-<div id="modal-tracking-edit" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modal-tracking-edit').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[12px] space-y-4">
+<div id="modal-tracking-edit" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-tracking-edit').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl p-5 sm:p-6 pb-24 sm:pb-6 text-[12px] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/10">
             <div>
                 <h3 class="text-[15px] font-bold text-black dark:text-white">Edit Cepat Tracking Dok</h3>
@@ -1074,9 +1057,9 @@
 </div>
 
 <!-- Modal Live Tracking Pelayaran & Penerbangan (Monitoring ETA Pos 5) -->
-<div id="modal-vessel-tracking" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modal-vessel-tracking').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
+<div id="modal-vessel-tracking" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-vessel-tracking').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-lg w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
         
         <!-- Modal Header -->
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
@@ -1724,12 +1707,20 @@
         document.getElementById('modal-tracking-edit').classList.remove('hidden');
         if (window.lucide) window.lucide.createIcons();
     }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            ['modal-tracking-edit', 'modal-vessel-tracking', 'modal-sla-11pos'].forEach((id) => {
+                document.getElementById(id)?.classList.add('hidden');
+            });
+        }
+    });
     </script>
 
     <!-- MODAL: KONFIGURASI SLA 11 POS & LAPORAN PENCAPAIAN -->
-    <div id="modal-sla-11pos" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" onclick="document.getElementById('modal-sla-11pos').classList.add('hidden')"></div>
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-5xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-5 text-xs">
+    <div id="modal-sla-11pos" role="dialog" aria-modal="true" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75" onclick="document.getElementById('modal-sla-11pos').classList.add('hidden')"></div>
+        <div class="relative z-10 app-modal-dialog app-modal-dialog-xl w-full sm:max-w-[94vw] lg:max-w-5xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-2xl border border-black/10 dark:border-white/10 shadow-xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-5 text-xs">
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/10">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Konfigurasi &amp; Laporan Pencapaian SLA 11 Pos ({{ $slaServiceType ?? 'IMPORT' }})</h3>

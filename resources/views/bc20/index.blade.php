@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Import Declaration (PIB / BC 2.0) - CEISA 4.0')
+@section('title', 'Pemberitahuan Impor Barang (BC 2.0) - CEISA 4.0')
 
 @section('content')
 <script>
@@ -84,35 +84,37 @@
 
     <!-- 1. ZONE 1: MODULE HEADER & EXECUTIVE KPI SNAPSHOT -->
     <x-module-header
-        title="Import Declaration (PIB / BC 2.0)"
+        title="Pemberitahuan Impor Barang (BC 2.0)"
         subtitle="Manajemen pengajuan PIB CEISA 4.0 DJBC, status penjaluran (Merah/Kuning/Hijau), dan kepatuhan Lartas impor."
         badge="CEISA 4.0 DJBC"
         badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Customs & Clearance', 'url' => route('core.document.index')],
-            ['label' => 'Import Declaration (PIB)'],
+            ['label' => 'Semua Proyek', 'url' => route('core.document.index')],
+            ['label' => 'BC 2.0 (PIB)'],
         ]"
     >
         <x-slot name="actions">
-            @can('setting.manage')
-            <form action="{{ route('config.sync-all') }}" method="POST" class="inline">
-                @csrf
-                <button type="submit"
-                        class="btn-apple-gray !h-9 !px-3.5 !text-xs"
-                        title="Tarik data terbaru dari CEISA 4.0 (tanpa mengirim dokumen ke CEISA)">
-                    <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
-                    <span>Tarik Data CEISA</span>
+            <x-action-menu label="Menu Lainnya" :width="220" title="Aksi & Utilitas BC 2.0">
+                <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok']) }}" class="action-menu-item">
+                    <i data-lucide="compass" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Tracking 11 Pos</span>
+                </a>
+                <button type="button" @click="aiModalOpen = true" class="action-menu-item">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Deteksi HS AI</span>
                 </button>
-            </form>
-            @endcan
-
-            <button type="button"
-                    @click="aiModalOpen = true"
-                    class="btn-apple-gray !h-9 !px-3.5 !text-xs"
-                    title="Deteksi HS Code &amp; Skrining Lartas AI">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                <span>Deteksi HS AI</span>
-            </button>
+                @can('setting.manage')
+                    <div class="action-menu-divider"></div>
+                    <form action="{{ route('config.sync-all') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="action-menu-item"
+                                title="Tarik data terbaru dari CEISA 4.0 (tanpa mengirim dokumen ke CEISA)">
+                            <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                            <span>Tarik Data CEISA</span>
+                        </button>
+                    </form>
+                @endcan
+            </x-action-menu>
 
             @can('document.create')
             <button type="button"
@@ -126,93 +128,93 @@
         </x-slot>
     </x-module-header>
 
-    <!-- Apple HIG Bento Grid KPI Summary (Horizontal Snap Slider Mobile + Grid Desktop) -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4">
-        <!-- KPI 1: Total PIB -->
-        <a href="{{ route('bc20.index') }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-[#0284c7]/40 transition-colors">
-            <div class="w-10 h-10 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center shrink-0">
-                <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
+    <!-- Ringkasan Metrik PIB (Unified Hairline Strip) -->
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.06]">
+        <a href="{{ route('bc20.index') }}" class="p-4 sm:p-5 flex items-center gap-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+            <div class="w-9 h-9 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center shrink-0">
+                <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Total PIB Impor</div>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total PIB Impor</div>
                 <div class="text-xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $stats['total'] ?? $documents->total() }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500">Seluruh dokumen</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Seluruh dokumen</div>
             </div>
         </a>
 
-        <!-- KPI 2: Draft Pengisian -->
-        <a href="{{ route('bc20.index', ['status' => 'DRAFT']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-amber-500/40 transition-colors">
-            <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <i data-lucide="file-edit" class="w-5 h-5"></i>
+        <a href="{{ route('bc20.index', ['status' => 'DRAFT']) }}" class="p-4 sm:p-5 flex items-center gap-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <i data-lucide="file-edit" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Draft Disiapkan</div>
-                <div class="text-xl font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums">{{ $stats['draft'] ?? 0 }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500">Belum disubmit</div>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Draft Disiapkan</div>
+                <div class="text-xl font-bold font-mono tabular-nums {{ ($stats['draft'] ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">{{ $stats['draft'] ?? 0 }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Belum disubmit</div>
             </div>
         </a>
 
-        <!-- KPI 3: Menunggu Billing MPN -->
-        <a href="{{ route('bc20.index', ['status' => 'BILLING']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-purple-500/40 transition-colors">
-            <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                <i data-lucide="receipt" class="w-5 h-5"></i>
+        <a href="{{ route('bc20.index', ['status' => 'BILLING']) }}" class="p-4 sm:p-5 flex items-center gap-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+            <div class="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                <i data-lucide="receipt" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">Billing Terbit</div>
-                <div class="text-xl font-bold text-purple-600 dark:text-purple-400 font-mono tabular-nums">{{ $stats['billing'] ?? 0 }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500">Menunggu MPN G3</div>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Billing Terbit</div>
+                <div class="text-xl font-bold font-mono tabular-nums {{ ($stats['billing'] ?? 0) > 0 ? 'text-purple-600 dark:text-purple-400' : 'text-slate-900 dark:text-white' }}">{{ $stats['billing'] ?? 0 }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Menunggu MPN G3</div>
             </div>
         </a>
 
-        <!-- KPI 4: SPPB Terbit -->
-        <a href="{{ route('bc20.index', ['status' => 'SPPB']) }}" class="snap-start shrink-0 w-[210px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex items-center gap-3.5 hover:border-emerald-500/40 transition-colors">
-            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        <a href="{{ route('bc20.index', ['status' => 'SPPB']) }}" class="p-4 sm:p-5 flex items-center gap-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-semibold tracking-normal text-slate-500 dark:text-slate-400">SPPB Terbit</div>
-                <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{{ $stats['sppb'] ?? 0 }}</div>
-                <div class="text-[11px] text-slate-400 dark:text-slate-500">Izin keluar pabean</div>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">SPPB Terbit</div>
+                <div class="text-xl font-bold font-mono tabular-nums {{ ($stats['sppb'] ?? 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white' }}">{{ $stats['sppb'] ?? 0 }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Izin keluar pabean</div>
             </div>
         </a>
 
-        <!-- KPI 5: INFORMASI PRODUK KENA LARTAS -->
-        <a href="{{ route('bc20.index', ['lartas' => 'yes']) }}" 
-           class="snap-start shrink-0 w-[210px] sm:w-auto p-4 sm:p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-300/80 dark:border-amber-800/60 shadow-xs flex items-center gap-3.5 hover:border-amber-500 transition-colors group">
-            <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+        <a href="{{ route('bc20.index', ['lartas' => 'yes']) }}"
+           class="col-span-2 sm:col-span-1 p-4 sm:p-5 flex items-center gap-3.5 transition-colors {{ ($stats['lartas_products'] ?? 0) > 0 ? 'bg-amber-50/70 dark:bg-amber-950/20 hover:bg-amber-50 dark:hover:bg-amber-950/30' : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }}">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <i data-lucide="shield-alert" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                <div class="text-[11px] font-semibold {{ ($stats['lartas_products'] ?? 0) > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400' }} flex items-center gap-1.5">
                     <span>Produk Lartas</span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    @if(($stats['lartas_products'] ?? 0) > 0)
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    @endif
                 </div>
-                <div class="text-xl font-semibold text-amber-900 dark:text-amber-200 font-mono tabular-nums">
+                <div class="text-xl font-semibold font-mono tabular-nums {{ ($stats['lartas_products'] ?? 0) > 0 ? 'text-amber-900 dark:text-amber-200' : 'text-slate-900 dark:text-white' }}">
                     {{ $stats['lartas_products'] ?? 0 }} <span class="text-xs font-medium">Produk</span>
                 </div>
-                <div class="text-[11px] text-amber-700/80 dark:text-amber-400 font-medium truncate">
+                <div class="text-[11px] {{ ($stats['lartas_docs'] ?? 0) > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400' }} font-medium truncate">
                     {{ $stats['lartas_docs'] ?? 0 }} Dok. perlu izin K/L &rarr;
                 </div>
             </div>
         </a>
     </div>
 
-    <!-- 2. ZONE 2: FILTER & SEARCH TOOLBAR (Dengan Filter Khusus Lartas) -->
-    <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+    <!-- 2. ZONE 2: FILTER & SEARCH TOOLBAR -->
+    <div class="bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
         <form action="{{ route('bc20.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center text-xs">
             <div class="sm:col-span-4 relative">
+                <label class="sr-only" for="bc20_search_input">Cari Nomor Aju, Importir, Pengirim, atau No Daftar</label>
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </div>
-                <input type="text" 
-                       name="search" 
-                       value="{{ request('search') }}" 
-                       placeholder="Cari Nomor Aju, Importir, Pengirim, No Daftar..." 
+                <input id="bc20_search_input"
+                       type="text"
+                       name="search"
+                       value="{{ request('search') }}"
+                       placeholder="Cari Nomor Aju, Importir, Pengirim, No Daftar..."
                        class="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
             </div>
 
             <div class="sm:col-span-2">
-                <select name="status" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
+                <label class="sr-only" for="bc20_status_filter">Filter Status Dokumen</label>
+                <select id="bc20_status_filter" name="status" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                     <option value="">-- Semua Status --</option>
                     <option value="DRAFT" {{ request('status') === 'DRAFT' ? 'selected' : '' }}>DRAFT</option>
                     <option value="SUBMITTED" {{ request('status') === 'SUBMITTED' ? 'selected' : '' }}>SUBMITTED</option>
@@ -224,7 +226,8 @@
             </div>
 
             <div class="sm:col-span-2">
-                <select name="jalur" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
+                <label class="sr-only" for="bc20_jalur_filter">Filter Jalur Pabean</label>
+                <select id="bc20_jalur_filter" name="jalur" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                     <option value="">-- Semua Jalur --</option>
                     <option value="HIJAU" {{ request('jalur') === 'HIJAU' ? 'selected' : '' }}>Jalur HIJAU</option>
                     <option value="KUNING" {{ request('jalur') === 'KUNING' ? 'selected' : '' }}>Jalur KUNING</option>
@@ -232,9 +235,9 @@
                 </select>
             </div>
 
-            <!-- Filter Kategori Lartas (Permintaan User) -->
             <div class="sm:col-span-2">
-                <select name="lartas" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <label class="sr-only" for="bc20_lartas_filter">Filter Status Lartas</label>
+                <select id="bc20_lartas_filter" name="lartas" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
                     <option value="">-- Semua Lartas --</option>
                     <option value="yes" {{ request('lartas') === 'yes' ? 'selected' : '' }}>Wajib Lartas</option>
                     <option value="no" {{ request('lartas') === 'no' ? 'selected' : '' }}>Bebas Lartas</option>
@@ -255,32 +258,32 @@
     <!-- Quick Filter Chips: Lartas vs Non-Lartas -->
     <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div class="flex flex-wrap items-center gap-1.5 text-xs">
-            <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mr-1">Filter Cepat:</span>
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">Filter Cepat:</span>
             <a href="{{ route('bc20.index', array_merge(request()->except('lartas'), ['lartas' => ''])) }}" 
-               class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors {{ !request('lartas') ? 'bg-[#0284c7] text-white shadow-xs' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-200' }}">
+               class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors {{ !request('lartas') ? 'bg-[#0284c7] text-white' : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10' }}">
                 Semua Dokumen ({{ $stats['total'] ?? 0 }})
             </a>
             <a href="{{ route('bc20.index', array_merge(request()->except('lartas'), ['lartas' => 'yes'])) }}" 
-               class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 {{ request('lartas') === 'yes' ? 'bg-amber-500 text-white shadow-xs' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80 hover:bg-amber-100' }}">
+               class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 {{ request('lartas') === 'yes' ? 'bg-amber-600 text-white' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 hover:bg-amber-100 dark:hover:bg-amber-950/60' }}">
                 <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                 <span>Wajib Lartas</span>
-                <span class="px-1.5 py-0.2 rounded-md bg-white/30 dark:bg-[#1C1C1E] text-[11px] font-mono font-bold">{{ $stats['lartas_products'] ?? 0 }} Produk</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-white/40 dark:bg-[#1C1C1E] text-[11px] font-mono font-bold tabular-nums">{{ $stats['lartas_products'] ?? 0 }} Produk</span>
             </a>
             <a href="{{ route('bc20.index', array_merge(request()->except('lartas'), ['lartas' => 'no'])) }}" 
-               class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 {{ request('lartas') === 'no' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 hover:bg-emerald-100' }}">
+               class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 {{ request('lartas') === 'no' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50 hover:bg-emerald-100 dark:hover:bg-emerald-950/60' }}">
                 <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                 <span>Bebas Lartas</span>
-                <span class="px-1.5 py-0.2 rounded-md bg-white/30 dark:bg-[#1C1C1E] text-[11px] font-mono font-bold">{{ $stats['non_lartas_docs'] ?? 0 }} Dok</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-white/40 dark:bg-[#1C1C1E] text-[11px] font-mono font-bold tabular-nums">{{ $stats['non_lartas_docs'] ?? 0 }} Dok</span>
             </a>
         </div>
 
         @if(request('lartas') || request('status') || request('search'))
-            <div class="text-[11px] text-slate-500 flex items-center gap-2">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <span>Filter aktif:</span>
                 @if(request('lartas') === 'yes')
-                    <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-bold text-[11px]">Hanya Wajib Lartas</span>
+                    <span class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 font-bold text-[11px]">Hanya Wajib Lartas</span>
                 @elseif(request('lartas') === 'no')
-                    <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[11px]">Hanya Bebas Lartas</span>
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-bold text-[11px]">Hanya Bebas Lartas</span>
                 @endif
                 <a href="{{ route('bc20.index') }}" class="text-[#0284c7] hover:underline font-bold text-[11px]">Hapus Filter &times;</a>
             </div>
@@ -288,20 +291,20 @@
     </div>
 
     <!-- 3. ZONE 3: DATA LEDGER TABLE -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-hidden">
-        <div class="overflow-x-auto custom-scrollbar relative">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="table-responsive custom-scrollbar relative">
             <table class="w-full text-left text-xs border-separate border-spacing-0 min-w-max whitespace-nowrap">
                 <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
                     <tr>
                         <th class="py-3.5 px-4 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors" @click="sortBy(0, 'string', $event)">
                             <div class="flex items-center gap-1">
-                                <span>Nomor Aju & Tanggal</span>
+                                <span>Nomor Aju &amp; Tanggal</span>
                                 <i data-lucide="chevrons-up-down" class="w-3 h-3 opacity-40"></i>
                             </div>
                         </th>
                         <th class="py-3.5 px-4">Kantor Pabean</th>
                         <th class="py-3.5 px-4">Supplier / Pengirim</th>
-                        <th class="py-3.5 px-4">Produk & Status Lartas</th>
+                        <th class="py-3.5 px-4">Produk &amp; Status Lartas</th>
                         <th class="py-3.5 px-4 text-right cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors" @click="sortBy(4, 'number', $event)">
                             <div class="flex items-center justify-end gap-1">
                                 <span>Valuasi CIF (Pabean)</span>
@@ -310,7 +313,7 @@
                         </th>
                         <th class="py-3.5 px-4 text-center">Status CEISA</th>
                         <th class="py-3.5 px-4">Billing MPN G3</th>
-                        <th class="py-3.5 px-4 text-center sticky right-0 z-20 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.06] shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">Aksi</th>
+                        <th class="py-3.5 px-4 text-center sticky right-0 z-20 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.06] table-freeze-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
@@ -383,7 +386,7 @@
                                     <span class="text-slate-400 dark:text-slate-500 text-[11px]">-</span>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-3 text-center whitespace-nowrap sticky right-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-l border-black/[0.06] dark:border-white/[0.06] shadow-[-6px_0_12px_rgba(0,0,0,0.06)] table-freeze-right">
+                            <td class="py-3.5 px-3 text-center whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.06] table-freeze-right">
                                 <div class="inline-flex items-center justify-center gap-1.5">
                                     <a href="{{ route('bc20.show', $doc->id) }}"
                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] transition-colors"
@@ -414,7 +417,7 @@
                                                   onsubmit="return confirmSweetAlert(event, 'Hapus draft BC 2.0 ({{ $doc->nomor_aju }}) beserta aset file dokumen terkait?');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="action-menu-item-danger">
+                                                <button type="submit" class="action-menu-item-danger" title="Hapus Draft BC 2.0">
                                                     <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
                                                     <span>Hapus Draft</span>
                                                 </button>
@@ -476,12 +479,12 @@
             <!-- Form Input Komoditas Produk -->
             <div class="space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300">
+                    <label for="bc20_ai_query" class="block font-semibold text-slate-700 dark:text-slate-300">
                         Uraian Produk / Komoditas Impor:
                     </label>
                     <div class="flex items-center gap-1.5">
-                        <span class="text-[11px] text-slate-400">Model AI:</span>
-                        <select x-model="aiModel" class="px-2.5 py-1 rounded-lg border border-black/10 dark:border-white/10 bg-slate-50 dark:bg-white/5 font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200 focus:outline-none">
+                        <label for="bc20_ai_model" class="text-[11px] text-slate-500 dark:text-slate-400">Model AI:</label>
+                        <select id="bc20_ai_model" x-model="aiModel" class="px-2.5 py-1 rounded-lg border border-black/10 dark:border-white/10 bg-slate-50 dark:bg-white/5 font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200 focus:outline-none">
                             <option value="cx/gpt-6-astra">cx/gpt-6-astra (Rekomendasi Utama)</option>
                             <option value="cx/gpt-6-astra-xhigh">cx/gpt-6-astra-xhigh (Ultra Precision)</option>
                             <option value="cx/gpt-5.6-terra">cx/gpt-5.6-terra (Customs Specialized)</option>
@@ -491,9 +494,10 @@
                     </div>
                 </div>
 
-                <textarea x-model="aiQuery" 
-                          rows="3" 
-                          placeholder="Ketik nama produk, spesifikasi bahan baku, merek, atau deskripsi barang impor (contoh: Mesin Jahit Industri High Speed, Laptop Komputer Core i7, Sepatu Olahraga Karet Tekstil, Router Wifi Wireless...)" 
+                <textarea id="bc20_ai_query"
+                          x-model="aiQuery"
+                          rows="3"
+                          placeholder="Ketik nama produk, spesifikasi bahan baku, merek, atau deskripsi barang impor (contoh: Mesin Jahit Industri High Speed, Laptop Komputer Core i7, Sepatu Olahraga Karet Tekstil, Router Wifi Wireless...)"
                           class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-[#0284c7]"></textarea>
 
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pt-1">
@@ -504,19 +508,19 @@
                         <button type="button" @click="aiQuery = 'Sepatu Olahraga Sneaker Sol Luar Karet Bagian Atas Tekstil'" class="px-2 py-0.5 rounded-md bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7]/15 font-semibold transition-colors cursor-pointer">Sepatu Sneaker</button>
                     </div>
 
-                    <button type="button" 
-                            @click="runAiClassify()" 
-                            :disabled="aiLoading" 
-                            class="px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0062CC] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-colors active:scale-[0.98] disabled:opacity-50 cursor-pointer">
+                    <button type="button"
+                            @click="runAiClassify()"
+                            :disabled="aiLoading"
+                            class="px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0062CC] text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer">
                         <template x-if="aiLoading">
                             <span class="inline-flex items-center gap-1.5">
-                                <svg class="animate-spin h-3.5 w-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
                                 <span>Menganalisis BTKI...</span>
                             </span>
                         </template>
                         <template x-if="!aiLoading">
                             <span class="inline-flex items-center gap-1.5">
-                                <span>Pindai & Cocokkan Pos Tarif AI</span>
+                                <span>Pindai &amp; Cocokkan Pos Tarif AI</span>
                             </span>
                         </template>
                     </button>
@@ -542,7 +546,7 @@
                     <div class="shrink-0 text-right">
                         <template x-if="aiResult?.has_lartas">
                             <div>
-                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300 inline-flex items-center gap-1">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 inline-flex items-center gap-1">
                                     <i data-lucide="alert-triangle" class="w-3 h-3 shrink-0" aria-hidden="true"></i>
                                     <span>WAJIB LARTAS IMPOR</span>
                                 </span>
@@ -551,7 +555,7 @@
                         </template>
                         <template x-if="!aiResult?.has_lartas">
                             <div>
-                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 inline-flex items-center gap-1">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 inline-flex items-center gap-1">
                                     <i data-lucide="check-circle-2" class="w-3 h-3 shrink-0" aria-hidden="true"></i>
                                     <span>BEBAS LARTAS IMPOR</span>
                                 </span>
@@ -564,20 +568,20 @@
                 <!-- Tarif Bea Masuk / PPN / PPh & Dokumen Izin Wajib -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.06] text-center">
                     <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[11px] text-slate-400 uppercase font-bold">Tarif BM (%)</span>
-                        <span class="font-mono font-bold text-xs text-slate-900 dark:text-white" x-text="(aiResult?.rates?.bm ?? aiResult?.bm ?? 0) + '%'"></span>
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Tarif BM (%)</span>
+                        <span class="font-mono font-bold text-xs text-slate-900 dark:text-white tabular-nums" x-text="(aiResult?.rates?.bm ?? aiResult?.bm ?? 0) + '%'"></span>
                     </div>
                     <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[11px] text-slate-400 uppercase font-bold">PPN / PPh (%)</span>
-                        <span class="font-mono font-bold text-xs text-slate-900 dark:text-white" x-text="(aiResult?.rates?.ppn ?? aiResult?.ppn ?? 11) + '% / ' + (aiResult?.rates?.pph ?? aiResult?.pph ?? 2.5) + '%'"></span>
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-semibold">PPN / PPh (%)</span>
+                        <span class="font-mono font-bold text-xs text-slate-900 dark:text-white tabular-nums" x-text="(aiResult?.rates?.ppn ?? aiResult?.ppn ?? 11) + '% / ' + (aiResult?.rates?.pph ?? aiResult?.pph ?? 2.5) + '%'"></span>
                     </div>
                     <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[11px] text-slate-400 uppercase font-bold">AI Model Used</span>
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Model AI</span>
                         <span class="font-mono font-bold text-[11px] text-indigo-600 dark:text-indigo-400" x-text="aiResult?.ai_model_used || aiModel"></span>
                     </div>
                     <div class="p-2 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10">
-                        <span class="block text-[11px] text-slate-400 uppercase font-bold">Confidence</span>
-                        <span class="font-mono font-bold text-xs text-emerald-600" x-text="Math.round((aiResult?.confidence_score || 0.98) * 100) + '%'"></span>
+                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Akurasi</span>
+                        <span class="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400 tabular-nums" x-text="Math.round((aiResult?.confidence_score || 0.98) * 100) + '%'"></span>
                     </div>
                 </div>
 

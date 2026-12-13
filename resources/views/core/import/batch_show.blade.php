@@ -10,7 +10,7 @@
     @endphp
     <x-module-header
         :title="'Batch: ' . $batch->batch_no"
-        :subtitle="'Diunggah oleh ' . ($batch->uploader?->name ?? 'System') . ' pada ' . $batch->created_at->format('d M Y H:i') . ' | Status: ' . $batch->status"
+        :subtitle="'Diunggah oleh ' . ($batch->uploader?->name ?? 'System') . ' pada ' . $batch->created_at->format('d M Y H:i') . ' · Status: ' . $batch->status"
         :badge="$batchBadge"
         badge-tone="sky"
         :breadcrumbs="[
@@ -19,103 +19,115 @@
         ]"
     >
         <x-slot name="actions">
-            @if(auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete']))
-                <form action="{{ route('core.import.destroy', $batch->id) }}" method="POST" class="inline"
-                      onsubmit="return confirmSweetAlert(event, 'Hapus draft batch {{ $batch->batch_no }} beserta seluruh aset berkas fisiknya?');">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn-apple-gray !h-9 !px-3.5 !text-xs text-rose-600 dark:text-rose-400">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span>Hapus Draft Batch</span>
-                    </button>
-                </form>
-            @endif
             <a href="{{ route('core.import.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Daftar Batch</span>
             </a>
+
+            @if(auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete']))
+                <x-action-menu label="Lainnya" size="md" :width="210" title="Opsi Batch">
+                    <form action="{{ route('core.import.destroy', $batch->id) }}" method="POST"
+                          onsubmit="return confirmSweetAlert(event, 'Hapus draft batch {{ $batch->batch_no }} beserta seluruh aset berkas fisiknya?');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" role="menuitem" class="action-menu-item-danger">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Hapus Draft Batch</span>
+                        </button>
+                    </form>
+                </x-action-menu>
+            @endif
         </x-slot>
     </x-module-header>
 
     <!-- Daftar Dokumen Logis Hasil Ekstraksi -->
-    <div class="rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 overflow-hidden shadow-sm">
-        <div class="px-6 py-4 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
             <div>
-                <h3 class="text-[15px] font-bold text-black dark:text-white">Dokumen Hasil Ekstraksi & Antrean Review</h3>
-                <p class="text-[12px] text-black/45 dark:text-white/45 mt-0.5">Tinjau field form terisi otomatis dan bandingkan langsung dengan dokumen PDF sumber.</p>
+                <h2 class="text-[15px] font-semibold text-black dark:text-white">Dokumen Hasil Ekstraksi &amp; Antrean Review</h2>
+                <p class="text-[12px] text-black/55 dark:text-white/55 mt-0.5">Tinjau field form terisi otomatis dan bandingkan dengan dokumen PDF sumber.</p>
             </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="table-responsive overflow-x-auto">
             <table class="w-full text-left text-[13px]">
-                <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-black/50 dark:text-white/50 text-[11px] tracking-normal">
+                <thead class="bg-black/[0.02] dark:bg-white/[0.03] text-black/55 dark:text-white/55 text-[11px] font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
-                        <th class="px-6 py-3">Nama Berkas Sumber</th>
-                        <th class="px-6 py-3">Tipe Terdeteksi</th>
-                        <th class="px-6 py-3">Kunci Kargo (B/L / Invoice)</th>
-                        <th class="px-6 py-3 text-center">Status Review</th>
-                        <th class="px-6 py-3 text-right">Aksi</th>
+                        <th class="px-5 py-3">Nama Berkas Sumber</th>
+                        <th class="px-5 py-3">Tipe Terdeteksi</th>
+                        <th class="px-5 py-3">Kunci Kargo (B/L / Invoice)</th>
+                        <th class="px-5 py-3 text-center">Status Review</th>
+                        <th class="px-5 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-black/5 dark:divide-white/10">
+                <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                     @forelse($documents as $doc)
                     @php
                         $blField = $doc->fields->where('field_key', 'nomor_bl_awb')->first();
                         $invField = $doc->fields->where('field_key', 'nomor_invoice')->first();
                     @endphp
-                    <tr class="hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition">
-                        <td class="px-6 py-4">
+                    <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+                        <td class="px-5 py-3.5">
                             <span class="font-medium text-black dark:text-white block">{{ $doc->file?->original_name }}</span>
-                            <span class="text-[11px] text-black/40 dark:text-white/40">{{ $doc->file?->file_size_kb }} KB <span class="text-black/20 dark:text-white/20 mx-1">/</span> SHA: {{ substr($doc->file?->file_hash ?? '', 0, 8) }}...</span>
+                            <span class="text-[11px] text-black/50 dark:text-white/50 tabular-nums">{{ $doc->file?->file_size_kb }} KB &middot; SHA: {{ substr($doc->file?->file_hash ?? '', 0, 8) }}...</span>
                         </td>
-                        <td class="px-6 py-4">
-                            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#0284c7]/10 text-[#0284c7]">
+                        <td class="px-5 py-3.5">
+                            <span class="font-mono font-semibold text-[12px] text-[#0284c7] dark:text-[#0A84FF]">
                                 {{ $doc->document_type }}
                             </span>
-                            <span class="block text-[11px] text-[#34C759] font-medium mt-0.5">
+                            <span class="block text-[11px] text-emerald-600 dark:text-emerald-400 font-medium tabular-nums mt-0.5">
                                 Akurasi: {{ number_format($doc->file?->type_confidence ?? 95, 1) }}%
                             </span>
                         </td>
-                        <td class="px-6 py-4 font-mono text-[12px]">
+                        <td class="px-5 py-3.5 font-mono text-[12px]">
                             @if($blField)
                                 <span class="block text-black dark:text-white font-semibold">B/L: {{ $blField->effective_value }}</span>
                             @endif
                             @if($invField)
-                                <span class="block text-black/60 dark:text-white/60">INV: {{ $invField->effective_value }}</span>
+                                <span class="block text-black/65 dark:text-white/65">INV: {{ $invField->effective_value }}</span>
                             @endif
                             @if(!$blField && !$invField)
-                                <span class="text-black/30 dark:text-white/30 italic">Belum terpetakan</span>
+                                <span class="text-black/40 dark:text-white/40 italic">Belum terpetakan</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-center">
+                        <td class="px-5 py-3.5 text-center">
                             @if($doc->review_status === 'APPROVED')
-                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#34C759]/10 text-[#34C759]">Disetujui</span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    Disetujui
+                                </span>
                             @else
-                                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FF9500]/10 text-[#FF9500]">Perlu Review</span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/12 text-amber-700 dark:text-amber-300">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    Perlu Review
+                                </span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-right whitespace-nowrap space-x-1">
-                            <a href="{{ route('core.import.review', $doc->id) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[12px] font-semibold bg-[#0284c7] hover:bg-[#0066CC] text-white transition shadow-sm">
-                                Review Layar Terbagi
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
-                            </a>
-                            @if(auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete']))
-                                <form action="{{ route('core.import.doc.destroy', $doc->id) }}" method="POST" class="inline"
-                                      onsubmit="return confirmSweetAlert(event, 'Hapus draft dokumen ini beserta file aset fisiknya?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] text-[12px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition cursor-pointer"
-                                            title="Hapus Draft Dokumen & File Aset">
-                                        Hapus Draft
-                                    </button>
-                                </form>
-                            @endif
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <a href="{{ route('core.import.review', $doc->id) }}" class="btn-apple-filled !min-h-[32px] !h-8 !px-3 !text-xs">
+                                    <span>Review Layar Terbagi</span>
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                </a>
+                                @if(auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete']))
+                                    <x-action-menu :width="190" title="Opsi Dokumen">
+                                        <form action="{{ route('core.import.doc.destroy', $doc->id) }}" method="POST"
+                                              onsubmit="return confirmSweetAlert(event, 'Hapus draft dokumen ini beserta file aset fisiknya?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" role="menuitem" class="action-menu-item-danger" title="Hapus Draft Dokumen &amp; File Aset">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Hapus Draft</span>
+                                            </button>
+                                        </form>
+                                    </x-action-menu>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="5" class="px-6 py-12 text-center text-black/40 dark:text-white/40">
+                        <td colspan="5" class="px-6 py-12 text-center text-black/50 dark:text-white/50">
                             Tidak ada dokumen yang ditemukan dalam batch ini.
                         </td>
                     </tr>

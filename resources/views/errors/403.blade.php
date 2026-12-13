@@ -1,13 +1,24 @@
 <!DOCTYPE html>
 <html lang="id" class="h-full">
 <head>
+    <script>
+        (function() {
+            try {
+                var theme = localStorage.getItem('genie-theme') || 'light';
+                var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (theme === 'dark' || (theme === 'system' && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>403 Akses Dibatasi - GENIE ERP</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.475.0/dist/umd/lucide.min.js" integrity="sha384-prOTt12iGU6/k2uoXJ3az4BWS2qoxykgxJb6pjfmRK7MYOMnMe7bWWBMPZqxwVks" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -22,47 +33,47 @@
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
-            min-height: 40px;
-            padding: 0.5rem 1.125rem;
-            border-radius: 980px;
+            min-height: 44px;
+            padding: 0.5rem 1.25rem;
+            border-radius: 10px;
             font-size: 0.8125rem;
             font-weight: 600;
             background-color: #0284c7;
             color: #ffffff;
-            transition: all 0.15s cubic-bezier(0.25, 0.1, 0.25, 1);
+            transition: background-color 0.15s ease;
         }
         .btn-apple-filled:hover {
-            background-color: #0062CC;
-            transform: scale(1.01);
+            background-color: #0071E3;
         }
         .btn-apple-gray {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
-            min-height: 40px;
-            padding: 0.5rem 1.125rem;
-            border-radius: 980px;
+            min-height: 44px;
+            padding: 0.5rem 1.25rem;
+            border-radius: 10px;
             font-size: 0.8125rem;
             font-weight: 600;
-            background-color: rgba(142, 142, 147, 0.12);
+            background-color: rgba(142, 142, 147, 0.14);
             color: inherit;
-            transition: all 0.15s cubic-bezier(0.25, 0.1, 0.25, 1);
+            transition: background-color 0.15s ease;
+            cursor: pointer;
         }
         .btn-apple-gray:hover {
-            background-color: rgba(142, 142, 147, 0.2);
+            background-color: rgba(142, 142, 147, 0.22);
         }
     </style>
 </head>
-<body class="h-full flex items-center justify-center p-4 bg-[#F2F2F7] dark:bg-[#121212] text-slate-900 dark:text-white transition-colors duration-200">
-    <div class="max-w-xl w-full bg-white dark:bg-[#1C1C1E] rounded-[24px] border border-slate-200/80 dark:border-white/10 shadow-2xl overflow-hidden p-8 sm:p-10 text-center">
+<body class="h-full flex items-center justify-center p-4 bg-[#F2F2F7] dark:bg-[#121214] text-slate-900 dark:text-white transition-colors duration-200">
+    <main class="max-w-xl w-full bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.08] dark:border-white/[0.1] overflow-hidden p-6 sm:p-8 text-center">
         <!-- Shield Icon -->
-        <div class="mx-auto w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-100 dark:border-rose-900/40 flex items-center justify-center text-rose-600 dark:text-rose-400 mb-5 shadow-xs">
-            <i data-lucide="shield-alert" class="w-8 h-8"></i>
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400 mb-4">
+            <i data-lucide="shield-alert" class="w-7 h-7"></i>
         </div>
 
-        <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-bold tracking-normal mb-3">
-            <span>HTTP 403 - Akses Terbatas</span>
+        <div class="inline-flex items-center px-3 py-1 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300 text-[11px] font-semibold mb-3">
+            HTTP 403 &middot; Akses Terbatas
         </div>
 
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
@@ -70,54 +81,54 @@
         </h1>
 
         <p class="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
-            {{ $exception->getMessage() ?: 'Anda tidak memiliki hak akses izin (permission) yang cukup untuk membuka halaman atau mengeksekusi aksi ini.' }}
+            {{ $exception->getMessage() ?: 'Anda tidak memiliki hak akses (permission) yang cukup untuk membuka halaman atau mengeksekusi aksi ini.' }}
         </p>
 
         @if(auth()->check())
-            <!-- Current User Badge -->
-            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-[#2C2C2E]/60 border border-slate-200/80 dark:border-white/10 text-left mb-6 text-xs space-y-2">
-                <div class="flex items-center justify-between border-b border-slate-200/60 dark:border-white/10 pb-2">
-                    <span class="text-slate-500 dark:text-slate-400 font-medium">Pengguna Aktif:</span>
-                    <span class="font-bold text-slate-800 dark:text-white">{{ auth()->user()->name }} ({{ auth()->user()->email }})</span>
+            <!-- Current User Details -->
+            <div class="rounded-xl bg-black/[0.025] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08] text-left mb-6 text-xs divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                <div class="flex items-center justify-between gap-2 px-4 py-2.5">
+                    <span class="text-slate-500 dark:text-slate-400 font-medium">Pengguna Aktif</span>
+                    <span class="font-semibold text-slate-800 dark:text-white text-right break-all">{{ auth()->user()->name }} ({{ auth()->user()->email }})</span>
                 </div>
-                <div class="flex items-center justify-between border-b border-slate-200/60 dark:border-white/10 pb-2">
-                    <span class="text-slate-500 dark:text-slate-400 font-medium">Peran Anda:</span>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-md font-mono font-bold text-[11px] bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-white">
+                <div class="flex items-center justify-between gap-2 px-4 py-2.5">
+                    <span class="text-slate-500 dark:text-slate-400 font-medium">Peran</span>
+                    <span class="font-mono font-semibold text-slate-800 dark:text-white text-right">
                         {{ auth()->user()->roles->pluck('name')->implode(', ') ?: 'Tanpa Peran' }}
                     </span>
                 </div>
-                <div class="flex items-start justify-between pt-1">
-                    <span class="text-slate-500 dark:text-slate-400 font-medium flex-shrink-0 mr-2">Izin Dimiliki:</span>
-                    <span class="font-mono text-[11px] text-slate-600 dark:text-slate-300 text-right leading-tight">
-                        {{ auth()->user()->isSuperAdmin() ? 'Semua Hak Akses (Bypass SuperAdmin)' : (auth()->user()->allPermissions()->pluck('code')->take(5)->implode(', ') . (auth()->user()->allPermissions()->count() > 5 ? ' +' . (auth()->user()->allPermissions()->count() - 5) . ' lainnya' : '')) }}
+                <div class="flex items-start justify-between gap-2 px-4 py-2.5">
+                    <span class="text-slate-500 dark:text-slate-400 font-medium shrink-0">Izin Dimiliki</span>
+                    <span class="font-mono text-[11px] text-slate-600 dark:text-slate-300 text-right leading-snug">
+                        {{ auth()->user()->isSuperAdmin() ? 'Semua Hak Akses (SuperAdmin)' : (auth()->user()->allPermissions()->pluck('code')->take(5)->implode(', ') . (auth()->user()->allPermissions()->count() > 5 ? ' +' . (auth()->user()->allPermissions()->count() - 5) . ' lainnya' : '')) }}
                     </span>
                 </div>
             </div>
 
             @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login'))
-            <!-- Quick Switcher Demo (Jika Ingin Coba Sebagai Role Lain - Non-Produksi) -->
-            <div class="mb-6 p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200/60 dark:border-sky-800/40 text-left">
-                <div class="text-[11px] font-bold text-sky-800 dark:text-sky-300 mb-2 flex items-center space-x-1.5">
-                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-[#0284c7]"></i>
+            <!-- Quick Switcher Demo (Non-Produksi) -->
+            <div class="mb-6 p-4 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/40 text-left">
+                <div class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38BDF8] mb-2.5 flex items-center space-x-1.5">
+                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
                     <span>Simulasi: Uji Coba Masuk Sebagai Peran Berwenang</span>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-                    <a href="{{ route('quick-login', 'R-ADM') }}" class="p-1.5 rounded-lg bg-white dark:bg-[#1C1C1E] border border-sky-200 dark:border-white/15 text-[#0284c7] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
+                    <a href="{{ route('quick-login', 'R-ADM') }}" class="p-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] text-[#0284c7] dark:text-[#38BDF8] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
                         Admin
                     </a>
-                    <a href="{{ route('quick-login', 'R-OWN') }}" class="p-1.5 rounded-lg bg-white dark:bg-[#1C1C1E] border border-sky-200 dark:border-white/15 text-[#0284c7] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
+                    <a href="{{ route('quick-login', 'R-OWN') }}" class="p-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] text-[#0284c7] dark:text-[#38BDF8] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
                         Pimpinan
                     </a>
-                    <a href="{{ route('quick-login', 'R-DOC-SPV') }}" class="p-1.5 rounded-lg bg-white dark:bg-[#1C1C1E] border border-sky-200 dark:border-white/15 text-[#0284c7] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
+                    <a href="{{ route('quick-login', 'R-DOC-SPV') }}" class="p-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] text-[#0284c7] dark:text-[#38BDF8] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
                         Supervisor Dokumen
                     </a>
-                    <a href="{{ route('quick-login', 'R-FIN') }}" class="p-1.5 rounded-lg bg-white dark:bg-[#1C1C1E] border border-sky-200 dark:border-white/15 text-[#0284c7] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
+                    <a href="{{ route('quick-login', 'R-FIN') }}" class="p-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] text-[#0284c7] dark:text-[#38BDF8] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
                         Finance
                     </a>
-                    <a href="{{ route('quick-login', 'R-HR') }}" class="p-1.5 rounded-lg bg-white dark:bg-[#1C1C1E] border border-sky-200 dark:border-white/15 text-[#0284c7] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
+                    <a href="{{ route('quick-login', 'R-HR') }}" class="p-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] text-[#0284c7] dark:text-[#38BDF8] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
                         HR
                     </a>
-                    <a href="{{ route('quick-login', 'R-DO') }}" class="p-1.5 rounded-lg bg-white dark:bg-[#1C1C1E] border border-sky-200 dark:border-white/15 text-[#0284c7] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
+                    <a href="{{ route('quick-login', 'R-DO') }}" class="p-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.1] text-[#0284c7] dark:text-[#38BDF8] font-semibold text-center hover:bg-[#0284c7] hover:text-white transition-colors">
                         Staff DO
                     </a>
                 </div>
@@ -126,16 +137,16 @@
         @endif
 
         <!-- Action Buttons -->
-        <div class="flex items-center justify-center space-x-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
             <a href="{{ route('dashboard') }}" class="btn-apple-filled">
                 <i data-lucide="home" class="w-4 h-4"></i>
                 <span>Kembali ke Dashboard</span>
             </a>
-            <button onclick="window.history.back()" class="btn-apple-gray">
+            <button type="button" onclick="window.history.back()" class="btn-apple-gray">
                 <span>Halaman Sebelumnya</span>
             </button>
         </div>
-    </div>
+    </main>
 
     <script>
         if (typeof lucide !== 'undefined') {

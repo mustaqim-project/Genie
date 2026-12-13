@@ -7,13 +7,13 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0B1120; color: #F8FAFC; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Plus Jakarta Sans", sans-serif; background-color: #0B0B0D; color: #F8FAFC; }
         .mk {
             display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
-            background: #0071E3;
+            background: #0284c7;
             color: #fff; font-weight: 700; font-size: 20px;
         }
-        .btn-apple { border-radius: 980px; }
+        .btn-apple { border-radius: 12px; min-height: 44px; }
     </style>
 </head>
 <body class="h-full min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[#0B0B0D]">
@@ -26,17 +26,17 @@
             </p>
         </div>
 
-        <div class="bg-slate-900/90 backdrop-blur-xl p-8 rounded-3xl border border-slate-800 shadow-2xl space-y-5">
+        <div class="bg-[#1C1C1E] p-6 sm:p-8 rounded-2xl border border-white/[0.08] space-y-5">
             <p class="text-xs text-slate-300 leading-relaxed text-center">
                 Demi keamanan akun perusahaan, tautan reset hanya berlaku 30 menit. Silakan ajukan tautan baru untuk melanjutkan.
             </p>
 
             <a href="{{ route('password.request') }}"
-                class="btn-apple block w-full text-center py-3.5 px-6 bg-white dark:bg-[#1C1C1E] hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-colors">
+                class="btn-apple flex items-center justify-center w-full py-3 px-6 bg-[#0284c7] hover:bg-[#0071E3] text-white text-sm font-semibold active:scale-95 transition-colors">
                 Minta Tautan Baru &rarr;
             </a>
 
-            <div class="pt-4 border-t border-slate-800 text-center">
+            <div class="pt-4 border-t border-white/[0.08] text-center">
                 <a href="{{ route('login') }}" class="text-xs text-slate-400 hover:text-white transition-colors">
                     &larr; Kembali ke halaman login
                 </a>

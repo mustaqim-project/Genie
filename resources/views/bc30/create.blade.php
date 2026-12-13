@@ -385,15 +385,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <div class="inline-flex w-full p-1 rounded-[12px] bg-black/[0.04] dark:bg-white/[0.06] border border-black/5 dark:border-white/10 mb-6 font-semibold text-[13px]">
         <button type="button" 
                 @click="formMode = 'auto'" 
-                :class="formMode === 'auto' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-black dark:hover:text-white'"
+                :class="formMode === 'auto' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-black dark:hover:text-white'"
                 class="flex-1 py-2 px-4 rounded-[10px] transition-colors flex items-center justify-center space-x-2 cursor-pointer">
             <i data-lucide="sparkles" class="w-4 h-4 text-[#0284c7]"></i>
-            <span>Unggah Berkas & Ekstraksi Otomatis</span>
+            <span>Unggah Berkas &amp; Ekstraksi Otomatis</span>
             <span class="px-2 py-0.5 bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] font-bold text-[11px] rounded-full">Praktis</span>
         </button>
         <button type="button" 
                 @click="formMode = 'manual'" 
-                :class="formMode === 'manual' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-black dark:hover:text-white'"
+                :class="formMode === 'manual' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-black dark:hover:text-white'"
                 class="flex-1 py-2 px-4 rounded-[10px] transition-colors flex items-center justify-center space-x-2 cursor-pointer">
             <i data-lucide="file-edit" class="w-4 h-4"></i>
             <span>Form Input Manual Lengkap</span>
@@ -404,7 +404,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <div x-show="formMode === 'auto'" class="space-y-4 mb-6">
         
         <!-- Opsi A: Integrasi Proyek Shipment Ekspor -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.08] dark:border-white/[0.10] shadow-xs text-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] text-xs">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center space-x-3">
                     <i data-lucide="zap" class="w-5 h-5 text-[#0284c7] dark:text-[#0A84FF] flex-shrink-0"></i>
@@ -414,7 +414,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
                 </div>
                 <div class="w-full sm:w-72">
-                    <select onchange="if(this.value) window.location.href='{{ route('bc30.create') }}?shipment_id=' + this.value; else window.location.href='{{ route('bc30.create') }}';"
+                    <label class="sr-only" for="bc30_create_shipment_select">Pilih Proyek Ekspor</label>
+                    <select id="bc30_create_shipment_select" onchange="if(this.value) window.location.href='{{ route('bc30.create') }}?shipment_id=' + this.value; else window.location.href='{{ route('bc30.create') }}';"
                             class="w-full px-3 py-2 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-medium text-slate-800 dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                         <option value="">-- Pilih Proyek Ekspor --</option>
                         @foreach($shipments as $s)
@@ -433,8 +434,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             @endif
         </div>
 
-        <!-- Opsi B: Unggah Berkas & Ekstraksi Otomatis AI (Persis Desain Modal Buka Proyek) -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-xs space-y-4">
+        <!-- Opsi B: Unggah Berkas & Ekstraksi Otomatis AI -->
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
             <div>
                 <div class="flex items-center justify-between">
                     <h3 class="text-[14px] font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -482,10 +483,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[8px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 text-[11px]">
                             <div class="min-w-0 flex items-center gap-1.5" :title="bf.zip_path || bf.filename">
                                 <i data-lucide="file-check" class="w-3.5 h-3.5 text-[#34C759] shrink-0"></i>
-                                <span x-show="bf.folder_path" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] font-mono text-slate-600 dark:text-slate-300 truncate max-w-[110px] shrink-0" x-text="bf.folder_path"></span>
+                                <span x-show="bf.folder_path" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate max-w-[110px] shrink-0" x-text="bf.folder_path"></span>
                                 <span class="truncate font-medium text-black dark:text-white" x-text="bf.filename"></span>
                             </div>
-                            <span class="px-2 py-0.5 rounded-[6px] bg-[#0284c7]/10 text-[#0284c7] font-bold text-[10px] shrink-0" x-text="bf.doc_type || 'DOK'"></span>
+                            <span class="px-2 py-0.5 rounded-[6px] bg-[#0284c7]/10 text-[#0284c7] font-bold text-[11px] shrink-0" x-text="bf.doc_type || 'DOK'"></span>
                         </div>
                     </template>
                 </div>
@@ -517,8 +518,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                     <div class="flex items-center gap-1.5">
-                        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Model AI:</span>
-                        <select x-model="selectedModel" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono text-[11px] font-semibold focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
+                        <label for="bc30_create_ai_model" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Model AI:</label>
+                        <select id="bc30_create_ai_model" x-model="selectedModel" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono text-[11px] font-semibold focus:outline-none focus:ring-1 focus:ring-[#0284c7]">
                             <optgroup label="OpenAI Codex Astra (Rekomendasi)">
                                 <option value="cx/gpt-6-astra" selected>cx/gpt-6-astra (Rekomendasi)</option>
                                 <option value="cx/gpt-6-astra-xhigh">cx/gpt-6-astra-xhigh</option>
@@ -546,10 +547,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <button type="button" 
                             @click="scanAndExtractFiles()" 
                             :disabled="scanning" 
-                            class="h-9 px-4 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors shadow-xs active:scale-[0.98] disabled:opacity-50 cursor-pointer shrink-0">
+                            class="h-9 px-4 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors disabled:opacity-50 cursor-pointer shrink-0">
                         <template x-if="scanning">
                             <span class="inline-flex items-center gap-2">
-                                <svg class="animate-spin h-4 w-4 shrink-0 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
                                 <span>Memindai Berkas...</span>
                             </span>
                         </template>
@@ -591,7 +592,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         @endif
 
         @if($errors->any())
-            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 text-xs space-y-1.5 shadow-xs">
+            <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 text-xs space-y-1.5">
                 <div class="flex items-center gap-2 font-bold">
                     <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
                     <span>Mohon perbaiki kesalahan input sebelum menyimpan dokumen BC 3.0:</span>
@@ -605,7 +606,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         @endif
 
         <!-- 1. Header & Kantor Pabean -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
             <div class="flex items-center space-x-2 text-slate-800 dark:text-white font-bold text-sm mb-4 pb-2 border-b border-slate-100 dark:border-white/10">
                 <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center text-xs font-bold">1</span>
                 <span>Kantor Pabean Muat & Kategori Ekspor</span>
@@ -631,48 +632,48 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- 2. Data Entitas Stakeholder -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <div class="flex items-center space-x-2 text-slate-800 dark:text-white font-bold text-sm mb-4 pb-2 border-b border-slate-100 dark:border-white/10">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
+            <div class="flex items-center space-x-2 text-slate-800 dark:text-white font-bold text-sm mb-4 pb-2 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center text-xs font-bold">2</span>
                 <span>Entitas Kepabeanan Ekspor</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
+            <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-slate-50/40 dark:bg-white/[0.02] grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.06] text-xs">
                 <!-- Eksportir (Lokal) -->
-                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10">
-                    <span class="inline-block px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] font-bold text-[11px] mb-2">EKSPORTIR (KODE 2)</span>
+                <div class="p-4">
+                    <span class="inline-block px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] font-bold text-[11px] mb-2">Eksportir (Kode 2)</span>
                     <div class="space-y-2">
                         <div>
-                            <label class="block text-slate-500 dark:text-slate-400 font-medium">Nama Perusahaan Eksportir</label>
-                            <input type="text" value="{{ $selectedShipment?->client?->name ?? config('ceisa.company.name') }}" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E] font-semibold text-slate-800 dark:text-white" readonly>
+                            <label for="bc30_exp_nama" class="block text-slate-600 dark:text-slate-300 font-medium mb-1">Nama Perusahaan Eksportir</label>
+                            <input id="bc30_exp_nama" type="text" value="{{ $selectedShipment?->client?->name ?? config('ceisa.company.name') }}" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E] font-semibold text-slate-800 dark:text-white" readonly>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <div>
-                                <label class="block text-slate-500 dark:text-slate-400 font-medium">NPWP 15/16 Digit</label>
-                                <input type="text" value="{{ $selectedShipment?->client?->npwp ?? config('ceisa.company.npwp') }}" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E] font-mono tabular-nums text-slate-700 dark:text-slate-300" readonly>
+                                <label for="bc30_exp_npwp" class="block text-slate-600 dark:text-slate-300 font-medium mb-1">NPWP 15/16 Digit</label>
+                                <input id="bc30_exp_npwp" type="text" value="{{ $selectedShipment?->client?->npwp ?? config('ceisa.company.npwp') }}" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E] font-mono tabular-nums text-slate-700 dark:text-slate-300" readonly>
                             </div>
                             <div>
-                                <label class="block text-slate-500 dark:text-slate-400 font-medium">NIB</label>
-                                <input type="text" value="{{ $selectedShipment?->client?->nib ?? config('ceisa.company.nib') }}" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E] font-mono tabular-nums text-slate-700 dark:text-slate-300" readonly>
+                                <label for="bc30_exp_nib" class="block text-slate-600 dark:text-slate-300 font-medium mb-1">NIB</label>
+                                <input id="bc30_exp_nib" type="text" value="{{ $selectedShipment?->client?->nib ?? config('ceisa.company.nib') }}" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E] font-mono tabular-nums text-slate-700 dark:text-slate-300" readonly>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Pembeli Luar Negeri -->
-                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10">
-                    <span class="inline-block px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-bold text-[11px] mb-2">PEMBELI LUAR NEGERI (KODE 6 / 8)</span>
+                <div class="p-4">
+                    <span class="inline-block px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-bold text-[11px] mb-2">Pembeli Luar Negeri (Kode 6 / 8)</span>
                     <div class="space-y-2">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
-                                <label class="block text-slate-600 dark:text-slate-300 font-semibold mb-1">Nama Pembeli (Buyer) <span class="text-rose-500">*</span></label>
-                                <input type="text" name="buyer_nama"
+                                <label for="bc30_buyer_nama" class="block text-slate-600 dark:text-slate-300 font-semibold mb-1">Nama Pembeli (Buyer) <span class="text-rose-500">*</span></label>
+                                <input id="bc30_buyer_nama" type="text" name="buyer_nama"
                                        value="{{ old('buyer_nama', '') }}"
                                        placeholder="Contoh: SINGAPORE TRADING PTE LTD"
-                                       class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
+                                       class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                             </div>
                             <div>
-                                <label class="block text-slate-600 dark:text-slate-300 font-semibold mb-1">Negara Tujuan Ekspor <span class="text-rose-500">*</span></label>
-                                <select name="buyer_negara" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
+                                <label for="bc30_buyer_negara" class="block text-slate-600 dark:text-slate-300 font-semibold mb-1">Negara Tujuan Ekspor <span class="text-rose-500">*</span></label>
+                                <select id="bc30_buyer_negara" name="buyer_negara" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                                     @foreach(($refOptions['negara'] ?? ['SG' => 'SG - Singapore']) as $nCode => $nLabel)
                                         <option value="{{ $nCode }}" {{ old('buyer_negara', 'SG') === (string) $nCode ? 'selected' : '' }}>{{ $nLabel }}</option>
                                     @endforeach
@@ -680,11 +681,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             </div>
                         </div>
                         <div>
-                            <label class="block text-slate-600 dark:text-slate-300 font-semibold mb-1">Alamat Pembeli Luar Negeri</label>
-                            <input type="text" name="buyer_alamat"
+                            <label for="bc30_buyer_alamat" class="block text-slate-600 dark:text-slate-300 font-semibold mb-1">Alamat Pembeli Luar Negeri</label>
+                            <input id="bc30_buyer_alamat" type="text" name="buyer_alamat"
                                    value="{{ old('buyer_alamat', '') }}"
                                    placeholder="Alamat lengkap penerima / buyer di negara tujuan (opsional)"
-                                   class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 dark:bg-[#1C1C1E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
+                                   class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                         </div>
                     </div>
                 </div>
@@ -692,7 +693,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- 3. Transportasi & Dokumen Pelengkap -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
             <div class="flex items-center space-x-2 text-slate-800 dark:text-white font-bold text-sm mb-4 pb-2 border-b border-slate-100 dark:border-white/10">
                 <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center text-xs font-bold">3</span>
                 <span>Pengangkutan Ekspor & Dokumen</span>
@@ -750,7 +751,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- 3B. Kesiapan Barang (PKB / Stuffing) & Bank Devisa (DHE) -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
             <div class="flex items-center space-x-2 text-slate-800 dark:text-white font-bold text-sm mb-4 pb-2 border-b border-slate-100 dark:border-white/10">
                 <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center text-xs font-bold">3B</span>
                 <span>Kesiapan Barang Ekspor & Bank Devisa DHE (Mandatory CEISA 4.0)</span>
@@ -802,7 +803,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- 4. Valuasi Ekspor & Kurs KMK -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-4 border-b border-slate-100 dark:border-white/10">
                 <div class="flex items-center space-x-2 text-slate-800 dark:text-white font-bold text-sm">
                     <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center text-xs font-bold">4</span>
@@ -893,7 +894,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- 5. Rincian Barang Ekspor & Bea Keluar (BK) -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
             <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-white/10">
                 <div class="flex items-center space-x-2 text-slate-800 dark:text-white font-bold text-sm">
                     <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center text-xs font-bold">5</span>
@@ -984,7 +985,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- 6. Kontainer Ekspor -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08]">
             <div class="flex items-center space-x-2 text-slate-800 dark:text-white font-bold text-sm mb-4 pb-2 border-b border-slate-100 dark:border-white/10">
                 <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center text-xs font-bold">6</span>
                 <span>Petikemas Ekspor (Opsional untuk LCL / Udara)</span>

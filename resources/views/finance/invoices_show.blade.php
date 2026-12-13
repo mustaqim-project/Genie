@@ -85,7 +85,9 @@ window.invoiceShowApp = function invoiceShowApp() {
 };
 </script>
 
-<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="invoiceShowApp()">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
+     x-data="invoiceShowApp()"
+     @keydown.escape.window="showPayModal = false; showSendMailModal = false; showReviseModal = false; showAddItemModal = false; showEditItemModal = false; showPdfBundleModal = false">
 
     @php
         $invNumber = $invoice->invoice_number ?? $invoice->invoice_no;
@@ -115,43 +117,12 @@ window.invoiceShowApp = function invoiceShowApp() {
         ]"
     >
         <x-slot name="actions">
-            {{-- Secondary (1 button + Download 1 PDF Bundle) --}}
-            <a href="{{ route('pdf.invoice', $invoice->id) }}" target="_blank" rel="noopener noreferrer"
-               class="btn-apple-gray !h-9 !px-3.5 !text-xs">
-                <i data-lucide="printer" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
-                <span>Cetak Invoice (PDF)</span>
-            </a>
-            <button type="button" @click="showPdfBundleModal = true"
-                    class="btn-apple-tinted !h-9 !px-3.5 !text-xs cursor-pointer whitespace-nowrap">
-                <i data-lucide="files" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Download 1 PDF + Lampiran</span>
-                @php
-                    $totalAvailAtt = collect($bundleAttachmentGroups ?? [])->sum(fn ($g) => count($g['items'] ?? []));
-                @endphp
-                @if($totalAvailAtt > 0)
-                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#0284c7]/15 text-[#0284c7] dark:text-[#38bdf8]">{{ $totalAvailAtt }}</span>
-                @endif
-            </button>
-
-            {{-- Primary (1 button) --}}
-            @if($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
-                @can('pay', $invoice)
-                <button type="button" @click="showPayModal = true"
-                        class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 text-white cursor-pointer">
-                    <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span>Catat Pembayaran</span>
-                </button>
-                @endcan
-            @else
-                <button type="button" @click="showSendMailModal = true"
-                        class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
-                    <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span>Kirim Email Tagihan</span>
-                </button>
-            @endif
-
             {{-- Overflow Menu (Lainnya) --}}
-            <x-action-menu label="Lainnya" size="md" :width="220">
+            <x-action-menu label="Lainnya" size="md" :width="235">
+                <a href="{{ route('pdf.invoice', $invoice->id) }}" target="_blank" rel="noopener noreferrer" class="action-menu-item">
+                    <i data-lucide="printer" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
+                    <span>Cetak Invoice (PDF)</span>
+                </a>
                 @if($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
                     <button type="button" @click="showSendMailModal = true; open = false" class="action-menu-item">
                         <i data-lucide="send" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
@@ -174,67 +145,93 @@ window.invoiceShowApp = function invoiceShowApp() {
                     </button>
                 @endif
             </x-action-menu>
+
+            <button type="button" @click="showPdfBundleModal = true"
+                    class="btn-apple-tinted !h-9 !px-3.5 !text-xs cursor-pointer whitespace-nowrap">
+                <i data-lucide="files" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Download 1 PDF + Lampiran</span>
+                @php
+                    $totalAvailAtt = collect($bundleAttachmentGroups ?? [])->sum(fn ($g) => count($g['items'] ?? []));
+                @endphp
+                @if($totalAvailAtt > 0)
+                    <span class="font-mono font-bold text-[#0284c7] dark:text-[#38bdf8] tabular-nums">({{ $totalAvailAtt }})</span>
+                @endif
+            </button>
+
+            {{-- Primary (1 button) --}}
+            @if($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
+                @can('pay', $invoice)
+                <button type="button" @click="showPayModal = true"
+                        class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 text-white cursor-pointer">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Catat Pembayaran</span>
+                </button>
+                @endcan
+            @else
+                <button type="button" @click="showSendMailModal = true"
+                        class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
+                    <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Kirim Email Tagihan</span>
+                </button>
+            @endif
         </x-slot>
     </x-module-header>
 
-    <!-- Bento KPI Summary Grid (Horizontal Snap Slider Mobile + Grid Desktop) -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0 sm:gap-4 text-xs">
-        <!-- Total Tagihan -->
-        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-slate-900 text-white p-5 rounded-2xl shadow-xs border border-slate-800">
-            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Total Nilai Tagihan (Grand Total)</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-white">Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}</span>
-            <div class="mt-2 text-[11px] text-slate-300 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>Jatuh tempo {{ $invoice->jatuh_tempo ? $invoice->jatuh_tempo->format('d/m/Y') : '-' }}</span>
+    {{-- Unified Seamless Metric Strip --}}
+    <section aria-label="Ringkasan Nilai Invoice"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4 sm:p-5">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Total Nilai Tagihan</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}</span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    Jatuh tempo {{ $invoice->jatuh_tempo ? $invoice->jatuh_tempo->format('d/m/Y') : '-' }}
+                </div>
             </div>
-        </div>
 
-        <!-- Subtotal Item -->
-        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Subtotal Item</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">Rp {{ number_format($invoice->subtotal_idr, 0, ',', '.') }}</span>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Total sebelum pajak
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Subtotal Item</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">Rp {{ number_format($invoice->subtotal_idr, 0, ',', '.') }}</span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Total sebelum pajak</div>
             </div>
-        </div>
 
-        <!-- PPN -->
-        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">PPN</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-sky-600 dark:text-sky-400">Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }}</span>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                Tarif {{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%
+            <div class="p-4 sm:p-5">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">PPN</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ ($invoice->ppn_jasa_idr ?? 0) > 0 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-900 dark:text-white' }}">Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }}</span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    Tarif {{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%
+                </div>
             </div>
-        </div>
 
-        <!-- Sisa Tagihan -->
-        <div class="snap-start shrink-0 w-[230px] sm:w-auto bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <span class="text-slate-400 font-bold tracking-normal block text-[11px] mb-1">Sisa Tagihan</span>
-            <span class="text-2xl font-semibold font-mono tabular-nums text-rose-600 dark:text-rose-400">Rp {{ number_format($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr, 0, ',', '.') }}</span>
-            <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                @if((float) ($invoice->deposit_deducted_idr ?? 0) > 0)
-                    Potong deposit: Rp {{ number_format($invoice->deposit_deducted_idr, 0, ',', '.') }}
-                @else
-                    Saldo piutang belum terbayar
-                @endif
+            @php $sisaTagihan = (float) ($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr); @endphp
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">Sisa Tagihan</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ $sisaTagihan > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}">Rp {{ number_format($sisaTagihan, 0, ',', '.') }}</span>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    @if((float) ($invoice->deposit_deducted_idr ?? 0) > 0)
+                        Potong deposit: Rp {{ number_format($invoice->deposit_deducted_idr, 0, ',', '.') }}
+                    @else
+                        {{ $sisaTagihan > 0 ? 'Saldo piutang belum terbayar' : 'Lunas terbayar' }}
+                    @endif
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 
     <!-- Main Content Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         <!-- Left 2 Cols: Detailed Breakdown Table -->
         <div class="lg:col-span-2 space-y-6">
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden">
-                <div class="p-5 border-b border-slate-100 dark:border-white/10 flex items-center justify-between">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+                <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
                     <div>
                         <h2 class="font-bold text-sm text-slate-900 dark:text-white">Rincian Item Tagihan</h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftar item, kuantitas, satuan, dan harga satuan pada invoice</p>
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
+                <div class="table-responsive">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10">
                             <tr>
@@ -368,24 +365,24 @@ window.invoiceShowApp = function invoiceShowApp() {
             </div>
 
             <!-- Petunjuk Rekening Pembayaran Resmi -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs text-xs">
-                <h3 class="font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                    <i data-lucide="credit-card" class="w-4 h-4 text-slate-600 dark:text-slate-400"></i>
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden text-xs">
+                <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+                    <i data-lucide="credit-card" class="w-4 h-4 text-slate-500 dark:text-slate-400"></i>
                     <span>Instruksi Pembayaran Resmi (Bank Transfer)</span>
-                </h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-600 dark:text-slate-300">
-                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-100 dark:border-white/5">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-slate-600 dark:text-slate-300">
+                    <div class="p-4">
                         <div class="font-bold text-slate-900 dark:text-white">BANK CENTRAL ASIA (BCA)</div>
                         <div class="text-base font-mono font-bold text-slate-800 dark:text-white my-1 tabular-nums">288-8805-333</div>
                         <div class="text-[11px] text-slate-500 dark:text-slate-400">Atas Nama: <strong>PT AGUNG TRANS SOLUSINDO</strong></div>
                     </div>
-                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-100 dark:border-white/5">
+                    <div class="p-4">
                         <div class="font-bold text-slate-900 dark:text-white">BANK MANDIRI</div>
                         <div class="text-base font-mono font-bold text-slate-800 dark:text-white my-1 tabular-nums">118-00156-94481</div>
                         <div class="text-[11px] text-slate-500 dark:text-slate-400">Atas Nama: <strong>PT AGUNG TRANS SOLUSINDO</strong></div>
                     </div>
                 </div>
-                <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-3 leading-relaxed">
+                <p class="px-5 py-3 border-t border-black/[0.06] dark:border-white/[0.08] text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                     *Harap sertakan nomor invoice <code class="text-sky-600 dark:text-sky-400 font-mono">{{ $invoice->invoice_number ?? $invoice->invoice_no }}</code> pada berita transfer dan konfirmasikan bukti pembayaran ke tim Finance.
                 </p>
             </div>
@@ -394,23 +391,23 @@ window.invoiceShowApp = function invoiceShowApp() {
         <!-- Right 1 Col: Metadata & Action Cards -->
         <div class="space-y-6">
 
-            <!-- Card Status Pembayaran -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs text-xs">
-                <h3 class="font-bold text-slate-900 dark:text-white mb-3 pb-2 border-b border-slate-100 dark:border-white/10">Status Pembayaran Tagihan</h3>
+            <!-- Status Pembayaran -->
+            <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] text-xs">
+                <h3 class="font-bold text-slate-900 dark:text-white mb-3 pb-2 border-b border-black/[0.06] dark:border-white/10">Status Pembayaran Tagihan</h3>
                 @if($invoice->status === 'PAID')
-                    <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 mb-3">
+                    <div class="pl-3 border-l-2 border-emerald-500 text-emerald-800 dark:text-emerald-300 mb-3">
                         <div class="font-bold text-sm mb-1 flex items-center gap-1.5">
                             <i data-lucide="check-check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
                             <span>Lunas Terverifikasi</span>
                         </div>
-                        <div class="text-[11px] text-slate-600 dark:text-slate-300 space-y-1 mt-2">
+                        <div class="text-[11px] text-slate-600 dark:text-slate-300 space-y-1 mt-1.5">
                             <div>Tanggal Pelunasan: <strong class="tabular-nums">{{ $invoice->paid_at ? $invoice->paid_at->format('d/m/Y H:i') : '-' }}</strong></div>
                             <div>Keterangan: <em>{{ $invoice->catatan_pembayaran ?? 'Pelunasan transfer bank' }}</em></div>
                         </div>
                     </div>
                 @else
-                    <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 mb-3">
-                        <div class="font-bold mb-1">Tagihan Belum Lunas</div>
+                    <div class="pl-3 border-l-2 border-amber-500 text-amber-800 dark:text-amber-300 mb-3">
+                        <div class="font-bold mb-0.5">Tagihan Belum Lunas</div>
                         <p class="text-[11px] text-amber-700 dark:text-amber-400 leading-relaxed">
                             Invoice jatuh tempo pada <strong class="tabular-nums">{{ $invoice->jatuh_tempo ? $invoice->jatuh_tempo->format('d/m/Y') : '-' }}</strong>.
                         </p>
@@ -426,62 +423,62 @@ window.invoiceShowApp = function invoiceShowApp() {
                 @endif
             </div>
 
-            <!-- Card Rujukan Klien -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs text-xs">
-                <h3 class="font-bold text-slate-900 dark:text-white mb-3 pb-2 border-b border-slate-100 dark:border-white/10">Informasi Klien (Importir)</h3>
-                <div class="space-y-2">
+            <!-- Rujukan Klien -->
+            <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] text-xs">
+                <h3 class="font-bold text-slate-900 dark:text-white mb-3 pb-2 border-b border-black/[0.06] dark:border-white/10">Informasi Klien (Importir)</h3>
+                <div class="space-y-2.5">
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Nama Perusahaan</span>
+                        <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Nama Perusahaan</span>
                         <span class="font-bold text-slate-800 dark:text-white text-sm">{{ $invoice->client->name ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">NPWP Importir</span>
+                        <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">NPWP Importir</span>
                         <span class="font-mono text-slate-700 dark:text-slate-300 tabular-nums">{{ $invoice->client->npwp ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Kontak PIC</span>
+                        <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Kontak PIC</span>
                         <span class="text-slate-700 dark:text-slate-300">{{ $invoice->client->pic_name ?? '-' }} ({{ $invoice->client->phone ?? '-' }})</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Alamat</span>
+                        <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Alamat</span>
                         <span class="text-slate-600 dark:text-slate-400 leading-relaxed">{{ $invoice->client->address ?? '-' }}</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Card Rujukan Shipment -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs text-xs">
-                <h3 class="font-bold text-slate-900 dark:text-white mb-3 pb-2 border-b border-slate-100 dark:border-white/10">Rujukan Operasional Pengiriman</h3>
-                <div class="space-y-2">
+            <!-- Rujukan Shipment -->
+            <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] text-xs">
+                <h3 class="font-bold text-slate-900 dark:text-white mb-3 pb-2 border-b border-black/[0.06] dark:border-white/10">Rujukan Operasional Pengiriman</h3>
+                <div class="space-y-2.5">
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Nomor Proyek (Job Order)</span>
+                        <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Nomor Proyek (Job Order)</span>
                         <a href="{{ $invoice->shipment ? route('core.document.show', $invoice->shipment->id) : '#' }}" 
-                           class="font-mono font-bold text-[#0284c7] hover:underline">
+                           class="font-mono font-bold text-[#0284c7] dark:text-[#38bdf8] hover:underline">
                             {{ $invoice->shipment->project_no ?? $invoice->shipment->shipment_number ?? '-' }}
                         </a>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Nomor Bill of Lading (B/L)</span>
+                        <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Nomor Bill of Lading (B/L)</span>
                         <span class="font-mono text-slate-800 dark:text-slate-200">{{ $invoice->shipment->nomor_bl_awb ?? $invoice->shipment->bl_number ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Kapal & Voyage</span>
+                        <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Kapal &amp; Voyage</span>
                         <span class="text-slate-700 dark:text-slate-300">{{ $invoice->shipment->nama_kapal ?? '-' }} / {{ $invoice->shipment->voyage_no ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Rute Pelabuhan</span>
+                        <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Rute Pelabuhan</span>
                         <span class="text-slate-600 dark:text-slate-400">{{ $invoice->shipment->pelabuhan_muat ?? '-' }} &rarr; {{ $invoice->shipment->pelabuhan_bongkar ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Muatan Petikemas</span>
+                        <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Muatan Petikemas</span>
                         <span class="text-slate-700 dark:text-slate-300">{{ $invoice->shipment->nomor_kontainer ?? '1x40HC' }}</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Card Pendataan Internal (Akuntansi & Pajak - Tidak Tampil pada Invoice Cetak) -->
-            <div class="bg-slate-50 dark:bg-[#1C1C1E] p-5 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 text-xs">
-                <div class="pb-2 mb-3 border-b border-slate-200 dark:border-white/10">
+            <!-- Pendataan Internal (Akuntansi & Pajak - Tidak Tampil pada Invoice Cetak) -->
+            <div class="bg-slate-50 dark:bg-[#1C1C1E] p-5 rounded-2xl border border-dashed border-black/15 dark:border-white/15 text-xs">
+                <div class="pb-2 mb-3 border-b border-black/[0.06] dark:border-white/10">
                     <h3 class="font-bold text-slate-900 dark:text-white">Pendataan Internal</h3>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Hanya untuk pembukuan &amp; pajak (tidak tampil di invoice)</p>
                 </div>
@@ -508,7 +505,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <span class="font-semibold text-purple-700 dark:text-purple-400 tabular-nums">Rp {{ number_format((float) $invoice->pph_amount_idr, 0, ',', '.') }}</span>
                     </div>
                     @endif
-                    <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200 dark:border-white/10">
+                    <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-black/[0.06] dark:border-white/10">
                         <span class="font-sans text-slate-500 dark:text-slate-400">Total HPP Tercatat</span>
                         <span class="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">Rp {{ number_format((float) ($invoice->hpp_idr ?? 0), 0, ',', '.') }}</span>
                     </div>
@@ -516,43 +513,45 @@ window.invoiceShowApp = function invoiceShowApp() {
             </div>
 
             <!-- Pelaporan Faktur Pajak & Upload e-Faktur Coretax -->
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs p-5 space-y-3 text-xs">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3 text-xs">
                 <div class="flex items-center justify-between gap-2">
                     <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                         <i data-lucide="file-check-2" class="w-4 h-4 text-[#0284c7]"></i>
                         <span>Faktur Pajak &amp; Coretax</span>
                     </h3>
-                    <a href="{{ route('finance.tax.index', ['tab' => 'pelaporan_project']) }}" class="text-[11px] font-semibold text-[#0284c7] hover:underline">Buka Pajak</a>
+                    <a href="{{ route('finance.tax.index', ['tab' => 'pelaporan_project']) }}" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline">Buka Pajak</a>
                 </div>
-                @forelse(($invoice->taxInvoices ?? collect()) as $invTax)
-                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $invTax->nomor_faktur_pajak ?: 'Draft Faktur' }}</span>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">{{ $invTax->status_label }}</span>
+                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                    @forelse(($invoice->taxInvoices ?? collect()) as $invTax)
+                        <div class="py-2.5 first:pt-0 last:pb-0 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $invTax->nomor_faktur_pajak ?: 'Draft Faktur' }}</span>
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">{{ $invTax->status_label }}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Masa: {{ $invTax->masa_pajak ?? '-' }} &bull; PPN: Rp {{ number_format((float) $invTax->ppn_idr, 0, ',', '.') }}</div>
+                            @if($invTax->efaktur_file_path)
+                                <a href="{{ route('finance.tax.project-faktur.download', $invTax->id) }}" class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline">
+                                    <i data-lucide="download" class="w-3 h-3"></i>
+                                    <span>{{ $invTax->efaktur_file_name ?: 'Unduh e-Faktur Coretax' }}</span>
+                                </a>
+                            @endif
                         </div>
-                        <div class="text-[11px] text-slate-500">Masa: {{ $invTax->masa_pajak ?? '-' }} &bull; PPN: Rp {{ number_format((float) $invTax->ppn_idr, 0, ',', '.') }}</div>
-                        @if($invTax->efaktur_file_path)
-                            <a href="{{ route('finance.tax.project-faktur.download', $invTax->id) }}" class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline">
-                                <i data-lucide="download" class="w-3 h-3"></i>
-                                <span>{{ $invTax->efaktur_file_name ?: 'Unduh e-Faktur Coretax' }}</span>
-                            </a>
-                        @endif
-                    </div>
-                @empty
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Belum ada faktur pajak Coretax tertaut untuk invoice ini.</p>
-                @endforelse
+                    @empty
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 py-1">Belum ada faktur pajak Coretax tertaut untuk invoice ini.</p>
+                    @endforelse
+                </div>
 
                 @if(auth()->user()?->hasAnyPermission(['finance.manage', 'accounting.manage']))
-                    <form action="{{ route('finance.tax.project-faktur.store') }}" method="POST" enctype="multipart/form-data" class="pt-2 border-t border-slate-100 dark:border-white/10 space-y-2.5">
+                    <form action="{{ route('finance.tax.project-faktur.store') }}" method="POST" enctype="multipart/form-data" class="pt-3 border-t border-black/[0.06] dark:border-white/10 space-y-2.5">
                         @csrf
                         <input type="hidden" name="shipment_id" value="{{ $invoice->shipment_id }}">
                         <input type="hidden" name="client_invoice_id" value="{{ $invoice->id }}">
                         <input type="hidden" name="tax_direction" value="KELUARAN">
-                        <input type="text" name="nomor_faktur_pajak" placeholder="No. Faktur Pajak / NSFP Coretax"
-                               class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-[11px]">
-                        <input type="file" name="efaktur_file" accept=".pdf,.xml,.csv,.xlsx,.xls,.jpg,.jpeg,.png"
-                               class="w-full text-[11px] file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[10.5px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7] cursor-pointer">
-                        <button type="submit" class="btn-apple-filled w-full !h-8 !text-[11px] cursor-pointer">
+                        <input type="text" name="nomor_faktur_pajak" aria-label="Nomor Faktur Pajak atau NSFP Coretax" placeholder="No. Faktur Pajak / NSFP Coretax"
+                               class="w-full px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-[11px]">
+                        <input type="file" name="efaktur_file" aria-label="Upload file e-Faktur Coretax" accept=".pdf,.xml,.csv,.xlsx,.xls,.jpg,.jpeg,.png"
+                               class="w-full text-[11px] text-slate-600 dark:text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7] dark:file:text-[#38bdf8] cursor-pointer">
+                        <button type="submit" class="btn-apple-filled w-full !h-9 sm:!h-8 !text-[11px] cursor-pointer">
                             Catat &amp; Upload e-Faktur Coretax
                         </button>
                     </form>
@@ -682,11 +681,12 @@ window.invoiceShowApp = function invoiceShowApp() {
         </div>
     </div>
 
-    <!-- Modal Kirim Email Tagihan Invoice P19 (Divisi Finance) -->
+    <!-- Modal Kirim Email Tagihan Invoice (Divisi Finance) -->
     <div x-show="showSendMailModal" 
          class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
          role="dialog"
          aria-modal="true"
+         aria-labelledby="show-send-mail-title"
          x-cloak>
         <div x-show="showSendMailModal"
              x-transition:enter="transition ease-out duration-200"
@@ -695,7 +695,7 @@ window.invoiceShowApp = function invoiceShowApp() {
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+             class="fixed inset-0 bg-black/60 dark:bg-black/80"
              @click="showSendMailModal = false"
              aria-hidden="true"></div>
 
@@ -706,21 +706,21 @@ window.invoiceShowApp = function invoiceShowApp() {
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
              x-transition:leave-end="opacity-0 translate-y-8 sm:translate-y-0 sm:scale-95"
-             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-slate-200/90 dark:border-white/10 shadow-2xl sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto w-full p-5 sm:p-6 pb-24 sm:pb-6 text-xs space-y-4">
+             class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/[0.08] dark:border-white/10 shadow-2xl sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto w-full p-5 sm:p-6 pb-24 sm:pb-6 text-xs space-y-4">
             
             <div class="sm:hidden w-12 h-1.5 bg-slate-200 dark:bg-white/20 rounded-full mx-auto -mt-2 mb-3"></div>
 
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/10">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center font-bold">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
                         <i data-lucide="receipt" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Kirim Tagihan Invoice Klien Resmi</h3>
+                        <h3 id="show-send-mail-title" class="text-sm font-bold text-slate-900 dark:text-white">Kirim Tagihan Invoice Klien Resmi</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Dikirim atas nama resmi Divisi Finance &amp; Billing</p>
                     </div>
                 </div>
-                <button type="button" @click="showSendMailModal = false" class="btn-apple-gray !p-1.5 rounded-full">
+                <button type="button" @click="showSendMailModal = false" aria-label="Tutup modal kirim email" class="btn-apple-gray !p-1.5 rounded-full">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -799,15 +799,15 @@ window.invoiceShowApp = function invoiceShowApp() {
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tambah Item Tagihan</h3>
-                <button type="button" @click="showAddItemModal = false" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <button type="button" @click="showAddItemModal = false" aria-label="Tutup modal tambah item" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
 
             @if(!empty($projectExpensesData['expenses']))
             <div class="bg-black/[0.04] dark:bg-white/[0.05] p-1 rounded-2xl grid grid-cols-2 gap-1">
-                <button type="button" @click="addTab = 'manual'" :class="addTab === 'manual' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400'" class="py-1.5 px-3 rounded-xl text-xs cursor-pointer">
+                <button type="button" @click="addTab = 'manual'" :class="addTab === 'manual' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] font-bold' : 'text-slate-600 dark:text-slate-400'" class="py-1.5 px-3 rounded-xl text-xs cursor-pointer">
                     Tambah Item Sendiri / Master
                 </button>
-                <button type="button" @click="addTab = 'project'" :class="addTab === 'project' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-400'" class="py-1.5 px-3 rounded-xl text-xs cursor-pointer">
+                <button type="button" @click="addTab = 'project'" :class="addTab === 'project' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] font-bold' : 'text-slate-600 dark:text-slate-400'" class="py-1.5 px-3 rounded-xl text-xs cursor-pointer">
                     Pilih dari Pengeluaran Project ({{ count($projectExpensesData['expenses']) }})
                 </button>
             </div>
@@ -925,7 +925,7 @@ window.invoiceShowApp = function invoiceShowApp() {
         <div class="relative z-10 w-full sm:max-w-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 space-y-4 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Item Invoice</h3>
-                <button type="button" @click="showEditItemModal = false" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <button type="button" @click="showEditItemModal = false" aria-label="Tutup modal edit item" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <form :action="editLineUrl" method="POST" class="space-y-3">
                 @csrf
@@ -978,7 +978,7 @@ window.invoiceShowApp = function invoiceShowApp() {
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Revisi Invoice (Koreksi Pasca Bayar)</h3>
-                <button type="button" @click="showReviseModal = false" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <button type="button" @click="showReviseModal = false" aria-label="Tutup modal revisi invoice" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <form action="{{ route('finance.invoices.revise', $invoice->id) }}" method="POST" class="space-y-3">
                 @csrf
@@ -1005,9 +1005,9 @@ window.invoiceShowApp = function invoiceShowApp() {
     <!-- Modal Pilih Lampiran Document Project dalam 1 PDF Invoice -->
     <div x-show="showPdfBundleModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="pdf-bundle-modal-title"
          class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
-        <div @click="showPdfBundleModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div @click="showPdfBundleModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
-            <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
+            <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
                 <div class="max-w-4xl mx-auto w-full flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center shrink-0">
@@ -1056,7 +1056,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                                         <div class="min-w-0 flex-1">
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <span class="font-semibold text-slate-900 dark:text-white text-xs">{{ $attItem['title'] }}</span>
-                                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-mono text-[10px] uppercase text-slate-600 dark:text-slate-300">
+                                                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-mono text-[11px] uppercase text-slate-600 dark:text-slate-300">
                                                     {{ $attItem['ext'] === 'system_view' ? 'PDF SISTEM' : ($attItem['ext'] === 'coretax_data' ? 'CORETAX' : strtoupper($attItem['ext'])) }}
                                                 </span>
                                             </div>

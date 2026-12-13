@@ -29,45 +29,45 @@
         badge="Enterprise Webmail"
         badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Workspace', 'url' => route('dashboard')],
+            ['label' => 'Beranda', 'url' => route('dashboard')],
             ['label' => 'Email Center'],
         ]"
     >
         <x-slot name="actions">
-            <button type="button" @click="openCompose()" class="btn-apple-filled cursor-pointer">
-                <i data-lucide="pen-square" class="w-4 h-4 shrink-0"></i>
+            <button type="button" @click="openCompose()" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
+                <i data-lucide="pen-square" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Tulis Email</span>
             </button>
             <button type="button"
                     @click="syncImapNow()"
                     :disabled="syncingImap"
-                    class="btn-apple-gray cursor-pointer"
+                    class="btn-apple-gray min-h-[44px] sm:min-h-[38px] cursor-pointer"
                     title="Sinkronkan Inbox IMAP untuk akun {{ $activeAccount->name }}">
-                <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" :class="syncingImap ? 'animate-spin text-sky-600' : ''"></i>
+                <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" :class="syncingImap ? 'animate-spin text-sky-600' : ''" aria-hidden="true"></i>
                 <span x-text="syncingImap ? 'Menyinkronkan...' : 'Sync IMAP'">Sync IMAP</span>
             </button>
             <button type="button"
                     @click="toggleAutoSync()"
                     :class="autoSyncEnabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-white dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 border-black/10 dark:border-white/15'"
-                    class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer"
                     title="Auto-Sync email masuk setiap 60 detik">
                 <span class="w-2 h-2 rounded-full" :class="autoSyncEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'"></span>
                 <span>Auto-Sync (60d)</span>
             </button>
             <x-action-menu label="Lainnya" size="md" :width="235">
                 <a href="{{ route('email-center.index', ['account' => $activeAccount->code]) }}" class="action-menu-item">
-                    <i data-lucide="inbox" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <i data-lucide="inbox" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
                     <span>Kotak Email</span>
                 </a>
                 @if($canManageAccounts)
                     <a href="{{ route('email-center.accounts') }}" class="action-menu-item">
-                        <i data-lucide="server-cog" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
-                        <span>5 Akun SMTP &amp; IMAP (Gmail/Webmail)</span>
+                        <i data-lucide="server-cog" class="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true"></i>
+                        <span>Akun Email Divisi (IMAP/SMTP)</span>
                     </a>
                     <a href="{{ route('email-center.automations') }}" class="action-menu-item justify-between">
-                        <span class="inline-flex items-center gap-2"><i data-lucide="workflow" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i> Automation Rules</span>
+                        <span class="inline-flex items-center gap-2"><i data-lucide="workflow" class="w-3.5 h-3.5 text-purple-600 shrink-0" aria-hidden="true"></i> Aturan Otomasi</span>
                         @if(($pendingApprovalCount ?? 0) > 0)
-                            <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white">{{ $pendingApprovalCount }}</span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white tabular-nums">{{ $pendingApprovalCount }}</span>
                         @endif
                     </a>
                 @endif
@@ -90,13 +90,13 @@
     </div>
 
     <!-- Account Switcher (5 Isolated Accounts with Live Unread Badges) -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 shadow-sm">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-3.5">
         <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[11px] font-bold tracking-normal text-slate-400 dark:text-slate-500 mr-1">Akun Webmail Divisi:</span>
+            <span class="text-[11px] font-bold tracking-normal text-slate-500 dark:text-slate-400 mr-1">Akun Webmail Divisi:</span>
             @foreach($accounts as $acc)
                 @php $accUnread = (int) ($accountUnreadCounts[$acc->id] ?? 0); @endphp
                 <a href="{{ route('email-center.index', ['account' => $acc->code, 'folder' => $folder]) }}"
-                   class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border {{ $acc->id === $activeAccount->id ? 'bg-[#0284c7] text-white border-[#0284c7] shadow-sm' : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.08]' }} {{ !$acc->is_active ? 'opacity-65' : '' }}">
+                   class="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border {{ $acc->id === $activeAccount->id ? 'bg-[#0284c7] text-white border-[#0284c7]' : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.08]' }} {{ !$acc->is_active ? 'opacity-65' : '' }}">
                     <span class="uppercase text-[11px] font-bold px-1.5 py-0.5 rounded {{ $acc->id === $activeAccount->id ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">
                         {{ $acc->code }}
                     </span>
@@ -134,18 +134,18 @@
     <!-- 3-Pane Gmail/Webmail Workspace -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- Pane 1: Folders -->
-        <div class="lg:col-span-2 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-2.5 space-y-1 shadow-sm">
-            <button type="button" @click="openCompose()" class="w-full btn-apple-filled !h-9 !text-xs justify-center mb-2 cursor-pointer">
-                <i data-lucide="pen-square" class="w-3.5 h-3.5"></i>
+        <div class="lg:col-span-2 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-2.5 space-y-1">
+            <button type="button" @click="openCompose()" class="w-full btn-apple-filled min-h-[44px] sm:min-h-[36px] !text-xs justify-center mb-2 cursor-pointer">
+                <i data-lucide="pen-square" class="w-3.5 h-3.5" aria-hidden="true"></i>
                 <span>Tulis Pesan</span>
             </button>
-            <div class="px-2.5 py-1 text-[11px] font-bold tracking-normal text-slate-400 dark:text-slate-500">
+            <div class="px-2.5 py-1 text-[11px] font-bold tracking-normal text-slate-500 dark:text-slate-400">
                 Folder ({{ strtoupper($activeAccount->code) }})
             </div>
             @foreach($folders as $key => $meta)
                 @php $cnt = (int) ($folderCounts[$key] ?? 0); @endphp
                 <a href="{{ route('email-center.index', ['account' => $activeAccount->code, 'folder' => $key, 'search' => $search]) }}"
-                   class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors {{ $folder === $key ? 'bg-[#0284c7] text-white shadow-sm' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]' }}">
+                   class="flex items-center justify-between gap-2 min-h-[44px] sm:min-h-[36px] px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors {{ $folder === $key ? 'bg-[#0284c7] text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]' }}">
                     <span class="flex items-center gap-2 min-w-0">
                         <i data-lucide="{{ $meta['icon'] }}" class="w-3.5 h-3.5 shrink-0"></i>
                         <span class="truncate">{{ $meta['label'] }}</span>
@@ -181,7 +181,7 @@
         </div>
 
         <!-- Pane 2: Message List, Quick Filters, Bulk Actions & Search -->
-        <div class="lg:col-span-4 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden shadow-sm">
+        <div class="lg:col-span-4 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
             <div class="p-3 border-b border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
                 <form action="{{ route('email-center.index') }}" method="GET" class="flex items-center gap-2">
                     <input type="hidden" name="account" value="{{ $activeAccount->code }}">
@@ -190,8 +190,8 @@
                         <input type="hidden" name="filter" value="{{ $activeFilter }}">
                     @endif
                     <div class="relative flex-1">
-                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input id="ec_search_input" type="text" name="search" value="{{ $search }}" placeholder="Cari subjek, pengirim, penerima, isi (tekan /)..."
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+                        <input id="ec_search_input" type="text" name="search" value="{{ $search }}" aria-label="Cari email berdasarkan subjek, pengirim, penerima, atau isi" placeholder="Cari subjek, pengirim, penerima, isi (tekan /)..."
                                class="input-apple !h-8 !pl-8 !text-xs w-full">
                     </div>
                     <button type="submit" class="btn-apple-gray !h-8 !px-3 !text-xs cursor-pointer">Cari</button>
@@ -322,7 +322,7 @@
         </div>
 
         <!-- Pane 3: Message / Thread Reader & Gmail-Style Reply/Draft Engine -->
-        <div class="lg:col-span-6 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 shadow-sm space-y-4">
+        <div class="lg:col-span-6 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-4">
             @if($selectedMessage)
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                     <div class="space-y-1 min-w-0">
@@ -334,41 +334,68 @@
                             <span>&bull;</span>
                             <span>Thread #{{ \Illuminate\Support\Str::limit($selectedMessage->thread_id, 12, '') }}</span>
                             @if($selectedMessage->linked_module)
-                                <span class="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 font-semibold text-[11px]">
-                                    Modul: {{ strtoupper($selectedMessage->linked_module) }}
+                                <span class="font-semibold text-[#0284c7] dark:text-[#38bdf8]">
+                                    &bull; Modul: {{ strtoupper($selectedMessage->linked_module) }}
                                 </span>
                             @endif
                         </div>
                     </div>
 
-                    <!-- Message Action Toolbar -->
-                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                        @foreach([
-                            ['action' => 'toggle_star', 'icon' => 'star', 'title' => 'Bintang', 'active' => $selectedMessage->is_starred],
-                            ['action' => 'toggle_flag', 'icon' => 'flag', 'title' => 'Tandai Penting', 'active' => $selectedMessage->is_flagged],
-                            ['action' => 'toggle_read', 'icon' => 'mail', 'title' => 'Tandai Belum Dibaca', 'active' => false],
-                            ['action' => 'archive', 'icon' => 'archive', 'title' => 'Arsipkan', 'active' => $selectedMessage->folder === 'archive'],
-                            ['action' => $selectedMessage->folder === 'trash' ? 'restore' : 'trash', 'icon' => $selectedMessage->folder === 'trash' ? 'rotate-ccw' : 'trash-2', 'title' => $selectedMessage->folder === 'trash' ? 'Pulihkan' : 'Pindahkan ke Sampah', 'active' => false],
-                        ] as $btn)
-                            <form action="{{ route('email-center.messages.action', $selectedMessage->id) }}" method="POST" class="inline">
+                    <!-- Message Action Toolbar (2 Quick Icons + Contextual Action Menu) -->
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <form action="{{ route('email-center.messages.action', $selectedMessage->id) }}" method="POST" class="inline">
+                            @csrf
+                            <input type="hidden" name="action" value="toggle_star">
+                            <button type="submit" title="Bintang" aria-label="Bintang"
+                                    class="btn-apple-gray !h-9 !w-9 sm:!h-8 sm:!w-8 !p-0 flex items-center justify-center {{ $selectedMessage->is_starred ? '!text-amber-500 !bg-amber-500/10' : '' }}">
+                                <i data-lucide="star" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                        <form action="{{ route('email-center.messages.action', $selectedMessage->id) }}" method="POST" class="inline">
+                            @csrf
+                            <input type="hidden" name="action" value="archive">
+                            <button type="submit" title="Arsipkan" aria-label="Arsipkan"
+                                    class="btn-apple-gray !h-9 !w-9 sm:!h-8 sm:!w-8 !p-0 flex items-center justify-center {{ $selectedMessage->folder === 'archive' ? '!text-sky-600 !bg-sky-500/10' : '' }}">
+                                <i data-lucide="archive" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                        <x-action-menu size="sm" :width="210" title="Aksi Pesan">
+                            <form action="{{ route('email-center.messages.action', $selectedMessage->id) }}" method="POST">
                                 @csrf
-                                <input type="hidden" name="action" value="{{ $btn['action'] }}">
-                                <button type="submit" title="{{ $btn['title'] }}" aria-label="{{ $btn['title'] }}"
-                                        class="btn-apple-gray !h-8 !w-8 !p-0 flex items-center justify-center {{ $btn['active'] ? '!text-amber-500 !bg-amber-500/10' : '' }}">
-                                    <i data-lucide="{{ $btn['icon'] }}" class="w-3.5 h-3.5"></i>
+                                <input type="hidden" name="action" value="toggle_flag">
+                                <button type="submit" class="action-menu-item">
+                                    <i data-lucide="flag" class="w-3.5 h-3.5 {{ $selectedMessage->is_flagged ? 'text-amber-500' : 'text-slate-400' }} shrink-0" aria-hidden="true"></i>
+                                    <span>{{ $selectedMessage->is_flagged ? 'Hapus Tanda Penting' : 'Tandai Penting' }}</span>
                                 </button>
                             </form>
-                        @endforeach
-
-                        @if($selectedMessage->status === 'QUEUED')
-                            <form action="{{ route('email-center.messages.action', $selectedMessage->id) }}" method="POST" class="inline">
+                            <form action="{{ route('email-center.messages.action', $selectedMessage->id) }}" method="POST">
                                 @csrf
-                                <input type="hidden" name="action" value="cancel_scheduled">
-                                <button type="submit" class="btn-apple-gray !h-8 !px-2.5 !text-[11px] !text-rose-600">
-                                    Batalkan Jadwal
+                                <input type="hidden" name="action" value="toggle_read">
+                                <button type="submit" class="action-menu-item">
+                                    <i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true"></i>
+                                    <span>Tandai Belum Dibaca</span>
                                 </button>
                             </form>
-                        @endif
+                            @if($selectedMessage->status === 'QUEUED')
+                                <form action="{{ route('email-center.messages.action', $selectedMessage->id) }}" method="POST">
+                                    @csrf
+                                    <input type="hidden" name="action" value="cancel_scheduled">
+                                    <button type="submit" class="action-menu-item text-amber-700 dark:text-amber-300">
+                                        <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                                        <span>Batalkan Jadwal</span>
+                                    </button>
+                                </form>
+                            @endif
+                            <div class="action-menu-divider"></div>
+                            <form action="{{ route('email-center.messages.action', $selectedMessage->id) }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="action" value="{{ $selectedMessage->folder === 'trash' ? 'restore' : 'trash' }}">
+                                <button type="submit" class="{{ $selectedMessage->folder === 'trash' ? 'action-menu-item' : 'action-menu-item-danger' }}">
+                                    <i data-lucide="{{ $selectedMessage->folder === 'trash' ? 'rotate-ccw' : 'trash-2' }}" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                                    <span>{{ $selectedMessage->folder === 'trash' ? 'Pulihkan dari Sampah' : 'Pindahkan ke Sampah' }}</span>
+                                </button>
+                            </form>
+                        </x-action-menu>
                     </div>
                 </div>
 
@@ -477,7 +504,7 @@
                         <div x-data="{ showDetails: false }" class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] p-3.5 {{ $tMsg->direction === 'OUTBOUND' ? 'bg-blue-50/40 dark:bg-[#0A84FF]/[0.07]' : 'bg-slate-50/70 dark:bg-white/[0.03]' }}">
                             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-black/[0.05] dark:border-white/[0.06] text-[11px]">
                                 <div class="flex flex-wrap items-center gap-2 min-w-0">
-                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-bold uppercase {{ $tMsg->direction === 'OUTBOUND' ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' }}">
+                                    <span class="text-[11px] font-bold uppercase {{ $tMsg->direction === 'OUTBOUND' ? 'text-blue-700 dark:text-blue-400' : 'text-emerald-700 dark:text-emerald-400' }}">
                                         {{ $tMsg->direction }}
                                     </span>
                                     <strong class="text-slate-900 dark:text-white truncate">{{ $tMsg->from_name ?: $tMsg->from_address }}</strong>
@@ -689,9 +716,9 @@
     </div>
 
     <!-- Compose Email Modal (Max-Large Centered Gmail/Webmail Rich-Text Composer + Live Preview) -->
-    <div x-show="showComposeModal" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true">
-        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showComposeModal = false"></div>
-        <div class="relative z-10 w-full max-w-7xl max-h-[92vh] rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] p-5 sm:p-8 overflow-y-auto flex flex-col gap-5 pb-24 sm:pb-8 shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
+    <div x-show="showComposeModal" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Tulis Email Baru">
+        <div class="fixed inset-0 bg-black/60" @click="showComposeModal = false"></div>
+        <div class="relative z-10 w-full app-modal-dialog-xl max-h-[92vh] rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 sm:p-8 overflow-y-auto flex flex-col gap-5 pb-24 sm:pb-8 shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
             <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.08] dark:border-white/[0.08]">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-2xl bg-[#0284c7]/15 text-[#0284c7] dark:text-[#38bdf8] flex items-center justify-center shrink-0">
@@ -932,7 +959,7 @@
 
                 <!-- Kolom Kanan: Pratinjau Real-Time Rich HTML Email -->
                 <div class="xl:col-span-5">
-                    <div class="sticky top-0 rounded-2xl border border-black/10 dark:border-white/10 bg-[#F8FAFC] dark:bg-[#141416] overflow-hidden shadow-inner">
+                    <div class="sticky top-0 rounded-2xl border border-black/10 dark:border-white/10 bg-[#F8FAFC] dark:bg-[#141416] overflow-hidden">
                         <div class="px-4 py-3 bg-white dark:bg-[#1C1C1E] border-b border-black/10 dark:border-white/10 flex items-center justify-between">
                             <span class="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
                                 <i data-lucide="eye" class="w-3.5 h-3.5 text-[#0284c7]"></i>

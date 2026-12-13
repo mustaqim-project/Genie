@@ -67,6 +67,7 @@
                     if (!this.galleryPhotos || this.galleryPhotos.length === 0) return;
                     this.activePhotoIndex = Math.max(0, Math.min(index, this.galleryPhotos.length - 1));
                     this.photoModalOpen = true;
+                    this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
                 },
                 closePhotoModal() {
                     this.photoModalOpen = false;
@@ -138,7 +139,7 @@
 <body class="min-h-screen flex flex-col text-slate-800 dark:text-slate-100 transition-colors duration-200">
 
     <!-- 1. STICKY FULL-WIDTH HEADER -->
-    <header class="sticky top-0 z-30 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08]">
+    <header class="sticky top-0 z-30 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.06] dark:border-white/[0.08]">
         <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-[11px] bg-[#0284c7] flex items-center justify-center text-white font-semibold shrink-0">
@@ -194,8 +195,8 @@
                         class="w-11 h-11 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-black/[0.08] dark:hover:bg-white/[0.1] flex items-center justify-center transition-colors cursor-pointer"
                         title="Ganti Tema"
                         aria-label="Ganti Tema Gelap atau Terang">
-                    <svg x-show="!darkMode" class="w-4 h-4 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                    <svg x-show="darkMode" x-cloak class="w-4 h-4 text-[#FF9F0A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                    <i data-lucide="moon" x-show="!darkMode" class="w-4 h-4 text-slate-700" aria-hidden="true"></i>
+                    <i data-lucide="sun" x-show="darkMode" x-cloak class="w-4 h-4 text-[#FF9F0A]" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -219,7 +220,7 @@
         @endif
 
         <!-- COMPACT PROJECT SUMMARY STRIP -->
-        <section class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 shadow-2xs space-y-4">
+        <section class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
@@ -240,7 +241,7 @@
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-1.5">
                         <span>{{ !empty($ps['is_air_freight']) ? 'AWB' : 'B/L' }}: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $shipment->nomor_bl_awb ?: '-' }}</strong></span>
                         <span>·</span>
-                        <span>No. Aju: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $ps['nomor_aju'] ?: 'Belum Terbit' }}</strong></span>
+                        <span>No. Aju: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ ($ps['nomor_aju'] ?? null) ?: 'Belum Terbit' }}</strong></span>
                         @if(!empty($ps['nomor_daftar']))
                         <span>·</span>
                         <span>Nopen: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $ps['nomor_daftar'] }}{{ !empty($ps['tanggal_daftar']) ? ' (' . $ps['tanggal_daftar'] . ')' : '' }}</strong></span>
@@ -306,11 +307,11 @@
 
         <!-- TAB 1: PELACAKAN & RUTE -->
         <div x-show="activeTab === 'tracking'" class="space-y-5">
-            <!-- Horizontal Snap KPI Slider (Real Consolidated Metrics) -->
-            <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
-                <!-- Card 1: Kontainer / Muatan -->
-                <div class="snap-start shrink-0 w-[240px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
-                    <div class="text-[11px] font-medium text-slate-400">{{ !empty($ps['is_air_freight']) ? 'Moda Udara (AWB)' : 'Kontainer / Muatan' }}</div>
+            <!-- Unified Seamless Metric Strip (Real Consolidated Metrics) -->
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+                <!-- Metric 1: Kontainer / Muatan -->
+                <div class="p-4">
+                    <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">{{ !empty($ps['is_air_freight']) ? 'Moda Udara (AWB)' : 'Kontainer / Muatan' }}</div>
                     <div class="text-base font-bold text-slate-900 dark:text-white font-mono mt-0.5 tabular-nums">
                         @if((int) ($ps['total_kontainer'] ?? 0) > 0)
                             {{ (int) $ps['total_kontainer'] }} x Kontainer
@@ -320,30 +321,30 @@
                             LCL / Non-Kontainer
                         @endif
                     </div>
-                    <div class="text-[11px] text-slate-500 font-mono truncate mt-0.5" title="{{ $ps['nomor_kontainer'] ?? '' }}">
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate mt-0.5" title="{{ $ps['nomor_kontainer'] ?? '' }}">
                         {{ ($ps['nomor_kontainer'] ?? '') !== '' ? $ps['nomor_kontainer'] : ((int) ($ps['total_kontainer'] ?? 0) > 0 ? 'Nomor kontainer menyusul' : 'Sesuai Packing List') }}
                     </div>
                 </div>
 
-                <!-- Card 2: Berat & Kemasan -->
-                <div class="snap-start shrink-0 w-[240px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
-                    <div class="text-[11px] font-medium text-slate-400">Berat &amp; Kemasan</div>
+                <!-- Metric 2: Berat & Kemasan -->
+                <div class="p-4">
+                    <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Berat &amp; Kemasan</div>
                     <div class="text-base font-bold text-slate-900 dark:text-white font-mono mt-0.5 tabular-nums">
                         {{ number_format((float) ($ps['total_netto'] ?? 0), 2, ',', '.') }} kg
-                        <span class="text-[11px] font-normal text-slate-400">Netto</span>
+                        <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">Netto</span>
                     </div>
-                    <div class="text-[11px] text-slate-500 truncate mt-0.5">
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                         {{ number_format((int) ($ps['total_kemasan'] ?? 0), 0, ',', '.') }} {{ $ps['jenis_kemasan'] ?? 'PKG' }} · Bruto {{ number_format((float) ($ps['total_bruto'] ?? 0), 2, ',', '.') }} kg
                     </div>
                 </div>
 
-                <!-- Card 3: Nilai Pabean / Ekspor -->
-                <div class="snap-start shrink-0 w-[240px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
-                    <div class="text-[11px] font-medium text-slate-400">{{ $isExport ? 'Nilai Ekspor (FOB)' : 'Nilai Pabean (CIF)' }}</div>
+                <!-- Metric 3: Nilai Pabean / Ekspor -->
+                <div class="p-4">
+                    <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">{{ $isExport ? 'Nilai Ekspor (FOB)' : 'Nilai Pabean (CIF)' }}</div>
                     <div class="text-base font-bold text-slate-900 dark:text-white font-mono mt-0.5 tabular-nums">
                         {{ $ps['kode_valuta'] ?? 'USD' }} {{ number_format((float) ($ps['total_nilai_valuta'] ?? 0), 2, ',', '.') }}
                     </div>
-                    <div class="text-[11px] text-slate-500 font-mono truncate mt-0.5">
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate mt-0.5 tabular-nums">
                         @if((float) ($ps['total_nilai_idr'] ?? 0) > 0)
                             Rp {{ number_format((float) $ps['total_nilai_idr'], 0, ',', '.') }}
                         @else
@@ -352,18 +353,18 @@
                     </div>
                 </div>
 
-                <!-- Card 4: Free Time (Impor) atau Jadwal Keberangkatan / ETD (Ekspor) -->
-                <div class="snap-start shrink-0 w-[240px] sm:w-auto p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
+                <!-- Metric 4: Free Time (Impor) atau Jadwal Keberangkatan / ETD (Ekspor) -->
+                <div class="p-4">
                     @if($isExport)
-                        <div class="text-[11px] font-medium text-slate-400">Jadwal Kapal (ETD) &amp; CY</div>
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Jadwal Kapal (ETD) &amp; CY</div>
                         <div class="text-base font-bold text-slate-900 dark:text-white font-mono mt-0.5 tabular-nums">
                             {{ $shipment->etd_date ? $shipment->etd_date->format('d/m/Y') : ($shipment->eta_date ? $shipment->eta_date->format('d/m/Y') : 'Belum Dijadwalkan') }}
                         </div>
-                        <div class="text-[11px] text-slate-500 font-mono truncate mt-0.5">
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate mt-0.5">
                             TPS/CY: {{ ($ps['tps_location'] ?? '') !== '' ? $ps['tps_location'] : '-' }}
                         </div>
                     @else
-                        <div class="text-[11px] font-medium text-slate-400">Free Time Kontainer</div>
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Free Time Kontainer</div>
                         <div class="text-base font-bold text-slate-900 dark:text-white font-mono mt-0.5 tabular-nums">
                             @if(!empty($ps['free_time_days']))
                                 {{ (int) $ps['free_time_days'] }} Hari Bebas
@@ -371,7 +372,7 @@
                                 Belum Diatur
                             @endif
                         </div>
-                        <div class="text-[11px] font-mono truncate mt-0.5 {{ isset($ps['days_left_free_time']) && $ps['days_left_free_time'] !== null && $ps['days_left_free_time'] <= 2 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-500' }}">
+                        <div class="text-[11px] font-mono truncate mt-0.5 {{ isset($ps['days_left_free_time']) && $ps['days_left_free_time'] !== null && $ps['days_left_free_time'] <= 2 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-500 dark:text-slate-400' }}">
                             @if(!empty($ps['free_time_expired_at']))
                                 Batas: {{ $ps['free_time_expired_at']->format('d/m/Y') }}
                                 @if($ps['days_left_free_time'] !== null)
@@ -386,7 +387,7 @@
             </div>
 
             <!-- Quiet 6-Phase Stepper + Voyage & Armada Details -->
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6 shadow-2xs space-y-6">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6 space-y-6">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="text-sm font-bold text-slate-900 dark:text-white">Tahapan Perjalanan Kargo ({{ $isExport ? 'Alur Ekspor BC 3.0' : 'Alur Impor BC 2.0' }})</h2>
@@ -462,7 +463,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 <!-- Left: Dokumentasi Foto Lapangan & POD -->
                 @if(count($galleryPhotos) > 0)
-                <div class="{{ count($timelineEvents) > 0 ? 'lg:col-span-7' : 'lg:col-span-12' }} bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 shadow-2xs space-y-3.5">
+                <div class="{{ count($timelineEvents) > 0 ? 'lg:col-span-7' : 'lg:col-span-12' }} bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <h2 class="text-sm font-bold text-slate-900 dark:text-white">Dokumentasi Foto Lapangan &amp; POD</h2>
@@ -496,7 +497,7 @@
 
                 <!-- Right: Riwayat Aktivitas & Milestone Real-Time -->
                 @if(count($timelineEvents) > 0)
-                <div class="{{ count($galleryPhotos) > 0 ? 'lg:col-span-5' : 'lg:col-span-12' }} bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 shadow-2xs space-y-3.5">
+                <div class="{{ count($galleryPhotos) > 0 ? 'lg:col-span-5' : 'lg:col-span-12' }} bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
                         <h2 class="text-sm font-bold text-slate-900 dark:text-white">Riwayat Proses Terkini</h2>
                         <span class="text-[11px] font-mono text-slate-400">{{ count($timelineEvents) }} aktivitas</span>
@@ -534,7 +535,7 @@
             <!-- Left 7 Cols: Billing G3 + Dokumen Resmi + Tagihan -->
             <div class="lg:col-span-7 space-y-5">
                 @if($billingCode || $shipment->billing_email_sent_at || $shipment->billing_bpn_file_path || $shipment->billing_bpn_number)
-                <div id="billing-bpn" class="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white shadow-sm space-y-4">
+                <div id="billing-bpn" class="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <div class="text-[11px] tracking-normal text-slate-400 font-bold">
@@ -579,11 +580,11 @@
                         @endif
                         <form action="{{ route('portal.bpn.store', $portalReviewToken) }}" method="POST" enctype="multipart/form-data" class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
                             @csrf
-                            <input type="text" name="bpn_number" placeholder="No. NTPN / BPN (Opsional)" value="{{ $shipment->billing_bpn_number }}"
+                            <input type="text" name="bpn_number" aria-label="Nomor NTPN atau BPN" placeholder="No. NTPN / BPN (Opsional)" value="{{ $shipment->billing_bpn_number }}"
                                    class="h-10 px-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-slate-400 text-xs font-mono w-full sm:w-48">
-                            <input type="file" name="bpn_file" required accept=".pdf,.jpg,.jpeg,.png"
+                            <input type="file" name="bpn_file" aria-label="Berkas BPN Billing" required accept=".pdf,.jpg,.jpeg,.png"
                                    class="text-[11px] text-slate-300 flex-1 min-w-[180px]">
-                            <button type="submit" class="min-h-[40px] px-4 rounded-xl bg-[#34C759] hover:bg-[#2EB84F] text-white text-xs font-bold cursor-pointer shrink-0">
+                            <button type="submit" class="min-h-[44px] sm:min-h-[40px] px-4 rounded-xl bg-[#34C759] hover:bg-[#2EB84F] text-white text-xs font-bold cursor-pointer shrink-0">
                                 Upload BPN Billing
                             </button>
                         </form>
@@ -592,9 +593,9 @@
                 @endif
 
                 <!-- Grouped Inset List: Dokumen Resmi -->
-                <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.05] dark:divide-white/[0.06] overflow-hidden shadow-2xs">
+                <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.05] dark:divide-white/[0.06] overflow-hidden">
                     <div class="px-4 py-3 flex items-center justify-between">
-                        <h2 class="text-xs font-bold tracking-normal text-slate-500">Dokumen Resmi Kepabeanan &amp; Operasional</h2>
+                        <h2 class="text-xs font-bold tracking-normal text-slate-500 dark:text-slate-400">Dokumen Resmi Kepabeanan &amp; Operasional</h2>
                     </div>
 
                     <!-- Row 1: PIB / PEB -->
@@ -602,7 +603,7 @@
                         <div class="min-w-0">
                             <div class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ $isExport ? 'Dokumen PEB (BC 3.0)' : 'Dokumen PIB (BC 2.0)' }}</div>
                             <div class="text-[11px] text-slate-400 font-mono truncate">
-                                No. Aju: {{ $ps['nomor_aju'] ?: 'Belum Terbit' }}
+                                No. Aju: {{ ($ps['nomor_aju'] ?? null) ?: 'Belum Terbit' }}
                                 @if(!empty($ps['nomor_daftar']))
                                     · Nopen: {{ $ps['nomor_daftar'] }}
                                 @endif
@@ -692,7 +693,7 @@
                 </div>
 
                 <!-- Grouped Inset List: Tagihan Invoice Aktif & Pembayaran DO -->
-                <div id="do-payment" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.05] dark:divide-white/[0.06] overflow-hidden shadow-2xs">
+                <div id="do-payment" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.05] dark:divide-white/[0.06] overflow-hidden">
                     <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                         <h2 class="text-xs font-bold tracking-normal text-slate-500">Tagihan &amp; Pembayaran ({{ ($clientInvoices ?? collect())->count() }})</h2>
                         @if(($invoiceTotals['count'] ?? 0) > 0)
@@ -780,8 +781,8 @@
                             @if(!in_array($dp->status, ['PAID', 'APPROVED'], true))
                                 <form action="{{ route('portal.do-payment.proof', [$portalReviewToken, $dp->id]) }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 pt-1">
                                     @csrf
-                                    <input type="file" name="proof_file" required accept=".pdf,.jpg,.jpeg,.png" class="text-[11px] flex-1 min-w-[180px]">
-                                    <button type="submit" class="min-h-[40px] px-4 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-bold cursor-pointer">
+                                    <input type="file" name="proof_file" aria-label="Unggah Bukti Pembayaran DO" required accept=".pdf,.jpg,.jpeg,.png" class="text-[11px] flex-1 min-w-[180px]">
+                                    <button type="submit" class="min-h-[44px] sm:min-h-[40px] px-4 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-bold cursor-pointer">
                                         {{ $dp->status === 'PROOF_UPLOADED' ? 'Ganti Bukti DO' : 'Upload Bukti DO' }}
                                     </button>
                                 </form>
@@ -792,14 +793,14 @@
             </div>
 
             <!-- Right 5 Cols: Unggah Berkas + Daftar Berkas Terlampir -->
-            <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4 shadow-2xs">
+            <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4">
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white">Unggah Berkas Tambahan</h2>
 
                 <form action="{{ route('portal.upload-token', $portalReviewToken) }}" method="POST" enctype="multipart/form-data" class="space-y-3.5">
                     @csrf
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Jenis Dokumen</label>
-                        <select name="document_type" required class="w-full h-11 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/25">
+                        <label for="portal_doc_type" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Jenis Dokumen</label>
+                        <select id="portal_doc_type" name="document_type" required class="w-full h-11 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/25">
                             <option value="BUKTI_BAYAR_BILLING">BPN / Bukti Bayar Billing Pabean</option>
                             <option value="INVOICE">Commercial Invoice</option>
                             <option value="PACKING_LIST">Packing List</option>
@@ -811,11 +812,11 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Berkas (PDF, JPG, PNG, XLS · Maks 15MB)</label>
-                        <input type="file" name="document_file" required class="w-full p-2.5 rounded-xl border border-dashed border-black/15 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7] file:text-white file:cursor-pointer">
+                        <label for="portal_doc_file" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Berkas (PDF, JPG, PNG, XLS · Maks 15MB)</label>
+                        <input id="portal_doc_file" type="file" name="document_file" required class="w-full p-2.5 rounded-xl border border-dashed border-black/15 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7] file:text-white file:cursor-pointer">
                     </div>
 
-                    <button type="submit" class="w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold transition-colors shadow-xs cursor-pointer">
+                    <button type="submit" class="w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold transition-colors cursor-pointer">
                         <i data-lucide="upload" class="w-4 h-4 shrink-0"></i>
                         <span>Kirim Berkas</span>
                     </button>
@@ -867,7 +868,7 @@
          role="dialog"
          aria-modal="true"
          aria-label="Galeri Foto Lapangan">
-        <div @click="closePhotoModal()" class="fixed inset-0 bg-black/70 backdrop-blur-sm"></div>
+        <div @click="closePhotoModal()" class="fixed inset-0 bg-black/75"></div>
         <div class="relative z-10 w-full max-w-4xl bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/10 dark:border-white/15 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
             <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/10 flex items-center justify-between gap-3">
                 <div class="min-w-0">
@@ -894,16 +895,16 @@
                 <button type="button"
                         x-show="galleryPhotos.length > 1"
                         @click="prevPhoto()"
-                        class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer transition-colors"
+                        class="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center cursor-pointer transition-colors"
                         aria-label="Foto Sebelumnya">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    <i data-lucide="chevron-left" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
                 <button type="button"
                         x-show="galleryPhotos.length > 1"
                         @click="nextPhoto()"
-                        class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer transition-colors"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center cursor-pointer transition-colors"
                         aria-label="Foto Berikutnya">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    <i data-lucide="chevron-right" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -930,7 +931,7 @@
     </div>
 
     <!-- 3. COMPACT FOOTER & WHATSAPP SUPPORT -->
-    <footer class="mt-auto border-t border-black/[0.06] dark:border-white/[0.08] bg-white/75 dark:bg-[#1C1C1E]/75">
+    <footer class="mt-auto border-t border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1E]">
         <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <span class="text-[11px] text-slate-400 dark:text-slate-500 text-center sm:text-left">
                 &copy; {{ date('Y') }} {{ $ps['company_name'] ?? 'PT Agung Trans Solusindo' }} - GENIE ERP Portal Terenkripsi

@@ -51,41 +51,45 @@
         this.uploadTargetLabel = label;
         this.uploadModalOpen = true;
     }
-}">
-    <!-- Summary Bar -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 p-4">
-            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Faktur Project</div>
-            <div class="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-1">{{ $ptiSummary['total_count'] }}</div>
-            <div class="text-[11px] text-slate-500 mt-1">Keluaran: {{ $ptiSummary['keluaran_count'] }} &bull; Masukan: {{ $ptiSummary['masukan_count'] }}</div>
+}"
+@keydown.escape.window="showCreateTaxModal = false; uploadModalOpen = false">
+    <!-- Unified Seamless Metric Strip -->
+    <section aria-label="Ringkasan Faktur Pajak Project"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Faktur Project</div>
+                <div class="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white mt-1">{{ $ptiSummary['total_count'] }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">Keluaran: {{ $ptiSummary['keluaran_count'] }} &bull; Masukan: {{ $ptiSummary['masukan_count'] }}</div>
+            </div>
+            <div class="p-4 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">e-Faktur Coretax Terunggah</div>
+                <div class="text-2xl font-semibold font-mono tabular-nums mt-1 {{ ($ptiSummary['uploaded_coretax_count'] ?? 0) > 0 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-900 dark:text-white' }}">{{ $ptiSummary['uploaded_coretax_count'] }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Dokumen PDF / XML / CSV Coretax</div>
+            </div>
+            <div class="p-4">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Sah DJP / Lapor SPT Masa</div>
+                <div class="text-2xl font-semibold font-mono tabular-nums mt-1 {{ ($ptiSummary['reported_spt_count'] ?? 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white' }}">{{ $ptiSummary['reported_spt_count'] }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tervalidasi pelaporan SPT PPN</div>
+            </div>
+            <div class="p-4 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Draft / Menunggu Coretax</div>
+                <div class="text-2xl font-semibold font-mono tabular-nums mt-1 {{ ($ptiSummary['pending_count'] ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">{{ $ptiSummary['pending_count'] }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Belum diunggah / dilaporkan</div>
+            </div>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 p-4">
-            <div class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8]">e-Faktur Coretax Terunggah</div>
-            <div class="text-2xl font-bold font-mono tabular-nums text-[#0284c7] dark:text-[#38bdf8] mt-1">{{ $ptiSummary['uploaded_coretax_count'] }}</div>
-            <div class="text-[11px] text-slate-500 mt-1">Dokumen PDF / XML / CSV Coretax</div>
-        </div>
-        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 p-4">
-            <div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Sah DJP / Lapor SPT Masa</div>
-            <div class="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">{{ $ptiSummary['reported_spt_count'] }}</div>
-            <div class="text-[11px] text-slate-500 mt-1">Tervalidasi pelaporan SPT PPN</div>
-        </div>
-        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 p-4">
-            <div class="text-[11px] font-semibold text-amber-700 dark:text-amber-400">Draft / Menunggu Coretax</div>
-            <div class="text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400 mt-1">{{ $ptiSummary['pending_count'] }}</div>
-            <div class="text-[11px] text-slate-500 mt-1">Belum diunggah / dilaporkan</div>
-        </div>
-    </div>
+    </section>
 
-    <!-- Header Card & CTA -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden">
-        <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <!-- Header & Table Surface -->
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <i data-lucide="file-check-2" class="w-4 h-4 text-[#0284c7]"></i>
                     <span>Pelaporan Faktur Pajak per Project &amp; Upload e-Faktur Coretax</span>
                 </h3>
                 <p class="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Catat nomor seri faktur pajak (NSFP/Coretax), status pelaporan SPT Masa PPN per project/shipment, dan unggah arsip e-Faktur dari Coretax DJP (PDF, XML, CSV, XLSX, Gambar).
+                    Catat nomor seri faktur pajak (NSFP/Coretax), status pelaporan SPT Masa PPN per project/shipment, dan unggah arsip e-Faktur dari Coretax DJP.
                 </p>
             </div>
             @if($canManageTax)
@@ -97,9 +101,9 @@
             @endif
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="table-responsive">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10">
+                <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
                         <th class="py-3 px-4">Project &amp; Invoice</th>
                         <th class="py-3 px-4">Arah &amp; Kode</th>
@@ -138,28 +142,28 @@
                                 @endif
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap">
-                                <span class="px-2 py-0.5 rounded text-[10.5px] font-bold {{ $pti->tax_direction === 'KELUARAN' ? 'bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300' : 'bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300' }}">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ $pti->tax_direction === 'KELUARAN' ? 'bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/50' : 'bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800/50' }}">
                                     {{ $pti->tax_direction }}
                                 </span>
-                                <div class="text-[11px] font-mono text-slate-500 mt-1">Kode: {{ $pti->faktur_kode_transaksi ?? '04' }}</div>
+                                <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">Kode: {{ $pti->faktur_kode_transaksi ?? '04' }}</div>
                             </td>
                             <td class="py-3 px-4 min-w-[175px]">
                                 <div class="font-mono font-bold text-slate-900 dark:text-white">{{ $pti->nomor_faktur_pajak ?: 'Belum ada NSFP' }}</div>
-                                <div class="text-[11px] text-slate-500 tabular-nums mt-0.5">
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                                     Tgl: {{ $pti->tanggal_faktur?->format('d/m/Y') ?? '-' }} &bull; Masa: {{ $pti->masa_pajak ?? '-' }}
                                 </div>
                                 @if($pti->coretax_reference)
-                                    <div class="text-[10.5px] font-mono text-slate-500 mt-0.5">Ref Coretax: {{ $pti->coretax_reference }}</div>
+                                    <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">Ref Coretax: {{ $pti->coretax_reference }}</div>
                                 @endif
                             </td>
                             <td class="py-3 px-4 min-w-[170px]">
                                 <div class="font-semibold text-slate-800 dark:text-slate-100">{{ $pti->nama_lawan_transaksi ?: ($pti->shipment?->client?->name ?? '-') }}</div>
-                                <div class="text-[11px] font-mono text-slate-500">{{ $pti->npwp_lawan_transaksi ?: ($pti->shipment?->client?->npwp ?? '-') }}</div>
+                                <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $pti->npwp_lawan_transaksi ?: ($pti->shipment?->client?->npwp ?? '-') }}</div>
                             </td>
                             <td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">
                                 <div class="text-slate-700 dark:text-slate-300">DPP: Rp {{ number_format((float) $pti->dpp_idr, 0, ',', '.') }}</div>
                                 @if((float) $pti->dpp_nilai_lain_idr > 0)
-                                    <div class="text-[10.5px] text-slate-500">DPP Lain: Rp {{ number_format((float) $pti->dpp_nilai_lain_idr, 0, ',', '.') }}</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400">DPP Lain: Rp {{ number_format((float) $pti->dpp_nilai_lain_idr, 0, ',', '.') }}</div>
                                 @endif
                                 <div class="font-bold text-[#0284c7] dark:text-[#38bdf8]">PPN: Rp {{ number_format((float) $pti->ppn_idr, 0, ',', '.') }}</div>
                             </td>
@@ -171,18 +175,18 @@
                                         <span class="truncate max-w-[140px]">{{ $pti->efaktur_file_name ?: 'e-Faktur Coretax' }}</span>
                                     </a>
                                     @if(!empty($pti->coretax_parsed_meta['source_format']))
-                                        <div class="text-[10px] font-mono text-slate-500 mt-1">Auto-parse: {{ $pti->coretax_parsed_meta['source_format'] }}</div>
+                                        <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">Auto-parse: {{ $pti->coretax_parsed_meta['source_format'] }}</div>
                                     @endif
                                 @else
-                                    <span class="text-[11px] text-slate-400 italic">Belum ada file Coretax</span>
+                                    <span class="text-[11px] text-slate-500 dark:text-slate-400 italic">Belum ada file Coretax</span>
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-center whitespace-nowrap">
-                                <span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold border {{ $stCls }}">
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border {{ $stCls }}">
                                     {{ $pti->status_label }}
                                 </span>
                                 @if($pti->reported_at)
-                                    <div class="text-[10px] text-slate-500 tabular-nums mt-1">Lapor: {{ $pti->reported_at->format('d/m/Y H:i') }}</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-1">Lapor: {{ $pti->reported_at->format('d/m/Y H:i') }}</div>
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-right whitespace-nowrap">
@@ -219,18 +223,18 @@
         </div>
     </div>
 
-    <!-- Max-Large Centered Modal: Catat Faktur Pajak per Project & Upload e-Faktur Coretax -->
-    <div x-show="showCreateTaxModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
-        <div @click="showCreateTaxModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <!-- Modal: Catat Faktur Pajak per Project & Upload e-Faktur Coretax -->
+    <div x-show="showCreateTaxModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="pti-create-title" class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6">
+        <div @click="showCreateTaxModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
-            <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
+            <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
                 <div class="max-w-4xl mx-auto w-full flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center">
                             <i data-lucide="file-check-2" class="w-4 h-4"></i>
                         </div>
                         <div>
-                            <h3 class="text-[16px] font-semibold text-slate-900 dark:text-white">Catat Pelaporan Faktur Pajak Project &amp; Upload e-Faktur Coretax</h3>
+                            <h3 id="pti-create-title" class="text-[16px] font-semibold text-slate-900 dark:text-white">Catat Pelaporan Faktur Pajak Project &amp; Upload e-Faktur Coretax</h3>
                             <p class="text-[12px] text-slate-500 dark:text-slate-400">Terhubung otomatis ke Finance &amp; Accounting. Upload XML/CSV Coretax akan otomatis membaca NSFP, NPWP, DPP &amp; PPN bila dikosongkan.</p>
                         </div>
                     </div>
@@ -369,13 +373,13 @@
     </div>
 
     <!-- Modal Upload / Ganti File e-Faktur Coretax untuk Faktur Eksisting -->
-    <div x-show="uploadModalOpen" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-[210] flex items-center justify-center p-3 sm:p-6">
-        <div @click="uploadModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div x-show="uploadModalOpen" x-cloak role="dialog" aria-modal="true" aria-labelledby="pti-upload-title" class="fixed inset-0 z-[210] flex items-center justify-center p-3 sm:p-6">
+        <div @click="uploadModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full max-w-7xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-[#1C1C1E] text-[13px] flex flex-col shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
-            <div class="sticky top-0 z-10 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
+            <div class="sticky top-0 z-10 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.1] px-5 sm:px-8 py-4">
                 <div class="max-w-2xl mx-auto w-full flex items-center justify-between gap-3">
                     <div>
-                        <h3 class="text-[16px] font-semibold text-slate-900 dark:text-white">Upload File e-Faktur Coretax</h3>
+                        <h3 id="pti-upload-title" class="text-[16px] font-semibold text-slate-900 dark:text-white">Upload File e-Faktur Coretax</h3>
                         <p class="text-[12px] text-slate-500 dark:text-slate-400" x-text="uploadTargetLabel"></p>
                     </div>
                     <button type="button" @click="uploadModalOpen = false" class="btn-apple-gray !min-h-[36px] !px-3 !text-xs cursor-pointer">Tutup</button>
@@ -385,18 +389,18 @@
                 <form :action="'/finance/tax/project-faktur/' + uploadTargetId + '/upload-efaktur'" method="POST" enctype="multipart/form-data" class="max-w-2xl mx-auto w-full space-y-4">
                     @csrf
                     <div>
-                        <label class="block font-semibold mb-1.5 text-xs">File e-Faktur Coretax (PDF / XML / CSV / XLSX / Gambar) *</label>
-                        <input type="file" name="efaktur_file" required accept=".pdf,.xml,.csv,.xlsx,.xls,.jpg,.jpeg,.png"
-                               class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0284c7] file:text-white cursor-pointer">
+                        <label for="pti_upload_file" class="block font-semibold mb-1.5 text-xs text-slate-700 dark:text-slate-300">File e-Faktur Coretax (PDF / XML / CSV / XLSX / Gambar) *</label>
+                        <input id="pti_upload_file" type="file" name="efaktur_file" required accept=".pdf,.xml,.csv,.xlsx,.xls,.jpg,.jpeg,.png"
+                               class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0284c7] file:text-white cursor-pointer">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs">Nomor Faktur Pajak (Opsional / Auto dari XML)</label>
-                            <input type="text" name="nomor_faktur_pajak" placeholder="0400260000123456" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <label for="pti_upload_nsfp" class="block font-semibold mb-1.5 text-xs text-slate-700 dark:text-slate-300">Nomor Faktur Pajak (Opsional / Auto dari XML)</label>
+                            <input id="pti_upload_nsfp" type="text" name="nomor_faktur_pajak" placeholder="0400260000123456" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs">Referensi / Status Coretax</label>
-                            <select name="reporting_status" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                            <label for="pti_upload_status" class="block font-semibold mb-1.5 text-xs text-slate-700 dark:text-slate-300">Referensi / Status Coretax</label>
+                            <select id="pti_upload_status" name="reporting_status" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                                 <option value="UPLOADED_CORETAX">Terunggah ke Coretax</option>
                                 <option value="APPROVED_DJP">Approved DJP (e-Faktur Sah)</option>
                                 <option value="REPORTED_SPT">Dilaporkan SPT Masa PPN</option>
@@ -404,8 +408,8 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block font-semibold mb-1.5 text-xs">No. Referensi Coretax / SPT</label>
-                        <input type="text" name="coretax_reference" placeholder="CTX-REF-202612" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                        <label for="pti_upload_ref" class="block font-semibold mb-1.5 text-xs text-slate-700 dark:text-slate-300">No. Referensi Coretax / SPT</label>
+                        <input id="pti_upload_ref" type="text" name="coretax_reference" placeholder="CTX-REF-202612" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
                     </div>
                     <div class="flex justify-end gap-2.5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
                         <button type="button" @click="uploadModalOpen = false" class="btn-apple-gray !min-h-[40px] !px-4 cursor-pointer">Batal</button>

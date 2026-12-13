@@ -10,7 +10,7 @@
     $isNhiActive = (bool) ($shipment?->nhi_received);
 @endphp
 
-<div class="rounded-2xl bg-sky-50/75 dark:bg-sky-950/25 border border-sky-200/80 dark:border-sky-800/50 p-4 text-xs space-y-3 shadow-2xs">
+<div class="rounded-2xl bg-sky-50/70 dark:bg-sky-950/25 border border-sky-200 dark:border-sky-800/50 p-4 text-xs space-y-3">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
         <div class="flex items-start gap-2.5">
             <div class="w-8 h-8 rounded-xl bg-[#0284c7]/15 text-[#0284c7] flex items-center justify-center shrink-0">
@@ -19,7 +19,7 @@
             <div>
                 <div class="font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-1.5">
                     <span>Tarik Data Paralel CEISA 4.0 ({{ $docLabel }})</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#0284c7]/15 text-[#0284c7]">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#0284c7]/10 text-[#0284c7] tabular-nums">
                         STATUS: {{ $doc->status ?: 'DRAFT' }}
                     </span>
                 </div>
@@ -29,9 +29,9 @@
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-semibold shrink-0 tabular-nums">
             @if(!empty($doc->nomor_daftar))
-                <span class="px-2 py-0.5 rounded bg-white/80 dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/15">
+                <span class="px-2 py-0.5 rounded bg-white dark:bg-[#1C1C1E] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/15">
                     No. Daftar: {{ $doc->nomor_daftar }}
                 </span>
             @endif

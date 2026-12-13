@@ -51,48 +51,52 @@
         </x-slot>
     </x-module-header>
 
-    <!-- Bento Grid Summary Cards -->
+    <!-- Unified Hairline Metric Strip -->
     @php
         $totalGross = $payrollRun->payslips->sum('gross');
         $totalDeductions = $payrollRun->payslips->sum('deductions');
         $totalNet = $payrollRun->payslips->sum('net');
         $totalStaff = $payrollRun->payslips->count();
     @endphp
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs">
-            <span class="text-[11px] font-bold tracking-normal text-slate-400">Total Karyawan</span>
-            <div class="text-2xl font-bold font-mono text-slate-900 mt-1">{{ $totalStaff }} Orang</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">Staf aktif terdaftar</p>
-        </div>
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+            <div class="p-4 sm:p-5">
+                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Karyawan</span>
+                <div class="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1 tabular-nums">{{ $totalStaff }} Orang</div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Staf aktif terdaftar</p>
+            </div>
 
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs">
-            <span class="text-[11px] font-bold tracking-normal text-slate-400">Total Gaji Kotor (Gross)</span>
-            <div class="text-2xl font-bold font-mono text-slate-900 mt-1">Rp {{ number_format($totalGross, 0, ',', '.') }}</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">Termasuk tunjangan & lembur</p>
-        </div>
+            <div class="p-4 sm:p-5">
+                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Gaji Kotor (Gross)</span>
+                <div class="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1 tabular-nums">Rp {{ number_format($totalGross, 0, ',', '.') }}</div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Termasuk tunjangan &amp; lembur</p>
+            </div>
 
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-slate-200/80 shadow-xs">
-            <span class="text-[11px] font-bold tracking-normal text-rose-500">Total Potongan Resmi</span>
-            <div class="text-2xl font-bold font-mono text-rose-600 mt-1">Rp {{ number_format($totalDeductions, 0, ',', '.') }}</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">BPJS TK, Kesehatan, Kasbon & PPh 21</p>
-        </div>
+            <div class="p-4 sm:p-5">
+                <span class="text-[11px] font-semibold text-rose-600 dark:text-rose-400">Total Potongan Resmi</span>
+                <div class="text-2xl font-bold font-mono {{ $totalDeductions > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500' }} mt-1 tabular-nums">Rp {{ number_format($totalDeductions, 0, ',', '.') }}</div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">BPJS TK, Kesehatan, Kasbon &amp; PPh 21</p>
+            </div>
 
-        <div class="bg-white dark:bg-[#1C1C1E] p-5 rounded-3xl border border-emerald-200 bg-emerald-50/30 shadow-xs">
-            <span class="text-[11px] font-bold tracking-normal text-emerald-700">Total Take Home Pay (Net)</span>
-            <div class="text-2xl font-semibold font-mono text-emerald-700 mt-1">Rp {{ number_format($totalNet, 0, ',', '.') }}</div>
-            <p class="text-[11px] text-emerald-600 font-medium mt-0.5">Total dana yang dicairkan</p>
+            <div class="p-4 sm:p-5 bg-emerald-500/[0.04] dark:bg-emerald-500/[0.06]">
+                <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Total Take Home Pay (Net)</span>
+                <div class="text-2xl font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">Rp {{ number_format($totalNet, 0, ',', '.') }}</div>
+                <p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">Total dana yang dicairkan</p>
+            </div>
         </div>
     </div>
 
     <!-- Tabel Daftar Slip Gaji Per Karyawan -->
-    <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-        <h2 class="text-base font-bold text-slate-900">Daftar Rincian Penggajian Karyawan</h2>
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <h2 class="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">Daftar Rincian Penggajian Karyawan</h2>
+        </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-slate-200">
-            <table class="w-full text-left text-xs text-slate-600">
-                <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200">
+        <div class="table-responsive">
+            <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                <thead class="bg-slate-50 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
-                        <th class="px-4 py-3">Nama Pegawai & NIK</th>
+                        <th class="px-4 py-3">Nama Pegawai &amp; NIK</th>
                         <th class="px-4 py-3">Rekening Bank</th>
                         <th class="px-4 py-3">Gaji Kotor</th>
                         <th class="px-4 py-3">Potongan</th>
@@ -100,31 +104,31 @@
                         <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="divide-y divide-black/[0.06] dark:divide-white/[0.06] tabular-nums">
                     @foreach($payrollRun->payslips as $slip)
-                        <tr class="hover:bg-slate-50/70 transition">
+                        <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.025] transition-colors">
                             <td class="px-4 py-3">
-                                <div class="font-bold text-slate-900">{{ $slip->employee?->full_name }}</div>
-                                <div class="text-[11px] font-mono text-slate-400">{{ $slip->employee?->nik }} / {{ $slip->employee?->position }}</div>
+                                <div class="font-semibold text-slate-900 dark:text-white">{{ $slip->employee?->full_name }}</div>
+                                <div class="text-[11px] font-mono text-slate-400 dark:text-slate-500">{{ $slip->employee?->nik }} / {{ $slip->employee?->position }}</div>
                             </td>
                             <td class="px-4 py-3">
-                                <div class="font-bold text-slate-800">{{ $slip->employee?->bank_name ?: 'BCA' }}</div>
-                                <div class="font-mono text-slate-500">{{ $slip->employee?->bank_account_number ?: '-' }}</div>
+                                <div class="font-semibold text-slate-800 dark:text-slate-200">{{ $slip->employee?->bank_name ?: 'BCA' }}</div>
+                                <div class="font-mono text-slate-500 dark:text-slate-400">{{ $slip->employee?->bank_account_number ?: '-' }}</div>
                             </td>
-                            <td class="px-4 py-3 font-mono font-medium text-slate-800">
+                            <td class="px-4 py-3 font-mono font-medium text-slate-800 dark:text-slate-200">
                                 Rp {{ number_format((float) $slip->gross, 0, ',', '.') }}
                             </td>
-                            <td class="px-4 py-3 font-mono text-rose-600 font-medium">
+                            <td class="px-4 py-3 font-mono text-rose-600 dark:text-rose-400 font-medium">
                                 Rp {{ number_format((float) $slip->deductions, 0, ',', '.') }}
                             </td>
-                            <td class="px-4 py-3 font-mono font-bold text-emerald-700 text-sm">
+                            <td class="px-4 py-3 font-mono font-bold text-emerald-700 dark:text-emerald-400 text-sm">
                                 Rp {{ number_format((float) $slip->net, 0, ',', '.') }}
                             </td>
-                            <td class="px-4 py-3 text-right">
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
                                 <a href="{{ route('hrm.payslips.print', $slip->id) }}" target="_blank"
-                                   class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition" rel="noopener noreferrer">
-                                    <svg class="w-3.5 h-3.5 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                                    Cetak Slip Gaji
+                                   class="btn-apple-gray !h-8 !px-3 !text-xs inline-flex items-center gap-1.5" rel="noopener noreferrer">
+                                    <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                                    <span>Cetak Slip Gaji</span>
                                 </a>
                             </td>
                         </tr>

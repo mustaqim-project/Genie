@@ -108,59 +108,80 @@ window.openRollbackModalForStage = function(stageCode) {
                 <span class="text-slate-800 dark:text-white font-mono font-semibold">{{ $shipment->shipment_number ?? $shipment->project_no }}</span>
             </div>
             
-            <div class="flex flex-wrap items-center gap-2.5">
-                <h1 class="text-2xl sm:text-3xl font-semibold font-mono text-slate-900 dark:text-white tracking-tight">
+            <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-2xl sm:text-3xl font-semibold font-mono text-slate-900 dark:text-white tracking-tight mb-0">
                     {{ $shipment->shipment_number ?? $shipment->project_no }}
                 </h1>
 
                 <!-- Type Badge: BC 2.0 or BC 3.0 -->
                 @if($shipment->type === 'EXPORT')
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 border border-indigo-200/80">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60">
                         BC 3.0 (PEB)
                     </span>
                 @else
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono bg-sky-50 dark:bg-sky-950/60 text-[#0284c7] border border-sky-200/80">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono bg-sky-50 dark:bg-sky-950/60 text-[#0284c7] dark:text-[#38BDF8] border border-sky-200/80 dark:border-sky-800/60">
                         BC 2.0 (PIB)
                     </span>
                 @endif
 
-                <!-- Client Pill Badge -->
-                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-black/5 dark:bg-white/10 text-slate-800 dark:text-white border border-black/5 dark:border-white/10">
-                    {{ $shipment->client?->name ?? 'Klien Forwarder' }}
-                </span>
-
                 <!-- SLA Status Badge -->
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold tracking-normal
-                    @if($shipment->sla_status === 'late') bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30
-                    @elseif($shipment->sla_status === 'warn') bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30
-                    @else bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 @endif">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-normal
+                    @if($shipment->sla_status === 'late') bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/25
+                    @elseif($shipment->sla_status === 'warn') bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25
+                    @else bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 @endif">
                     {{ $shipment->sla_label }}
                 </span>
 
                 @if($shipment->customs_channel)
-                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase
-                        @if($shipment->customs_channel === 'HIJAU') bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20
-                        @elseif($shipment->customs_channel === 'KUNING') bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border border-yellow-500/20
-                        @else bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 @endif">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase
+                        @if($shipment->customs_channel === 'HIJAU') bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25
+                        @elseif($shipment->customs_channel === 'KUNING') bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25
+                        @else bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/25 @endif">
                         Jalur {{ $shipment->customs_channel }}
+                    </span>
+                @endif
+
+                @if($isBillingLocked)
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25"
+                          title="Billing MPN G3 telah terbit di DJBC. Dokumen pabean terkunci (Read-Only).">
+                        <i data-lucide="lock" class="w-3 h-3"></i>
+                        <span>Terkunci</span>
                     </span>
                 @endif
             </div>
 
-            <!-- Subtitle BL & ETA info -->
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
-                <span>BL {{ $shipment->bl_number ?? $shipment->nomor_bl_awb ?? '-' }}</span>
-                <span class="text-slate-300 dark:text-slate-700 mx-1.5">/</span>
+            <!-- Subtitle Client, BL & ETA info -->
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
+                <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $shipment->client?->name ?? 'Klien Forwarder' }}</span>
+                <span class="text-slate-300 dark:text-slate-700">&bull;</span>
+                <span class="font-mono">BL {{ $shipment->bl_number ?? $shipment->nomor_bl_awb ?? '-' }}</span>
+                <span class="text-slate-300 dark:text-slate-700">&bull;</span>
                 <span>ETA {{ $shipment->eta_date ? $shipment->eta_date->format('d M') : ($shipment->actual_arrival_date ? $shipment->actual_arrival_date->format('d M') : 'TBA') }}</span>
                 @if($shipment->nomor_aju)
-                    <span class="text-slate-300 dark:text-slate-700 mx-1.5">/</span>
-                    <span>Aju: {{ $shipment->nomor_aju }}</span>
+                    <span class="text-slate-300 dark:text-slate-700">&bull;</span>
+                    <span class="font-mono">Aju: {{ $shipment->nomor_aju }}</span>
                 @endif
             </p>
         </div>
 
-        <!-- Quick Top Action Buttons (Icon-Only Apple HIG Compact Group) -->
-        <div class="flex items-center gap-1.5 flex-wrap justify-end">
+        <!-- Primary Actions + Contextual Action Menu (Section 5 Compliance) -->
+        <div class="flex items-center gap-2 flex-wrap sm:justify-end">
+            <a href="{{ route('core.document.review', $shipment->id) }}"
+               class="btn-apple-filled !h-9 !px-3.5 !text-xs"
+               title="Preview &amp; Review Draft PIB/PEB bersama Klien">
+                <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+                <span>Review {{ ($shipment->type === 'EXPORT' ? 'PEB' : 'PIB') }}</span>
+            </a>
+
+            <button type="button"
+                    onclick="openViewPreviousProcessModal()"
+                    class="btn-apple-gray !h-9 !px-3 !text-xs"
+                    title="Lihat rincian riwayat dan seluruh proses sebelumnya dari Pos 1 hingga Pos berjalan"
+                    aria-label="Lihat Proses Sebelumnya">
+                <i data-lucide="eye" class="w-3.5 h-3.5 text-[#0284c7] dark:text-[#0A84FF]"></i>
+                <span class="hidden sm:inline">Lihat Proses Sebelumnya</span>
+            </button>
+
             <x-contextual-email-trigger
                 account-code="document"
                 linked-module="document"
@@ -171,157 +192,137 @@ window.openRollbackModalForStage = function(stageCode) {
                 label="Email Dokumen"
                 :compact="true"
             />
-            <!-- Tombol Lihat Proses Sebelumnya -->
-            <button type="button" 
-                    onclick="openViewPreviousProcessModal()"
-                    class="w-9 h-9 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-[#0284c7] inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                    title="Lihat rincian riwayat dan seluruh proses sebelumnya dari Pos 1 hingga Pos berjalan"
-                    aria-label="Lihat Proses Sebelumnya">
-                <i data-lucide="eye" class="w-4 h-4 text-[#0284c7]"></i>
-            </button>
 
-            <!-- Tombol Preview & Review PIB/PEB -->
-            <a href="{{ route('core.document.review', $shipment->id) }}"
-               class="h-9 px-3 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 inline-flex items-center gap-1.5 text-xs font-bold transition-colors shadow-2xs"
-               title="Preview & Review Draft PIB/PEB bersama Customer">
-                <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
-                <span>Review {{ ($shipment->type === 'EXPORT' ? 'PEB' : 'PIB') }}</span>
-            </a>
+            <x-action-menu label="Lainnya" size="md" :width="256" title="Menu Aksi Proyek Pengapalan">
+                @can('create', \App\Models\ClientInvoice::class)
+                    <a href="{{ route('finance.invoices.create', ['create_from_project' => $shipment->id]) }}"
+                       role="menuitem"
+                       class="action-menu-item">
+                        <i data-lucide="file-plus-2" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                        <span>Buat Invoice</span>
+                    </a>
+                @endcan
 
-            @can('create', \App\Models\ClientInvoice::class)
-                <a href="{{ route('finance.invoices.create', ['create_from_project' => $shipment->id]) }}"
-                   class="h-9 px-3 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/80 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1.5 text-xs font-bold transition-colors shadow-2xs"
-                   title="Buat Invoice Penagihan dari Pengeluaran Project ini">
-                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
-                    <span>Buat Invoice</span>
-                </a>
-            @endcan
-
-            <!-- Matriks Tracing 11 Pos -->
-            <a href="{{ route('core.tracking.index') }}" 
-               class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs"
-               title="Buka Matriks Tracing 11 Pos & Workload Tim"
-               aria-label="Matriks Tracing">
-                <i data-lucide="milestone" class="w-4 h-4 text-slate-500"></i>
-            </a>
-
-            <!-- Cetak PIB / PEB -->
-            @if($shipment->type === 'EXPORT')
-                <a href="{{ route('pdf.peb', $shipment->id) }}" target="_blank"
-                   class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs"
-                   title="Cetak PEB BC 3.0 (PDF)"
-                   aria-label="Cetak PEB" rel="noopener noreferrer">
-                    <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
-                </a>
-            @else
-                <a href="{{ route('pdf.pib', $shipment->id) }}" target="_blank"
-                   class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs"
-                   title="Cetak PIB BC 2.0 (PDF)"
-                   aria-label="Cetak PIB" rel="noopener noreferrer">
-                    <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
-                </a>
-            @endif
-
-            <!-- Cetak Billing MPN -->
-            @if($shipment->ceisaDocument?->kode_billing || $shipment->billing_code)
-                <a href="{{ route('pdf.billing', $shipment->id) }}" target="_blank"
-                   class="w-9 h-9 rounded-xl border border-purple-300 dark:border-purple-800 bg-purple-50/80 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-400 inline-flex items-center justify-center transition-colors shadow-2xs"
-                   title="Cetak Billing MPN G3 (PDF)"
-                   aria-label="Cetak Billing" rel="noopener noreferrer">
-                    <i data-lucide="receipt" class="w-4 h-4"></i>
-                </a>
-            @endif
-
-            <!-- Cetak Surat Permohonan DO -->
-            <a href="{{ route('pdf.do-request', $shipment->id) }}" target="_blank"
-               class="w-9 h-9 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-400 inline-flex items-center justify-center transition-colors shadow-2xs" 
-               title="Surat Permohonan Rilis DO ke Pelayaran"
-               aria-label="Surat DO" rel="noopener noreferrer">
-                <i data-lucide="ship" class="w-4 h-4 text-amber-600"></i>
-            </a>
-
-            <!-- Kirim Draft Pabean (Divisi Dokumen) -->
-            <button type="button" 
-                    onclick="document.getElementById('modal-send-document-draft')?.classList.remove('hidden')"
-                    class="h-9 px-2.5 rounded-xl border border-indigo-300 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-400 inline-flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer text-xs font-semibold"
-                    title="Kirim Review Draft PIB/PEB ke Klien via Divisi Dokumen">
-                <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                <span>Kirim Draft Pabean</span>
-            </button>
-            <a href="{{ route('emails.preview.document', $shipment->id) }}" target="_blank"
-               class="w-9 h-9 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-white dark:bg-[#2C2C2E] hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center transition-colors shadow-2xs"
-               title="Pratinjau Email Draft Pabean PIB/PEB (Divisi Dokumen)"
-               aria-label="Email Pabean" rel="noopener noreferrer">
-                <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
-            </a>
-
-            <!-- Portal Pelacakan Klien & Timer Button -->
-            <button type="button" 
-                    onclick="openPortalModalShow()"
-                    class="w-9 h-9 rounded-xl border inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer relative {{ $shipment->isPortalActive() ? 'border-[#0284c7]/40 bg-[#0284c7]/10 text-[#0284c7]' : 'border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10' }}"
-                    title="Bagikan Tautan Pelacakan Portal Klien & Atur Timer"
-                    aria-label="Portal Klien">
-                <i data-lucide="share-2" class="w-4 h-4"></i>
-                @if($shipment->isPortalActive())
-                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#34C759]"></span>
-                @endif
-            </button>
-
-            <!-- Tombol Buka Pos / Rollback (Hanya jika belum billing) -->
-            @if($canRollback && $currentIdx > 0)
-                @if($isBillingLocked)
-                    <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 inline-flex items-center justify-center cursor-help"
-                         title="Billing MPN G3 telah terbit di DJBC. Dokumen pabean terkunci (Read-Only).">
-                        <i data-lucide="lock" class="w-4 h-4 text-amber-600"></i>
-                    </div>
-                @else
-                    <button type="button" 
-                            onclick="document.getElementById('modal-rollback-stage')?.classList.remove('hidden')"
-                            class="w-9 h-9 rounded-xl border border-amber-400/40 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                            title="Buka atau kembalikan proses ke pos sebelumnya untuk perbaikan data"
-                            aria-label="Rollback Pos">
-                        <i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-600"></i>
-                    </button>
-                @endif
-            @endif
-
-            <!-- Ubah Info Proyek -->
-            <button type="button" onclick="document.getElementById('modal-edit-project')?.classList.remove('hidden')" 
-                    class="w-9 h-9 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                    title="Ubah Rincian Proyek"
-                    aria-label="Ubah Proyek">
-                <i data-lucide="pencil" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
-            </button>
-
-            <!-- Sinkron dari Berkas Fisik -->
-            <form action="{{ route('core.document.sync-from-docs', $shipment->id) }}" method="POST" class="inline">
-                @csrf
-                <button type="submit" 
-                        class="w-9 h-9 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                        title="Pindai ulang seluruh berkas terlampir dan perbarui data proyek secara otomatis"
-                        aria-label="Sinkron Berkas">
-                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <button type="button"
+                        role="menuitem"
+                        onclick="document.getElementById('modal-send-document-draft')?.classList.remove('hidden')"
+                        class="action-menu-item">
+                    <i data-lucide="send" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                    <span>Kirim Draft Pabean</span>
                 </button>
-            </form>
 
-            @if($shipment->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
-                <form action="{{ route('core.document.destroy', $shipment->id) }}" method="POST" class="inline"
-                      onsubmit="return confirmSweetAlert(event, 'Hapus draft proyek {{ $shipment->project_no }} beserta seluruh aset file dokumen yang terunggah? Tindakan ini tidak dapat dibatalkan.');">
+                <a href="{{ route('emails.preview.document', $shipment->id) }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   role="menuitem"
+                   class="action-menu-item">
+                    <i data-lucide="mail-open" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                    <span>Pratinjau Email Pabean</span>
+                </a>
+
+                <button type="button"
+                        role="menuitem"
+                        onclick="openPortalModalShow()"
+                        class="action-menu-item">
+                    <i data-lucide="share-2" class="w-4 h-4 text-[#0284c7] dark:text-[#0A84FF] shrink-0"></i>
+                    <span>Portal Klien {{ $shipment->isPortalActive() ? '(Aktif)' : '' }}</span>
+                </button>
+
+                <a href="{{ route('core.tracking.index') }}"
+                   role="menuitem"
+                   class="action-menu-item">
+                    <i data-lucide="milestone" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                    <span>Matriks Tracing 11 Pos</span>
+                </a>
+
+                <div class="action-menu-divider"></div>
+
+                @if($shipment->type === 'EXPORT')
+                    <a href="{{ route('pdf.peb', $shipment->id) }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       role="menuitem"
+                       class="action-menu-item">
+                        <i data-lucide="printer" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                        <span>Cetak PEB BC 3.0 (PDF)</span>
+                    </a>
+                @else
+                    <a href="{{ route('pdf.pib', $shipment->id) }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       role="menuitem"
+                       class="action-menu-item">
+                        <i data-lucide="printer" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                        <span>Cetak PIB BC 2.0 (PDF)</span>
+                    </a>
+                @endif
+
+                @if($shipment->ceisaDocument?->kode_billing || $shipment->billing_code)
+                    <a href="{{ route('pdf.billing', $shipment->id) }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       role="menuitem"
+                       class="action-menu-item">
+                        <i data-lucide="receipt" class="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0"></i>
+                        <span>Cetak Billing MPN G3 (PDF)</span>
+                    </a>
+                @endif
+
+                <a href="{{ route('pdf.do-request', $shipment->id) }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   role="menuitem"
+                   class="action-menu-item">
+                    <i data-lucide="ship" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                    <span>Surat Permohonan DO (PDF)</span>
+                </a>
+
+                <div class="action-menu-divider"></div>
+
+                <button type="button"
+                        role="menuitem"
+                        onclick="document.getElementById('modal-edit-project')?.classList.remove('hidden')"
+                        class="action-menu-item">
+                    <i data-lucide="pencil" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
+                    <span>Ubah Rincian Proyek</span>
+                </button>
+
+                <form action="{{ route('core.document.sync-from-docs', $shipment->id) }}" method="POST">
                     @csrf
-                    @method('DELETE')
-                    <button type="submit"
-                            class="w-9 h-9 rounded-xl border border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                            title="Hapus Draft Proyek &amp; Aset File Dokumen"
-                            aria-label="Hapus Draft Proyek">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <button type="submit" role="menuitem" class="action-menu-item">
+                        <i data-lucide="refresh-cw" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                        <span>Sinkronisasi dari Berkas</span>
                     </button>
                 </form>
-            @endif
+
+                @if($canRollback && $currentIdx > 0 && !$isBillingLocked)
+                    <button type="button"
+                            role="menuitem"
+                            onclick="document.getElementById('modal-rollback-stage')?.classList.remove('hidden')"
+                            class="action-menu-item">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                        <span>Buka / Rollback Pos</span>
+                    </button>
+                @endif
+
+                @if($shipment->isDraftDeletable() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
+                    <div class="action-menu-divider"></div>
+                    <form action="{{ route('core.document.destroy', $shipment->id) }}" method="POST"
+                          onsubmit="return confirmSweetAlert(event, 'Hapus draft proyek {{ $shipment->project_no }} beserta seluruh aset file dokumen yang terunggah? Tindakan ini tidak dapat dibatalkan.');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" role="menuitem" class="action-menu-item-danger">
+                            <i data-lucide="trash-2" class="w-4 h-4 shrink-0"></i>
+                            <span>Hapus Draft Proyek</span>
+                        </button>
+                    </form>
+                @endif
+            </x-action-menu>
         </div>
     </div>
 
     <!-- 11 Pos Workflow Stepper Bar (Interaktif: Klik pos mana saja untuk melihat data pos terkait) -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 shadow-xs overflow-hidden">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 overflow-hidden">
         <div class="flex items-start justify-between gap-1 sm:gap-2 overflow-x-auto py-2 no-scrollbar text-center">
             @php
                 $stageMapping = [
@@ -353,7 +354,7 @@ window.openRollbackModalForStage = function(stageCode) {
                     @if($stageStatus === 'done')
                         <button type="button" 
                                 onclick="navigateToWorkflowStage({{ $i }})"
-                                class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-500 border-2 border-emerald-500 text-white flex items-center justify-center font-bold text-xs mx-auto mb-2 shadow-xs transition-transform group- cursor-pointer hover:ring-2 hover:ring-[#0284c7]"
+                                class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs mx-auto mb-2 transition-colors cursor-pointer hover:ring-2 hover:ring-[#0284c7]"
                                 title="{{ $stage['title'] }}: Selesai {{ $picName ? '(' . $picName . ')' : '' }} - Klik untuk melihat rincian proses pos ini">
                             <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
                         </button>
@@ -370,7 +371,7 @@ window.openRollbackModalForStage = function(stageCode) {
                     @elseif($stageStatus === 'cur')
                         <button type="button"
                                 onclick="navigateToWorkflowStage({{ $i }})"
-                                class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs mx-auto mb-2 ring-4 ring-[#0284c7]/20 transition-transform group- shadow-sm cursor-pointer"
+                                class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38BDF8] flex items-center justify-center font-semibold text-xs mx-auto mb-2 transition-colors cursor-pointer"
                                 title="Pos Berjalan: {{ $stage['title'] }} {{ $picName ? '- PIC: ' . $picName : '- Belum ada PIC' }} - Klik untuk melihat">
                             <span>{{ $posNumber }}</span>
                         </button>
@@ -380,8 +381,8 @@ window.openRollbackModalForStage = function(stageCode) {
                             {{ $stage['title'] }}
                         </div>
                         <div class="inline-flex items-center gap-1 mt-0.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#0284c7] animate-ping"></span>
-                            <span class="text-[11px] font-bold text-[#0284c7] font-mono truncate">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#0284c7]"></span>
+                            <span class="text-[11px] font-bold text-[#0284c7] dark:text-[#38BDF8] font-mono truncate">
                                 {{ $picName ? Str::limit(explode(' ', $picName)[0], 8) : 'Perlu PIC' }}
                             </span>
                         </div>
@@ -425,20 +426,20 @@ window.openRollbackModalForStage = function(stageCode) {
 <!-- MODAL: LIHAT RINCIAN & RIWAYAT PROSES SEBELUMNYA        -->
 <!-- Selalu dapat diakses walau sudah Billing / Terkunci     -->
 <!-- ======================================================== -->
-<div id="modal-view-previous-process" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 hidden">
-    <div onclick="document.getElementById('modal-view-previous-process')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] w-full sm:max-w-[94vw] lg:max-w-3xl rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs text-slate-800 dark:text-slate-200 max-h-[92vh] flex flex-col">
+<div id="modal-view-previous-process" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 hidden" role="dialog" aria-modal="true" aria-label="Rincian dan Riwayat Proses Sebelumnya">
+    <div onclick="document.getElementById('modal-view-previous-process')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[22px] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs text-slate-800 dark:text-slate-200 flex flex-col">
         <div class="flex items-center justify-between pb-3 border-b border-black/10 dark:border-white/10 mb-4 shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center shrink-0">
                     <i data-lucide="eye" class="w-4 h-4"></i>
                 </div>
                 <div>
-                    <h3 class="font-bold text-sm text-slate-900 dark:text-white">Rincian & Riwayat Proses Sebelumnya</h3>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Inspeksi data Pos 1 sampai tahap saat ini secara transparan & read-only</p>
+                    <h3 class="font-bold text-sm text-slate-900 dark:text-white">Rincian &amp; Riwayat Proses Sebelumnya</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Inspeksi data Pos 1 sampai tahap saat ini secara transparan &amp; read-only</p>
                 </div>
             </div>
-            <button type="button" onclick="document.getElementById('modal-view-previous-process')?.classList.add('hidden')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">
+            <button type="button" onclick="document.getElementById('modal-view-previous-process')?.classList.add('hidden')" aria-label="Tutup rincian riwayat proses" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-lg cursor-pointer">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
@@ -453,36 +454,36 @@ window.openRollbackModalForStage = function(stageCode) {
             </div>
         @endif
 
-        <div class="space-y-3.5 overflow-y-auto pr-1">
+        <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.02] divide-y divide-black/[0.06] dark:divide-white/[0.08] overflow-y-auto">
             <!-- Pos 1: Pengumpulan & Kelengkapan Berkas -->
-            <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[11px] flex items-center justify-center">1</span>
+                        <span class="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[11px] flex items-center justify-center shrink-0">1</span>
                         <strong class="text-slate-900 dark:text-white text-xs">Pos 1: Pengumpulan &amp; Arsip Berkas</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px]">
                         BL {{ $shipment->bl_number ?? '-' }} <span class="text-black/20 dark:text-white/20 mx-1">/</span> Inv: {{ $shipment->invoice_number ?? '-' }} <span class="text-black/20 dark:text-white/20 mx-1">/</span> Vendor: {{ $shipment->shippingVendor?->name ?? '-' }}
                     </p>
-                    <div class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                    <div class="text-[11px] font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                         {{ $stepperAttachedDocs }} / {{ $shipment->documents->count() }} Berkas Terlampir
                     </div>
                 </div>
                 <button type="button" onclick="selectTabAndCloseModal('docs')" 
-                        class="btn-apple-tinted text-xs px-3 py-1.5 shrink-0 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+                        class="btn-apple-tinted !h-8 !px-3 !text-xs shrink-0 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
                     <i data-lucide="files" class="w-3.5 h-3.5"></i>
                     <span>Lihat Tab Berkas</span>
                 </button>
             </div>
 
             <!-- Pos 2: Deteksi HS Code & Lartas -->
-            <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 1 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[11px] flex items-center justify-center">2</span>
+                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 1 ? 'bg-emerald-500 text-white' : 'bg-slate-300 dark:bg-white/15 text-slate-700 dark:text-slate-200' }} font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
                         <strong class="text-slate-900 dark:text-white text-xs">Pos 2: Deteksi HS Code &amp; Perizinan Lartas</strong>
                     </div>
-                    <p class="text-slate-500 dark:text-slate-400 text-[11px]">
+                    <p class="text-slate-500 dark:text-slate-400 text-[11px] tabular-nums">
                         Total {{ $shipment->items->count() }} item barang <span class="text-black/20 dark:text-white/20 mx-1">/</span> Nilai CIF: {{ $shipment->currency }} {{ number_format($shipment->total_cif, 2) }}
                     </p>
                     <div class="text-[11px] {{ $shipment->lartas_info['has_lartas'] ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-emerald-600 dark:text-emerald-400' }}">
@@ -490,24 +491,24 @@ window.openRollbackModalForStage = function(stageCode) {
                     </div>
                 </div>
                 <a href="{{ $stepperBcEditUrl }}"
-                   class="btn-apple-tinted text-xs px-3 py-1.5 shrink-0 flex items-center gap-1.5 self-start sm:self-auto">
+                   class="btn-apple-tinted !h-8 !px-3 !text-xs shrink-0 flex items-center gap-1.5 self-start sm:self-auto">
                     <i data-lucide="package" class="w-3.5 h-3.5"></i>
                     <span>Kelola di {{ $stepperBcLabel }}</span>
                 </a>
             </div>
 
             <!-- Pos 3: Draf Dokumen Pabean & CEISA -->
-            <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 2 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[11px] flex items-center justify-center">3</span>
+                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 2 ? 'bg-emerald-500 text-white' : 'bg-slate-300 dark:bg-white/15 text-slate-700 dark:text-slate-200' }} font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
                         <strong class="text-slate-900 dark:text-white text-xs">Pos 3: Draf Pabean, Approval &amp; CEISA 4.0</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px] font-mono">
                         No Aju: {{ $shipment->ceisaDocument?->nomor_aju ?? 'Belum ada draf' }}
                     </p>
                     <div class="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-2">
-                        <span>Status: <strong class="font-bold text-[#0284c7]">{{ $shipment->ceisaDocument?->status ?? 'DRAFT' }}</strong></span>
+                        <span>Status: <strong class="font-bold text-[#0284c7] dark:text-[#38BDF8]">{{ $shipment->ceisaDocument?->status ?? 'DRAFT' }}</strong></span>
                         @if($shipment->customs_channel)
                             <span class="text-black/20 dark:text-white/20 mx-1">/</span>
                             <span>Jalur: <strong class="font-bold">{{ $shipment->customs_channel }}</strong></span>
@@ -516,7 +517,7 @@ window.openRollbackModalForStage = function(stageCode) {
                 </div>
                 <div class="flex items-center gap-2 shrink-0 self-start sm:self-auto">
                     <a href="{{ $stepperBcShowUrl }}"
-                       class="btn-apple-tinted text-xs px-3 py-1.5 flex items-center gap-1.5"
+                       class="btn-apple-tinted !h-8 !px-3 !text-xs flex items-center gap-1.5"
                        title="Buka Detail, Approval &amp; CEISA {{ $stepperBcLabel }}">
                         <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
                         <span>Buka {{ $stepperBcLabel }}</span>
@@ -525,27 +526,27 @@ window.openRollbackModalForStage = function(stageCode) {
             </div>
 
             <!-- Pos 4: Billing Kepabeanan MPN G3 -->
-            <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 3 || $shipment->billing_code || $shipment->ceisaDocument?->kode_billing ? 'bg-amber-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[11px] flex items-center justify-center">4</span>
+                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 3 || $shipment->billing_code || $shipment->ceisaDocument?->kode_billing ? 'bg-amber-500 text-white' : 'bg-slate-300 dark:bg-white/15 text-slate-700 dark:text-slate-200' }} font-bold text-[11px] flex items-center justify-center shrink-0">4</span>
                         <strong class="text-slate-900 dark:text-white text-xs">Pos 4: Billing Kepabeanan MPN G3</strong>
                     </div>
                     @if($shipment->billing_code || $shipment->ceisaDocument?->kode_billing)
                         <p class="text-[11px] font-mono font-bold text-amber-600 dark:text-amber-400">
                             Kode Billing: {{ $shipment->billing_code ?? $shipment->ceisaDocument?->kode_billing }}
                         </p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                             Total Bayar: <strong class="text-slate-900 dark:text-white">Rp {{ number_format($shipment->ceisaDocument?->total_billing ?? $taxes['total_billing'] ?? 0, 0, ',', '.') }}</strong>
                             <span class="text-black/20 dark:text-white/20 mx-1">/</span> Jatuh Tempo: {{ $shipment->ceisaDocument?->tgl_jatuh_tempo_billing?->format('d/m/Y') ?? 'Sesuai Masa Berlaku SIMPONI' }}
                         </p>
                     @else
-                        <p class="text-slate-400 text-[11px] italic">Kode billing akan diterbitkan otomatis setelah dokumen dikirim ke CEISA 4.0 melalui {{ $stepperBcLabel }}.</p>
+                        <p class="text-slate-500 dark:text-slate-400 text-[11px] italic">Kode billing akan diterbitkan otomatis setelah dokumen dikirim ke CEISA 4.0 melalui {{ $stepperBcLabel }}.</p>
                     @endif
                 </div>
                 @if($shipment->ceisaDocument?->kode_billing || $shipment->billing_code)
                     <a href="{{ route('pdf.billing', $shipment->id) }}" target="_blank"
-                       class="btn-apple-tinted text-xs px-3 py-1.5 shrink-0 flex items-center gap-1.5 self-start sm:self-auto" rel="noopener noreferrer">
+                       class="btn-apple-tinted !h-8 !px-3 !text-xs shrink-0 flex items-center gap-1.5 self-start sm:self-auto" rel="noopener noreferrer">
                         <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
                         <span>Cetak Billing</span>
                     </a>
@@ -553,11 +554,11 @@ window.openRollbackModalForStage = function(stageCode) {
             </div>
 
             <!-- Pos 5+: Pelayaran, DO, dan Operasional Lapangan -->
-            <div class="p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 4 ? 'bg-emerald-500 text-white' : 'bg-slate-300 text-slate-700' }} font-bold text-[11px] flex items-center justify-center">5+</span>
-                        <strong class="text-slate-900 dark:text-white text-xs">Pos 5-11: Rilis DO, Lapangan, & Delivery</strong>
+                        <span class="w-5 h-5 rounded-full {{ $currentIdx >= 4 ? 'bg-emerald-500 text-white' : 'bg-slate-300 dark:bg-white/15 text-slate-700 dark:text-slate-200' }} font-bold text-[11px] flex items-center justify-center shrink-0">5+</span>
+                        <strong class="text-slate-900 dark:text-white text-xs">Pos 5-11: Rilis DO, Lapangan, &amp; Delivery</strong>
                     </div>
                     <p class="text-slate-500 dark:text-slate-400 text-[11px]">
                         Status: <strong class="text-slate-800 dark:text-slate-200">{{ $shipment->status_tahap }}</strong>
@@ -565,9 +566,9 @@ window.openRollbackModalForStage = function(stageCode) {
                     </p>
                 </div>
                 <button type="button" onclick="selectTabAndCloseModal('ops')" 
-                        class="btn-apple-tinted text-xs px-3 py-1.5 shrink-0 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+                        class="btn-apple-tinted !h-8 !px-3 !text-xs shrink-0 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
                     <i data-lucide="truck" class="w-3.5 h-3.5"></i>
-                    <span>Lihat Tab Lapangan & DO</span>
+                    <span>Lihat Tab Lapangan &amp; DO</span>
                 </button>
             </div>
         </div>
@@ -596,9 +597,9 @@ window.openRollbackModalForStage = function(stageCode) {
 <!-- Hanya aktif jika belum Billing                          -->
 <!-- ======================================================== -->
 @if($canRollback)
-<div id="modal-rollback-stage" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 hidden">
-    <div onclick="document.getElementById('modal-rollback-stage')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs text-slate-800 dark:text-slate-200">
+<div id="modal-rollback-stage" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 hidden" role="dialog" aria-modal="true" aria-label="Buka atau Kembalikan Proses Sebelumnya">
+    <div onclick="document.getElementById('modal-rollback-stage')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-md bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[22px] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs text-slate-800 dark:text-slate-200">
         <div class="flex items-center justify-between pb-3 border-b border-black/10 dark:border-white/10 mb-4">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -606,10 +607,10 @@ window.openRollbackModalForStage = function(stageCode) {
                 </div>
                 <div>
                     <h3 class="font-bold text-sm text-slate-900 dark:text-white">Buka / Kembalikan Proses Sebelumnya</h3>
-                    <p class="text-[11px] text-slate-500">Pilih tahapan alur shipment yang ingin dibuka kembali</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Pilih tahapan alur pengapalan yang ingin dibuka kembali</p>
                 </div>
             </div>
-            <button type="button" onclick="document.getElementById('modal-rollback-stage')?.classList.add('hidden')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">
+            <button type="button" onclick="document.getElementById('modal-rollback-stage')?.classList.add('hidden')" aria-label="Tutup modal rollback" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-lg cursor-pointer">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
@@ -690,9 +691,9 @@ window.openRollbackModalForStage = function(stageCode) {
 @endif
 
 <!-- Modal Kirim Email Draft Pabean (Divisi Dokumen) -->
-<div id="modal-send-document-draft" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 hidden" role="dialog" aria-modal="true">
-    <div onclick="document.getElementById('modal-send-document-draft')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 bg-white dark:bg-[#1C1C1E] w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs text-slate-800 dark:text-slate-200 space-y-4">
+<div id="modal-send-document-draft" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6 hidden" role="dialog" aria-modal="true" aria-label="Kirim Review Draft Dokumen Pabean">
+    <div onclick="document.getElementById('modal-send-document-draft')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-md bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[22px] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-xs text-slate-800 dark:text-slate-200 space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/10 dark:border-white/10">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 flex items-center justify-center font-bold">
@@ -703,7 +704,7 @@ window.openRollbackModalForStage = function(stageCode) {
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Dikirim atas nama resmi Divisi Dokumen &amp; Kepabeanan</p>
                 </div>
             </div>
-            <button type="button" onclick="document.getElementById('modal-send-document-draft')?.classList.add('hidden')" class="btn-apple-gray !p-1.5 rounded-full">
+            <button type="button" onclick="document.getElementById('modal-send-document-draft')?.classList.add('hidden')" aria-label="Tutup modal kirim draft" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>

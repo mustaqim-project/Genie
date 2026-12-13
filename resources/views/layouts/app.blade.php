@@ -205,13 +205,13 @@
                 @if($errors->any())
                     <div x-data="{ show: true }" 
                          x-show="show" 
-                         class="mb-4 p-4 rounded-[14px] bg-[#FF3B30]/10 border border-[#FF3B30]/20 text-[13px] text-[#C41E17] dark:text-[#FF453A] shadow-2xs">
+                         class="mb-4 p-4 rounded-[14px] bg-[#FF3B30]/10 border border-[#FF3B30]/20 text-[13px] text-[#C41E17] dark:text-[#FF453A]">
                         <div class="flex items-center justify-between font-bold mb-1.5">
                             <div class="flex items-center space-x-2">
                                 <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-[#FF3B30]"></i>
                                 <span>Terdapat beberapa kesalahan validasi input:</span>
                             </div>
-                            <button @click="show = false" class="text-[#C41E17]/70 hover:text-[#C41E17]">
+                            <button type="button" @click="show = false" aria-label="Tutup peringatan" class="p-1 text-[#C41E17]/70 hover:text-[#C41E17] cursor-pointer">
                                 <i data-lucide="x" class="w-4 h-4"></i>
                             </button>
                         </div>
@@ -238,16 +238,16 @@
 
     <!-- ============================================================== -->
     <!-- GLOBAL SPOTLIGHT COMMAND PALETTE MODAL (CTRL + K / ⌘K)        -->
-    <!-- macOS Sonoma Spotlight Architecture                            -->
     <!-- ============================================================== -->
     <div x-show="quickSearchOpen" 
          x-cloak
          data-modal-compact="spotlight"
          class="fixed inset-0 z-[200] overflow-y-auto p-4 sm:p-6 md:p-20 flex items-start justify-center" 
          role="dialog" 
-         aria-modal="true">
+         aria-modal="true"
+         aria-label="Navigasi Cepat GENIE">
         
-        <!-- Backdrop Blur Sheet -->
+        <!-- Backdrop -->
         <div x-show="quickSearchOpen"
              x-transition:enter="ease-out duration-200"
              x-transition:enter-start="opacity-0"
@@ -255,10 +255,10 @@
              x-transition:leave="ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 backdrop-blur-md" 
+             class="fixed inset-0 bg-black/55" 
              @click="quickSearchOpen = false"></div>
 
-        <!-- Dialog Card (macOS Sonoma Spotlight Style) -->
+        <!-- Dialog Card -->
         <div x-show="quickSearchOpen"
              x-transition:enter="ease-out duration-200"
              x-transition:enter-start="opacity-0 scale-95"
@@ -266,44 +266,45 @@
              x-transition:leave="ease-in duration-150"
              x-transition:leave-start="opacity-100 scale-100"
              x-transition:leave-end="opacity-0 scale-95"
-             class="mx-auto max-w-2xl w-full transform overflow-hidden rounded-[20px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-2xl transition-colors relative z-10 text-[13px]">
+             class="mx-auto max-w-2xl w-full transform overflow-hidden rounded-[20px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl transition-colors relative z-10 text-[13px]">
             
             <!-- Search Bar Input -->
             <div class="relative flex items-center px-4 py-3.5 bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/5">
                 <i data-lucide="search" class="w-5 h-5 text-black/40 dark:text-white/40 mr-3 flex-shrink-0"></i>
                 <input type="text" 
                        x-model="searchQuery"
+                       aria-label="Cari dokumen pabean, nomor B/L, kontainer, invoice, atau menu"
                        class="h-10 w-full bg-transparent text-[14px] font-medium text-black dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40 focus:outline-none" 
                        placeholder="Cari Dokumen Pabean, No B/L, Kontainer, Invoice, atau Menu..."
                        autofocus>
-                <button @click="quickSearchOpen = false" class="text-[11px] font-mono px-2 py-1 rounded-[8px] bg-black/[0.06] dark:bg-white/[0.08] text-black/60 dark:text-white/60 font-semibold transition-colors">
+                <button type="button" @click="quickSearchOpen = false" aria-label="Tutup pencarian cepat" class="text-[11px] font-mono px-2 py-1 rounded-[8px] bg-black/[0.06] dark:bg-white/[0.08] text-black/60 dark:text-white/60 font-semibold transition-colors cursor-pointer">
                     ESC
                 </button>
             </div>
 
             <!-- Quick Action Shortcuts -->
             <div class="p-4 text-[13px] max-h-96 overflow-y-auto">
-                <div class="font-semibold text-[11px] text-black/50 dark:text-white/50 px-2 py-1">Quick Navigation (Spotlight)</div>
+                <div class="font-semibold text-[11px] text-black/50 dark:text-white/50 px-2 py-1">Navigasi Cepat</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1.5">
                     @if(!auth()->check() || auth()->user()->hasPermission('document.view'))
                     <a href="{{ route('core.document.index') }}"
-                       x-show="!searchQuery || 'shipment orders operasional pengiriman buat kelola berkas ops customs'.includes(searchQuery.toLowerCase())"
+                       x-show="!searchQuery || 'proyek pengapalan shipment orders operasional pengiriman buat kelola berkas ops customs'.includes(searchQuery.toLowerCase())"
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs flex-shrink-0">OPS</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Shipment Orders</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Proyek Pengapalan</div>
                             <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Kelola proyek pengapalan &amp; dokumen pabean</div>
                         </div>
                     </a>
                     @endif
                     @if(!auth()->check() || auth()->user()->hasPermission('document.create'))
                     <a href="{{ route('bc20.create') }}"
-                       x-show="!searchQuery || 'import declaration draft pib bc 2.0 impor ceisa'.includes(searchQuery.toLowerCase())"
+                       x-show="!searchQuery || 'import declaration draft pib bc 2.0 impor ceisa pemberitahuan'.includes(searchQuery.toLowerCase())"
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs flex-shrink-0">PIB</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Import Declaration (PIB / BC 2.0)</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Host-to-Host CEISA 4.0 DJBC</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Draft PIB Impor (BC 2.0)</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Integrasi CEISA 4.0 DJBC</div>
                         </div>
                     </a>
                     @endif
@@ -313,8 +314,8 @@
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center font-semibold text-xs flex-shrink-0">AR</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Accounts Receivable (AR)</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Client invoicing, billing &amp; reimbursement</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Piutang &amp; Invoice Klien</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Penagihan klien &amp; reimbursement</div>
                         </div>
                     </a>
                     <a href="{{ route('finance.bills.index') }}"
@@ -322,8 +323,8 @@
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center font-semibold text-xs flex-shrink-0">AP</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Accounts Payable (AP)</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Vendor bills: shipping line, trucking &amp; TPS</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Hutang Vendor (AP)</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Tagihan pelayaran, truk &amp; TPS</div>
                         </div>
                     </a>
                     <a href="{{ route('finance.cash-bank.index') }}"
@@ -331,19 +332,19 @@
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-semibold text-xs flex-shrink-0">CB</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Cash &amp; Bank (Treasury)</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Cash ledger, transfers &amp; reconciliation</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Kas &amp; Rekening Bank</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Buku kas, transfer &amp; rekonsiliasi</div>
                         </div>
                     </a>
                     @endif
                     @if(!auth()->check() || auth()->user()->hasPermission('accounting.view'))
                     <a href="{{ route('accounting.index') }}"
-                       x-show="!searchQuery || 'general ledger gl buku besar pnl neraca balance sheet trial balance laporan keuangan'.includes(searchQuery.toLowerCase())"
+                       x-show="!searchQuery || 'general ledger gl buku besar akuntansi jurnal pnl neraca trial balance laporan keuangan'.includes(searchQuery.toLowerCase())"
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#5856D6]/10 text-[#5856D6] flex items-center justify-center font-semibold text-xs flex-shrink-0">GL</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">General Ledger (GL)</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">P&amp;L, Balance Sheet, Trial Balance &amp; Job Costing</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Akuntansi &amp; Jurnal (GL)</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Laba rugi, neraca &amp; buku besar</div>
                         </div>
                     </a>
                     @endif
@@ -353,8 +354,8 @@
                        class="p-2.5 rounded-[12px] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border border-transparent hover:border-black/5 dark:hover:border-white/5 flex items-center space-x-3 text-black/80 dark:text-white/80 font-medium transition-colors group">
                         <span class="w-8 h-8 rounded-[10px] bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center font-semibold text-xs flex-shrink-0">LOG</span>
                         <div class="truncate">
-                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">System Logs &amp; Diagnostics</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Monitor exception &amp; system stack trace</div>
+                            <div class="text-[13px] font-semibold text-black dark:text-white truncate">Error Log &amp; Diagnostik</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">Pantau error &amp; riwayat sistem</div>
                         </div>
                     </a>
                     @endif

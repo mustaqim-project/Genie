@@ -34,8 +34,7 @@
             width: 36px;
             height: 36px;
             border-radius: 10px;
-            background: linear-gradient(180deg, #2997FF, #0071E3);
-            box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .35), 0 2px 6px rgba(0, 113, 227, .4);
+            background: #0284c7;
             color: #fff;
             font-family: var(--fd);
             font-weight: 700;
@@ -43,15 +42,20 @@
             line-height: 1;
         }
         .btn-apple {
-            border-radius: 980px;
-            transition: all .2s var(--ease);
+            border-radius: 12px;
+            min-height: 44px;
+            transition: background-color .18s var(--ease), opacity .18s var(--ease);
         }
         .btn-apple:hover {
-            filter: brightness(1.08);
-            transform: scale(1.005);
+            filter: brightness(1.06);
         }
         .btn-apple:active {
             transform: scale(0.985);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .anim-vessel, .anim-wave-front, .anim-wave-back, .anim-smoke-1, .anim-smoke-2, .anim-radar, .anim-beacon, .anim-nav-white, .anim-crane-floodlight, .anim-reflection {
+                animation: none !important;
+            }
         }
         @media (max-width: 860px) {
             .hero-panel { display: none !important; }
@@ -163,7 +167,7 @@
                 </p>
 
                 <!-- SVG Cargo Ship & Containers Illustration With Dynamic Port Animation -->
-                <div class="bg-slate-950/90 rounded-2xl p-4 sm:p-5 border border-slate-800/80 shadow-2xl backdrop-blur-md overflow-hidden relative group">
+                <div class="bg-slate-950 rounded-2xl p-4 sm:p-5 border border-white/[0.08] overflow-hidden relative group">
                     <svg viewBox="0 0 540 240" width="100%" class="h-auto select-none" role="img" aria-label="Animasi Kapal Kontainer dan Crane Pelabuhan Logistik">
                         <defs>
                             <!-- Sky Gradient -->
@@ -703,8 +707,8 @@
             </div>
         </div>
 
-        <!-- 2. RIGHT FORM PANEL (INTERACTIVE CARD & DEMO SELECTOR) -->
-        <div class="bg-slate-900/90 flex flex-col justify-center px-6 sm:px-12 lg:px-20 py-12 relative overflow-y-auto">
+        <!-- 2. RIGHT FORM PANEL -->
+        <div class="bg-[#121214] flex flex-col justify-center px-6 sm:px-12 lg:px-20 py-12 relative overflow-y-auto">
             <div class="max-w-md w-full mx-auto">
 
                 <!-- Mobile Brand Header -->
@@ -800,7 +804,8 @@
                                 placeholder="Masukkan kata sandi"
                                 class="w-full px-4 py-3 pr-24 rounded-xl bg-slate-800/90 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-colors">
                             <button type="button" id="togglePasswordBtn"
-                                class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white bg-slate-700/60 rounded-md transition-colors">
+                                aria-label="Tampilkan atau sembunyikan kata sandi"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-700/70 rounded-md transition-colors cursor-pointer">
                                 Tampilkan
                             </button>
                         </div>
@@ -817,7 +822,7 @@
                     </div>
 
                     <button type="submit"
-                        class="btn-apple w-full py-3.5 px-6 bg-white dark:bg-[#1C1C1E] hover:bg-slate-100 text-slate-950 text-sm font-bold shadow-xs active:scale-95 transition-colors mt-2 cursor-pointer">
+                        class="btn-apple w-full py-3 px-6 bg-[#0284c7] hover:bg-[#0071E3] text-white text-sm font-semibold active:scale-95 transition-colors mt-2 cursor-pointer">
                         Masuk ke Sistem ERP &rarr;
                     </button>
                 </form>

@@ -4,7 +4,7 @@
 <!-- Spotlight Search, Live Status, Role Switcher, & Profile        -->
 <!-- ============================================================== -->
 
-<header class="sticky top-0 z-30 bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.08] transition-colors">
+<header class="sticky top-0 z-30 bg-white dark:bg-[#1C1C1E] border-b border-black/[0.08] dark:border-white/[0.08] transition-colors">
     <div class="w-full px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-14 gap-3">
             
@@ -73,9 +73,11 @@
 
                 <!-- Quick Role Switcher (Local / Testing Only) -->
                 @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login'))
-                <div class="relative" x-data="{ openRole: false }">
+                <div class="relative" x-data="{ openRole: false }" @keydown.escape.window="openRole = false">
                     <button @click="openRole = !openRole" 
                             type="button"
+                            :aria-expanded="openRole.toString()"
+                            aria-haspopup="menu"
                             class="h-8 flex items-center space-x-1.5 px-2.5 rounded-[8px] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-black/80 dark:text-white/80 text-[12px] font-medium border border-black/[0.06] dark:border-white/[0.08] transition-colors cursor-pointer"
                             title="Beralih Peran RBAC Cepat">
                         <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#0284c7]"></i>
@@ -87,13 +89,14 @@
                     <div x-show="openRole" 
                          x-cloak 
                          @click.outside="openRole = false"
+                         role="menu"
                          x-transition:enter="transition ease-out duration-150"
                          x-transition:enter-start="transform opacity-0 scale-95"
                          x-transition:enter-end="transform opacity-100 scale-100"
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="transform opacity-100 scale-100"
                          x-transition:leave-end="transform opacity-0 scale-95"
-                         class="absolute right-0 mt-2 w-64 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-[60] text-[12px] max-h-96 overflow-y-auto">
+                         class="absolute right-0 mt-2 w-64 rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-[60] text-[12px] max-h-96 overflow-y-auto">
                         <div class="px-3 py-1.5 border-b border-black/5 dark:border-white/5">
                             <div class="font-semibold text-black dark:text-white text-[11px]">Simulasi Hak Akses RBAC</div>
                             <p class="text-[11px] text-black/45 dark:text-white/45">Ganti peran untuk pengujian modul</p>
@@ -134,7 +137,8 @@
                 <!-- Theme Mode Toggle (Apple System Button) -->
                 <button type="button" 
                         @click="toggleTheme()" 
-                        class="w-8 h-8 flex items-center justify-center rounded-[8px] text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                        class="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-8 sm:h-8 flex items-center justify-center rounded-[8px] text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                        :aria-label="currentTheme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'"
                         :title="currentTheme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'">
                     <i :data-lucide="currentTheme === 'dark' ? 'sun' : 'moon'" class="w-4 h-4"></i>
                 </button>
@@ -144,15 +148,17 @@
                     $erpNotifications = $erpNotifications ?? collect();
                     $unreadNotifCount = $unreadNotifCount ?? 0;
                 @endphp
-                <div class="relative" x-data="{ openNotif: false }">
+                <div class="relative" x-data="{ openNotif: false }" @keydown.escape.window="openNotif = false">
                     <button @click="openNotif = !openNotif" 
                             type="button" 
-                            class="w-8 h-8 flex items-center justify-center rounded-[8px] text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors relative cursor-pointer"
+                            :aria-expanded="openNotif.toString()"
+                            aria-haspopup="menu"
+                            class="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-8 sm:h-8 flex items-center justify-center rounded-[8px] text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors relative cursor-pointer"
                             aria-label="Pemberitahuan Sistem"
                             title="Pemberitahuan Sistem">
                         <i data-lucide="bell" class="w-4 h-4"></i>
                         @if($unreadNotifCount > 0)
-                            <span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#FF3B30]"></span>
+                            <span class="absolute top-2 right-2 sm:top-1 sm:right-1 w-2 h-2 rounded-full bg-[#FF3B30]"></span>
                         @endif
                     </button>
 
@@ -160,13 +166,14 @@
                     <div x-show="openNotif" 
                          x-cloak 
                          @click.outside="openNotif = false"
+                         role="menu"
                          x-transition:enter="transition ease-out duration-150"
                          x-transition:enter-start="transform opacity-0 scale-95"
                          x-transition:enter-end="transform opacity-100 scale-100"
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="transform opacity-100 scale-100"
                          x-transition:leave-end="transform opacity-0 scale-95"
-                         class="absolute right-0 mt-2 w-80 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-[60] text-[12px]">
+                         class="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1rem)] rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl py-1.5 z-[60] text-[12px]">
                         <div class="px-3 py-2 border-b border-black/5 dark:border-white/5 flex items-center justify-between gap-2">
                             <span class="font-semibold text-black dark:text-white text-[11px]">Pemberitahuan &amp; To-Do Harian</span>
                             <div class="flex items-center gap-1.5">
@@ -220,17 +227,19 @@
 
                 <!-- User Profile Dropdown (macOS Control Center Style) -->
                 @if(auth()->check())
-                <div class="relative" x-data="{ openProfile: false }">
+                <div class="relative" x-data="{ openProfile: false }" @keydown.escape.window="openProfile = false">
                     <button @click="openProfile = !openProfile" 
                             type="button"
-                            class="h-8 flex items-center space-x-2 px-1.5 rounded-[8px] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                            :aria-expanded="openProfile.toString()"
+                            aria-haspopup="menu"
+                            class="min-h-[44px] sm:min-h-0 sm:h-8 flex items-center space-x-2 px-1.5 rounded-[8px] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
                             aria-label="Menu Pengguna">
                         <div class="w-7 h-7 rounded-[7px] bg-black dark:bg-white text-white dark:text-black font-semibold text-[11px] flex items-center justify-center">
                             {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                         </div>
                         <div class="hidden xl:block text-left text-[12px] leading-tight pr-1">
                             <div class="font-semibold text-black dark:text-white truncate max-w-[180px]">{{ auth()->user()->name }}</div>
-                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">{{ auth()->user()->job_title ?? 'Staff' }}</div>
+                            <div class="text-[11px] text-black/45 dark:text-white/45 truncate">{{ auth()->user()->job_title ?? 'Staf' }}</div>
                         </div>
                         <i data-lucide="chevron-down" class="w-3 h-3 text-black/40 dark:text-white/40 transition-transform duration-200" :class="{ 'rotate-180': openProfile }"></i>
                     </button>
@@ -238,33 +247,34 @@
                     <div x-show="openProfile" 
                          x-cloak 
                          @click.outside="openProfile = false"
+                         role="menu"
                          x-transition:enter="transition ease-out duration-150"
                          x-transition:enter-start="transform opacity-0 scale-95"
                          x-transition:enter-end="transform opacity-100 scale-100"
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="transform opacity-100 scale-100"
                          x-transition:leave-end="transform opacity-0 scale-95"
-                         class="absolute right-0 mt-2 w-52 rounded-[12px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-xl py-1 z-[60] text-[12px]">
+                         class="absolute right-0 mt-2 w-56 rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-xl py-1 z-[60] text-[12px]">
                         <div class="px-3 py-2 border-b border-black/5 dark:border-white/5">
                             <div class="font-semibold text-black dark:text-white truncate">{{ auth()->user()->name }}</div>
                             <div class="text-[11px] text-black/45 dark:text-white/45 font-mono truncate">{{ auth()->user()->email }}</div>
                         </div>
                         @if(auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']))
-                        <a href="{{ route('hrm.portal') }}" class="flex items-center space-x-2 px-3 py-1.5 text-black/70 dark:text-white/70 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium transition-colors">
+                        <a href="{{ route('hrm.portal') }}" role="menuitem" class="flex items-center space-x-2 px-3 py-2 sm:py-1.5 text-black/75 dark:text-white/75 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium transition-colors">
                             <i data-lucide="user-check" class="w-3.5 h-3.5 text-[#0284c7] dark:text-[#0A84FF]"></i>
-                            <span>Employee Self-Service (ESS)</span>
+                            <span>Portal Karyawan (ESS)</span>
                         </a>
                         @endif
-                        <a href="{{ route('profile') }}" class="flex items-center space-x-2 px-3 py-1.5 text-black/70 dark:text-white/70 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium transition-colors">
+                        <a href="{{ route('profile') }}" role="menuitem" class="flex items-center space-x-2 px-3 py-2 sm:py-1.5 text-black/75 dark:text-white/75 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] font-medium transition-colors">
                             <i data-lucide="user" class="w-3.5 h-3.5 text-black/40 dark:text-white/40"></i>
-                            <span>Profile &amp; Account</span>
+                            <span>Profil &amp; Akun</span>
                         </a>
                         <div class="my-0.5 border-t border-black/5 dark:border-white/5"></div>
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
-                            <button type="submit" class="w-full text-left flex items-center space-x-2 px-3 py-1.5 text-[#FF3B30] hover:bg-[#FF3B30]/10 font-medium transition-colors cursor-pointer">
+                            <button type="submit" role="menuitem" class="w-full text-left flex items-center space-x-2 px-3 py-2 sm:py-1.5 text-[#FF3B30] hover:bg-[#FF3B30]/10 font-medium transition-colors cursor-pointer">
                                 <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-                                <span>Sign Out</span>
+                                <span>Keluar</span>
                             </button>
                         </form>
                     </div>

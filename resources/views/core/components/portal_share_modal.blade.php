@@ -1,7 +1,7 @@
 <!-- Reusable Modal Share Portal Klien & Pengaturan Timer (Untuk Halaman Edit & Index BC 2.0 / BC 3.0) -->
-<div id="shared-portal-share-modal" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="window.closeSharedPortalModal()" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-    <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4">
+<div id="shared-portal-share-modal" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label="Portal Pelacakan Klien" onkeydown="if(event.key==='Escape') window.closeSharedPortalModal()">
+    <div onclick="window.closeSharedPortalModal()" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+    <div class="relative z-10 app-modal-dialog app-modal-dialog-md bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[22px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
             <div class="flex items-center space-x-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center shrink-0">
@@ -32,7 +32,7 @@
         </div>
 
         <div class="space-y-1.5">
-            <label class="block text-[11px] font-semibold text-black/70 dark:text-white/70">Tautan Pelacakan Mandiri Klien</label>
+            <label for="sps_url_input" class="block text-[11px] font-semibold text-black/70 dark:text-white/70">Tautan Pelacakan Mandiri Klien</label>
             <div class="flex items-center gap-2">
                 <input id="sps_url_input" type="text" readonly
                        value=""
@@ -66,6 +66,7 @@
             <p class="text-[11px] text-black/50 dark:text-white/50">Pilih durasi masa aktif baru. Tautan lama otomatis kedaluwarsa digantikan tautan ini:</p>
 
             <form id="sps_generate_form" onsubmit="window.submitSharedPortalGenerate(event)">
+                <label for="sps_duration_select" class="sr-only">Durasi Masa Berlaku Tautan</label>
                 <div class="flex items-center gap-2">
                     <select id="sps_duration_select" name="duration_days" class="flex-1 h-9 px-3 rounded-[9px] bg-black/[0.03] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-[12px] text-black dark:text-white">
                         <option value="1">24 Jam (1 Hari)</option>

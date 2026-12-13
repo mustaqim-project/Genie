@@ -34,9 +34,9 @@
             </div>
 
             <!-- Tabel Item Barang -->
-            <div class="border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto">
+            <div class="table-responsive border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto">
                 <table class="w-full text-left text-xs">
-                    <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.06]">
+                    <thead class="bg-black/[0.02] dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal border-b border-black/[0.06] dark:border-white/[0.08]">
                         <tr>
                             <th class="p-3.5 w-10">No</th>
                             <th class="p-3.5">Pos Tarif (HS)</th>
@@ -102,32 +102,32 @@
             </div>
 
             <!-- Ringkasan Perhitungan Pungutan Pabean -->
-            <div class="p-5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08]">
-                <div class="font-bold text-slate-900 dark:text-white text-xs mb-3 flex items-center justify-between">
-                    <span>Estimasi Pungutan Impor Pabean (Kurs NDBM: Rp {{ number_format($taxes['kurs'], 0, ',', '.') }})</span>
+            <div class="rounded-2xl bg-black/[0.015] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+                <div class="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] font-bold text-slate-900 dark:text-white text-xs flex items-center justify-between">
+                    <span class="tabular-nums">Estimasi Pungutan Impor Pabean (Kurs NDBM: Rp {{ number_format($taxes['kurs'], 0, ',', '.') }})</span>
                     <span class="text-slate-500 dark:text-slate-400 font-mono text-[11px]">Perhitungan Otomatis</span>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Nilai CIF Rupiah:</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+                    <div class="p-3.5">
+                        <span class="text-slate-500 dark:text-slate-400 text-[11px] block">Nilai CIF Rupiah:</span>
                         <strong class="font-mono text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($taxes['cif_idr'], 0, ',', '.') }}</strong>
                     </div>
-                    <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">Bea Masuk (BM):</span>
+                    <div class="p-3.5 border-l border-black/[0.06] dark:border-white/[0.08] sm:border-l-0">
+                        <span class="text-slate-500 dark:text-slate-400 text-[11px] block">Bea Masuk (BM):</span>
                         <strong class="font-mono text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($taxes['bea_masuk'], 0, ',', '.') }}</strong>
                     </div>
-                    <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">PPN Impor (11%):</span>
+                    <div class="p-3.5">
+                        <span class="text-slate-500 dark:text-slate-400 text-[11px] block">PPN Impor (11%):</span>
                         <strong class="font-mono text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($taxes['ppn'], 0, ',', '.') }}</strong>
                     </div>
-                    <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
-                        <span class="text-slate-400 dark:text-slate-500 text-[11px] block">PPh Pasal 22 (2.5%):</span>
+                    <div class="p-3.5 border-l border-black/[0.06] dark:border-white/[0.08] sm:border-l-0">
+                        <span class="text-slate-500 dark:text-slate-400 text-[11px] block">PPh Pasal 22 (2.5%):</span>
                         <strong class="font-mono text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($taxes['pph'], 0, ',', '.') }}</strong>
                     </div>
                 </div>
-                <div class="mt-3.5 pt-3.5 border-t border-black/[0.06] dark:border-white/[0.06] flex justify-between items-center">
+                <div class="px-4 py-3 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-between items-center">
                     <span class="font-semibold text-slate-700 dark:text-slate-300 text-xs">Total Estimasi Billing MPN G3:</span>
-                    <span class="font-mono font-bold text-lg text-emerald-600 dark:text-emerald-400 tabular-nums">Rp {{ number_format($taxes['total_billing'], 0, ',', '.') }}</span>
+                    <span class="font-mono font-bold text-base text-emerald-600 dark:text-emerald-400 tabular-nums">Rp {{ number_format($taxes['total_billing'], 0, ',', '.') }}</span>
                 </div>
             </div>
         </div>

@@ -6,37 +6,37 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     <x-module-header
-        title="Bank Reconciliation"
-        subtitle="Import mutasi rekening koran (BCA / Mandiri) format CSV atau XLSX dan cocokkan otomatis/manual terhadap transaksi GENIE ERP."
+        title="Rekonsiliasi Bank"
+        subtitle="Impor mutasi rekening koran BCA / Mandiri (CSV/XLSX) dan cocokkan terhadap transaksi GENIE ERP."
         :breadcrumbs="[
             ['label' => 'Finance & Treasury', 'url' => route('finance.index')],
             ['label' => 'Cash & Bank', 'url' => route('finance.cash-bank.index')],
-            ['label' => 'Bank Reconciliation'],
+            ['label' => 'Rekonsiliasi Bank'],
         ]"
     >
         <x-slot name="actions">
             <a href="{{ route('finance.cash-bank.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Back to Cash &amp; Bank</span>
+                <span>Kembali ke Cash &amp; Bank</span>
             </a>
         </x-slot>
     </x-module-header>
 
     <!-- Form Import Rekening Koran -->
-    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/10 shadow-xs">
-        <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">1. Import Rekening Koran (CSV / XLSX)</h2>
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/[0.08]">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Impor Rekening Koran (CSV / XLSX)</h2>
         <form action="{{ route('finance.cash-bank.recon.import') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end text-xs">
             @csrf
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Bank *</label>
-                <select name="bank_code" required class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <label for="recon_bank_code" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Bank *</label>
+                <select id="recon_bank_code" name="bank_code" required class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                     <option value="BCA">Bank BCA</option>
                     <option value="MANDIRI">Bank Mandiri</option>
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Rekening Sistem</label>
-                <select name="account_id" class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <label for="recon_account_id" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Rekening Sistem</label>
+                <select id="recon_account_id" name="account_id" class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                     <option value="">-- Otomatis Deteksi Bank --</option>
                     @foreach($accounts as $acc)
                         <option value="{{ $acc->id }}">{{ $acc->name }} ({{ $acc->bank }})</option>
@@ -44,16 +44,16 @@
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Dari Tanggal *</label>
-                <input type="date" name="date_from" value="{{ now()->startOfMonth()->toDateString() }}" required class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <label for="recon_date_from" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Dari Tanggal *</label>
+                <input id="recon_date_from" type="date" name="date_from" value="{{ now()->startOfMonth()->toDateString() }}" required class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Sampai Tanggal *</label>
-                <input type="date" name="date_to" value="{{ now()->toDateString() }}" required class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                <label for="recon_date_to" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Sampai Tanggal *</label>
+                <input id="recon_date_to" type="date" name="date_to" value="{{ now()->toDateString() }}" required class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">File Mutasi (CSV/XLSX) *</label>
-                <input type="file" name="statement_file" accept=".csv,.txt,.xlsx,.xls" required class="w-full text-[11px]">
+                <label for="recon_statement_file" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">File Mutasi (CSV/XLSX) *</label>
+                <input id="recon_statement_file" type="file" name="statement_file" accept=".csv,.txt,.xlsx,.xls" required class="w-full text-[11px] text-slate-600 dark:text-slate-300">
             </div>
             <div>
                 <button type="submit" class="btn-apple-filled w-full h-10 justify-center cursor-pointer">
@@ -66,38 +66,40 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Batch List -->
-        <div class="lg:col-span-4 rounded-2xl bg-white dark:bg-[#1C1C1E] p-4 border border-black/[0.06] dark:border-white/10 space-y-3">
-            <h3 class="text-xs font-bold tracking-normal text-slate-400">Riwayat Batch Rekonsiliasi</h3>
-            <div class="space-y-2">
+        <div class="lg:col-span-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+            <div class="px-4 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <h3 class="text-xs font-bold text-slate-600 dark:text-slate-300">Riwayat Batch Rekonsiliasi</h3>
+            </div>
+            <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                 @forelse($batches as $b)
                     <a href="{{ route('finance.cash-bank.recon.index', ['batch_id' => $b->id]) }}"
-                       class="block p-3 rounded-xl border text-xs transition-colors {{ $activeBatch && $activeBatch->id === $b->id ? 'border-[#0284c7] bg-sky-50/70 dark:bg-sky-950/30' : 'border-black/[0.06] dark:border-white/10 hover:bg-black/[0.02]' }}">
-                        <div class="flex items-center justify-between font-bold">
-                            <span>{{ $b->bank_code }} • {{ $b->filename }}</span>
-                            <span class="font-mono text-[11px]">{{ $b->matched_count }}/{{ $b->total_lines }}</span>
+                       class="block p-4 text-xs transition-colors {{ $activeBatch && $activeBatch->id === $b->id ? 'bg-sky-50/80 dark:bg-sky-950/30 border-l-2 border-[#0284c7]' : 'hover:bg-black/[0.015] dark:hover:bg-white/[0.02]' }}">
+                        <div class="flex items-center justify-between font-bold text-slate-900 dark:text-white">
+                            <span>{{ $b->bank_code }} &bull; {{ $b->filename }}</span>
+                            <span class="font-mono text-[11px] tabular-nums">{{ $b->matched_count }}/{{ $b->total_lines }}</span>
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-1">Periode: {{ $b->date_from->format('d/m/Y') }} - {{ $b->date_to->format('d/m/Y') }}</div>
-                        <div class="text-[11px] mt-1 font-mono text-emerald-600">Matched: {{ $b->matched_count }} • Unmatched: {{ $b->unmatched_count }}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">Periode: {{ $b->date_from->format('d/m/Y') }} - {{ $b->date_to->format('d/m/Y') }}</div>
+                        <div class="text-[11px] mt-1 font-mono tabular-nums text-emerald-600 dark:text-emerald-400">Matched: {{ $b->matched_count }} &bull; Unmatched: {{ $b->unmatched_count }}</div>
                     </a>
                 @empty
-                    <div class="text-xs text-slate-400 py-6 text-center">Belum ada mutasi rekening koran diunggah.</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">Belum ada mutasi rekening koran diunggah.</div>
                 @endforelse
             </div>
         </div>
 
         <!-- Active Batch Lines -->
-        <div class="lg:col-span-8 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/10 overflow-hidden">
+        <div class="lg:col-span-8 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
             @if($activeBatch)
-                <div class="p-4 border-b border-black/[0.06] dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <div class="p-4 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h3 class="text-sm font-bold text-slate-900 dark:text-white">Hasil Rekonsiliasi: {{ $activeBatch->bank_code }} ({{ $activeBatch->date_from->format('d/m/Y') }} – {{ $activeBatch->date_to->format('d/m/Y') }})</h3>
-                        <p class="text-[11px] text-slate-500">Kredit: Rp {{ number_format((float) $activeBatch->total_credit_idr, 0, ',', '.') }} • Debit: Rp {{ number_format((float) $activeBatch->total_debit_idr, 0, ',', '.') }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">Kredit: Rp {{ number_format((float) $activeBatch->total_credit_idr, 0, ',', '.') }} &bull; Debit: Rp {{ number_format((float) $activeBatch->total_debit_idr, 0, ',', '.') }}</p>
                     </div>
                     <a href="{{ route('finance.cash-bank.recon.export', $activeBatch->id) }}" class="btn-apple-gray !h-8 text-xs">Download CSV Laporan</a>
                 </div>
-                <div class="overflow-x-auto">
+                <div class="table-responsive">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-black/[0.02] dark:bg-white/[0.02] text-[11px] font-bold uppercase text-slate-500">
+                        <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-[11px] font-semibold text-slate-500 dark:text-slate-300 border-b border-black/[0.06] dark:border-white/[0.08]">
                             <tr>
                                 <th class="p-3">Tgl</th>
                                 <th class="p-3">Keterangan Bank</th>
@@ -106,16 +108,16 @@
                                 <th class="p-3">Pencocokan Sistem</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.05]">
+                        <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                             @foreach($activeBatch->lines as $line)
-                                <tr>
-                                    <td class="p-3 font-mono whitespace-nowrap">{{ $line->trx_date->format('d/m/Y') }}</td>
-                                    <td class="p-3">{{ $line->description }}</td>
-                                    <td class="p-3 text-right font-mono font-bold tabular-nums {{ $line->direction === 'CR' ? 'text-emerald-600' : 'text-rose-600' }}">
+                                <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.02]">
+                                    <td class="p-3 font-mono whitespace-nowrap tabular-nums text-slate-700 dark:text-slate-300">{{ $line->trx_date->format('d/m/Y') }}</td>
+                                    <td class="p-3 text-slate-800 dark:text-slate-200">{{ $line->description }}</td>
+                                    <td class="p-3 text-right font-mono font-bold tabular-nums {{ $line->direction === 'CR' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                                         {{ $line->direction === 'CR' ? '+' : '-' }}Rp {{ number_format((float) $line->amount_idr, 0, ',', '.') }}
                                     </td>
                                     <td class="p-3">
-                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ str_contains($line->match_status, 'MATCHED') ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ str_contains($line->match_status, 'MATCHED') ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300' }}">
                                             {{ $line->match_status }}
                                         </span>
                                     </td>
@@ -124,12 +126,12 @@
                                             <div class="text-[11px] text-slate-600 dark:text-slate-300">{{ $line->matched_ref_label }}</div>
                                             <form action="{{ route('finance.cash-bank.recon.unmatch', $line->id) }}" method="POST" class="inline">
                                                 @csrf
-                                                <button type="submit" class="text-[11px] text-rose-600 hover:underline cursor-pointer">Unmatch</button>
+                                                <button type="submit" class="text-[11px] text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Unmatch</button>
                                             </form>
                                         @else
                                             <form action="{{ route('finance.cash-bank.recon.match', $line->id) }}" method="POST" class="flex items-center gap-1">
                                                 @csrf
-                                                <select name="trx_id" required class="text-[11px] px-2 py-1 rounded border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] max-w-[180px]">
+                                                <select name="trx_id" aria-label="Pilih mutasi sistem untuk dicocokkan" required class="text-[11px] px-2 py-1 rounded border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white max-w-[180px]">
                                                     <option value="">-- Pilih Mutasi Sistem --</option>
                                                     @foreach($unreconciledSystemTrx as $ut)
                                                         <option value="{{ $ut->id }}">{{ $ut->trx_date?->format('d/m') }} | Rp {{ number_format((float) $ut->amount, 0, ',', '.') }} | {{ \Illuminate\Support\Str::limit($ut->description, 25) }}</option>
@@ -145,7 +147,7 @@
                     </table>
                 </div>
             @else
-                <div class="p-10 text-center text-xs text-slate-400">Pilih batch rekonsiliasi atau unggah file mutasi BCA/Mandiri di atas.</div>
+                <div class="p-10 text-center text-xs text-slate-500 dark:text-slate-400">Pilih batch rekonsiliasi atau unggah file mutasi BCA/Mandiri di atas.</div>
             @endif
         </div>
     </div>

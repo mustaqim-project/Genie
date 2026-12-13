@@ -69,7 +69,7 @@
     ];
 @endphp
 
-<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl px-5 py-3.5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-2.5">
+<div class="bg-white dark:bg-[#1C1C1E] rounded-2xl px-5 py-3.5 border border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
     <!-- Header Waterfall Bar -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-black/[0.05] dark:border-white/[0.05] text-[11px]">
         <div class="flex items-center gap-2">
@@ -126,12 +126,12 @@
                @if(!empty($p['wizard_step']))
                    @click="if (typeof activeStep !== 'undefined') { activeStep = {{ $p['wizard_step'] }}; $event.preventDefault(); window.scrollTo({ top: 320, behavior: 'smooth' }); }"
                @endif
-               class="p-2.5 rounded-xl border transition-colors block group hover:shadow-xs {{ 
+               class="p-2.5 rounded-xl border transition-colors block group {{ 
                 $isCurrent 
-                    ? 'bg-sky-50 dark:bg-sky-950/40 border-[#0284c7]/50 text-[#0284c7] ring-2 ring-[#0284c7]/20 shadow-xs' 
+                    ? 'bg-sky-50/90 dark:bg-sky-950/40 border-[#0284c7]/60 text-[#0284c7]' 
                     : ($isPassed 
-                        ? 'bg-emerald-50/80 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200 hover:border-emerald-400' 
-                        : 'bg-slate-50/70 dark:bg-white/[0.03] border-black/[0.05] dark:border-white/[0.05] text-slate-500 dark:text-slate-400 hover:border-[#0284c7]/40 hover:text-slate-700 dark:hover:text-slate-200')
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200 hover:border-emerald-400' 
+                        : 'bg-slate-50/70 dark:bg-white/[0.03] border-black/[0.05] dark:border-white/[0.06] text-slate-600 dark:text-slate-300 hover:border-[#0284c7]/40 hover:text-slate-800 dark:hover:text-white')
                }}"
                title="{{ $p['title'] }} - Klik untuk navigasi ke tahapan ini">
                 <div class="font-bold flex items-center justify-between gap-1">
@@ -139,17 +139,17 @@
                     @if($isPassed)
                         <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
                     @elseif($isCurrent)
-                        <span class="w-2 h-2 rounded-full bg-[#0284c7] shrink-0 animate-ping"></span>
+                        <span class="w-2 h-2 rounded-full bg-[#0284c7] shrink-0"></span>
                     @else
-                        <i data-lucide="{{ $p['icon'] }}" class="w-3 h-3 text-slate-400 shrink-0 group-hover:text-[#0284c7]"></i>
+                        <i data-lucide="{{ $p['icon'] }}" class="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0 group-hover:text-[#0284c7]"></i>
                     @endif
                 </div>
                 <div class="text-[11px] mt-0.5 truncate {{ 
                     $isCurrent 
                         ? 'text-sky-700 dark:text-sky-300 font-medium' 
                         : ($isPassed 
-                            ? 'text-emerald-700/80 dark:text-emerald-300/70' 
-                            : 'text-slate-400')
+                            ? 'text-emerald-700/80 dark:text-emerald-300/75' 
+                            : 'text-slate-500 dark:text-slate-400')
                 }}">
                     {{ $p['desc'] }}
                 </div>

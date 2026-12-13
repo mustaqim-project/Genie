@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Field Sales Tracking')
+@section('title', 'Salesman Tracking Enterprise')
 
 @push('styles')
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -31,6 +31,7 @@
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
+     @keydown.escape.window="showTargetModal = false"
      x-data="{
         activeTab: '{{ $tab }}',
         showTargetModal: false,
@@ -59,95 +60,102 @@
 
     <!-- Toolbar Header -->
     <x-module-header
-        title="Field Sales Tracking"
-        subtitle="Pelacakan lokasi salesman real-time, pemutaran rute harian, pemantauan target & pencapaian, serta laporan aktivitas tim lapangan."
-        badge="Live GPS & Field"
+        title="Salesman Tracking Enterprise"
+        subtitle="Pelacakan lokasi salesman real-time, pemutaran rute harian, pemantauan target &amp; pencapaian, serta laporan aktivitas tim lapangan."
+        badge="Live GPS &amp; Field"
         badge-tone="emerald"
         :breadcrumbs="[
             ['label' => 'Commercial & CRM', 'url' => route('crm.index')],
-            ['label' => 'Field Sales Tracking'],
+            ['label' => 'Salesman Tracking Enterprise'],
         ]"
     >
         <x-slot name="actions">
             <button type="button" onclick="sendMyLocationPing()" id="btnPingLocation"
-                    class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-500 cursor-pointer">
-                <i data-lucide="navigation" class="w-4 h-4"></i>
+                    class="btn-apple-filled !h-9 !px-3.5 text-xs flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="navigation" class="w-4 h-4 shrink-0"></i>
                 <span>Kirim Ping Lokasi Saya</span>
             </button>
-            <a href="{{ route('crm.sales-visits.index') }}"
-               class="btn-apple-gray">
-                <i data-lucide="map-pin" class="w-4 h-4"></i>
-                <span>Log Kunjungan</span>
-            </a>
+            <x-action-menu label="Navigasi" size="md">
+                <a href="{{ route('crm.sales-visits.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
+                    <span>Log Kunjungan Sales</span>
+                </a>
+                <a href="{{ route('crm.quotations.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400"></i>
+                    <span>Penawaran Harga</span>
+                </a>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 
     @if(session('success'))
-    <div class="rounded-[12px] bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 flex items-center gap-2.5 text-emerald-700 dark:text-emerald-300 text-[13px] font-medium">
+    <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 flex items-center gap-2.5 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
         <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
         <span>{{ session('success') }}</span>
     </div>
     @endif
 
-    <!-- Bento KPI Summary -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 sm:gap-3.5">
-        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
-            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tim Lapangan Aktif</div>
-            <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1">
-                <span id="kpiActiveField">{{ $kpis['active_field'] }}</span>
-                <span class="text-xs font-normal text-slate-400">/ {{ $kpis['total_salesmen'] }}</span>
+    <!-- Bento KPI Summary (Unified Hairline Metric Strip) -->
+    <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 divide-y lg:divide-y-0 divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+            <div class="p-4">
+                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tim Lapangan Aktif</div>
+                <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+                    <span id="kpiActiveField">{{ $kpis['active_field'] }}</span>
+                    <span class="text-xs font-normal text-slate-400 dark:text-slate-500">/ {{ $kpis['total_salesmen'] }}</span>
+                </div>
             </div>
-        </div>
-        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
-            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Sedang di Klien</div>
-            <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1" id="kpiAtClient">{{ $kpis['at_client'] }}</div>
-        </div>
-        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
-            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Kunjungan Hari Ini</div>
-            <div class="text-2xl font-bold text-[#0284c7] mt-1">{{ number_format($kpis['visits_today']) }}</div>
-        </div>
-        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
-            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Deal Closed Hari Ini</div>
-            <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">{{ number_format($kpis['deals_today']) }}</div>
-        </div>
-        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
-            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Realisasi Bulan Ini</div>
-            <div class="text-lg font-bold text-slate-900 dark:text-white mt-1 truncate">
-                Rp {{ number_format($kpis['total_actual_revenue'] / 1000000, 1) }} Jt
+            <div class="p-4">
+                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Sedang di Klien</div>
+                <div class="text-2xl font-bold {{ $kpis['at_client'] > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500' }} mt-1 tabular-nums" id="kpiAtClient">{{ $kpis['at_client'] }}</div>
             </div>
-            <div class="text-[11px] text-slate-400">Target: Rp {{ number_format($kpis['total_target_revenue'] / 1000000, 1) }} Jt</div>
-        </div>
-        <div class="shrink-0 w-[56vw] max-w-[210px] sm:w-auto sm:max-w-none snap-start rounded-[14px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
-            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Anomali Mock GPS</div>
-            <div class="text-2xl font-bold {{ $kpis['mock_alerts'] > 0 ? 'text-rose-500' : 'text-slate-400' }} mt-1">
-                {{ $kpis['mock_alerts'] }}
+            <div class="p-4">
+                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Kunjungan Hari Ini</div>
+                <div class="text-2xl font-bold {{ $kpis['visits_today'] > 0 ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500' }} mt-1 tabular-nums">{{ number_format($kpis['visits_today']) }}</div>
+            </div>
+            <div class="p-4">
+                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Deal Closed Hari Ini</div>
+                <div class="text-2xl font-bold {{ $kpis['deals_today'] > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500' }} mt-1 tabular-nums">{{ number_format($kpis['deals_today']) }}</div>
+            </div>
+            <div class="p-4">
+                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Realisasi Bulan Ini</div>
+                <div class="text-lg font-bold text-slate-900 dark:text-white mt-1 truncate tabular-nums">
+                    Rp {{ number_format($kpis['total_actual_revenue'] / 1000000, 1) }} Jt
+                </div>
+                <div class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">Target: Rp {{ number_format($kpis['total_target_revenue'] / 1000000, 1) }} Jt</div>
+            </div>
+            <div class="p-4">
+                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Anomali Mock GPS</div>
+                <div class="text-2xl font-bold {{ $kpis['mock_alerts'] > 0 ? 'text-rose-500' : 'text-slate-400 dark:text-slate-500' }} mt-1 tabular-nums">
+                    {{ $kpis['mock_alerts'] }}
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-[14px] bg-slate-200/70 dark:bg-white/5 border border-black/5 dark:border-white/10 w-fit">
+    <div class="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.08] w-fit">
         <button type="button" @click="activeTab = 'live'; setTimeout(() => window.liveMap && window.liveMap.invalidateSize(), 150)"
-                :class="activeTab === 'live' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-3.5 py-2 rounded-[10px] text-[12px] font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                :class="activeTab === 'live' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="radio" class="w-3.5 h-3.5"></i>
             <span>Lacak Lokasi Real-Time</span>
         </button>
         <button type="button" @click="activeTab = 'routes'; setTimeout(() => window.routeMap && window.routeMap.invalidateSize(), 150)"
-                :class="activeTab === 'routes' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-3.5 py-2 rounded-[10px] text-[12px] font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                :class="activeTab === 'routes' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="route" class="w-3.5 h-3.5"></i>
             <span>Riwayat Kunjungan &amp; Rute Harian</span>
         </button>
         <button type="button" @click="activeTab = 'targets'"
-                :class="activeTab === 'targets' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-3.5 py-2 rounded-[10px] text-[12px] font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                :class="activeTab === 'targets' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="target" class="w-3.5 h-3.5"></i>
             <span>Target &amp; Pencapaian</span>
         </button>
         <button type="button" @click="activeTab = 'reports'"
-                :class="activeTab === 'reports' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-3.5 py-2 rounded-[10px] text-[12px] font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                :class="activeTab === 'reports' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="file-bar-chart" class="w-3.5 h-3.5"></i>
             <span>Laporan Aktivitas Tim Lapangan</span>
         </button>
@@ -157,22 +165,23 @@
     <!-- TAB 1: LACAK LOKASI REAL-TIME                             -->
     <!-- ========================================================= -->
     <div x-show="activeTab === 'live'" x-cloak class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-8 rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 overflow-hidden shadow-sm">
-            <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
+        <div class="lg:col-span-8 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+            <div class="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                    <span class="text-[13px] font-semibold text-slate-900 dark:text-white">Peta Radar Salesman Real-Time</span>
-                    <span class="text-[11px] text-slate-400" id="liveLastUpdated">Auto-refresh 30d</span>
+                    <span class="text-xs font-semibold text-slate-900 dark:text-white">Peta Radar Salesman Real-Time</span>
+                    <span class="text-[11px] text-slate-400 dark:text-slate-500" id="liveLastUpdated">Pembaruan tiap 30 detik</span>
                 </div>
                 <button type="button" onclick="refreshLiveRadar()"
-                        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7]/20 transition cursor-pointer">
-                    Refresh Sekarang
+                        class="btn-apple-gray !h-8 !px-3 !text-[11px] cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Refresh Sekarang</span>
                 </button>
             </div>
             <div id="liveRadarMap" class="w-full h-[460px] bg-slate-900"></div>
         </div>
 
-        <div class="lg:col-span-4 rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm flex flex-col max-h-[520px]">
-            <h3 class="text-[14px] font-bold text-slate-900 dark:text-white mb-3">Status Tim Lapangan ({{ $date }})</h3>
+        <div class="lg:col-span-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col max-h-[520px]">
+            <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-3">Status Tim Lapangan ({{ $date }})</h3>
             <div class="space-y-2.5 overflow-y-auto pr-1 flex-1" id="liveSalesmenList">
                 @forelse($liveSalesmen as $sm)
                 <div class="p-3 rounded-[12px] bg-slate-50 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 hover:border-[#0284c7]/40 transition cursor-pointer"
@@ -219,39 +228,39 @@
     <!-- ========================================================= -->
     <div x-show="activeTab === 'routes'" x-cloak class="space-y-5">
         <form method="GET" action="{{ route('crm.sales-tracking.index') }}"
-              class="rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 flex flex-wrap items-end gap-3 shadow-sm">
+              class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-wrap items-end gap-3">
             <input type="hidden" name="tab" value="routes">
             <div>
-                <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Pilih Salesman</label>
-                <select name="sales_user_id" class="px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                <label for="routes_sales_user_id" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Pilih Salesman</label>
+                <select id="routes_sales_user_id" name="sales_user_id" class="input-apple !h-9 !py-1 !text-xs">
                     @foreach($salesTeam as $u)
                         <option value="{{ $u->id }}" {{ $selectedSalesId === $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
                     @endforeach
                 </select>
             </div>
             <div>
-                <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Tanggal Rute</label>
-                <input type="date" name="date" value="{{ $date }}" class="px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                <label for="routes_date" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Tanggal Rute</label>
+                <input id="routes_date" type="date" name="date" value="{{ $date }}" class="input-apple !h-9 !text-xs">
             </div>
-            <button type="submit" class="px-4 py-2 rounded-[10px] text-[12px] font-semibold bg-[#0284c7] hover:bg-[#0369a1] text-white transition cursor-pointer">
+            <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
                 Tampilkan Rute
             </button>
-            <div class="ml-auto flex items-center gap-4 text-[12px]">
-                <div>Jarak Tempuh: <span class="font-bold text-[#0284c7]">{{ $dailyRoute['total_distance_km'] }} km</span></div>
-                <div>Kunjungan: <span class="font-bold text-emerald-500">{{ $dailyRoute['total_visits'] }}</span></div>
-                <div>Durasi Klien: <span class="font-bold text-indigo-500">{{ $dailyRoute['total_duration_minutes'] }} mnt</span></div>
+            <div class="sm:ml-auto flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                <div>Jarak Tempuh: <span class="font-bold text-sky-600 dark:text-sky-400">{{ $dailyRoute['total_distance_km'] }} km</span></div>
+                <div>Kunjungan: <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ $dailyRoute['total_visits'] }}</span></div>
+                <div>Durasi Klien: <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ $dailyRoute['total_duration_minutes'] }} mnt</span></div>
             </div>
         </form>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div class="lg:col-span-7 rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 overflow-hidden shadow-sm">
-                <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 text-[13px] font-semibold text-slate-900 dark:text-white">
+            <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+                <div class="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] text-xs font-semibold text-slate-900 dark:text-white">
                     Peta Jejak Rute Harian ({{ $dailyRoute['user']['name'] ?? '-' }} &bull; {{ $date }})
                 </div>
                 <div id="dailyRouteMap" class="w-full h-[420px] bg-slate-900"></div>
             </div>
 
-            <div class="lg:col-span-5 rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm max-h-[475px] overflow-y-auto">
+            <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 max-h-[475px] overflow-y-auto">
                 <h3 class="text-[14px] font-bold text-slate-900 dark:text-white mb-3">Timeline Perjalanan &amp; Kunjungan</h3>
                 <div class="space-y-3">
                     @forelse($dailyRoute['waypoints'] as $idx => $wp)
@@ -281,29 +290,29 @@
     <!-- TAB 3: TARGET & PENCAPAIAN PER SALESMAN                   -->
     <!-- ========================================================= -->
     <div x-show="activeTab === 'targets'" x-cloak class="space-y-5">
-        <div class="rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 flex flex-wrap items-end justify-between gap-3 shadow-sm">
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-wrap items-end justify-between gap-3">
             <form method="GET" action="{{ route('crm.sales-tracking.index') }}" class="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="tab" value="targets">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Bulan</label>
-                    <select name="month" class="px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                    <label for="targets_month" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Bulan</label>
+                    <select id="targets_month" name="month" class="input-apple !h-9 !py-1 !text-xs">
                         @for($m = 1; $m <= 12; $m++)
                             <option value="{{ $m }}" {{ $month === $m ? 'selected' : '' }}>{{ \Carbon\Carbon::create()->month($m)->translatedFormat('F') }}</option>
                         @endfor
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Tahun</label>
-                    <input type="number" step="any" name="year" value="{{ $year }}" min="2024" max="2035" class="w-24 px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                    <label for="targets_year" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Tahun</label>
+                    <input id="targets_year" type="number" step="any" name="year" value="{{ $year }}" min="2024" max="2035" class="input-apple !h-9 !text-xs w-24 tabular-nums">
                 </div>
-                <button type="submit" class="px-4 py-2 rounded-[10px] text-[12px] font-semibold bg-[#0284c7] hover:bg-[#0369a1] text-white transition cursor-pointer">
+                <button type="submit" class="btn-apple-gray !h-9 !px-4 !text-xs cursor-pointer">
                     Terapkan Periode
                 </button>
             </form>
 
             @can('crm.manage')
             <button type="button" @click="openTargetModal(null)"
-                    class="px-4 py-2 rounded-[10px] text-[12px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 cursor-pointer">
+                    class="btn-apple-filled !h-9 !px-4 !text-xs flex items-center gap-1.5 cursor-pointer">
                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                 <span>Atur Target Salesman</span>
             </button>
@@ -312,20 +321,20 @@
 
         <!-- Chart + Table -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div class="lg:col-span-5 rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 shadow-sm">
-                <h3 class="text-[14px] font-bold text-slate-900 dark:text-white mb-3">Grafik Target vs Realisasi Omzet</h3>
+            <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4">
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-3">Grafik Target vs Realisasi Omzet</h3>
                 <div class="h-[290px]">
                     <canvas id="targetAchievementChart"></canvas>
                 </div>
             </div>
 
-            <div class="lg:col-span-7 rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 overflow-hidden shadow-sm">
-                <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 text-[14px] font-bold text-slate-900 dark:text-white">
+            <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+                <div class="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] text-sm font-semibold text-slate-900 dark:text-white">
                     Leaderboard Pencapaian Salesman
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-[12px]">
-                        <thead class="bg-slate-50 dark:bg-white/5 text-slate-500 dark:text-slate-400">
+                <div class="table-responsive">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 border-b border-black/[0.06] dark:border-white/[0.08]">
                             <tr>
                                 <th class="px-4 py-3">Salesman</th>
                                 <th class="px-4 py-3">Target / Realisasi Omzet</th>
@@ -337,9 +346,9 @@
                                 @endcan
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-black/5 dark:divide-white/5">
+                        <tbody class="divide-y divide-black/[0.06] dark:divide-white/[0.06] tabular-nums">
                             @forelse($targetsData as $row)
-                            <tr class="hover:bg-slate-50/60 dark:hover:bg-white/[0.03]">
+                            <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.025]">
                                 <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">{{ $row['name'] }}</td>
                                 <td class="px-4 py-3">
                                     <div class="font-semibold text-slate-900 dark:text-white">
@@ -347,17 +356,17 @@
                                         <span class="text-[11px] font-normal text-slate-400">/ Rp {{ number_format($row['target_revenue_idr'], 0, ',', '.') }}</span>
                                     </div>
                                     <div class="w-full h-1.5 bg-slate-200 dark:bg-white/10 rounded-full mt-1 overflow-hidden">
-                                        <div class="h-full bg-[#0284c7] rounded-full" style="width: {{ min(100, $row['revenue_pct']) }}%"></div>
+                                        <div class="h-full bg-sky-600 rounded-full" style="width: {{ min(100, $row['revenue_pct']) }}%"></div>
                                     </div>
                                     <div class="text-[11px] text-slate-400 mt-0.5">{{ $row['revenue_pct'] }}% tercapai</div>
                                 </td>
-                                <td class="px-4 py-3">{{ $row['actual_visits'] }} / {{ $row['target_visits'] }}</td>
-                                <td class="px-4 py-3">{{ $row['actual_deals'] }} / {{ $row['target_deals'] }}</td>
+                                <td class="px-4 py-3 text-slate-700 dark:text-slate-200">{{ $row['actual_visits'] }} / {{ $row['target_visits'] }}</td>
+                                <td class="px-4 py-3 text-slate-700 dark:text-slate-200">{{ $row['actual_deals'] }} / {{ $row['target_deals'] }}</td>
                                 <td class="px-4 py-3 font-semibold text-emerald-600 dark:text-emerald-400">{{ $row['conversion_rate'] }}%</td>
                                 @can('crm.manage')
                                 <td class="px-4 py-3 text-right">
                                     <button type="button" @click='openTargetModal(@json($row))'
-                                            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-200 cursor-pointer">
+                                            class="btn-apple-gray !h-8 !px-2.5 !text-[11px] cursor-pointer">
                                         Edit Target
                                     </button>
                                 </td>
@@ -377,42 +386,42 @@
     <!-- TAB 4: LAPORAN AKTIVITAS TIM LAPANGAN                     -->
     <!-- ========================================================= -->
     <div x-show="activeTab === 'reports'" x-cloak class="space-y-5">
-        <div class="rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 p-4 flex flex-wrap items-end justify-between gap-3 shadow-sm">
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-wrap items-end justify-between gap-3">
             <form method="GET" action="{{ route('crm.sales-tracking.index') }}" class="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="tab" value="reports">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Dari Tanggal</label>
-                    <input type="date" name="start_date" value="{{ $startDate }}" class="px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                    <label for="report_start_date" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Dari Tanggal</label>
+                    <input id="report_start_date" type="date" name="start_date" value="{{ $startDate }}" class="input-apple !h-9 !text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Sampai Tanggal</label>
-                    <input type="date" name="end_date" value="{{ $endDate }}" class="px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                    <label for="report_end_date" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Sampai Tanggal</label>
+                    <input id="report_end_date" type="date" name="end_date" value="{{ $endDate }}" class="input-apple !h-9 !text-xs">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Salesman</label>
-                    <select name="report_sales_id" class="px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                    <label for="report_sales_id" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Salesman</label>
+                    <select id="report_sales_id" name="report_sales_id" class="input-apple !h-9 !py-1 !text-xs">
                         <option value="">Semua Tim Lapangan</option>
                         @foreach($salesTeam as $u)
                             <option value="{{ $u->id }}" {{ request('report_sales_id') === $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <button type="submit" class="px-4 py-2 rounded-[10px] text-[12px] font-semibold bg-[#0284c7] hover:bg-[#0369a1] text-white transition cursor-pointer">
+                <button type="submit" class="btn-apple-gray !h-9 !px-4 !text-xs cursor-pointer">
                     Filter Laporan
                 </button>
             </form>
 
             <a href="{{ route('crm.sales-tracking.reports.export', ['start_date' => $startDate, 'end_date' => $endDate, 'report_sales_id' => request('report_sales_id')]) }}"
-               class="px-4 py-2 rounded-[10px] text-[12px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5">
+               class="btn-apple-gray !h-9 !px-4 !text-xs flex items-center gap-1.5">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 <span>Ekspor CSV / Excel</span>
             </a>
         </div>
 
-        <div class="rounded-[16px] bg-white/80 dark:bg-[#1C1C1E]/80 border border-black/5 dark:border-white/10 overflow-hidden shadow-sm">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-[12px]">
-                    <thead class="bg-slate-50 dark:bg-white/5 text-slate-500 dark:text-slate-400">
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+            <div class="table-responsive">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 border-b border-black/[0.06] dark:border-white/[0.08]">
                         <tr>
                             <th class="px-4 py-3">Salesman</th>
                             <th class="px-4 py-3">Tim &amp; Mode</th>
@@ -422,25 +431,25 @@
                             <th class="px-4 py-3">Luar Radius</th>
                             <th class="px-4 py-3">Deal Closed</th>
                             <th class="px-4 py-3">Nilai Deal</th>
-                            <th class="px-4 py-3">Rata2 Durasi</th>
+                            <th class="px-4 py-3">Rata-rata Durasi</th>
                             <th class="px-4 py-3">Konversi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-black/5 dark:divide-white/5">
+                    <tbody class="divide-y divide-black/[0.06] dark:divide-white/[0.06] tabular-nums">
                         @forelse($activityReport as $rep)
-                        <tr class="hover:bg-slate-50/60 dark:hover:bg-white/[0.03]">
+                        <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.025]">
                             <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">{{ $rep['name'] }}</td>
                             <td class="px-4 py-3">
-                                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px] font-medium">{{ $rep['team'] }} / {{ $rep['work_mode'] }}</span>
+                                <span class="px-2 py-0.5 rounded bg-black/[0.05] dark:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-medium">{{ $rep['team'] }} / {{ $rep['work_mode'] }}</span>
                             </td>
-                            <td class="px-4 py-3">{{ $rep['attendance_days'] }} hr ({{ $rep['field_attendance_days'] }} lap)</td>
-                            <td class="px-4 py-3 font-semibold">{{ $rep['total_visits'] }}</td>
-                            <td class="px-4 py-3">{{ $rep['completed_visits'] }}</td>
-                            <td class="px-4 py-3 {{ $rep['out_of_radius_visits'] > 0 ? 'text-amber-500 font-semibold' : '' }}">{{ $rep['out_of_radius_visits'] }}</td>
+                            <td class="px-4 py-3 text-slate-700 dark:text-slate-200">{{ $rep['attendance_days'] }} hr ({{ $rep['field_attendance_days'] }} lap)</td>
+                            <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">{{ $rep['total_visits'] }}</td>
+                            <td class="px-4 py-3 text-slate-700 dark:text-slate-200">{{ $rep['completed_visits'] }}</td>
+                            <td class="px-4 py-3 {{ $rep['out_of_radius_visits'] > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-500 dark:text-slate-400' }}">{{ $rep['out_of_radius_visits'] }}</td>
                             <td class="px-4 py-3 font-semibold text-emerald-600 dark:text-emerald-400">{{ $rep['deals_closed'] }}</td>
-                            <td class="px-4 py-3 font-semibold">Rp {{ number_format($rep['deal_value_idr'], 0, ',', '.') }}</td>
-                            <td class="px-4 py-3">{{ $rep['avg_duration_minutes'] }} mnt</td>
-                            <td class="px-4 py-3 font-semibold">{{ $rep['conversion_rate'] }}%</td>
+                            <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">Rp {{ number_format($rep['deal_value_idr'], 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-slate-700 dark:text-slate-200">{{ $rep['avg_duration_minutes'] }} mnt</td>
+                            <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">{{ $rep['conversion_rate'] }}%</td>
                         </tr>
                         @empty
                         <tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Tidak ada data aktivitas pada periode ini.</td></tr>
@@ -452,55 +461,60 @@
     </div>
 
     <!-- Modal Set Target Salesman -->
-    <div x-show="showTargetModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="showTargetModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-6 pb-24 sm:pb-6 shadow-2xl">
-            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-4">Atur Target Bulanan Salesman</h3>
+    <div x-show="showTargetModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="showTargetModal = false" class="fixed inset-0 bg-black/50 dark:bg-black/70" aria-hidden="true"></div>
+        <div class="app-modal-dialog app-modal-dialog-md relative z-10 max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] p-5 sm:p-6 pb-24 sm:pb-6 shadow-xl">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Atur Target Bulanan Salesman</h3>
+                <button type="button" @click="showTargetModal = false" aria-label="Tutup modal target salesman" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
             <form method="POST" action="{{ route('crm.sales-tracking.targets.store') }}" class="space-y-3">
                 @csrf
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Salesman</label>
-                    <select name="sales_user_id" x-model="targetForm.sales_user_id" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                    <label for="target_sales_user_id" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Salesman</label>
+                    <select id="target_sales_user_id" name="sales_user_id" x-model="targetForm.sales_user_id" required class="input-apple w-full !h-9 !py-1 !text-xs">
                         @foreach($salesTeam as $u)
                             <option value="{{ $u->id }}">{{ $u->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bulan</label>
-                        <input type="number" step="any" name="period_month" x-model="targetForm.period_month" min="1" max="12" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                        <label for="target_period_month" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Bulan</label>
+                        <input id="target_period_month" type="number" step="any" name="period_month" x-model="targetForm.period_month" min="1" max="12" required class="input-apple w-full !h-9 !text-xs tabular-nums">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tahun</label>
-                        <input type="number" step="any" name="period_year" x-model="targetForm.period_year" min="2024" max="2035" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Omzet (IDR)</label>
-                    <input type="number" step="any" name="target_revenue_idr" x-model="targetForm.target_revenue_idr" min="0" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Visit</label>
-                        <input type="number" step="any" name="target_visits" x-model="targetForm.target_visits" min="0" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Deal</label>
-                        <input type="number" step="any" name="target_deals" x-model="targetForm.target_deals" min="0" required class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Klien Baru</label>
-                        <input type="number" step="any" name="target_new_clients" x-model="targetForm.target_new_clients" min="0" class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white">
+                        <label for="target_period_year" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Tahun</label>
+                        <input id="target_period_year" type="number" step="any" name="period_year" x-model="targetForm.period_year" min="2024" max="2035" required class="input-apple w-full !h-9 !text-xs tabular-nums">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Catatan</label>
-                    <textarea name="notes" x-model="targetForm.notes" rows="2" class="w-full px-3 py-2 rounded-[10px] text-[12px] bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-slate-900 dark:text-white"></textarea>
+                    <label for="target_revenue_idr" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Target Omzet (IDR)</label>
+                    <input id="target_revenue_idr" type="number" step="any" name="target_revenue_idr" x-model="targetForm.target_revenue_idr" min="0" required class="input-apple w-full !h-9 !text-xs tabular-nums">
                 </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="showTargetModal = false" class="px-4 py-2 rounded-[10px] text-[12px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 cursor-pointer">Batal</button>
-                    <button type="submit" class="px-4 py-2 rounded-[10px] text-[12px] font-semibold bg-[#0284c7] text-white cursor-pointer">Simpan Target</button>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                        <label for="target_visits" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Target Visit</label>
+                        <input id="target_visits" type="number" step="any" name="target_visits" x-model="targetForm.target_visits" min="0" required class="input-apple w-full !h-9 !text-xs tabular-nums">
+                    </div>
+                    <div>
+                        <label for="target_deals" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Target Deal</label>
+                        <input id="target_deals" type="number" step="any" name="target_deals" x-model="targetForm.target_deals" min="0" required class="input-apple w-full !h-9 !text-xs tabular-nums">
+                    </div>
+                    <div>
+                        <label for="target_new_clients" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Klien Baru</label>
+                        <input id="target_new_clients" type="number" step="any" name="target_new_clients" x-model="targetForm.target_new_clients" min="0" class="input-apple w-full !h-9 !text-xs tabular-nums">
+                    </div>
+                </div>
+                <div>
+                    <label for="target_notes" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Catatan</label>
+                    <textarea id="target_notes" name="notes" x-model="targetForm.notes" rows="2" class="input-apple w-full !py-2 !text-xs"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <button type="button" @click="showTargetModal = false" class="btn-apple-gray !h-9 !px-4 !text-xs cursor-pointer">Batal</button>
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">Simpan Target</button>
                 </div>
             </form>
         </div>

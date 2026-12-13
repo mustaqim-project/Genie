@@ -1,5 +1,5 @@
 <div class="space-y-4 text-xs">
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-4">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
             <div>
                 <h3 class="font-bold text-sm text-slate-900 dark:text-white">Pungutan Ekspor (Bea Keluar &amp; Dana Sawit BPDPKS)</h3>
@@ -10,30 +10,30 @@
             </span>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/10 space-y-1">
+        <div class="rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.06]">
+            <div class="p-4 space-y-1">
                 <span class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Total Nilai FOB IDR</span>
                 <div class="text-base font-mono font-bold text-slate-900 dark:text-white tabular-nums" x-text="'Rp ' + formatInt(computedFobRupiah())"></div>
             </div>
 
-            <div class="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/10 space-y-1">
+            <div class="p-4 space-y-1">
                 <span class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Estimasi Bea Keluar (BK)</span>
                 <div class="text-base font-mono font-bold text-amber-600 dark:text-amber-400 tabular-nums" x-text="'Rp ' + formatInt(computedTotalBk())"></div>
             </div>
 
-            <div class="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/10 space-y-1">
+            <div class="p-4 space-y-1">
                 <span class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Dana Sawit / BPDPKS</span>
                 <div class="text-base font-mono font-bold text-slate-900 dark:text-white tabular-nums" x-text="'Rp ' + formatInt(computedTotalDanaSawit())"></div>
             </div>
 
-            <div class="p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/50 space-y-1">
+            <div class="p-4 bg-emerald-50/60 dark:bg-emerald-950/25 space-y-1">
                 <span class="text-[11px] text-emerald-800 dark:text-emerald-300 font-semibold">Total Pungutan Negara</span>
                 <div class="text-lg font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums" x-text="'Rp ' + formatInt(computedTotalPungutan())"></div>
             </div>
         </div>
 
         <!-- Per-item Pungutan Breakdown -->
-        <div class="overflow-x-auto rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
+        <div class="table-responsive rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
@@ -63,7 +63,7 @@
         </div>
 
         <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between text-[11px]">
-            <span class="text-slate-500">Status Kewajiban Pembayaran Billing Ekspor:</span>
+            <span class="text-slate-500 dark:text-slate-400">Status Kewajiban Pembayaran Billing Ekspor:</span>
             <template x-if="computedTotalPungutan() === 0">
                 <span class="px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                     BEBAS PUNGUTAN EKSPOR (NIHIL)
