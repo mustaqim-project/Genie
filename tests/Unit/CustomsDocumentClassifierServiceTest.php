@@ -101,6 +101,10 @@ class CustomsDocumentClassifierServiceTest extends TestCase
             ['944', 'KH7_Izin_Hewan.txt', "KH-7 PERSETUJUAN PEMASUKAN HEWAN\nNomor: KH7-2026-944", false],
             ['951', 'Health_Certificate_HC.txt', "HEALTH CERTIFICATE / VETERINARY CERTIFICATE\nCertificate No: HC-2026-951", false],
             ['952', 'Sertifikat_Halal_BPJPH.txt', "SERTIFIKAT HALAL BPJPH SIHALAL\nNomor: ID3111000012345", false],
+            ['820', 'PE_Kemendag_Hewan.txt', "IZIN EKSPOR KEMENDAG\nNomor Izin: PE-2026-820", true],
+            ['956', 'IT_Kemendag_HKT.txt', "IMPORTIR TERDAFTAR IT TELEPON SELULER\nNomor Izin: IT-2026-956", false],
+            ['958', 'LS_Impor_BMTB.txt', "LS IMPOR LAPORAN SURVEYOR IMPOR\nNomor Izin: LS-2026-958", false],
+            ['959', 'PI_Impor_Hewan.txt', "PI HEWAN / PI BARANG MODAL\nNomor Izin: PI-2026-959", false],
 
             // Fasilitas Kepabeanan / SKEP (6 Kode)
             ['911', 'SKEP_Pembebasan_PMK.txt', "SURAT KEPUTUSAN PEMBEBASAN BEA MASUK\nNomor SKEP: KEP-911/WBC/2026", false],

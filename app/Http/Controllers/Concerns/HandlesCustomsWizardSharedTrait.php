@@ -475,4 +475,42 @@ trait HandlesCustomsWizardSharedTrait
         return back()->with(($res['success'] ?? false) ? 'success' : 'error', $res['message']);
     }
 
+    /**
+     * Kumpulkan peta persyaratan dokumen Lartas dari `CeisaHsCodeService` untuk seluruh HS Code pada barang wizard.
+     *
+     * @param  array<int, array<string, mixed>>  $barangList
+     * @return array<string, array<string, mixed>>
+     */
+    protected function buildLartasRequirementsMap(array $barangList): array
+    {
+        $codes = [];
+        foreach ($barangList as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $clean = preg_replace('/[^0-9]/', '', (string) ($row['posTarif'] ?? ($row['hs_code'] ?? ($row['kode_hs'] ?? ''))));
+            if (strlen($clean) >= 6) {
+                $codes[$clean] = true;
+            }
+        }
+
+        if (empty($codes)) {
+            return [];
+        }
+
+        $hsService = app(\App\Services\Ceisa\CeisaHsCodeService::class);
+        $map = [];
+        foreach (array_keys($codes) as $cleanHs) {
+            $tariff = $hsService->getTariffAndLartas($cleanHs, false);
+            $map[$cleanHs] = [
+                'code' => $tariff['code'] ?? $cleanHs,
+                'has_lartas' => (bool) ($tariff['has_lartas'] ?? false),
+                'lartas' => (string) ($tariff['lartas'] ?? ''),
+                'required_documents' => array_values((array) ($tariff['required_documents'] ?? [])),
+            ];
+        }
+
+        return $map;
+    }
+
 }

@@ -71,6 +71,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             { id: 9, label: 'Pernyataan' },
         ],
         w: initialWizard,
+        lartasRequirementsMap: @json($lartasRequirementsMap ?? []),
         compliance: initialCompliance,
         kmkInfo: initialKmkInfo,
         previewFiles: initialFiles,
@@ -146,7 +147,7 @@ window.bc20WizardManager = function bc20WizardManager() {
         docModalOpen: false,
         editingDocIndex: null,
         docTypeSearch: '',
-        docForm: { kodeDokumen: '380', namaDokumen: '', nomorDokumen: '', tanggalDokumen: '', shipmentDocumentId: '', ecooStatus: '-', linkedSeri: '' },
+        docForm: { kodeDokumen: '380', namaDokumen: '', nomorDokumen: '', tanggalDokumen: '', shipmentDocumentId: '', ecooStatus: '-', linkedSeri: '', _lartasContext: null, _lartasTargetSeris: [] },
         docQuickPicks: [
             { code: '380', short: 'Invoice' },
             { code: '217', short: 'Packing List' },
@@ -1444,6 +1445,69 @@ window.bc20WizardManager = function bc20WizardManager() {
         },
 
         // Stage 3: Dokumen helpers & Deteksi Otomatis
+        getRequiredLartasDocs() {
+            const reqMap = new Map();
+            const barang = Array.isArray(this.w?.barang) ? this.w.barang : [];
+            const dokumen = Array.isArray(this.w?.dokumen) ? this.w.dokumen : [];
+            const existingCodes = new Set(dokumen.map(d => String(d.kodeDokumen || '').trim()));
+
+            barang.forEach((item, idx) => {
+                const cleanHs = String(item.hs_code || item.pos_tarif || item.posTarif || '').replace(/\D/g, '');
+                const meta = this.lartasRequirementsMap?.[cleanHs] || null;
+                const flagStr = String(item.pernyataan_lartas || item.pernyataanLartas || '').toUpperCase();
+                const isLartas = flagStr === 'LARTAS' || flagStr === 'Y' || !!item.has_lartas || !!(meta && meta.has_lartas);
+                if (!isLartas) return;
+
+                const seri = Number(item.seriBarang || (idx + 1));
+                let reqDocs = Array.isArray(meta?.required_documents) ? meta.required_documents : [];
+                const importDocs = reqDocs.filter(rd => !String(rd.scope || '').toLowerCase().includes('ekspor'));
+                if (importDocs.length > 0) reqDocs = importDocs;
+
+                if (reqDocs.length === 0) {
+                    reqDocs = [{
+                        kode_dokumen: '959',
+                        nama_dokumen: 'Persetujuan Impor (PI) / Laporan Surveyor (LS) Lartas',
+                        instansi: 'Kementerian / Lembaga Teknis (INSW)',
+                        is_mandatory: true,
+                    }];
+                }
+
+                reqDocs.forEach((rd) => {
+                    const kode = String(rd.kode_dokumen || '959').trim();
+                    const nama = String(rd.nama_dokumen || 'Dokumen Perizinan Lartas').trim();
+                    const key = kode + '|' + nama.toLowerCase();
+                    if (!reqMap.has(key)) {
+                        reqMap.set(key, {
+                            key,
+                            kode_dokumen: kode,
+                            nama_dokumen: nama,
+                            instansi: String(rd.instansi || 'Instansi Teknis / K/L'),
+                            hsCodes: [],
+                            seriList: [],
+                            isFulfilled: existingCodes.has(kode),
+                        });
+                    }
+                    const entry = reqMap.get(key);
+                    if (cleanHs && !entry.hsCodes.includes(cleanHs)) entry.hsCodes.push(cleanHs);
+                    if (!entry.seriList.includes(seri)) entry.seriList.push(seri);
+                });
+            });
+
+            return Array.from(reqMap.values());
+        },
+
+        openLartasUploadModal(reqDoc) {
+            if (this.isReadOnly) return;
+            this.activeStep = 3;
+            this.openNewDocModal();
+            this.docForm.kodeDokumen = String(reqDoc?.kode_dokumen || '959');
+            this.docForm.namaDokumen = String(reqDoc?.nama_dokumen || '');
+            this.docForm._lartasContext = reqDoc || null;
+            this.docForm._lartasTargetSeris = Array.isArray(reqDoc?.seriList) ? [...reqDoc.seriList] : [];
+            this.docTypeSearch = '';
+            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        },
+
         openNewDocModal() {
             this.editingDocIndex = null;
             this.docTypeSearch = '';
@@ -1455,6 +1519,8 @@ window.bc20WizardManager = function bc20WizardManager() {
                 shipmentDocumentId: '',
                 ecooStatus: '-',
                 linkedSeri: '',
+                _lartasContext: null,
+                _lartasTargetSeris: [],
             };
             if (this.$refs.docModalFileInput) {
                 this.$refs.docModalFileInput.value = '';
@@ -1489,13 +1555,15 @@ window.bc20WizardManager = function bc20WizardManager() {
         },
 
         async saveDocModal(keepOpen = false) {
-            if (!this.docForm.nomorDokumen || !this.docForm.nomorDokumen.trim()) {
-                this.showToast('Nomor dokumen wajib diisi.', 'error');
-                return;
-            }
-
             const fileInput = this.$refs.docModalFileInput;
             const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!this.docForm.nomorDokumen || !this.docForm.nomorDokumen.trim()) {
+                if (!file) {
+                    this.showToast('Nomor dokumen wajib diisi (atau unggah berkas PDF izin).', 'error');
+                    return;
+                }
+                this.docForm.nomorDokumen = 'PENDING-' + String(this.docForm.kodeDokumen || 'DOC');
+            }
             let syncedUploadData = null;
 
             if (file) {
@@ -1538,12 +1606,33 @@ window.bc20WizardManager = function bc20WizardManager() {
                 }
             }
 
+            const targetSeris = Array.isArray(this.docForm._lartasTargetSeris) ? [...this.docForm._lartasTargetSeris] : [];
+            const cleanDocForm = { ...this.docForm };
+            delete cleanDocForm._lartasContext;
+            delete cleanDocForm._lartasTargetSeris;
+
+            let savedSeri = null;
             if (this.editingDocIndex === null) {
-                this.w.dokumen.push(Object.assign({ seriDokumen: this.w.dokumen.length + 1 }, this.docForm));
+                savedSeri = this.w.dokumen.length + 1;
+                this.w.dokumen.push(Object.assign({ seriDokumen: savedSeri }, cleanDocForm));
             } else {
-                this.w.dokumen[this.editingDocIndex] = Object.assign({}, this.docForm, { seriDokumen: this.editingDocIndex + 1 });
+                savedSeri = this.editingDocIndex + 1;
+                this.w.dokumen[this.editingDocIndex] = Object.assign({}, cleanDocForm, { seriDokumen: savedSeri });
             }
             this.renumberDocs();
+            const savedDocEntry = this.w.dokumen.find(d => String(d.kodeDokumen) === String(cleanDocForm.kodeDokumen) && String(d.nomorDokumen) === String(cleanDocForm.nomorDokumen)) || this.w.dokumen[this.w.dokumen.length - 1];
+            if (savedDocEntry && targetSeris.length > 0 && Array.isArray(this.w.barang)) {
+                const sNum = Number(savedDocEntry.seriDokumen);
+                this.w.barang.forEach((b, bIdx) => {
+                    const bSeri = Number(b.seriBarang || (bIdx + 1));
+                    if (!targetSeris.includes(bSeri)) return;
+                    if (!Array.isArray(b.barang_dokumen)) b.barang_dokumen = [];
+                    if (!b.barang_dokumen.some(bd => Number(bd?.seriDokumen ?? bd) === sNum)) {
+                        b.barang_dokumen.push({ seriDokumen: sNum });
+                    }
+                    this.refreshAutoKolom33(b);
+                });
+            }
             if (String(this.docForm?.kodeDokumen || '') === '861') {
                 this.syncKolom33FromFormE(false);
             }
@@ -1587,7 +1676,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 '860': 11, '861': 11, '864': 11, '865': 11, '863': 11,
                 '430': 12, '465': 13, '454': 13, '111': 14,
                 '800': 15, '801': 15, '802': 15, '803': 15, '805': 15, '806': 15, '807': 15, '808': 15, '809': 15, '815': 15,
-                '810': 16, '814': 16, '852': 16, '853': 16, '854': 16, '856': 16, '857': 16, '858': 16, '862': 16, '831': 16, '872': 16, '880': 16, '882': 16, '885': 16, '888': 16, '943': 16, '944': 16, '951': 16, '952': 16,
+                '810': 16, '814': 16, '820': 16, '852': 16, '853': 16, '854': 16, '856': 16, '857': 16, '858': 16, '862': 16, '831': 16, '872': 16, '880': 16, '882': 16, '885': 16, '888': 16, '943': 16, '944': 16, '951': 16, '952': 16, '956': 16, '958': 16, '959': 16,
                 '911': 17, '912': 17, '913': 17, '914': 17, '915': 17, '916': 17,
                 '920': 18, '921': 18, '922': 18, '923': 18
             };
@@ -2109,6 +2198,12 @@ window.bc20WizardManager = function bc20WizardManager() {
                         if (d.pph !== undefined) this.barangForm.tarif_pph = parseFloat(d.pph);
                         this.barangForm.pernyataan_lartas = (d.has_lartas || d.is_lartas) ? 'LARTAS' : 'NON';
                         this.barangForm.hs_info = 'BTKI: BM ' + (d.bm ?? 0) + '%, PPN ' + (d.ppn ?? 11) + '%, PPh ' + (d.pph ?? 2.5) + '% - ' + (d.lartas || 'Non-Lartas');
+                        this.lartasRequirementsMap[hs] = {
+                            code: d.code || hs,
+                            has_lartas: !!(d.has_lartas || d.is_lartas),
+                            lartas: d.lartas || '',
+                            required_documents: Array.isArray(d.required_documents) ? d.required_documents : [],
+                        };
                         this.refreshAutoKolom33(this.barangForm);
                         this.showToast('Tarif BTKI ' + (d.code || hs) + ' dimuat.');
                     } else {
@@ -2152,6 +2247,9 @@ window.bc20WizardManager = function bc20WizardManager() {
             this.barangForm.hs_info = 'BTKI ' + this.barangForm.hs_code + ': ' + (item.description || '').slice(0, 70);
             this.refreshAutoKolom33(this.barangForm);
             this.modalHsOpen = false;
+            if (item.has_lartas) {
+                this.lookupHsForModal();
+            }
             this.showToast('HS Code ' + this.barangForm.hs_code + ' dipilih.');
         },
         openInlineHsEditor(origIdx, event) {

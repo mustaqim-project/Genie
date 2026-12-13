@@ -758,7 +758,7 @@ class DocumentBC30Service
         $lartasUnlinked = [];
         $hasLicenseDoc = !empty(array_intersect($docCodes, array_merge(
             CustomsDocumentClassifierService::LARTAS_CODES,
-            ['860', '861'],
+            ['800', '820', '860', '861', '956', '958', '959'],
             CustomsDocumentClassifierService::FACILITY_CODES
         )));
 

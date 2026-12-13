@@ -188,6 +188,8 @@
         $totalHs = (int) ($hsStats['total_hs_codes'] ?? 0);
         $totalLartas = (int) ($hsStats['total_lartas_codes'] ?? 0);
         $totalUnverified = (int) ($hsStats['total_unverified_codes'] ?? 0);
+        $totalCeisaSynced = (int) ($hsStats['total_ceisa_tariff_synced'] ?? 0);
+        $ceisaSyncedPct = $totalHs > 0 ? round(($totalCeisaSynced / $totalHs) * 100, 1) : 0;
         $totalVerifiedInsw = (int) ($hsStats['total_verified_insw_codes'] ?? 0);
         $totalLegacyBtki = (int) ($hsStats['total_legacy_btki_codes'] ?? 0);
         $totalRegs = (int) ($hsStats['total_regulations'] ?? 0);
@@ -199,7 +201,7 @@
                 <i data-lucide="database" class="w-4 h-4 text-[#0284c7] dark:text-[#38bdf8]" aria-hidden="true"></i>
             </div>
             <div class="text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ number_format($totalHs) }}</div>
-            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Tersimpan di master BTKI</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">{{ number_format($totalCeisaSynced) }} ({{ $ceisaSyncedPct }}%) tarif CEISA live</span>
         </div>
 
         <div class="p-4 sm:p-5">
@@ -208,7 +210,7 @@
                 <i data-lucide="alert-triangle" class="w-4 h-4 {{ $totalLartas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500' }}" aria-hidden="true"></i>
             </div>
             <div class="text-2xl font-bold font-mono tabular-nums {{ $totalLartas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500' }}">{{ number_format($totalLartas) }}</div>
-            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Wajib dokumen izin ({{ number_format($totalUnverified) }} belum verifikasi)</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Wajib dokumen izin ({{ number_format($totalUnverified) }} cek Lartas INSW)</span>
         </div>
 
         <div class="p-4 sm:p-5">
@@ -301,9 +303,9 @@
                 <span>Status Audit Verifikasi INSW INTR &amp; CEISA 4.0</span>
             </div>
             <p class="leading-relaxed">
-                <span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ number_format($totalVerifiedInsw) }}</span> terverifikasi INSW INTR 2026 &bull;
-                <span class="font-semibold text-amber-700 dark:text-amber-300">{{ number_format($totalLegacyBtki) }}</span> kurasi lama BTKI 2022 (perlu cek ulang BM MFN PMK 50/2026, PPN 12%, &amp; Permendag 16/2025 jo. 18/2026) &bull;
-                <span class="font-semibold text-slate-700 dark:text-slate-300">{{ number_format($totalUnverified) }}</span> placeholder belum terverifikasi.
+                <span class="font-semibold text-[#0284c7] dark:text-[#38bdf8]">{{ number_format($totalCeisaSynced) }} ({{ $ceisaSyncedPct }}%)</span> tarif BM/PPN/PPh tersinkron live CEISA 4.0 / INSW &bull;
+                <span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ number_format($totalVerifiedInsw) }}</span> terverifikasi penuh INSW INTR 2026 (Tarif + Lartas) &bull;
+                <span class="font-semibold text-slate-700 dark:text-slate-300">{{ number_format($totalUnverified) }}</span> belum verifikasi status Lartas INSW INTR.
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -390,11 +392,16 @@
                                         BEBAS LARTAS
                                     </span>
                                     <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">{{ $hs->lartas_desc }}</p>
+                                @elseif($src === 'CEISA_OPENAPI')
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] dark:text-sky-300 border border-sky-200 dark:border-sky-800 mb-1">
+                                        LARTAS: CEK INSW
+                                    </span>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Tarif CEISA sudah sinkron; verifikasi Lartas di INSW INTR</p>
                                 @else
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/15 mb-1">
                                         BELUM VERIFIKASI
                                     </span>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Belum sinkron INSW INTR / CEISA</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Belum sinkron CEISA / INSW INTR</p>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 whitespace-nowrap text-[11px]">

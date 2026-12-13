@@ -798,7 +798,7 @@ class DocumentBC20Service
         $emptyUraianItems = [];
         $invalidQtyCifItems = [];
         $lartasUnlinked = [];
-        $hasLicenseDoc = !empty(array_intersect($docCodes, ['810', '814', '831', '852', '853', '854', '860', '861', '862', '880', '911']));
+        $hasLicenseDoc = !empty(array_intersect($docCodes, array_merge(self::LARTAS_DOC_CODES, ['860', '861', '911'])));
 
         foreach ($barang as $idx => $item) {
             $seri = $item['seriBarang'] ?? ($idx + 1);
@@ -900,7 +900,7 @@ class DocumentBC20Service
      *
      * @var array<int, string>
      */
-    public const LARTAS_DOC_CODES = ['810', '814', '831', '852', '853', '854', '856', '857', '858', '862', '872', '880', '882', '885', '888', '943', '944', '951', '952'];
+    public const LARTAS_DOC_CODES = ['800', '810', '814', '831', '852', '853', '854', '856', '857', '858', '862', '872', '880', '882', '885', '888', '943', '944', '951', '952', '956', '958', '959'];
 
     /**
      * Daftar kode dokumen SKA / Certificate of Origin standar CEISA 4.0.

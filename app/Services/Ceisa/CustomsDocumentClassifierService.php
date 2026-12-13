@@ -20,8 +20,9 @@ class CustomsDocumentClassifierService
      * @var array<int, string>
      */
     public const LARTAS_CODES = [
-        '810', '814', '831', '852', '853', '854', '856', '857', '858',
+        '810', '814', '820', '831', '852', '853', '854', '856', '857', '858',
         '862', '872', '880', '882', '885', '888', '943', '944', '951', '952',
+        '956', '958', '959',
     ];
 
     /**
@@ -245,7 +246,7 @@ class CustomsDocumentClassifierService
             '800', '801', '802', '803', '804', '805', '806', '807', '808', '809', '815',
             '707', '714', '785', '640', '750', '760', '743', '666', '430', '465', '454', '410', '111',
             '315', '325', '331', '383', '384', '388',
-            '810', '814', '831', '852', '853', '854', '856', '857', '858', '862', '872', '880', '882', '885', '888', '943', '944', '951', '952',
+            '810', '814', '820', '831', '852', '853', '854', '856', '857', '858', '862', '872', '880', '882', '885', '888', '943', '944', '951', '952', '956', '958', '959',
             '911', '912', '913', '914', '915', '916',
             '920', '921', '922', '923',
         ];
@@ -899,6 +900,22 @@ class CustomsDocumentClassifierService
             '952' => [
                 'file_phrases' => [['/\b(HALAL|BPJPH|MUI)\b/i', 95]],
                 'text_phrases' => [['/\b(HALAL\s+CERTIFICATE|SERTIFIKAT\s+HALAL|BPJPH|SIHALAL)\b/i', 95]],
+            ],
+            '820' => [
+                'file_phrases' => [['/\b(PE[_\s-]*KEMENDAG|PERSETUJUAN[_\s-]*EKSPOR)\b/i', 95]],
+                'text_phrases' => [['/\b(PERSETUJUAN\s+EKSPOR|IZIN\s+EKSPOR\s+KEMENDAG)\b/i', 95]],
+            ],
+            '956' => [
+                'file_phrases' => [['/\b(IT[_\s-]*KEMENDAG|IMPORTIR[_\s-]*TERDAFTAR)\b/i', 95]],
+                'text_phrases' => [['/\b(IMPORTIR\s+TERDAFTAR|IT\s+TELEPON\s+SELULER)\b/i', 95]],
+            ],
+            '958' => [
+                'file_phrases' => [['/\b(LS[_\s-]*IMPOR|LAPORAN[_\s-]*SURVEYOR[_\s-]*IMPOR)\b/i', 95]],
+                'text_phrases' => [['/\b(LS\s+IMPOR|LAPORAN\s+SURVEYOR\s+IMPOR)\b/i', 95]],
+            ],
+            '959' => [
+                'file_phrases' => [['/\b(PI[_\s-]*IMPOR|PERSETUJUAN[_\s-]*IMPOR)\b/i', 95]],
+                'text_phrases' => [['/\b(PERSETUJUAN\s+IMPOR|PI\s+BARANG\s+MODAL|PI\s+HEWAN|PI\s+TELEPON)\b/i', 95]],
             ],
 
             // === Fasilitas Kepabeanan, SKEP & Perpajakan ===

@@ -646,7 +646,8 @@ class BC30Controller extends Controller implements HasMiddleware
         $refOptions = $this->buildReferenceOptions();
         [$previewFiles, $dokumenList] = $this->buildPreviewAndLinkedDocs($shipment, $payload);
         $wizardState = $this->buildInitialWizardState($bc30, $payload, $header, $barangList, $dokumenList, $shipment);
-        $initialCompliance = DocumentBC30Service::validateCompliance($payload);
+        $lartasRequirementsMap = $this->buildLartasRequirementsMap($wizardState['barang'] ?? $barangList);
+        $initialCompliance = DocumentBC30Service::validateCompliance($payload, $lartasRequirementsMap);
         $aiOptions = $this->buildWizardAiOptions();
 
         return view('bc30.edit', compact(
@@ -666,6 +667,7 @@ class BC30Controller extends Controller implements HasMiddleware
             'refOptions',
             'previewFiles',
             'wizardState',
+            'lartasRequirementsMap',
             'initialCompliance',
             'aiOptions'
         ));

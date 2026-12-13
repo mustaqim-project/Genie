@@ -625,6 +625,7 @@ class CeisaReference extends Model
             'Perizinan Lartas & Instansi Teknis (K/L)' => [
                 '810' => 'Persetujuan Impor / Ekspor (PI / PE Kemendag)',
                 '814' => 'Laporan Surveyor (LS)',
+                '820' => 'Persetujuan Ekspor (PE Kemendag)',
                 '831' => 'Surat Izin / Sertifikat Karantina (Barantan / Kementan)',
                 '852' => 'Surat Keterangan Impor / Ekspor BPOM (SKI / SKE BPOM)',
                 '853' => 'Sertifikat Standar / SDPPI Postel / Izin Kemenkes',
@@ -642,6 +643,9 @@ class CeisaReference extends Model
                 '944' => 'KH-7 / Izin Karantina Hewan',
                 '951' => 'Health Certificate (HC) / Veterinary Certificate',
                 '952' => 'Halal Certificate / Sertifikat Halal (BPJPH)',
+                '956' => 'Importir Terdaftar (IT) Kemendag',
+                '958' => 'Laporan Surveyor (LS) Impor Kemendag (INSW)',
+                '959' => 'Persetujuan Impor (PI) Kemendag (INSW)',
             ],
             'Fasilitas Kepabeanan, SKEP & Perpajakan' => [
                 '911' => 'Surat Keputusan Fasilitas / Pembebasan (SKEP)',

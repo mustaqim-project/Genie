@@ -1355,6 +1355,7 @@ class CeisaBtkiTariffSyncService
             'total_lartas_codes' => HsCode::where('has_lartas', true)->count(),
             'total_verified_non_lartas_codes' => HsCode::where('has_lartas', false)->whereNotNull('lartas_desc')->count(),
             'total_unverified_codes' => HsCode::where('has_lartas', false)->whereNull('lartas_desc')->count(),
+            'total_ceisa_tariff_synced' => HsCode::whereIn('source', ['CEISA_OPENAPI', 'INSW_INTR_VERIFIED', 'INSW_CEISA_IMPORT'])->whereNotNull('duty_bm')->count(),
             'total_verified_insw_codes' => HsCode::whereIn('source', ['INSW_INTR_VERIFIED', 'INSW_CEISA_IMPORT'])->count(),
             'total_legacy_btki_codes' => HsCode::where('source', 'DJBC_BTKI_2022')->count(),
             'total_needs_reverify_codes' => HsCode::whereIn('source', ['DJBC_BTKI_2022', 'DJBC_BTKI_2022_OFFICIAL'])->count(),

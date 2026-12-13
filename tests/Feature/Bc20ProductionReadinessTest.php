@@ -766,4 +766,78 @@ class Bc20ProductionReadinessTest extends TestCase
             ->assertSee('9810.40.20')
             ->assertSee('0101.21.00');
     }
+
+    public function test_bc20_wizard_auto_lartas_checklist_and_2026_permit_codes_compliance(): void
+    {
+        $perm = Permission::firstOrCreate(['code' => 'document.edit'], ['name' => 'document.edit', 'module' => 'document']);
+        $viewPerm = Permission::firstOrCreate(['code' => 'document.view'], ['name' => 'document.view', 'module' => 'document']);
+        $role = Role::where('code', 'R-SUPER-ADMIN')->firstOrFail();
+        $role->permissions()->syncWithoutDetaching([$perm->id, $viewPerm->id]);
+        $this->user->refresh();
+        $this->actingAs($this->user);
+
+        // 1. validateCompliance membersihkan LARTAS_DOC_MISSING saat kode izin 2026 (959 / 958 / 956 / 800) dilampirkan
+        $basePayload = \App\Services\Ceisa\DocumentBC20Service::buildPayload([
+            'nomor_aju' => '04032001234520261213009901',
+            'kode_kantor' => '040300',
+            'cif' => 1000,
+            'bruto' => 10,
+            'netto' => 8,
+            'ndbm_kurs' => 16000,
+            'importir_nama' => 'PT Test Impor',
+            'importir_npwp' => '012345678012000',
+            'supplier_nama' => 'Shenzhen Mobile Co',
+            'supplier_negara' => 'CN',
+            'nama_sarana_pengangkut' => 'MV TEST',
+            'nomor_voy' => 'V1',
+            'kode_pel_muat' => 'CNYTN',
+            'kode_pel_tujuan' => 'IDTPP',
+            'kode_tps' => 'TPS1',
+            'barang' => [
+                [
+                    'hs_code' => '85171300',
+                    'uraian' => 'Smartphone 5G',
+                    'jumlah_satuan' => 10,
+                    'satuan' => 'NIU',
+                    'jumlah_kemasan' => 1,
+                    'kemasan' => 'CT',
+                    'netto' => 8,
+                    'cif' => 1000,
+                    'tarif_bm' => 0,
+                    'tarif_ppn' => 12,
+                    'tarif_pph' => 10,
+                    'pernyataan_lartas' => 'Y',
+                ],
+            ],
+            'dokumen' => [
+                ['kodeDokumen' => '380', 'nomorDokumen' => 'INV-01', 'tanggalDokumen' => '2026-12-13'],
+                ['kodeDokumen' => '705', 'nomorDokumen' => 'BL-01', 'tanggalDokumen' => '2026-12-13'],
+                ['kodeDokumen' => '959', 'nomorDokumen' => 'PI-HKT-2026', 'tanggalDokumen' => '2026-12-13'],
+            ],
+        ]);
+        $comp = \App\Services\Ceisa\DocumentBC20Service::validateCompliance($basePayload);
+        $this->assertFalse(collect($comp['warnings'] ?? [])->contains(fn ($w) => ($w['code'] ?? '') === 'LARTAS_DOC_MISSING'));
+
+        // 2. Halaman edit BC 2.0 memuat lartasRequirementsMap untuk 85171300 (956, 959, 958, 800) + panel auto-checklist
+        $doc = \App\Models\CeisaDocument::create([
+            'nomor_aju' => '04032001234520261213009902',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'status' => 'DRAFT',
+            'raw_payload' => $basePayload,
+        ]);
+
+        $res = $this->get(route('bc20.edit', $doc->id));
+        $res->assertOk()
+            ->assertViewHas('lartasRequirementsMap', function ($map) {
+                $codes = collect($map['85171300']['required_documents'] ?? [])->pluck('kode_dokumen')->all();
+                return !empty($map['85171300']['has_lartas'])
+                    && in_array('959', $codes, true)
+                    && in_array('958', $codes, true)
+                    && in_array('956', $codes, true)
+                    && in_array('800', $codes, true);
+            })
+            ->assertSee('Persyaratan Dokumen Izin Lartas (Otomatis dari HS Code)', false)
+            ->assertSee('openLartasUploadModal', false);
+    }
 }

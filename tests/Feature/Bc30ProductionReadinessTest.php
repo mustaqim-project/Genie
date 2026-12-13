@@ -623,4 +623,68 @@ class Bc30ProductionReadinessTest extends TestCase
         $sawitRow = collect($auditToolRes->json('result.structured_data.pungutan') ?? [])->firstWhere('kodeJenisPungutan', 'DANA_SAWIT');
         $this->assertEquals(1200000, $sawitRow['dibayar'] ?? 0);
     }
+
+    public function test_bc30_wizard_auto_lartas_checklist_and_820_export_permit_compliance(): void
+    {
+        $perm = Permission::firstOrCreate(['code' => 'document.edit'], ['name' => 'document.edit', 'module' => 'document']);
+        $viewPerm = Permission::firstOrCreate(['code' => 'document.view'], ['name' => 'document.view', 'module' => 'document']);
+        $role = Role::where('code', 'R-SUPER-ADMIN')->firstOrFail();
+        $role->permissions()->syncWithoutDetaching([$perm->id, $viewPerm->id]);
+        $this->user->refresh();
+        $this->actingAs($this->user);
+
+        $payload = DocumentBC30Service::buildPayload([
+            'nomor_aju' => '04033001234520261213009901',
+            'kode_kantor' => '040300',
+            'ndbm_kurs' => 16000,
+            'fob' => 5000,
+            'bruto' => 500,
+            'netto' => 450,
+            'buyer_nama' => 'Global Livestock Ltd',
+            'buyer_negara' => 'SG',
+            'nama_sarana_pengangkut' => 'MV EXPORT',
+            'nomor_voy' => 'E1',
+            'kode_pel_muat' => 'IDTPP',
+            'kode_pel_tujuan' => 'SGSIN',
+            'barang' => [
+                [
+                    'hs_code' => '01012100',
+                    'uraian' => 'Kuda Bibit Murni',
+                    'jumlah' => 2,
+                    'satuan' => 'PCE',
+                    'jumlah_kemasan' => 2,
+                    'kemasan' => 'PK',
+                    'netto' => 450,
+                    'fob' => 5000,
+                    'tarif_bk' => 0,
+                    'pernyataan_lartas' => 'Y',
+                ],
+            ],
+            'dokumen' => [
+                ['kodeDokumen' => '380', 'nomorDokumen' => 'INV-E01', 'tanggalDokumen' => '2026-12-13'],
+                ['kodeDokumen' => '705', 'nomorDokumen' => 'BL-E01', 'tanggalDokumen' => '2026-12-13'],
+                ['kodeDokumen' => '820', 'nomorDokumen' => 'PE-HEWAN-2026', 'tanggalDokumen' => '2026-12-13'],
+            ],
+        ]);
+
+        $comp = DocumentBC30Service::validateCompliance($payload);
+        $this->assertFalse(collect($comp['warnings'] ?? [])->contains(fn ($w) => ($w['code'] ?? '') === 'LARTAS_DOC_MISSING'));
+
+        $doc = CeisaDocument::create([
+            'nomor_aju' => '04033001234520261213009902',
+            'jenis_dokumen' => '30',
+            'kode_kantor' => '040300',
+            'status' => 'DRAFT',
+            'raw_payload' => $payload,
+        ]);
+
+        $res = $this->get(route('bc30.edit', $doc->id));
+        $res->assertOk()
+            ->assertViewHas('lartasRequirementsMap', function ($map) {
+                $codes = collect($map['01012100']['required_documents'] ?? [])->pluck('kode_dokumen')->all();
+                return !empty($map['01012100']['has_lartas']) && in_array('820', $codes, true);
+            })
+            ->assertSee('Persyaratan Dokumen Izin Lartas Ekspor (Otomatis dari HS Code)', false)
+            ->assertSee('openLartasUploadModal', false);
+    }
 }

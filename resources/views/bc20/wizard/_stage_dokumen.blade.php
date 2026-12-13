@@ -83,6 +83,44 @@
         </div>
     </div>
 
+    <!-- Auto-Checklist Dokumen Izin Lartas (Otomatis dari HS Code) -->
+    <div x-show="getRequiredLartasDocs().length > 0" x-cloak class="p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-bold">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                <span>Persyaratan Dokumen Izin Lartas (Otomatis dari HS Code)</span>
+            </div>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200"
+                  x-text="getRequiredLartasDocs().filter(r => r.isFulfilled).length + ' / ' + getRequiredLartasDocs().length + ' Terpenuhi'"></span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <template x-for="req in getRequiredLartasDocs()" :key="req.key">
+                <div class="p-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-amber-200/70 dark:border-amber-800/40 flex items-center justify-between gap-2">
+                    <div class="min-w-0 space-y-0.5">
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-mono font-bold text-[11px]" x-text="req.kode_dokumen"></span>
+                            <span class="font-semibold text-slate-800 dark:text-white truncate" x-text="req.nama_dokumen" :title="req.nama_dokumen"></span>
+                        </div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate" x-text="req.instansi + ' • Seri #' + req.seriList.join(', #') + ' (HS ' + req.hsCodes.join(', ') + ')'"></div>
+                    </div>
+                    <div class="shrink-0">
+                        <template x-if="req.isFulfilled">
+                            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold">
+                                &check; Terlampir
+                            </span>
+                        </template>
+                        <template x-if="!req.isFulfilled">
+                            <button type="button" @click="openLartasUploadModal(req)" :disabled="isReadOnly"
+                                    class="px-2.5 py-1 rounded-lg bg-[#0284c7] hover:bg-[#0066D6] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50 transition-colors">
+                                + Upload Izin
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+
     <!-- Table Dokumen Pelengkap -->
     <div class="table-responsive rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
         <table class="w-full text-xs text-left">
@@ -256,6 +294,15 @@
             <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 pb-24 sm:pb-6">
 
             <div class="space-y-3.5 text-xs">
+                <!-- Banner Auto-Fill Izin Lartas -->
+                <div x-show="docForm._lartasContext" x-cloak class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 space-y-1">
+                    <div class="flex items-center gap-1.5 font-bold">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                        <span>Auto-Isi Izin Lartas: <span class="font-mono" x-text="docForm.kodeDokumen"></span> — <span x-text="docForm._lartasContext?.nama_dokumen"></span></span>
+                    </div>
+                    <p class="text-[11px]" x-text="'Instansi: ' + (docForm._lartasContext?.instansi || '-') + ' • Otomatis ditautkan ke Seri #' + (docForm._lartasTargetSeris || []).join(', #')"></p>
+                </div>
+
                 <!-- Jenis Dokumen (Pencarian 70+ Jenis Standar CEISA 4.0) -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between gap-2">

@@ -1,4 +1,22 @@
 <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4 text-xs">
+    <!-- Quick Warning & 1-Click Upload Dokumen Izin Lartas -->
+    <div x-show="getRequiredLartasDocs().some(r => !r.isFulfilled)" x-cloak class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 space-y-2">
+        <div class="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-bold">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+            <span>Terdapat barang Lartas yang membutuhkan dokumen perizinan K/L — klik untuk langsung upload (jenis dokumen terisi otomatis):</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+            <template x-for="req in getRequiredLartasDocs().filter(r => !r.isFulfilled)" :key="'brg20-' + req.key">
+                <button type="button" @click="openLartasUploadModal(req)" :disabled="isReadOnly"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#1C1C1E] hover:bg-sky-50 dark:hover:bg-sky-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 font-semibold text-[11px] cursor-pointer disabled:opacity-50 transition-colors">
+                    <span class="font-mono font-bold text-[#0284c7]" x-text="req.kode_dokumen"></span>
+                    <span x-text="req.nama_dokumen"></span>
+                    <span class="text-[#0284c7] font-bold">+ Upload</span>
+                </button>
+            </template>
+        </div>
+    </div>
+
     <!-- Top Live BTKI Database Search Bar (Pencarian Cepat Pos Tarif) -->
     <div class="space-y-1.5 relative">
         <div class="flex items-center justify-between">
