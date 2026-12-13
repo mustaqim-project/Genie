@@ -51,17 +51,10 @@
             line-height: 1.45;
             margin: 0;
             padding: 0;
-            background-color: #f8fafc;
+            background-color: {{ empty($isPdf) ? '#f1f5f9' : '#ffffff' }};
         }
         .page-container {
-            max-width: 210mm;
-            min-height: 297mm;
-            margin: 20px auto;
-            background: #ffffff;
-            padding: 20mm;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-            box-sizing: border-box;
-            border-radius: 4px;
+            {{ empty($isPdf) ? 'max-width: 210mm; min-height: 297mm; margin: 20px auto; background: #ffffff; padding: 20mm; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;' : 'width: 100%;' }}
         }
         .header-table {
             width: 100%;
@@ -109,8 +102,7 @@
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(4px);
+            background: rgba(15, 23, 42, 0.55);
             z-index: 9999;
             display: flex;
             align-items: center;
@@ -118,15 +110,24 @@
             padding: 15px;
         }
         .modal-box {
-            background: white;
+            background: #ffffff;
             border-radius: 16px;
             width: 100%;
             max-width: 680px;
             max-height: 90vh;
             overflow-y: auto;
             padding: 24px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-            border: 1px solid #e2e8f0;
+            border: 1px solid #cbd5e1;
+        }
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        @media (max-width: 640px) {
+            .form-grid-2 {
+                grid-template-columns: 1fr;
+            }
         }
         .form-group {
             margin-bottom: 14px;
@@ -138,7 +139,7 @@
             color: #334155;
             margin-bottom: 4px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.4px;
         }
         .form-control {
             width: 100%;
@@ -153,7 +154,6 @@
         }
         .form-control:focus {
             border-color: #0284c7;
-            box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
         }
         textarea.form-control {
             resize: vertical;
@@ -162,12 +162,12 @@
 
         @media print {
             body {
-                background: transparent;
+                background: #ffffff;
             }
             .page-container {
                 margin: 0;
                 padding: 0;
-                box-shadow: none;
+                border: none;
                 border-radius: 0;
                 max-width: 100%;
                 min-height: auto;
@@ -182,41 +182,38 @@
 
     @if(empty($isPdf))
     <!-- TOPBAR OPERASIONAL (NO-PRINT) -->
-    <div class="no-print" style="position: sticky; top: 0; z-index: 1000; background: #0f172a; color: white; padding: 12px 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b;">
-        <div style="display: flex; align-items: center; gap: 14px;">
-            <a href="{{ route('core.do.index') }}" style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.1); color: #cbd5e1; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; border: 1px solid rgba(255,255,255,0.15);">
+    <div class="no-print" style="position: sticky; top: 0; z-index: 1000; background: #0f172a; color: white; padding: 10px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #1e293b;">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <a href="{{ route('core.do.index') }}" style="display: inline-flex; align-items: center; gap: 6px; background: #1e293b; color: #e2e8f0; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; border: 1px solid #334155;">
                 &larr; Kembali ke Modul DO
             </a>
             <div>
-                <strong style="font-size: 13px; color: #ffffff; display: block;">Dokumen Cetak: Surat Permohonan Rilis Delivery Order (DO)</strong>
+                <strong style="font-size: 13px; color: #ffffff; display: block;">Surat Permohonan Rilis Delivery Order (DO)</strong>
                 <span style="font-size: 11px; color: #94a3b8;">
-                    No. Shipment: <code style="color: #38bdf8; font-family: monospace;">{{ $shipment->shipment_number }}</code> | B/L: <strong style="color: #f8fafc;">{{ $shipment->bl_number ?? '-' }}</strong>
+                    No. Shipment: <code style="color: #e2e8f0; font-family: monospace;">{{ $shipment->shipment_number }}</code> &bull; B/L: <strong style="color: #f8fafc;">{{ $shipment->bl_number ?? '-' }}</strong>
                 </span>
             </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             @if(session('success'))
-                <span style="background: #065f46; color: #a7f3d0; font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 6px; border: 1px solid #059669;">
-                    ✓ {{ session('success') }}
+                <span style="background: #065f46; color: #d1fae5; font-size: 11px; font-weight: 600; padding: 6px 12px; border-radius: 6px; border: 1px solid #059669;">
+                    {{ session('success') }}
                 </span>
             @endif
 
-            <!-- Tombol Pengaturan Template -->
-            <button type="button" @click="showEditModal = true" style="background: #334155; color: #f8fafc; border: 1px solid #475569; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                <span>⚙️ Edit Template & Kalimat Surat</span>
+            <button type="button" @click="showEditModal = true" style="background: #334155; color: #f8fafc; border: 1px solid #475569; padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
+                Edit Template Surat
             </button>
 
-            <!-- Tautan ke Pengaturan Sistem Master -->
-            <a href="{{ route('setting.index', ['tab' => 'parameters']) }}" target="_blank" style="background: rgba(255,255,255,0.08); color: #94a3b8; border: 1px solid rgba(255,255,255,0.15); padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; text-decoration: none;" rel="noopener noreferrer">
+            <a href="{{ route('setting.index', ['tab' => 'parameters']) }}" target="_blank" style="background: #1e293b; color: #cbd5e1; border: 1px solid #334155; padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; text-decoration: none;" rel="noopener noreferrer">
                 Master Parameter
             </a>
 
-            <!-- Tombol Download & Cetak / PDF -->
-            <a href="{{ route('pdf.do-request', $shipment->id) }}?download=1" style="background: #10b981; color: white; text-decoration: none; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+            <a href="{{ route('pdf.do-request', $shipment->id) }}?download=1" style="background: #059669; color: white; text-decoration: none; padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 700;">
                 Download PDF
             </a>
-            <button onclick="window.print()" style="background: #0284c7; color: white; border: none; padding: 7px 18px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(2, 132, 199, 0.4);">
+            <button type="button" onclick="window.print()" style="background: #0284c7; color: white; border: none; padding: 7px 16px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
                 Cetak / Simpan PDF
             </button>
         </div>
@@ -350,10 +347,10 @@
         <div class="modal-box" @click.outside="showEditModal = false">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px;">
                 <div>
-                    <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #0f172a;">⚙️ Konfigurasi Template & Kalimat Surat DO</h3>
-                    <p style="margin: 2px 0 0 0; font-size: 11px; color: #64748b;">Seluruh teks disimpan ke tabel parameter sistem secara dinamis dan real-time.</p>
+                    <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #0f172a;">Konfigurasi Template &amp; Kalimat Surat DO</h3>
+                    <p style="margin: 2px 0 0 0; font-size: 11.5px; color: #64748b;">Perubahan disimpan ke parameter sistem secara dinamis.</p>
                 </div>
-                <button type="button" @click="showEditModal = false" style="background: none; border: none; font-size: 18px; color: #94a3b8; cursor: pointer;">✕</button>
+                <button type="button" @click="showEditModal = false" aria-label="Tutup modal" style="background: none; border: none; font-size: 18px; color: #64748b; cursor: pointer; min-width: 36px; min-height: 36px;">&times;</button>
             </div>
 
             <form action="{{ route('setting.parameters.update') }}" method="POST" id="templateForm">
@@ -366,64 +363,64 @@
                 <input type="hidden" name="value" id="jsonTemplateValue">
 
                 <div class="form-group">
-                    <label>1. Nama Resmi Perusahaan (Kop Atas)</label>
+                    <label for="f_company_name">1. Nama Resmi Perusahaan (Kop Atas)</label>
                     <input type="text" id="f_company_name" class="form-control" value="{{ $tmpl['company_name'] ?? 'PT AGUNG TRANS SOLUSINDO' }}" required>
                 </div>
 
                 <div class="form-group">
-                    <label>2. Subtitle Kop (Alamat, Telp, Email, NPWP)</label>
+                    <label for="f_company_subtitle">2. Subtitle Kop (Alamat, Telp, Email, NPWP)</label>
                     <textarea id="f_company_subtitle" rows="3" class="form-control" required>{{ $tmpl['company_subtitle'] ?? '' }}</textarea>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-grid-2">
                     <div class="form-group">
-                        <label>3. Prefix Nomor Surat</label>
+                        <label for="f_letter_prefix">3. Prefix Nomor Surat</label>
                         <input type="text" id="f_letter_prefix" class="form-control" value="{{ $tmpl['letter_prefix'] ?? 'ATS/DO-REQ' }}" required>
                     </div>
                     <div class="form-group">
-                        <label>4. Keterangan Lampiran Header</label>
+                        <label for="f_lampiran">4. Keterangan Lampiran Header</label>
                         <input type="text" id="f_lampiran" class="form-control" value="{{ $tmpl['lampiran'] ?? 'Copy Bill of Lading & Bukti Pembayaran Resmi' }}" required>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label>5. Perihal Surat</label>
+                    <label for="f_perihal">5. Perihal Surat</label>
                     <input type="text" id="f_perihal" class="form-control" value="{{ $tmpl['perihal'] ?? 'Permohonan Penerbitan dan Rilis Delivery Order (DO) Online' }}" required>
                 </div>
 
                 <div class="form-group">
-                    <label>6. Salam Pembuka</label>
+                    <label for="f_salam_pembuka">6. Salam Pembuka</label>
                     <input type="text" id="f_salam_pembuka" class="form-control" value="{{ $tmpl['salam_pembuka'] ?? 'Dengan hormat,' }}" required>
                 </div>
 
                 <div class="form-group">
-                    <label>7. Paragraf Pembuka Surat</label>
+                    <label for="f_paragraf_pembuka">7. Paragraf Pembuka Surat</label>
                     <textarea id="f_paragraf_pembuka" rows="3" class="form-control" required>{{ $tmpl['paragraf_pembuka'] ?? '' }}</textarea>
                 </div>
 
                 <div class="form-group">
-                    <label>8. Dokumen Lampiran Pendukung (Pisahkan Tiap Baris)</label>
+                    <label for="f_lampiran_items">8. Dokumen Lampiran Pendukung (Pisahkan Tiap Baris)</label>
                     <textarea id="f_lampiran_items" rows="3" class="form-control" required>{{ is_array($lampiranList) ? implode("\n", $lampiranList) : $lampiranList }}</textarea>
-                    <small style="color: #64748b; font-size: 10px;">Setiap baris baru akan otomatis menjadi butir bullet point pada surat.</small>
+                    <small style="color: #64748b; font-size: 11px;">Setiap baris baru otomatis menjadi butir daftar pada surat.</small>
                 </div>
 
                 <div class="form-group">
-                    <label>9. Instruksi Rilis & Alamat Email Tujuan DO</label>
+                    <label for="f_instruksi_rilis">9. Instruksi Rilis &amp; Alamat Email Tujuan DO</label>
                     <textarea id="f_instruksi_rilis" rows="2" class="form-control" required>{{ $tmpl['instruksi_rilis'] ?? '' }}</textarea>
                 </div>
 
                 <div class="form-group">
-                    <label>10. Paragraf Penutup</label>
+                    <label for="f_paragraf_penutup">10. Paragraf Penutup</label>
                     <textarea id="f_paragraf_penutup" rows="2" class="form-control" required>{{ $tmpl['paragraf_penutup'] ?? '' }}</textarea>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-grid-2">
                     <div class="form-group">
-                        <label>11. Nama Penandatangan</label>
+                        <label for="f_signer_name">11. Nama Penandatangan</label>
                         <input type="text" id="f_signer_name" class="form-control" value="{{ $tmpl['signer_name'] ?? 'RENDI SAPUTRA' }}" required>
                     </div>
                     <div class="form-group">
-                        <label>12. Jabatan Penandatangan</label>
+                        <label for="f_signer_title">12. Jabatan Penandatangan</label>
                         <input type="text" id="f_signer_title" class="form-control" value="{{ $tmpl['signer_title'] ?? 'Head of Shipping Line & DO Clearance' }}" required>
                     </div>
                 </div>

@@ -12,9 +12,13 @@
             font-family: Arial, Helvetica, sans-serif;
             font-size: 8.5pt;
             color: #0f172a;
-            line-height: 1.3;
+            line-height: 1.35;
             margin: 0;
             padding: 0;
+            background-color: {{ empty($isPdf) ? '#f1f5f9' : '#ffffff' }};
+        }
+        .page-container {
+            {{ empty($isPdf) ? 'max-width: 210mm; min-height: 297mm; margin: 18px auto; background: #ffffff; padding: 12mm; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;' : 'width: 100%;' }}
         }
         .header {
             text-align: center;
@@ -67,25 +71,32 @@
         .text-center { text-align: center; }
         .font-bold { font-weight: bold; }
         @media print {
-            .no-print { display: none; }
+            body { background: #ffffff; }
+            .page-container { max-width: 100%; min-height: auto; margin: 0; padding: 0; border: none; border-radius: 0; }
+            .no-print { display: none !important; }
         }
     </style>
 </head>
 <body>
 
     @if(empty($isPdf))
-    <div class="no-print" style="background: #1e293b; color: white; padding: 10px 15px; margin-bottom: 15px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+    <div class="no-print" style="background: #0f172a; color: #ffffff; padding: 10px 20px; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: system-ui, -apple-system, sans-serif;">
         <div>
-            <strong style="font-size: 11pt;">Cetak Kode Billing MPN G3 / SSPCP DJBC</strong>
-            <span style="font-size: 9pt; color: #94a3b8; margin-left: 10px;">Shipment: {{ $shipment->shipment_number }}</span>
+            <strong style="font-size: 12px;">Cetak Kode Billing MPN G3 / SSPCP DJBC</strong>
+            <span style="font-size: 11px; color: #94a3b8; margin-left: 10px;">Proyek: {{ $shipment->shipment_number }}</span>
         </div>
-        <div>
-            <button onclick="window.print()" style="background: #1e40af; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer;">
+        <div style="display: flex; gap: 8px; align-items: center;">
+            <a href="{{ route('pdf.billing', ['id' => $shipment->id, 'download' => 1]) }}" style="background: #059669; color: #ffffff; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700;">
+                Download PDF
+            </a>
+            <button type="button" onclick="window.print()" style="background: #0284c7; color: #ffffff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
                 Cetak Billing / Simpan PDF
             </button>
         </div>
     </div>
     @endif
+
+    <div class="page-container">
 
     <!-- Header DJBC -->
     <div class="header">
@@ -248,8 +259,12 @@
                 Status Pembayaran: <strong style="color: {{ $isBillingPaid ? '#16a34a' : '#ea580c' }};">
                     {{ $isBillingPaid ? 'LUNAS (TERVERIFIKASI SISTEM SIMPONI)' : 'MENUNGGU PEMBAYARAN DI BANK PERSEPSI / POS' }}
                 </strong><br>
-                Nomor Transaksi Bank (NTB): {{ $isBillingPaid ? 'NTB-98129810298' : '-' }}<br>
-                Nomor Transaksi Penerimaan Negara (NTPN): {{ $isBillingPaid ? 'E981273910283719' : '-' }}
+                @php
+                    $ntbDisplay = $ceisa?->ntb ?? ($raw['ntb'] ?? '-');
+                    $ntpnDisplay = $shipment->billing_bpn_number ?: ($ceisa?->ntpn ?? ($raw['ntpn'] ?? '-'));
+                @endphp
+                Nomor Transaksi Bank (NTB): {{ $isBillingPaid ? $ntbDisplay : '-' }}<br>
+                Nomor Transaksi Penerimaan Negara (NTPN): {{ $isBillingPaid ? $ntpnDisplay : '-' }}
             </td>
             <td width="40%" class="text-center">
                 Dicetak secara elektronik melalui<br>
@@ -258,6 +273,7 @@
             </td>
         </tr>
     </table>
+    </div>
 
 </body>
 </html>

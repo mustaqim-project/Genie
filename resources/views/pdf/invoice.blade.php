@@ -59,7 +59,7 @@
             background: #FFFFFF;
             position: relative;
             @if(empty($isPdf))
-            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+            border: 1px solid #CBD5E1;
             @endif
         }
         .header-cream {
@@ -254,7 +254,7 @@
                 max-width: none !important;
                 min-height: auto !important;
                 margin: 0 !important;
-                box-shadow: none !important;
+                border: none !important;
             }
             .footer-banner {
                 position: fixed !important;
@@ -532,7 +532,7 @@
             border: 1px solid #CBD5E1;
             padding: 10px 12px;
             font-family: 'DejaVu Sans Mono', monospace;
-            font-size: 7.5pt;
+            font-size: 8pt;
             line-height: 1.45;
             white-space: pre-wrap;
             word-break: break-word;

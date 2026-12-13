@@ -12,9 +12,13 @@
             font-family: Arial, Helvetica, sans-serif;
             font-size: 8.5pt;
             color: #1e293b;
-            line-height: 1.3;
+            line-height: 1.35;
             margin: 0;
             padding: 0;
+            background-color: {{ empty($isPdf) ? '#f1f5f9' : '#ffffff' }};
+        }
+        .page-container {
+            {{ empty($isPdf) ? 'max-width: 210mm; min-height: 297mm; margin: 18px auto; background: #ffffff; padding: 12mm; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;' : 'width: 100%;' }}
         }
         .header-table {
             width: 100%;
@@ -75,33 +79,40 @@
         .text-center { text-align: center; }
         .font-bold { font-weight: bold; }
         .terms-box {
-            border: 1px solid #e2e8f0;
+            border: 1px solid #cbd5e1;
             background-color: #f8fafc;
             padding: 8px 12px;
             border-radius: 4px;
-            font-size: 7.5pt;
+            font-size: 8pt;
             margin-bottom: 15px;
         }
         @media print {
-            .no-print { display: none; }
+            body { background: #ffffff; }
+            .page-container { max-width: 100%; min-height: auto; margin: 0; padding: 0; border: none; border-radius: 0; }
+            .no-print { display: none !important; }
         }
     </style>
 </head>
 <body>
 
     @if(empty($isPdf))
-    <div class="no-print" style="background: #1e293b; color: white; padding: 10px 15px; margin-bottom: 15px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+    <div class="no-print" style="background: #0f172a; color: #ffffff; padding: 10px 20px; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: system-ui, -apple-system, sans-serif;">
         <div>
-            <strong style="font-size: 11pt;">Surat Penawaran Harga (Quotation) Forwarder & PPJK</strong>
-            <span style="font-size: 9pt; color: #94a3b8; margin-left: 10px;">ID Quotation: {{ $quotation->id }}</span>
+            <strong style="font-size: 12px;">Surat Penawaran Harga (Quotation) Forwarder &amp; PPJK</strong>
+            <span style="font-size: 11px; color: #94a3b8; margin-left: 10px;">No: {{ $quotation->quotation_number ?? $quotation->quotation_no ?? '-' }}</span>
         </div>
-        <div>
-            <button onclick="window.print()" style="background: #0284c7; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer;">
+        <div style="display: flex; gap: 8px; align-items: center;">
+            <a href="{{ route('pdf.quotation', ['id' => $quotation->id, 'download' => 1]) }}" style="background: #059669; color: #ffffff; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700;">
+                Download PDF
+            </a>
+            <button type="button" onclick="window.print()" style="background: #0284c7; color: #ffffff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
                 Cetak Penawaran / Simpan PDF
             </button>
         </div>
     </div>
     @endif
+
+    <div class="page-container">
 
     @php
         $company = \App\Support\CompanyProfile::get();
@@ -246,6 +257,7 @@
             </td>
         </tr>
     </table>
+    </div>
 
 </body>
 </html>

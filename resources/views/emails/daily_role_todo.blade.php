@@ -6,63 +6,87 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $emailSubject }}</title>
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1c1c1e; margin: 0; padding: 24px; background-color: #f5f5f7; }
-        .card { max-width: 640px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 28px; border: 1px solid #e5e5ea; }
-        .header { border-bottom: 2px solid #0284c7; padding-bottom: 14px; margin-bottom: 18px; }
-        .title { font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; }
-        .meta { font-size: 13px; color: #475569; margin-top: 4px; }
-        .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-top: 8px; }
-        .badge-info { background: #e0f2fe; color: #0369a1; }
-        .badge-urgent { background: #fee2e2; color: #b91c1c; margin-left: 6px; }
-        .task-item { padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px; background: #f8fafc; }
-        .task-top { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
-        .prio-URGENT { color: #b91c1c; }
-        .prio-HIGH { color: #b45309; }
-        .prio-MEDIUM { color: #0369a1; }
-        .prio-LOW { color: #475569; }
-        .task-label { font-size: 13px; font-weight: 600; color: #0f172a; }
-        .task-link { display: inline-block; margin-top: 4px; font-size: 11px; color: #0284c7; text-decoration: none; font-weight: 600; }
-        .cta { display: inline-block; margin-top: 16px; padding: 10px 18px; border-radius: 10px; background: #0284c7; color: #ffffff !important; text-decoration: none; font-weight: 700; font-size: 13px; }
-        .footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid #e5e5ea; font-size: 12px; color: #64748b; }
-    </style>
 </head>
-<body>
-<div class="card">
-    <div class="header">
-        <h2 class="title">To-Do List Pagi ({{ $briefingDate->format('d M Y') }} • 07:00 WIB)</h2>
-        <div class="meta">Halo <strong>{{ $recipient->name }}</strong> - {{ $recipient->job_title ?? $roleDisplay }}</div>
-        <div>
-            <span class="badge badge-info">Role: {{ $roleDisplay }} ({{ count($tasks) }} Tugas)</span>
-            @if($urgentCount > 0)
-                <span class="badge badge-urgent">{{ $urgentCount }} Prioritas URGENT</span>
-            @endif
-        </div>
-    </div>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.55; color: #1c1c1e; margin: 0; padding: 24px 12px; background-color: #f5f5f7;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f5f5f7;">
+        <tr>
+            <td align="center">
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 620px; background-color: #ffffff; border: 1px solid #e5e5ea; border-radius: 12px; overflow: hidden;">
+                    <tr>
+                        <td style="border-top: 4px solid #0284c7; border-bottom: 1px solid #e5e5ea; padding: 22px 28px;">
+                            <h1 style="margin: 0; font-size: 17px; font-weight: 700; color: #0f172a;">To-Do List Pagi ({{ $briefingDate->format('d M Y') }} &bull; 07:00 WIB)</h1>
+                            <p style="margin: 4px 0 0; font-size: 13px; color: #475569;">
+                                Halo <strong>{{ $recipient->name }}</strong> &mdash; {{ $recipient->job_title ?? $roleDisplay }}
+                            </p>
+                            <p style="margin: 8px 0 0; font-size: 12px; color: #475569;">
+                                Peran: <strong style="color: #0369a1;">{{ $roleDisplay }}</strong> &bull; {{ count($tasks) }} Tugas
+                                @if($urgentCount > 0)
+                                    &nbsp;<span style="display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background-color: #fee2e2; color: #b91c1c;">{{ $urgentCount }} Prioritas Mendesak</span>
+                                @endif
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 22px 28px;">
+                            <p style="margin: 0 0 16px; font-size: 13px; color: #334155;">
+                                Ringkasan tugas operasional hari ini berdasarkan tanggung jawab peran dan jatuh tempo aktual:
+                            </p>
 
-    <p style="font-size: 13px; color: #334155;">
-        Berikut ringkasan kegiatan operasional hari ini yang disusun otomatis oleh sistem GENIE berdasarkan job desk dan jatuh tempo aktual:
-    </p>
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border: 1px solid #e5e5ea; border-radius: 10px; border-collapse: separate; border-spacing: 0;">
+                                @foreach($tasks as $idx => $task)
+                                    @php
+                                        $prio = strtoupper((string) ($task['priority'] ?? 'MEDIUM'));
+                                        $prioColor = match ($prio) {
+                                            'URGENT' => '#b91c1c',
+                                            'HIGH' => '#b45309',
+                                            'MEDIUM' => '#0369a1',
+                                            default => '#475569',
+                                        };
+                                        $prioLabel = match ($prio) {
+                                            'URGENT' => 'Mendesak',
+                                            'HIGH' => 'Prioritas Tinggi',
+                                            'MEDIUM' => 'Perlu Dipantau',
+                                            default => 'Normal',
+                                        };
+                                        $isLast = $loop->last;
+                                    @endphp
+                                    <tr>
+                                        <td style="padding: 12px 14px; {{ $isLast ? '' : 'border-bottom: 1px solid #e5e5ea;' }}">
+                                            <div style="font-size: 11px; font-weight: 700; color: {{ $prioColor }}; margin-bottom: 3px;">
+                                                #{{ $idx + 1 }} &bull; {{ $prioLabel }} &bull; {{ $task['category'] ?? 'Tugas Harian' }}
+                                            </div>
+                                            <div style="font-size: 13px; font-weight: 600; color: #0f172a;">{{ $task['label'] }}</div>
+                                            @if(!empty($task['url']))
+                                                <div style="margin-top: 4px;">
+                                                    <a href="{{ $task['url'] }}" style="font-size: 11.5px; color: #0284c7; text-decoration: none; font-weight: 600;">Buka Modul Terkait &rarr;</a>
+                                                </div>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </table>
 
-    @foreach($tasks as $idx => $task)
-        @php $prio = $task['priority'] ?? 'MEDIUM'; @endphp
-        <div class="task-item">
-            <div class="task-top prio-{{ $prio }}">#{{ $idx + 1 }} • {{ $prio }} • {{ $task['category'] ?? 'Tugas Harian' }}</div>
-            <div class="task-label">{{ $task['label'] }}</div>
-            @if(!empty($task['url']))
-                <a class="task-link" href="{{ $task['url'] }}">Buka Modul Terkait &rarr;</a>
-            @endif
-        </div>
-    @endforeach
-
-    <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="cta">Buka Papan To-Do Saya di GENIE</a>
-
-    <div class="footer">
-        <strong>{{ $company['name'] ?? 'PT AGUNG TRANS SOLUSINDO' }}</strong><br>
-        {{ $company['address'] ?? 'Jakarta Selatan' }}<br>
-        Email ini dikirim otomatis setiap pukul 07:00 WIB oleh GENIE Daily Role To-Do Engine.
-    </div>
-</div>
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 20px;">
+                                <tr>
+                                    <td align="left">
+                                        <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" style="display: inline-block; padding: 10px 18px; border-radius: 8px; background-color: #0284c7; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 13px;">Buka Papan To-Do Saya di GENIE</a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="background-color: #f8fafc; border-top: 1px solid #e5e5ea; padding: 16px 28px; font-size: 12px; color: #64748b;">
+                            <strong style="color: #334155;">{{ $company['name'] ?? 'PT AGUNG TRANS SOLUSINDO' }}</strong><br>
+                            {{ $company['address'] ?? 'Jakarta Selatan' }}<br>
+                            Dikirim otomatis setiap pukul 07:00 WIB oleh GENIE.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

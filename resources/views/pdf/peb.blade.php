@@ -513,16 +513,16 @@
 @if(empty($isPdf))
 <div class="screen-shell">
     <!-- Print Control Bar (Screen Preview Only) -->
-    <div class="no-print" style="background: #1e293b; color: white; padding: 10px 15px; margin-bottom: 12px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+    <div class="no-print" style="background: #0f172a; color: #ffffff; padding: 10px 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: system-ui, -apple-system, sans-serif;">
         <div>
-            <strong style="font-size: 11pt;">Pratinjau Dokumen Pabean Resmi BC 3.0 (PEB)</strong>
-            <span style="font-size: 9pt; color: #94a3b8; margin-left: 10px;">No. Aju: <strong>{{ $nomorAju }}</strong> | {{ $itemCount }} Pos Barang</span>
+            <strong style="font-size: 11pt; color: #ffffff;">Pratinjau Dokumen Pabean Resmi BC 3.0 (PEB)</strong>
+            <span style="font-size: 9pt; color: #cbd5e1; margin-left: 10px;">No. Aju: <strong>{{ $nomorAju }}</strong> | {{ $itemCount }} Pos Barang</span>
         </div>
         <div style="display: flex; gap: 8px;">
-            <button onclick="window.print()" style="background: #10b981; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer;">
+            <button type="button" onclick="window.print()" style="background: #059669; color: #ffffff; border: none; padding: 6px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 8.5pt;">
                 Cetak Dokumen / Simpan PDF
             </button>
-            <a href="?download=1" style="background: #0284c7; color: white; text-decoration: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; display: inline-block;">
+            <a href="?download=1" style="background: #0284c7; color: #ffffff; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-weight: bold; display: inline-block; font-size: 8.5pt;">
                 Download PDF Langsung
             </a>
         </div>
@@ -609,7 +609,7 @@
         <!-- A. ENTITAS EKSPOR -->
         <table class="border-all" style="margin-bottom: 3px;">
             <tr>
-                <td colspan="2" class="section-band">H. DATA PEMBERITAHUAN â€” ENTITAS KEPABEANAN (1â€“11)</td>
+                <td colspan="2" class="section-band">H. DATA PEMBERITAHUAN &mdash; ENTITAS KEPABEANAN (1&ndash;11)</td>
             </tr>
             <tr>
                 <td style="width: 50%;" class="border-r">
@@ -634,7 +634,7 @@
                     <strong>Alamat :</strong> {{ $pemilikAlamat }}
                 </td>
                 <td>
-                    <strong>10â€“11. PPJK (KUASA PENGURUSAN PABEAN) :</strong><br>
+                    <strong>10&ndash;11. PPJK (KUASA PENGURUSAN PABEAN) :</strong><br>
                     <strong>NPWP :</strong> <span class="mono">{{ $ppjkNpwp }}</span> &nbsp;|&nbsp; <strong>Nama :</strong> {{ $ppjkNama }}<br>
                     <strong>Alamat :</strong> {{ $ppjkAlamat }}
                 </td>
@@ -644,7 +644,7 @@
         <!-- B. PENGANGKUTAN, PELABUHAN & KESIAPAN BARANG (PKB) -->
         <table class="border-all" style="margin-bottom: 3px;">
             <tr>
-                <td colspan="4" class="section-band">DATA PENGANGKUTAN, PELABUHAN &amp; KESIAPAN PEMERIKSAAN BARANG (12â€“24)</td>
+                <td colspan="4" class="section-band">DATA PENGANGKUTAN, PELABUHAN &amp; KESIAPAN PEMERIKSAAN BARANG (12&ndash;24)</td>
             </tr>
             <tr>
                 <td style="width: 24%;" class="border-r"><strong>12. Cara Pengangkutan:</strong><br>{{ $caraAngkutLabel }}</td>
@@ -662,7 +662,7 @@
                 <td class="border-r"><strong>20. Tempat Penimbunan (TPS):</strong><br>{{ $kodeTps }}</td>
                 <td class="border-r"><strong>21. Lokasi Siap Periksa (PKB):</strong><br>{{ $lokasiPkb }}</td>
                 <td class="border-r"><strong>22. Tanggal Periksa (PKB):</strong><br>{{ $tglPkb }}</td>
-                <td><strong>23â€“24. PIC / Telp PKB:</strong><br>{{ $picPkb }} ({{ $telpPkb }})</td>
+                <td><strong>23&ndash;24. PIC / Telp PKB:</strong><br>{{ $picPkb }} ({{ $telpPkb }})</td>
             </tr>
         </table>
 
@@ -672,7 +672,7 @@
                 <td style="width: 52%; padding: 0;" class="border-r">
                     <table>
                         <tr>
-                            <td colspan="3" class="section-band" style="border-top: none;">DOKUMEN PELENGKAP PABEAN (25â€“27)</td>
+                            <td colspan="3" class="section-band" style="border-top: none;">DOKUMEN PELENGKAP PABEAN (25&ndash;27)</td>
                         </tr>
                         <tr style="background: #f9fafb; font-size: 6.5pt;">
                             <th style="width: 14%; text-align: center;" class="border-r border-b">Kode</th>
@@ -702,7 +702,7 @@
                 <td style="width: 48%; padding: 0;">
                     <table>
                         <tr>
-                            <td colspan="2" class="section-band" style="border-top: none;">TRANSAKSI EKSPOR &amp; BANK DEVISA / DHE (28â€“34)</td>
+                            <td colspan="2" class="section-band" style="border-top: none;">TRANSAKSI EKSPOR &amp; BANK DEVISA / DHE (28&ndash;34)</td>
                         </tr>
                         <tr class="border-b">
                             <td style="width: 50%;" class="border-r"><strong>28. Valuta / Incoterm:</strong><br>{{ $valuta }} / {{ $incoterm }}</td>
@@ -738,7 +738,7 @@
                 <td style="width: 34%;" class="border-r">
                     <strong>35. Nomor, Ukuran &amp; Tipe Peti Kemas:</strong><br>
                     @if($hasContainerSheet)
-                        <span class="font-bold">{{ count($kontainerListArr) }} Peti Kemas â€” Lihat Lembar Lanjutan Peti Kemas</span>
+                        <span class="font-bold">{{ count($kontainerListArr) }} Peti Kemas &mdash; Lihat Lembar Lanjutan Peti Kemas</span>
                     @else
                         <span class="font-bold">{{ $kontainerText }}</span>
                     @endif

@@ -5,31 +5,32 @@
     <title>Surat Jalan Kargo LCL / Udara - {{ $shipment->surat_jalan_number ?? $shipment->project_no }}</title>
     <style>
         @page { size: A4 portrait; margin: 14mm; }
-        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 10.5px; line-height: 1.4; color: #1e293b; margin: 0; background: {{ !empty($isPdf) ? '#ffffff' : '#f1f5f9' }}; }
-        .page-container { {{ !empty($isPdf) ? 'width: 100%;' : 'max-width: 210mm; min-height: 297mm; margin: 18px auto; background: #ffffff; padding: 14mm; box-shadow: 0 6px 24px rgba(15,23,42,0.08); border-radius: 6px; box-sizing: border-box;' }} }
+        body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; line-height: 1.4; color: #1e293b; margin: 0; background: {{ !empty($isPdf) ? '#ffffff' : '#f1f5f9' }}; }
+        .page-container { {{ !empty($isPdf) ? 'width: 100%;' : 'max-width: 210mm; min-height: 297mm; margin: 18px auto; background: #ffffff; padding: 14mm; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;' }} }
         .no-print { font-family: system-ui, -apple-system, sans-serif; }
-        .header-table { width: 100%; border-bottom: 2px solid #4338ca; padding-bottom: 10px; margin-bottom: 12px; }
-        .company-name { font-size: 17px; font-weight: bold; color: #4338ca; letter-spacing: -0.4px; }
-        .company-sub { font-size: 8.5px; color: #64748b; line-height: 1.35; }
+        .header-table { width: 100%; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 12px; }
+        .company-name { font-size: 16px; font-weight: bold; color: #0f172a; letter-spacing: -0.2px; }
+        .company-sub { font-size: 9px; color: #475569; line-height: 1.35; }
         .doc-title { text-align: right; }
-        .doc-title h1 { margin: 0; font-size: 14.5px; color: #0f172a; text-transform: uppercase; }
-        .doc-title .badge { display: inline-block; background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 4px; font-weight: bold; font-size: 9.5px; margin-top: 3px; }
+        .doc-title h1 { margin: 0; font-size: 14px; color: #0f172a; text-transform: uppercase; }
+        .doc-title .badge { display: inline-block; background: #f1f5f9; color: #4338ca; border: 1px solid #cbd5e1; padding: 2px 8px; border-radius: 4px; font-weight: bold; font-size: 9px; margin-top: 3px; }
         .meta-table { width: 100%; margin-bottom: 10px; border-collapse: collapse; }
         .meta-table td { vertical-align: top; font-size: 10.5px; }
-        .info-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 5px; padding: 8px 10px; }
-        .info-card h4 { margin: 0 0 4px 0; font-size: 9.5px; text-transform: uppercase; color: #475569; }
+        .info-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; padding: 8px 10px; }
+        .info-card h4 { margin: 0 0 4px 0; font-size: 9.5px; text-transform: uppercase; color: #334155; }
         .item-table { width: 100%; border-collapse: collapse; margin-top: 8px; margin-bottom: 12px; }
-        .item-table th { background: #1e1b4b; color: white; padding: 6px 8px; font-size: 9.5px; text-transform: uppercase; text-align: left; }
+        .item-table th { background: #0f172a; color: #ffffff; padding: 6px 8px; font-size: 9.5px; text-transform: uppercase; text-align: left; }
         .item-table td { border: 1px solid #cbd5e1; padding: 6px 8px; font-size: 10px; vertical-align: top; }
         .item-table tr:nth-child(even) { background: #f8fafc; }
-        .checklist-table { width: 100%; border: 1px solid #e2e8f0; border-radius: 5px; padding: 7px 9px; margin-bottom: 12px; background: #faf5ff; font-size: 9.5px; }
+        .terms-box { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 3px solid #4338ca; padding: 7px 10px; border-radius: 4px; font-size: 9px; color: #334155; margin-bottom: 10px; }
+        .checklist-table { width: 100%; border: 1px solid #cbd5e1; border-radius: 4px; padding: 7px 9px; margin-bottom: 12px; background: #f8fafc; font-size: 9.5px; }
         .sign-table { width: 100%; margin-top: 18px; border-collapse: collapse; }
         .sign-table td { width: 25%; text-align: center; vertical-align: top; font-size: 9.5px; }
         .sign-box { border: 1px dashed #94a3b8; height: 58px; border-radius: 4px; margin: 5px 8px; }
-        .footer-note { margin-top: 12px; font-size: 8.5px; color: #64748b; border-top: 1px dotted #cbd5e1; padding-top: 6px; }
+        .footer-note { margin-top: 12px; font-size: 9px; color: #475569; border-top: 1px solid #cbd5e1; padding-top: 6px; }
         @media print {
             body { background: #ffffff; }
-            .page-container { margin: 0; padding: 0; box-shadow: none; border-radius: 0; max-width: 100%; min-height: auto; }
+            .page-container { margin: 0; padding: 0; border: none; border-radius: 0; max-width: 100%; min-height: auto; }
             .no-print { display: none !important; }
         }
     </style>
@@ -38,18 +39,18 @@
     @if(empty($isPdf))
     <div class="no-print" style="position: sticky; top: 0; z-index: 50; background: #0f172a; color: #fff; padding: 10px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #1e293b;">
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <a href="{{ route('core.traffic.index') }}" style="background: rgba(255,255,255,0.1); color: #e2e8f0; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600;">&larr; Kembali ke Traffic</a>
-            <span style="font-size: 12px; font-weight: 700;">Surat Jalan: Template 2 (LCL / Air Freight)</span>
+            <a href="{{ route('core.traffic.index') }}" style="background: #1e293b; border: 1px solid #334155; color: #e2e8f0; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600;">&larr; Kembali ke Traffic</a>
+            <span style="font-size: 12px; font-weight: 700;">Surat Jalan: LCL / Air Freight</span>
             <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                <a href="{{ route('pdf.surat-jalan', $shipment->id) }}?template=fcl" style="padding: 4px 10px; border-radius: 5px; font-size: 11px; text-decoration: none; background: rgba(255,255,255,0.08); color: #cbd5e1;">FCL</a>
+                <a href="{{ route('pdf.surat-jalan', $shipment->id) }}?template=fcl" style="padding: 4px 10px; border-radius: 5px; font-size: 11px; text-decoration: none; background: #1e293b; border: 1px solid #334155; color: #cbd5e1;">FCL</a>
                 <a href="{{ route('pdf.surat-jalan', $shipment->id) }}?template=lcl" style="padding: 4px 10px; border-radius: 5px; font-size: 11px; text-decoration: none; background: #4338ca; color: #fff; font-weight: 700;">LCL / Air</a>
-                <a href="{{ route('pdf.surat-jalan', $shipment->id) }}?template=inter_factory" style="padding: 4px 10px; border-radius: 5px; font-size: 11px; text-decoration: none; background: rgba(255,255,255,0.08); color: #cbd5e1;">Antar Pabrik</a>
-                <a href="{{ route('pdf.surat-jalan', $shipment->id) }}?template=empty_depo" style="padding: 4px 10px; border-radius: 5px; font-size: 11px; text-decoration: none; background: rgba(255,255,255,0.08); color: #cbd5e1;">Empty Depo</a>
+                <a href="{{ route('pdf.surat-jalan', $shipment->id) }}?template=inter_factory" style="padding: 4px 10px; border-radius: 5px; font-size: 11px; text-decoration: none; background: #1e293b; border: 1px solid #334155; color: #cbd5e1;">Antar Pabrik</a>
+                <a href="{{ route('pdf.surat-jalan', $shipment->id) }}?template=empty_depo" style="padding: 4px 10px; border-radius: 5px; font-size: 11px; text-decoration: none; background: #1e293b; border: 1px solid #334155; color: #cbd5e1;">Empty Depo</a>
             </div>
         </div>
         <div style="display: flex; gap: 8px;">
-            <a href="{{ route('pdf.surat-jalan', $shipment->id) }}?template=lcl&download=1" style="background: #10b981; color: #fff; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700;">Download PDF</a>
-            <button type="button" onclick="window.print()" style="background: #4338ca; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">Cetak</button>
+            <a href="{{ route('pdf.surat-jalan', $shipment->id) }}?template=lcl&download=1" style="background: #059669; color: #fff; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700;">Download PDF</a>
+            <button type="button" onclick="window.print()" style="background: #0284c7; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">Cetak</button>
         </div>
     </div>
     @endif
@@ -104,7 +105,7 @@
     <table class="meta-table">
         <tr>
             <td style="width: 100%;">
-                <div class="info-card" style="background: #eef2ff; border-color: #c7d2fe;">
+                <div class="info-card">
                     <h4>Informasi Penerbangan / Stripping CFS</h4>
                     <table style="width: 100%; font-size: 10px;">
                         <tr>
@@ -160,11 +161,11 @@
         $phoneLcl = $dtLcl?->emergency_phone ?? \App\Models\SystemSetting::get('surat_jalan_emergency_phone', $company['phone'] ?? '-');
     ?>
 
-    <div style="background: #fffbeb; border: 1px solid #fef3c7; padding: 6px 10px; border-radius: 4px; font-size: 8.5px; color: #92400e; margin-bottom: 8px;">
+    <div class="terms-box">
         <b>SYARAT &amp; KETENTUAN PENGIRIMAN KARGO LCL / UDARA:</b><br>
         {!! nl2br(e($termsLcl)) !!}
         @if($phoneLcl)
-            <div style="margin-top: 3px; font-weight: bold; color: #b45309;">Hotline / Emergency Dispatch: {{ $phoneLcl }}</div>
+            <div style="margin-top: 3px; font-weight: bold; color: #0f172a;">Hotline / Emergency Dispatch: {{ $phoneLcl }}</div>
         @endif
     </div>
 

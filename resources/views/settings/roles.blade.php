@@ -101,77 +101,69 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         badge="Multi-Tenant"
         badge-tone="sky"
         :breadcrumbs="[
-            ['label' => 'Administration', 'url' => route('setting.index')],
+            ['label' => 'Pengaturan', 'url' => route('setting.index')],
             ['label' => 'Roles & Permissions (RBAC)'],
         ]"
     >
         <x-slot name="actions">
             <button type="button"
                     @click="openCreateModal()"
-                    class="btn-apple-filled cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4"></i>
+                    class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
                 <span>Buat Role Custom</span>
             </button>
         </x-slot>
     </x-module-header>
 
     <!-- ===================================================== -->
-    <!-- 2. KPI SUMMARY (4 Flat Apple Standard Cards)          -->
+    <!-- 2. UNIFIED SEAMLESS METRIC STRIP                      -->
     <!-- ===================================================== -->
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
         <!-- Tile 1: Total Role -->
-        <div class="shrink-0 w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none snap-start rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
+        <div class="p-4 sm:p-5 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Total Peran (Roles)</span>
-                <div class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
-                    <i data-lucide="shield" class="w-4 h-4"></i>
-                </div>
+                <span class="text-[11px] tracking-normal font-semibold text-slate-500 dark:text-slate-400">Total Peran (Roles)</span>
+                <i data-lucide="shield" class="w-4 h-4 text-[#0284c7] dark:text-[#38bdf8]" aria-hidden="true"></i>
             </div>
-            <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-[22px] sm:text-[24px] font-bold tabular-nums text-black dark:text-white tracking-tight">{{ $roles->count() }}</span>
-                <span class="text-[11px] font-medium text-black/45 dark:text-white/45">Preset & Custom</span>
+            <div class="flex items-baseline justify-between gap-2">
+                <span class="text-2xl font-bold tabular-nums text-slate-900 dark:text-white tracking-tight">{{ $roles->count() }}</span>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Preset &amp; Custom</span>
             </div>
         </div>
 
         <!-- Tile 2: Anggota Tim Aktif -->
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
+        <div class="p-4 sm:p-5 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Anggota Tim Terdaftar</span>
-                <div class="w-8 h-8 rounded-[10px] bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
-                    <i data-lucide="users" class="w-4 h-4"></i>
-                </div>
+                <span class="text-[11px] tracking-normal font-semibold text-slate-500 dark:text-slate-400">Anggota Tim Terdaftar</span>
+                <i data-lucide="users" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
             </div>
-            <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-[22px] sm:text-[24px] font-bold tabular-nums text-[#248A3D] dark:text-[#30D158] tracking-tight">{{ $members->count() }}</span>
-                <span class="text-[11px] font-medium text-[#248A3D] dark:text-[#30D158]">Pengguna Aktif</span>
+            <div class="flex items-baseline justify-between gap-2">
+                <span class="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400 tracking-tight">{{ $members->count() }}</span>
+                <span class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">Pengguna Aktif</span>
             </div>
         </div>
 
         <!-- Tile 3: Cakupan Permissions -->
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
+        <div class="p-4 sm:p-5 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Cakupan Izin Granular</span>
-                <div class="w-8 h-8 rounded-[10px] bg-[#5856D6]/10 text-[#5856D6] flex items-center justify-center">
-                    <i data-lucide="key" class="w-4 h-4"></i>
-                </div>
+                <span class="text-[11px] tracking-normal font-semibold text-slate-500 dark:text-slate-400">Cakupan Izin Granular</span>
+                <i data-lucide="key" class="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
             </div>
-            <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-[22px] sm:text-[24px] font-bold tabular-nums text-[#5856D6] dark:text-[#5E5CE6] tracking-tight">{{ collect($permissions)->flatten(1)->count() }}</span>
-                <span class="text-[11px] font-medium text-[#5856D6] dark:text-[#5E5CE6]">{{ $permissions->count() }} Modul Sistem</span>
+            <div class="flex items-baseline justify-between gap-2">
+                <span class="text-2xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400 tracking-tight">{{ collect($permissions)->flatten(1)->count() }}</span>
+                <span class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 tabular-nums">{{ $permissions->count() }} Modul Sistem</span>
             </div>
         </div>
 
         <!-- Tile 4: Status Proteksi Keamanan -->
-        <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-4 flex flex-col justify-between shadow-sm">
+        <div class="p-4 sm:p-5 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] tracking-normal font-semibold text-black/45 dark:text-white/45">Tingkat Proteksi</span>
-                <div class="w-8 h-8 rounded-[10px] bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center">
-                    <i data-lucide="lock" class="w-4 h-4"></i>
-                </div>
+                <span class="text-[11px] tracking-normal font-semibold text-slate-500 dark:text-slate-400">Tingkat Proteksi</span>
+                <i data-lucide="lock" class="w-4 h-4 text-purple-600 dark:text-purple-400" aria-hidden="true"></i>
             </div>
-            <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-[16px] sm:text-[18px] font-bold text-[#8E44AD] dark:text-[#BF5AF2]">RBAC Controller</span>
-                <span class="text-[11px] font-medium text-black/45 dark:text-white/45">Dual-Control</span>
+            <div class="flex items-baseline justify-between gap-2">
+                <span class="text-base sm:text-lg font-bold text-purple-700 dark:text-purple-400">RBAC Controller</span>
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Dual-Control</span>
             </div>
         </div>
     </div>
@@ -179,32 +171,32 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- ===================================================== -->
     <!-- 3. SEGMENTED NAVIGATION & VIEW SWITCHER               -->
     <!-- ===================================================== -->
-    <div class="flex items-center justify-between gap-3 border-b border-black/5 dark:border-white/5 pb-3">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 dark:border-white/5 pb-3">
         <div class="overflow-x-auto pb-1 scrollbar-none">
             <div class="inline-flex p-1 rounded-[10px] bg-black/[0.04] dark:bg-white/[0.06] border border-black/5 dark:border-white/10 text-[12px] font-medium whitespace-nowrap">
                 <button type="button" 
                         @click="activeTab = 'roles'"
-                        :class="activeTab === 'roles' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-xs font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
-                        class="px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
-                    <i data-lucide="shield" class="w-3.5 h-3.5 text-[#0284c7]"></i>
+                        :class="activeTab === 'roles' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
+                        class="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="shield" class="w-3.5 h-3.5 text-[#0284c7]" aria-hidden="true"></i>
                     <span>Daftar Peran (Roles)</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7]">{{ $roles->count() }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7] tabular-nums">{{ $roles->count() }}</span>
                 </button>
 
                 <button type="button" 
                         @click="activeTab = 'members'"
-                        :class="activeTab === 'members' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-xs font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
-                        class="px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
-                    <i data-lucide="users" class="w-3.5 h-3.5 text-[#34C759]"></i>
-                    <span>Anggota Tim & Pengguna</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]">{{ $members->count() }}</span>
+                        :class="activeTab === 'members' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
+                        class="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="users" class="w-3.5 h-3.5 text-[#34C759]" aria-hidden="true"></i>
+                    <span>Anggota Tim &amp; Pengguna</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] tabular-nums">{{ $members->count() }}</span>
                 </button>
 
                 <button type="button" 
                         @click="activeTab = 'matrix'"
-                        :class="activeTab === 'matrix' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white shadow-xs font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
-                        class="px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
-                    <i data-lucide="grid" class="w-3.5 h-3.5 text-[#5856D6]"></i>
+                        :class="activeTab === 'matrix' ? 'bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-bold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'"
+                        class="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-[8px] transition-colors flex items-center gap-2 cursor-pointer">
+                    <i data-lucide="grid" class="w-3.5 h-3.5 text-[#5856D6]" aria-hidden="true"></i>
                     <span>Matriks Akses RBAC</span>
                 </button>
             </div>
@@ -212,35 +204,35 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
         <button type="button" 
                 @click="showGuide = !showGuide"
-                class="btn-apple-plain !h-8 text-[12px]">
-            <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                class="btn-apple-plain min-h-[44px] sm:min-h-[34px] text-[12px] cursor-pointer">
+            <i data-lucide="info" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span x-text="showGuide ? 'Sembunyikan Panduan' : 'Tampilkan Panduan Otoritas'"></span>
         </button>
     </div>
 
-    <!-- Interactive Apple Callout: Panduan RBAC -->
-    <div x-show="showGuide" x-transition class="rounded-[16px] bg-[#0284c7]/5 dark:bg-[#0284c7]/10 border border-[#0284c7]/20 p-4 sm:p-5 space-y-3">
+    <!-- Interactive Callout: Panduan RBAC -->
+    <div x-show="showGuide" x-transition class="rounded-2xl bg-sky-50/70 dark:bg-sky-950/20 border-l-4 border-[#0284c7] border-y border-r border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-3">
         <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-[#0284c7]"></span>
-            <h2 class="text-[11px] font-bold tracking-normal text-[#0284c7]">Panduan Tingkat Otoritas Hak Akses Peran</h2>
+            <i data-lucide="info" class="w-4 h-4 text-[#0284c7] dark:text-[#38bdf8]" aria-hidden="true"></i>
+            <h2 class="text-xs font-bold tracking-normal text-[#0284c7] dark:text-[#38bdf8]">Panduan Tingkat Otoritas Hak Akses Peran</h2>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]">
-            <div class="rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-3 space-y-1 shadow-2xs">
-                <span class="font-bold text-[#0284c7]">Pimpinan &amp; Administrator</span>
-                <p class="text-black/60 dark:text-white/60 leading-relaxed text-[11px]">Memiliki hak akses penuh tanpa batasan terhadap seluruh modul bisnis, laporan laba rugi, CEISA, dan approval pabean.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] text-[12px]">
+            <div class="p-3.5 space-y-1">
+                <span class="font-bold text-[#0284c7] dark:text-[#38bdf8]">Pimpinan &amp; Administrator</span>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">Memiliki hak akses penuh tanpa batasan terhadap seluruh modul bisnis, laporan laba rugi, CEISA, dan approval pabean.</p>
             </div>
-            <div class="rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-3 space-y-1 shadow-2xs">
-                <span class="font-bold text-[#248A3D] dark:text-[#30D158]">Tim Dokumen PPJK</span>
-                <p class="text-black/60 dark:text-white/60 leading-relaxed text-[11px]">Mengelola pengapalan, ekstraksi packing list, draft PIB/PEB, dan pengajuan submit respon dokumen ke CEISA 4.0.</p>
+            <div class="p-3.5 space-y-1">
+                <span class="font-bold text-emerald-700 dark:text-emerald-400">Tim Dokumen PPJK</span>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">Mengelola pengapalan, ekstraksi packing list, draft PIB/PEB, dan pengajuan submit respon dokumen ke CEISA 4.0.</p>
             </div>
-            <div class="rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-3 space-y-1 shadow-2xs">
-                <span class="font-bold text-[#FF9500] dark:text-[#FF9F0A]">Keuangan &amp; Kasir</span>
-                <p class="text-black/60 dark:text-white/60 leading-relaxed text-[11px]">Mengelola piutang invoice, pembayaran hutang vendor pelayaran/truk, rekonsiliasi kas &amp; bank, dan rekap pajak.</p>
+            <div class="p-3.5 space-y-1">
+                <span class="font-bold text-amber-700 dark:text-amber-400">Keuangan &amp; Kasir</span>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">Mengelola piutang invoice, pembayaran hutang vendor pelayaran/truk, rekonsiliasi kas &amp; bank, dan rekap pajak.</p>
             </div>
-            <div class="rounded-[12px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/5 p-3 space-y-1 shadow-2xs">
-                <span class="font-bold text-[#AF52DE] dark:text-[#BF5AF2]">Tim Traffic Lapangan</span>
-                <p class="text-black/60 dark:text-white/60 leading-relaxed text-[11px]">Memantau fisik kontainer pelabuhan, pendampingan behandle jalur merah, koordinasi supir truk, dan upload Surat Jalan.</p>
+            <div class="p-3.5 space-y-1">
+                <span class="font-bold text-purple-700 dark:text-purple-400">Tim Traffic Lapangan</span>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">Memantau fisik kontainer pelabuhan, pendampingan behandle jalur merah, koordinasi supir truk, dan upload Surat Jalan.</p>
             </div>
         </div>
     </div>
@@ -256,7 +248,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     $permIds = $role->permissions->pluck('id')->toArray();
                     $userCount = $role->users->count();
                 @endphp
-                <div class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 p-5 flex flex-col justify-between gap-4 shadow-sm hover:border-[#0284c7]/30 transition-colors">
+                <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4 hover:border-[#0284c7]/30 transition-colors">
                     <div class="space-y-3">
                         <div class="flex items-start justify-between gap-2">
                             <div>
@@ -310,22 +302,25 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
 
                     <!-- Card Actions -->
-                    <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between">
+                    <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-2">
                         <button type="button" 
                                 @click="openEditModal({{ json_encode($role) }}, '{{ route('settings.roles.update', $role->id) }}', {{ json_encode($permIds) }})"
-                                class="btn-apple-tinted !h-8 !px-3 !text-[11px]">
-                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                class="btn-apple-tinted !h-9 !px-3 !text-[11px] cursor-pointer">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5" aria-hidden="true"></i>
                             <span>Atur Hak Akses</span>
                         </button>
 
                         @if(!$isPreset)
-                        <form action="{{ route('settings.roles.destroy', $role->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin menghapus role custom ini?');" class="inline">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="text-[11px] text-[#FF3B30] hover:underline font-semibold p-1 cursor-pointer" title="Hapus Role">
-                                Hapus
-                            </button>
-                        </form>
+                        <x-action-menu size="sm" :width="175" title="Opsi Role">
+                            <form action="{{ route('settings.roles.destroy', $role->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin menghapus role custom ini?', { isDanger: true, confirmText: 'Ya, Hapus' });">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="action-menu-item-danger">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                                    <span>Hapus Role</span>
+                                </button>
+                            </form>
+                        </x-action-menu>
                         @endif
                     </div>
                 </div>
@@ -336,16 +331,16 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- ===================================================== -->
     <!-- TAB 2: ANGGOTA TIM & PENGGUNA                         -->
     <!-- ===================================================== -->
-    <div x-show="activeTab === 'members'" class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 shadow-sm overflow-hidden flex flex-col space-y-4">
+    <div x-show="activeTab === 'members'" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col space-y-4">
         <div class="p-4 sm:p-5 border-b border-black/5 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h3 class="text-[14px] font-bold text-black dark:text-white">Daftar Anggota Tim & Otoritas Peran</h3>
+                <h3 class="text-[14px] font-bold text-black dark:text-white">Daftar Anggota Tim &amp; Otoritas Peran</h3>
                 <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5">Kelola penugasan peran bagi staf operasional, tim dokumen, dan finance.</p>
             </div>
             <button type="button" 
                     @click="showAddMemberModal = true"
-                    class="btn-apple-filled !h-9 text-[12px]">
-                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    class="btn-apple-filled min-h-[44px] sm:min-h-[38px] text-[12px] cursor-pointer">
+                <i data-lucide="user-plus" class="w-4 h-4" aria-hidden="true"></i>
                 <span>Daftarkan Anggota Baru</span>
             </button>
         </div>
@@ -389,21 +384,26 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/[0.08] dark:bg-white/[0.1] text-black/50 dark:text-white/50">Non-Aktif</span>
                             @endif
                         </td>
-                        <td class="p-3.5 text-right space-x-2">
-                            <button type="button" 
-                                    @click="openChangeRoleModal({{ json_encode($m) }}, '{{ route('settings.roles.members.role', $m->id) }}', '{{ $firstRole?->id ?? '' }}')"
-                                    class="btn-apple-tinted !h-7 !px-2.5 !text-[11px]">
-                                Ubah Peran
-                            </button>
-                            @if($m->email !== 'admin@agungtrans.co.id' && $m->id !== auth()->id())
-                            <form action="{{ route('settings.roles.members.destroy', $m->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus anggota tim ini?');" class="inline">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn-apple-gray !h-7 !px-2 !text-[11px] text-[#FF3B30] hover:text-[#FF3B30]">
-                                    Hapus
+                        <td class="p-3.5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <button type="button" 
+                                        @click="openChangeRoleModal({{ json_encode($m) }}, '{{ route('settings.roles.members.role', $m->id) }}', '{{ $firstRole?->id ?? '' }}')"
+                                        class="btn-apple-tinted !h-8 !px-2.5 !text-[11px] cursor-pointer">
+                                    Ubah Peran
                                 </button>
-                            </form>
-                            @endif
+                                @if($m->email !== 'admin@agungtrans.co.id' && $m->id !== auth()->id())
+                                <x-action-menu size="sm" :width="175" title="Opsi Anggota">
+                                    <form action="{{ route('settings.roles.members.destroy', $m->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus anggota tim ini?', { isDanger: true, confirmText: 'Ya, Hapus' });">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="action-menu-item-danger">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                                            <span>Hapus Anggota</span>
+                                        </button>
+                                    </form>
+                                </x-action-menu>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                     @empty
@@ -419,13 +419,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- ===================================================== -->
     <!-- TAB 3: MATRIKS AKSES RBAC (Matrix Table)              -->
     <!-- ===================================================== -->
-    <div x-show="activeTab === 'matrix'" class="rounded-[16px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 shadow-sm overflow-hidden space-y-4 p-5">
+    <div x-show="activeTab === 'matrix'" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden space-y-4 p-5">
         <div>
             <h3 class="text-[14px] font-bold text-black dark:text-white">Matriks Hak Akses Granular Seluruh Peran (Role vs Permission)</h3>
             <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5">Tinjau hak akses yang dimiliki tiap peran di seluruh modul sistem kepabeanan, logistik, dan finance.</p>
         </div>
 
-        <div class="overflow-x-auto border border-black/5 dark:border-white/10 rounded-[12px]">
+        <div class="table-responsive border border-black/5 dark:border-white/10 rounded-[12px]">
             <table class="w-full text-left text-[12px]">
                 <thead class="bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/5 dark:border-white/10 text-black dark:text-white font-bold">
                     <tr>
@@ -473,24 +473,28 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 1: BUAT / EDIT ROLE & PERMISSIONS               -->
     <!-- ===================================================== -->
     <div x-show="showCreateModal" 
+         @keydown.escape.window="showCreateModal = false"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Kelola Peran dan Hak Akses"
          x-cloak 
          class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          x-transition>
-        <div @click="showCreateModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-5">
+        <div @click="showCreateModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+        <div class="relative z-10 w-full app-modal-dialog max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-5">
             
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
                 <div class="flex items-center space-x-2">
                     <div class="w-8 h-8 rounded-[10px] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
-                        <i data-lucide="shield" class="w-4 h-4"></i>
+                        <i data-lucide="shield" class="w-4 h-4" aria-hidden="true"></i>
                     </div>
                     <div>
                         <h3 class="text-[16px] font-bold text-black dark:text-white" x-text="editingRole ? 'Edit Peran: ' + editingRole.name : 'Buat Role Custom Baru'"></h3>
                         <p class="text-[11px] text-black/50 dark:text-white/50">Tentukan nama peran dan pilih hak akses spesifik yang diizinkan.</p>
                     </div>
                 </div>
-                <button type="button" @click="showCreateModal = false" class="p-1.5 rounded-[8px] text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                <button type="button" @click="showCreateModal = false" aria-label="Tutup Modal Role" class="p-2 rounded-[8px] text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -502,34 +506,37 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">
+                        <label for="role_form_name" class="block text-[12px] font-semibold text-black dark:text-white mb-1">
                             Nama Peran (Role Name) <span class="text-[#FF3B30]">*</span>
                         </label>
-                        <input type="text" 
+                        <input id="role_form_name"
+                               type="text" 
                                name="name" 
                                x-model="formRoleName" 
                                required 
                                placeholder="Contoh: Operasional Impor Laut" 
-                               class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                               class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
-                        <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">
+                        <label for="role_form_code" class="block text-[12px] font-semibold text-black dark:text-white mb-1">
                             Kode Peran (Role Code)
                         </label>
-                        <input type="text" 
+                        <input id="role_form_code"
+                               type="text" 
                                name="code" 
                                x-model="formRoleCode" 
                                :disabled="editingRole !== null"
                                placeholder="Contoh: R-SEAOPS" 
-                               class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] font-mono uppercase focus:outline-none focus:border-[#0284c7] disabled:opacity-50">
+                               class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] font-mono uppercase focus:outline-none focus:border-[#0284c7] disabled:opacity-50">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">
+                    <label for="role_form_desc" class="block text-[12px] font-semibold text-black dark:text-white mb-1">
                         Deskripsi Tanggung Jawab
                     </label>
-                    <textarea name="description" 
+                    <textarea id="role_form_desc"
+                              name="description" 
                               x-model="formRoleDesc" 
                               rows="2" 
                               placeholder="Deskripsi tugas dan tanggung jawab peran..." 
@@ -539,13 +546,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <!-- Permission Selector with Filter Search -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
-                        <label class="text-[12px] font-semibold text-black dark:text-white">
+                        <label for="role_perm_search" class="text-[12px] font-semibold text-black dark:text-white">
                             Pilih Hak Akses Granular (Permissions)
                         </label>
-                        <input type="text" 
+                        <input id="role_perm_search"
+                               type="text" 
                                x-model="searchPermission" 
                                placeholder="Cari izin..." 
-                               class="px-2.5 py-1 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[11px] w-40">
+                               class="px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[11px] w-44">
                     </div>
 
                     <div class="border border-black/10 dark:border-white/10 rounded-[12px] max-h-60 overflow-y-auto divide-y divide-black/5 dark:divide-white/5 p-2 bg-black/[0.02] dark:bg-white/[0.02]">
@@ -602,24 +610,28 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 2: UBAH PERAN ANGGOTA TIM                       -->
     <!-- ===================================================== -->
     <div x-show="showMemberRoleModal" 
+         @keydown.escape.window="showMemberRoleModal = false"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Ubah Peran Anggota"
          x-cloak 
          class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          x-transition>
-        <div @click="showMemberRoleModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
+        <div @click="showMemberRoleModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+        <div class="relative z-10 w-full app-modal-dialog-sm max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
             
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
                 <div class="flex items-center space-x-2">
                     <div class="w-8 h-8 rounded-[10px] bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
-                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                        <i data-lucide="user-check" class="w-4 h-4" aria-hidden="true"></i>
                     </div>
                     <div>
                         <h3 class="text-[16px] font-bold text-black dark:text-white">Ubah Peran Anggota</h3>
                         <p class="text-[11px] text-black/50 dark:text-white/50" x-text="editingMember ? editingMember.name : ''"></p>
                     </div>
                 </div>
-                <button type="button" @click="showMemberRoleModal = false" class="p-1.5 rounded-[8px] text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                <button type="button" @click="showMemberRoleModal = false" aria-label="Tutup Modal Ubah Peran" class="p-2 rounded-[8px] text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -628,13 +640,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <input type="hidden" name="_method" value="PUT">
 
                 <div>
-                    <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">
+                    <label for="member_change_role_id" class="block text-[12px] font-semibold text-black dark:text-white mb-1">
                         Pilih Peran Baru (Role) <span class="text-[#FF3B30]">*</span>
                     </label>
-                    <select name="role_id" 
+                    <select id="member_change_role_id"
+                            name="role_id" 
                             x-model="memberSelectedRoleId" 
                             required 
-                            class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                         @foreach($roles as $r)
                         <option value="{{ $r->id }}">[{{ $r->code }}] {{ $r->name }}</option>
                         @endforeach
@@ -644,12 +657,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-end space-x-2">
                     <button type="button" 
                             @click="showMemberRoleModal = false" 
-                            class="btn-apple-gray !h-9 text-[12px]">
+                            class="btn-apple-gray min-h-[44px] sm:min-h-[36px] text-[12px] cursor-pointer">
                         Batal
                     </button>
                     <button type="submit" 
-                            class="btn-apple-filled !bg-[#34C759] hover:!bg-[#248A3D] !h-9 text-[12px]">
-                        <i data-lucide="check" class="w-4 h-4"></i>
+                            class="btn-apple-filled min-h-[44px] sm:min-h-[36px] text-[12px] cursor-pointer">
+                        <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
                         <span>Perbarui Peran Anggota</span>
                     </button>
                 </div>
@@ -661,24 +674,28 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 3: DAFTARKAN ANGGOTA BARU                       -->
     <!-- ===================================================== -->
     <div x-show="showAddMemberModal" 
+         @keydown.escape.window="showAddMemberModal = false"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Daftarkan Anggota Tim Baru"
          x-cloak 
          class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          x-transition>
-        <div @click="showAddMemberModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
+        <div @click="showAddMemberModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+        <div class="relative z-10 w-full app-modal-dialog max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-6 pb-24 sm:pb-6 text-[13px] space-y-4">
             
             <div class="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/5">
                 <div class="flex items-center space-x-2">
                     <div class="w-8 h-8 rounded-[10px] bg-[#34C759]/10 text-[#34C759] flex items-center justify-center">
-                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <i data-lucide="user-plus" class="w-4 h-4" aria-hidden="true"></i>
                     </div>
                     <div>
                         <h3 class="text-[16px] font-bold text-black dark:text-white">Daftarkan Anggota Tim Baru</h3>
                         <p class="text-[11px] text-black/50 dark:text-white/50">Buat akun staf operasional dan tentukan perannya.</p>
                     </div>
                 </div>
-                <button type="button" @click="showAddMemberModal = false" class="p-1.5 rounded-[8px] text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                <button type="button" @click="showAddMemberModal = false" aria-label="Tutup Modal Tambah Anggota" class="p-2 rounded-[8px] text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -686,51 +703,51 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 @csrf
 
                 <div>
-                    <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">Nama Lengkap <span class="text-[#FF3B30]">*</span></label>
-                    <input type="text" name="name" required placeholder="Nama lengkap staf..." class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    <label for="add_member_name" class="block text-[12px] font-semibold text-black dark:text-white mb-1">Nama Lengkap <span class="text-[#FF3B30]">*</span></label>
+                    <input id="add_member_name" type="text" name="name" required placeholder="Nama lengkap staf..." class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">Email Login <span class="text-[#FF3B30]">*</span></label>
-                        <input type="email" name="email" required placeholder="staf@agungtrans.co.id" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="add_member_email" class="block text-[12px] font-semibold text-black dark:text-white mb-1">Email Login <span class="text-[#FF3B30]">*</span></label>
+                        <input id="add_member_email" type="email" name="email" required placeholder="staf@agungtrans.co.id" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
-                        <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">Kata Sandi <span class="text-[#FF3B30]">*</span></label>
-                        <input type="password" name="password" required placeholder="Minimal 6 karakter" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="add_member_password" class="block text-[12px] font-semibold text-black dark:text-white mb-1">Kata Sandi <span class="text-[#FF3B30]">*</span></label>
+                        <input id="add_member_password" type="password" name="password" required placeholder="Minimal 6 karakter" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">Peran (Role) <span class="text-[#FF3B30]">*</span></label>
-                        <select name="role_id" required class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="add_member_role_id" class="block text-[12px] font-semibold text-black dark:text-white mb-1">Peran (Role) <span class="text-[#FF3B30]">*</span></label>
+                        <select id="add_member_role_id" name="role_id" required class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                             @foreach($roles as $r)
                             <option value="{{ $r->id }}">[{{ $r->code }}] {{ $r->name }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">No. Telepon / WA</label>
-                        <input type="text" name="phone" placeholder="0812..." class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="add_member_phone" class="block text-[12px] font-semibold text-black dark:text-white mb-1">No. Telepon / WA</label>
+                        <input id="add_member_phone" type="text" name="phone" placeholder="0812..." class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">Jabatan (Job Title)</label>
-                        <input type="text" name="job_title" placeholder="Staf Dokumen PPJK" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="add_member_job_title" class="block text-[12px] font-semibold text-black dark:text-white mb-1">Jabatan (Job Title)</label>
+                        <input id="add_member_job_title" type="text" name="job_title" placeholder="Staf Dokumen PPJK" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
-                        <label class="block text-[12px] font-semibold text-black dark:text-white mb-1">Departemen</label>
-                        <input type="text" name="department" placeholder="Operasional" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="add_member_department" class="block text-[12px] font-semibold text-black dark:text-white mb-1">Departemen</label>
+                        <input id="add_member_department" type="text" name="department" placeholder="Operasional" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                 </div>
 
                 <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-end space-x-2">
-                    <button type="button" @click="showAddMemberModal = false" class="btn-apple-gray !h-9 text-[12px]">Batal</button>
-                    <button type="submit" class="btn-apple-filled !bg-[#34C759] hover:!bg-[#248A3D] !h-9 text-[12px]">
-                        <i data-lucide="check" class="w-4 h-4"></i>
+                    <button type="button" @click="showAddMemberModal = false" class="btn-apple-gray min-h-[44px] sm:min-h-[36px] text-[12px] cursor-pointer">Batal</button>
+                    <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[36px] text-[12px] cursor-pointer">
+                        <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
                         <span>Daftarkan Anggota</span>
                     </button>
                 </div>

@@ -102,14 +102,14 @@
                     </span>
                     <span class="truncate max-w-[180px]">{{ $acc->email_address }}</span>
                     @if(!$acc->is_active)
-                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold {{ $acc->id === $activeAccount->id ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400' }}">
+                        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold {{ $acc->id === $activeAccount->id ? 'bg-white/25 text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400' }}">
                             Nonaktif
                         </span>
                     @endif
                     <span data-account-unread="{{ $acc->id }}"
                           x-show="getAccountUnread('{{ $acc->id }}', {{ $accUnread }}) > 0"
                           x-text="getAccountUnread('{{ $acc->id }}', {{ $accUnread }})"
-                          class="px-1.5 py-0.5 rounded-full text-[10.5px] font-mono font-bold {{ $acc->id === $activeAccount->id ? 'bg-white text-[#0284c7]' : 'bg-rose-500 text-white' }}">
+                          class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold {{ $acc->id === $activeAccount->id ? 'bg-white text-[#0284c7]' : 'bg-rose-500 text-white' }}">
                         {{ $accUnread }}
                     </span>
                 </a>
@@ -554,7 +554,7 @@
                                         <button type="button"
                                                 data-print-email="{{ htmlspecialchars((string) $printPayload, ENT_QUOTES, 'UTF-8') }}"
                                                 onclick="window.__printEmailMessage && window.__printEmailMessage(this)"
-                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-white/10 border border-black/[0.08] dark:border-white/10 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0284c7] cursor-pointer">
+                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-white/10 border border-black/[0.08] dark:border-white/10 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0284c7] cursor-pointer">
                                             <i data-lucide="printer" class="w-3 h-3"></i>
                                             <span>Cetak</span>
                                         </button>
@@ -927,7 +927,7 @@
                                    class="text-[11px] text-slate-500 w-full file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7]">
                             <div class="flex flex-wrap gap-1.5" x-show="attachmentNames.length > 0">
                                 <template x-for="(att, idx) in attachmentNames" :key="att.name + idx">
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-mono bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/70">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/70">
                                         <span x-text="att.name + ' (' + att.kb + ' KB)'"></span>
                                         <button type="button" @click="removeAttachment(idx)" class="hover:text-rose-600 font-bold cursor-pointer">&times;</button>
                                     </span>

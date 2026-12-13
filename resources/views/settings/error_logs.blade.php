@@ -433,7 +433,7 @@
                             @method('DELETE')
                             <input type="hidden" name="file" value="{{ $selectedFile }}">
                             <button type="submit"
-                                class="w-full h-12 rounded-[14px] bg-[#FF3B30] hover:bg-[#E02D23] active:scale-[0.98] text-white font-bold text-[13px] flex items-center justify-center gap-2 shadow-md shadow-[#FF3B30]/25 transition-all cursor-pointer">
+                                class="w-full h-12 rounded-[14px] bg-[#FF3B30] hover:bg-[#E02D23] active:scale-[0.98] text-white font-bold text-[13px] flex items-center justify-center gap-2 transition-all cursor-pointer">
                                 <i data-lucide="trash-2" class="w-4 h-4" stroke-width="2"></i>
                                 <span>Ya, Kosongkan Berkas Sekarang</span>
                             </button>

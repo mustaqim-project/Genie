@@ -610,7 +610,8 @@ ITEMS:
         }
 
         const originalBtnText = btn.innerHTML;
-        btn.innerHTML = `<span class="inline-flex items-center gap-2"><svg class="animate-spin h-4 w-4 text-sky-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> Memindai & Mencocokkan via OpenAI (${model})...</span>`;
+        btn.innerHTML = `<span class="inline-flex items-center gap-2"><i data-lucide="loader-2" class="w-4 h-4 animate-spin text-sky-400 shrink-0" aria-hidden="true"></i> Memindai &amp; Mencocokkan via OpenAI (${model})...</span>`;
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
         btn.disabled = true;
 
         const formData = new FormData();
@@ -673,7 +674,7 @@ ITEMS:
             // Sync or Open Shipment Action
             const actionContainer = document.getElementById('result_apply_action');
             if (shipmentId) {
-                actionContainer.innerHTML = `<a href="/core/document/${shipmentId}" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors shrink-0 shadow-xs">
+                actionContainer.innerHTML = `<a href="/core/document/${shipmentId}" class="btn-apple-filled !h-9 !px-3.5 !text-xs shrink-0">
                     Buka Proyek Shipment &rarr;
                 </a>`;
             } else {
@@ -681,7 +682,7 @@ ITEMS:
                 const label = direction === 'export' ? 'Buat Draft PEB (BC 3.0)' : 'Buat Draft PIB (BC 2.0)';
                 actionContainer.innerHTML = `
                     <a href="${targetUrl}" class="btn-apple-filled !h-9 !px-3.5 !text-xs shrink-0">
-                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.912 5.813a2 2 0 001.275 1.275L21 12l-5.813 1.912a2 2 0 00-1.275 1.275L12 21l-1.912-5.813a2 2 0 00-1.275-1.275L3 12l5.813-1.912a2 2 0 001.275-1.275L12 3z"/></svg>
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                         <span>${label} &rarr;</span>
                     </a>
                 `;
@@ -727,7 +728,7 @@ ITEMS:
                         <div class="flex items-center space-x-1.5">
                             <span class="font-mono font-bold text-[#0284c7] dark:text-[#0A84FF] text-xs">${safeHs}</span>
                             <button type="button" data-copy-hs="${safeHs}" title="Salin Pos Tarif" aria-label="Salin Pos Tarif" class="btn-copy-hs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
                             </button>
                         </div>
                         <div class="text-[11px] text-slate-400 font-mono">Conf: ${(Number(it.hs_confidence_score || 0) * 100).toFixed(0)}%</div>
@@ -758,6 +759,7 @@ ITEMS:
                     window.SwalToast?.fire({ icon: 'success', title: 'Kode HS disalin!' });
                 });
             });
+            if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
 
             // Raw JSON Output
             document.getElementById('result_raw_json').textContent = JSON.stringify(data, null, 2);
@@ -772,6 +774,7 @@ ITEMS:
         } finally {
             btn.innerHTML = originalBtnText;
             btn.disabled = false;
+            if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
         }
     }
 
@@ -844,6 +847,7 @@ ITEMS:
         } finally {
             btn.innerHTML = originalBtnText;
             btn.disabled = false;
+            if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
         }
     }
 </script>
@@ -860,7 +864,7 @@ ITEMS:
             <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <i data-lucide="settings" class="w-5 h-5" aria-hidden="true"></i>
                     </div>
                     <div class="min-w-0">
                         <h3 id="ai-config-modal-title" class="font-bold text-base text-slate-900 dark:text-white truncate">Pengaturan API Gateway &amp; Provider AI</h3>
@@ -868,7 +872,7 @@ ITEMS:
                     </div>
                 </div>
                 <button type="button" onclick="closeAiConfigModal()" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors flex items-center justify-center shrink-0 cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -877,31 +881,31 @@ ITEMS:
 
             <!-- Provider Presets Selector -->
             <div>
-                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Pilih Provider Preset:</label>
+                <div class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Pilih Provider Preset:</div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <button type="button" onclick="selectAiPreset('openai')" id="preset_btn_openai" class="p-3 rounded-2xl border text-left transition-colors cursor-pointer hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20">
+                    <button type="button" onclick="selectAiPreset('openai')" id="preset_btn_openai" class="p-3 rounded-2xl border border-black/10 dark:border-white/10 text-left transition-colors cursor-pointer hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20">
                         <div class="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-emerald-500"></span> OpenAI Official
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-1">api.openai.com</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">api.openai.com</div>
                     </button>
-                    <button type="button" onclick="selectAiPreset('gemini')" id="preset_btn_gemini" class="p-3 rounded-2xl border text-left transition-colors cursor-pointer hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20">
+                    <button type="button" onclick="selectAiPreset('gemini')" id="preset_btn_gemini" class="p-3 rounded-2xl border border-black/10 dark:border-white/10 text-left transition-colors cursor-pointer hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20">
                         <div class="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-blue-500"></span> Google Gemini
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-1">googleapis.com/v1beta</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">googleapis.com/v1beta</div>
                     </button>
-                    <button type="button" onclick="selectAiPreset('openrouter')" id="preset_btn_openrouter" class="p-3 rounded-2xl border text-left transition-colors cursor-pointer hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20">
+                    <button type="button" onclick="selectAiPreset('openrouter')" id="preset_btn_openrouter" class="p-3 rounded-2xl border border-black/10 dark:border-white/10 text-left transition-colors cursor-pointer hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20">
                         <div class="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-purple-500"></span> OpenRouter
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-1">openrouter.ai/api/v1</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">openrouter.ai/api/v1</div>
                     </button>
-                    <button type="button" onclick="selectAiPreset('9router')" id="preset_btn_9router" class="p-3 rounded-2xl border text-left transition-colors cursor-pointer hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20">
+                    <button type="button" onclick="selectAiPreset('9router')" id="preset_btn_9router" class="p-3 rounded-2xl border border-black/10 dark:border-white/10 text-left transition-colors cursor-pointer hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20">
                         <div class="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-amber-500"></span> 9Router / Tunnel
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-1">Custom Tunnel/Proxy</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Custom Tunnel/Proxy</div>
                     </button>
                 </div>
             </div>
@@ -911,35 +915,35 @@ ITEMS:
                 <input type="hidden" id="cfg_provider" value="{{ $aiProvider ?? '9router' }}">
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Base Endpoint URL (OpenAI-compatible) <span class="text-rose-500">*</span></label>
-                    <input type="url" id="cfg_endpoint" value="{{ $aiEndpoint ?: config('ai.endpoint', 'https://api.openai.com/v1') }}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-indigo-500">
-                    <p class="text-[11px] text-slate-400 mt-1">Format: <code>https://host/v1</code> (tanpa slash di akhir, sistem otomatis memanggil <code>/chat/completions</code>)</p>
+                    <label for="cfg_endpoint" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Base Endpoint URL (OpenAI-compatible) <span class="text-rose-500">*</span></label>
+                    <input type="url" id="cfg_endpoint" value="{{ $aiEndpoint ?: config('ai.endpoint', 'https://api.openai.com/v1') }}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-indigo-500">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Format: <code>https://host/v1</code> (tanpa slash di akhir, sistem otomatis memanggil <code>/chat/completions</code>)</p>
                 </div>
 
                 <div>
                     <div class="flex items-center justify-between mb-1">
-                        <label class="font-semibold text-slate-700 dark:text-slate-300">API Secret Key <span class="text-rose-500">*</span></label>
-                        <span class="text-[11px] text-slate-400">Tersimpan aman & terenkripsi</span>
+                        <label for="cfg_api_key" class="font-semibold text-slate-700 dark:text-slate-300">API Secret Key <span class="text-rose-500">*</span></label>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Tersimpan aman &amp; terenkripsi</span>
                     </div>
                     <div class="relative">
-                        <input type="password" id="cfg_api_key" placeholder="Masukkan API Key (kosongkan jika tidak ingin mengubah)" class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-xs">
-                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                            <svg id="eye_icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <input type="password" id="cfg_api_key" placeholder="Masukkan API Key (kosongkan jika tidak ingin mengubah)" class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
+                        <button type="button" onclick="toggleApiKeyVisibility()" aria-label="Tampilkan atau sembunyikan API Key" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1">
+                            <i data-lucide="eye" id="eye_icon" class="w-4 h-4" aria-hidden="true"></i>
                         </button>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1">Key aktif saat ini: <code class="font-mono text-indigo-600 dark:text-indigo-400">{{ $aiApiKeyMasked ?? 'sk-****' }}</code></p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Key aktif saat ini: <code class="font-mono text-indigo-600 dark:text-indigo-400">{{ $aiApiKeyMasked ?? 'sk-****' }}</code></p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Default Model AI <span class="text-rose-500">*</span></label>
-                        <input type="text" id="cfg_default_model" value="{{ $defaultModel ?? 'cx/gpt-6-astra' }}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-xs font-bold">
-                        <p class="text-[11px] text-slate-400 mt-1">Contoh: <code>gpt-4o</code>, <code>gemini-1.5-flash</code>, <code>openai/gpt-4o</code>, <code>cx/gpt-6-astra</code></p>
+                        <label for="cfg_default_model" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Default Model AI <span class="text-rose-500">*</span></label>
+                        <input type="text" id="cfg_default_model" value="{{ $defaultModel ?? 'cx/gpt-6-astra' }}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs font-bold">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Contoh: <code>gpt-4o</code>, <code>gemini-1.5-flash</code>, <code>openai/gpt-4o</code>, <code>cx/gpt-6-astra</code></p>
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Timeout Koneksi (Detik)</label>
-                        <input type="number" step="any" id="cfg_timeout" value="60" min="5" max="300" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-xs">
-                        <p class="text-[11px] text-slate-400 mt-1">Disarankan: 60 - 120 detik untuk dokumen PDF besar.</p>
+                        <label for="cfg_timeout" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Timeout Koneksi (Detik)</label>
+                        <input type="number" step="any" id="cfg_timeout" value="60" min="5" max="300" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Disarankan: 60 - 120 detik untuk dokumen PDF besar.</p>
                     </div>
                 </div>
 
@@ -948,8 +952,8 @@ ITEMS:
 
                 <!-- Modal Actions -->
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
-                    <button type="button" onclick="testAiConnection()" id="btn_test_conn" class="btn-apple-gray !h-10 !px-4 !text-xs">
-                        <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    <button type="button" onclick="testAiConnection()" id="btn_test_conn" class="btn-apple-gray !h-10 !px-4 !text-xs cursor-pointer">
+                        <i data-lucide="zap" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true"></i>
                         <span>Tes Koneksi API</span>
                     </button>
                     <div class="flex items-center gap-2">
@@ -1042,7 +1046,7 @@ ITEMS:
 
             btn.disabled = true;
             btn.innerHTML = '<span>⏳ Menguji koneksi...</span>';
-            resBox.className = 'p-3 rounded-2xl text-xs bg-slate-100 border border-slate-200 text-slate-700';
+            resBox.className = 'p-3 rounded-2xl text-xs bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200';
             resBox.innerHTML = 'Menghubungi endpoint AI gateway...';
             resBox.classList.remove('hidden');
 
@@ -1068,11 +1072,12 @@ ITEMS:
                 }
             } catch (err) {
                 const escErr = window.escapeHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])));
-                resBox.className = 'p-3 rounded-2xl text-xs bg-rose-50 border border-rose-200 text-rose-800';
+                resBox.className = 'p-3 rounded-2xl text-xs bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200';
                 resBox.innerHTML = `<strong>&times; Network Error:</strong> ${escErr(err.message)}`;
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> <span>Tes Koneksi API</span>`;
+                btn.innerHTML = `<i data-lucide="zap" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true"></i> <span>Tes Koneksi API</span>`;
+                if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
             }
         }
 

@@ -620,18 +620,18 @@
 @if(empty($isPdf))
 <div class="screen-shell">
     <!-- Print Control Bar (Screen Preview Only - Tidak Pernah Dirender ke File PDF) -->
-    <div class="no-print" style="background: #0f172a; color: white; padding: 10px 16px; margin-bottom: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+    <div class="no-print" style="background: #0f172a; color: #ffffff; padding: 10px 16px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: system-ui, -apple-system, sans-serif;">
         <div>
-            <strong style="font-size: 11pt; color: #38bdf8;">Pratinjau Dokumen BC 2.0 (Pemberitahuan Impor Barang)</strong>
+            <strong style="font-size: 11pt; color: #ffffff;">Pratinjau Dokumen BC 2.0 (Pemberitahuan Impor Barang)</strong>
             <span style="font-size: 8.5pt; color: #cbd5e1; margin-left: 10px;">
                 Format Standar DJBC 1:1 | No. Aju: <strong>{{ $nomorAju }}</strong> | Total: <strong>{{ $itemCount }} Jenis Barang</strong>
             </span>
         </div>
         <div style="display: flex; gap: 8px; flex-shrink: 0;">
-            <button onclick="window.print()" style="background: #2563eb; color: white; border: none; padding: 6px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 8.5pt;">
+            <button type="button" onclick="window.print()" style="background: #0284c7; color: #ffffff; border: none; padding: 6px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 8.5pt;">
                 Cetak / Simpan PDF
             </button>
-            <a href="?download=1" style="background: #059669; color: white; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-weight: bold; font-size: 8.5pt; display: inline-block;">
+            <a href="?download=1" style="background: #059669; color: #ffffff; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-weight: bold; font-size: 8.5pt; display: inline-block;">
                 Download PDF Langsung
             </a>
         </div>
@@ -860,7 +860,7 @@
                                             <strong>19. Pemenuhan Persyaratan/Fasilitas Impor :</strong><br>
                                             No. {{ $col19No }} &nbsp;&nbsp; Tgl. {{ $col19Date }}
                                             @if(count($attachmentRows) > 1)
-                                                <br><span style="font-size: 6.3pt; color: #333;">Total {{ count($attachmentRows) }} dokumen pelengkap â€” Lihat Lembar Lanjutan</span>
+                                                <br><span style="font-size: 6.3pt; color: #333;">Total {{ count($attachmentRows) }} dokumen pelengkap &mdash; Lihat Lembar Lanjutan</span>
                                             @endif
                                         </td>
                                         <td style="width: 14%; text-align: right; vertical-align: middle;" class="font-bold">{{ $col19Kode }}</td>
@@ -914,7 +914,7 @@
                             <td style="width: 34%;" class="border-r">
                                 <strong>27. Nomor, Ukuran, dan Tipe Peti Kemas</strong><br>
                                 @if($hasContainerSheet)
-                                    <span class="font-bold" style="font-size: 7.2pt;">{{ count($kontainerListArr) }} Peti Kemas â€” Lihat Lembar Lanjutan Peti Kemas</span>
+                                    <span class="font-bold" style="font-size: 7.2pt;">{{ count($kontainerListArr) }} Peti Kemas &mdash; Lihat Lembar Lanjutan Peti Kemas</span>
                                 @else
                                     <span class="font-bold" style="font-size: 7.3pt;">{{ $kontainerText }}</span>
                                 @endif

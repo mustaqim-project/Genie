@@ -10,9 +10,9 @@
     <style>
         @page { size: A4 portrait; margin: 15mm; }
         body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #1e293b; margin: 0; line-height: 1.45; background: {{ !empty($isPdf) ? '#ffffff' : '#f1f5f9' }}; }
-        .page-container { {{ !empty($isPdf) ? 'width: 100%;' : 'max-width: 210mm; min-height: 297mm; margin: 18px auto; background: #ffffff; padding: 15mm; box-shadow: 0 6px 24px rgba(15,23,42,0.08); border-radius: 6px; box-sizing: border-box;' }} }
+        .page-container { {{ !empty($isPdf) ? 'width: 100%;' : 'max-width: 210mm; min-height: 297mm; margin: 18px auto; background: #ffffff; padding: 15mm; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;' }} }
         .no-print { font-family: system-ui, -apple-system, sans-serif; }
-        .hdr { border-bottom: 3px double #0284c7; padding-bottom: 10px; margin-bottom: 14px; }
+        .hdr { border-bottom: 3px double #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
         .hdr h1 { margin: 0; font-size: 14pt; color: #0f172a; text-transform: uppercase; }
         .hdr p { margin: 2px 0 0; font-size: 8.5pt; color: #475569; }
         .title { text-align: center; margin: 12px 0 14px; }
@@ -25,7 +25,7 @@
         .sign-table td { border: none; width: 50%; padding: 0; vertical-align: top; }
         @media print {
             body { background: #ffffff; }
-            .page-container { margin: 0; padding: 0; box-shadow: none; border-radius: 0; max-width: 100%; min-height: auto; }
+            .page-container { margin: 0; padding: 0; border: none; border-radius: 0; max-width: 100%; min-height: auto; }
             .no-print { display: none !important; }
         }
     </style>
@@ -34,11 +34,11 @@
     @if(empty($isPdf))
     <div class="no-print" style="position: sticky; top: 0; z-index: 50; background: #0f172a; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #1e293b;">
         <div style="display: flex; align-items: center; gap: 12px;">
-            <a href="{{ route('core.traffic.ops') }}" style="background: rgba(255,255,255,0.1); color: #e2e8f0; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600;">&larr; Kembali ke Traffic Ops</a>
+            <a href="{{ route('core.traffic.ops') }}" style="background: #1e293b; border: 1px solid #334155; color: #e2e8f0; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600;">&larr; Kembali ke Traffic Ops</a>
             <span style="font-size: 12px; font-weight: 700;">Surat Tugas Pengeluaran Barang: {{ $surat->surat_no }}</span>
         </div>
         <div style="display: flex; gap: 8px;">
-            <a href="{{ route('core.traffic.ops.surat-tugas.print', ['suratId' => $surat->id, 'download' => 1]) }}" style="background: #10b981; color: #fff; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700;">Download PDF</a>
+            <a href="{{ route('core.traffic.ops.surat-tugas.print', ['suratId' => $surat->id, 'download' => 1]) }}" style="background: #059669; color: #fff; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700;">Download PDF</a>
             <button type="button" onclick="window.print()" style="background: #0284c7; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">Cetak</button>
         </div>
     </div>

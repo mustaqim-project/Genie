@@ -297,32 +297,32 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
          x-transition:leave="transition ease-in duration-150"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/90 dark:bg-white/90 text-white dark:text-slate-900 text-xs font-semibold shadow-2xl backdrop-blur-md border border-white/10 dark:border-black/10 flex items-center gap-2">
-        <i data-lucide="check" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+         class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-2xl border border-white/10 dark:border-black/10 flex items-center gap-2">
+        <i data-lucide="check" class="w-4 h-4 text-emerald-400 dark:text-emerald-600" aria-hidden="true"></i>
         <span x-text="copyMsg"></span>
     </div>
 
     <!-- Banner Kunci Baru Dibuat (One-Time Token Flash Alert) -->
     @if(session('plain_token'))
-    <div class="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-950 dark:text-amber-200 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+    <div class="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-950 dark:text-amber-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
             <div class="flex items-center gap-2">
-                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400"></i>
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true"></i>
                 <h3 class="text-sm font-bold text-amber-900 dark:text-amber-200">Token Akses MCP Baru Berhasil Dibuat: "{{ session('token_name') }}"</h3>
             </div>
             <p class="text-xs text-amber-800 dark:text-amber-300 mt-1 max-w-2xl">
                 Simpan token ini sekarang. Demi keamanan sistem pabean, token ini <strong>hanya ditampilkan satu kali</strong> dan tidak dapat diakses lagi setelah Anda menutup halaman ini.
             </p>
             <div class="mt-3 flex items-center gap-2">
-                <code class="px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#1C1C1E] font-mono text-xs font-bold text-amber-900 dark:text-amber-300 select-all border border-amber-500/20 shadow-2xs">
+                <code class="px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#1C1C1E] font-mono text-xs font-bold text-amber-900 dark:text-amber-300 select-all border border-amber-500/20">
                     {{ session('plain_token') }}
                 </code>
             </div>
         </div>
         <button type="button" 
                 @click="copyToClipboard('{{ session('plain_token') }}', 'Token MCP berhasil disalin ke clipboard!')"
-                class="btn-apple-filled bg-amber-600 hover:bg-amber-700 text-white text-xs px-4 py-2.5 inline-flex items-center gap-2 shrink-0 cursor-pointer">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                class="btn-apple-filled min-h-[44px] sm:min-h-[38px] text-xs px-4 py-2.5 inline-flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span>Salin Kunci Token</span>
         </button>
     </div>
@@ -335,20 +335,20 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         badge="v3.1.0 · Online"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Administration', 'url' => route('setting.index')],
+            ['label' => 'Pengaturan', 'url' => route('setting.index')],
             ['label' => 'MCP Integration Hub'],
         ]"
     >
         <x-slot name="actions">
-            <button type="button" @click="activeTab = 'tokens'; showTokenModal = true" class="btn-apple-filled cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+            <button type="button" @click="activeTab = 'tokens'; showTokenModal = true" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Buat Token Baru</span>
             </button>
         </x-slot>
     </x-module-header>
 
     <!-- Live Server Status Strip -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-3.5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-wrap items-center justify-between gap-3">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-3.5 border border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
@@ -357,9 +357,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <span class="text-slate-300 dark:text-slate-700">|</span>
             <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Spec: 2025-06-18 / 2025-03-26 / 2024-11-05</span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
-            <span class="text-[11px] font-mono text-[#0284c7] font-bold">{{ $activeTokensCount }} Token Aktif</span>
+            <span class="text-[11px] font-mono text-[#0284c7] font-bold tabular-nums">{{ $activeTokensCount }} Token Aktif</span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
-            <span class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">{{ count($tools) }} Tools Aktif</span>
+            <span class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">{{ count($tools) }} Tools Aktif</span>
         </div>
     </div>
 
@@ -367,36 +367,36 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <div class="bg-black/[0.04] dark:bg-white/[0.04] p-1.5 rounded-2xl flex items-center gap-1.5 overflow-x-auto text-xs font-semibold">
         <button type="button" 
                 @click="activeTab = 'tester'" 
-                :class="activeTab === 'tester' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
-            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-            <span>Uji Cepat Deteksi HS & Packing List</span>
+                :class="activeTab === 'tester' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7]' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="zap" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Uji Cepat Deteksi HS &amp; Packing List</span>
             <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-bold">Live</span>
         </button>
 
         <button type="button" 
                 @click="activeTab = 'tokens'" 
-                :class="activeTab === 'tokens' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
-            <i data-lucide="key" class="w-3.5 h-3.5"></i>
+                :class="activeTab === 'tokens' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7]' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="key" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span>Kunci Akses AI (MCP Tokens)</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-[#0284c7]/10 text-[#0284c7] font-bold">{{ $activeTokensCount }}</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-[#0284c7]/10 text-[#0284c7] font-bold tabular-nums">{{ $activeTokensCount }}</span>
         </button>
 
         <button type="button" 
                 @click="activeTab = 'guide'" 
-                :class="activeTab === 'guide' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
-            <i data-lucide="plug-2" class="w-3.5 h-3.5"></i>
+                :class="activeTab === 'guide' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7]' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="plug-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
             <span>Panduan Koneksi AI Client</span>
         </button>
 
         <button type="button" 
                 @click="activeTab = 'tools'" 
-                :class="activeTab === 'tools' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                class="px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
-            <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
-            <span>Katalog Tool & Schema MCP</span>
+                :class="activeTab === 'tools' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7]' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-xl transition-colors flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="wrench" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Katalog Tool &amp; Schema MCP</span>
         </button>
     </div>
 
@@ -404,26 +404,27 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <div x-show="activeTab === 'tester'" class="space-y-6">
 
         <!-- Bearer Token Bar for Authenticated MCP Testing -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center gap-3">
             <div class="flex-1">
-                <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label for="mcp_tester_token" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Token Autentikasi MCP (Wajib untuk Endpoint <code>/api/mcp/execute</code>):
                 </label>
-                <input type="password"
+                <input id="mcp_tester_token"
+                       type="password"
                        x-model="customToken"
                        placeholder="Tempel token genie_mcp_live_... Anda di sini"
-                       class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                       class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
             </div>
             <button type="button"
                     @click="activeTab = 'tokens'; showTokenModal = true"
-                    class="btn-apple-filled px-4 py-2 text-xs shrink-0 cursor-pointer">
-                <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                    class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs shrink-0 cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                 <span>Buat Token Baru</span>
             </button>
         </div>
         
         <!-- Sub-Card 1: Cek HS Code Tunggal -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08]">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06] mb-4">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -467,11 +468,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <input type="text" 
                            x-model="testQuery" 
                            @keydown.enter="runCheckHs()"
+                           aria-label="Masukkan nama komoditas atau nomor HS Code"
                            placeholder="Masukkan nama komoditas atau nomor HS Code..." 
-                           class="w-full px-4 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                           class="w-full min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                 </div>
-                <div class="w-48">
-                    <select x-model="testDirection" class="w-full px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-[#0284c7]">
+                <div class="w-full sm:w-48">
+                    <select x-model="testDirection" aria-label="Pilih arah dokumen pabean" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-[#0284c7]">
                         <option value="IMPORT_BC20">Impor (PIB BC 2.0)</option>
                         <option value="EKSPORT_BC30">Ekspor (PEB BC 3.0)</option>
                     </select>
@@ -479,39 +481,39 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <button type="button" 
                         @click="runCheckHs()" 
                         :disabled="testLoading"
-                        class="btn-apple-filled px-5 py-2.5 text-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50">
+                        class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-5 py-2 text-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50">
                     <span x-show="!testLoading">Uji Tool via MCP</span>
-                    <i data-lucide="arrow-right" class="w-3.5 h-3.5" x-show="!testLoading"></i>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5" x-show="!testLoading" aria-hidden="true"></i>
                     <span x-show="testLoading">Memproses...</span>
                 </button>
             </div>
 
             <!-- Result Box -->
-            <div x-show="testResult" class="mt-4 p-4 rounded-2xl border bg-black/[0.02] dark:bg-white/[0.03] border-black/[0.06] dark:border-white/[0.06] space-y-3">
+            <div x-show="testResult" class="mt-4">
                 <template x-if="testResult && testResult.data">
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
-                        <div class="p-3.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
-                            <span class="text-slate-400 dark:text-slate-500 block font-medium">Pos Tarif (BTKI 2022)</span>
-                            <span class="text-base font-mono font-bold text-[#0284c7]" x-text="testResult.data.code"></span>
+                    <div class="grid grid-cols-1 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-black/[0.06] dark:divide-white/[0.08] bg-slate-50/70 dark:bg-white/[0.03] rounded-xl border border-black/[0.06] dark:border-white/[0.08] text-xs overflow-hidden">
+                        <div class="p-3.5">
+                            <span class="text-slate-500 dark:text-slate-400 block font-medium">Pos Tarif (BTKI 2022)</span>
+                            <span class="text-base font-mono font-bold text-[#0284c7] dark:text-[#38bdf8]" x-text="testResult.data.code"></span>
                             <div class="mt-1">
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80" 
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/50" 
                                       x-text="Math.round((testResult.data.confidence_score || 1.0) * 100) + '% Akurasi'"></span>
                             </div>
                         </div>
-                        <div class="p-3.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-black/[0.06] dark:border-white/[0.08] shadow-2xs md:col-span-2">
-                            <span class="text-slate-400 dark:text-slate-500 block font-medium">Uraian Resmi Kepabeanan</span>
-                            <span class="font-semibold text-slate-800 dark:text-white block text-xs" x-text="testResult.data.desc"></span>
-                            <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 block" x-text="testResult.data.legal"></span>
+                        <div class="p-3.5 md:col-span-2">
+                            <span class="text-slate-500 dark:text-slate-400 block font-medium">Uraian Resmi Kepabeanan</span>
+                            <span class="font-semibold text-slate-900 dark:text-white block text-xs" x-text="testResult.data.desc"></span>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block" x-text="testResult.data.legal"></span>
                         </div>
-                        <div class="p-3.5 bg-white dark:bg-[#1C1C1E] rounded-xl border border-black/[0.06] dark:border-white/[0.08] shadow-2xs">
-                            <span class="text-slate-400 dark:text-slate-500 block font-medium">Tarif Pajak Impor</span>
-                            <div class="font-mono font-semibold text-slate-800 dark:text-white mt-0.5 tabular-nums">
+                        <div class="p-3.5">
+                            <span class="text-slate-500 dark:text-slate-400 block font-medium">Tarif Pajak Impor</span>
+                            <div class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5 tabular-nums">
                                 BM: <span x-text="testResult.data.bm + '%'"></span> | 
                                 PPN: <span x-text="testResult.data.ppn + '%'"></span> | 
                                 PPh: <span x-text="testResult.data.pph + '%'"></span>
                             </div>
                             <div class="mt-1">
-                                <span :class="testResult.data.has_lartas ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border-amber-200' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200'"
+                                <span :class="testResult.data.has_lartas ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800/50' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50'"
                                       class="px-2 py-0.5 rounded text-[11px] font-semibold border"
                                       x-text="testResult.data.has_lartas ? 'LARTAS AKTIF (' + testResult.data.lartas_note + ')' : 'BEBAS LARTAS'">
                                 </span>
@@ -520,13 +522,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
                 </template>
                 <template x-if="testResult && testResult.error">
-                    <div class="p-3.5 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200/80 rounded-xl text-xs font-semibold" x-text="testResult.error"></div>
+                    <div class="p-3.5 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50 rounded-xl text-xs font-semibold" x-text="testResult.error"></div>
                 </template>
             </div>
         </div>
 
         <!-- Sub-Card 2: Batch Parsing Packing List -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08]">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06] mb-4">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -535,16 +537,17 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </h2>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tempel teks mentah Packing List dari supplier luar negeri, AI Agent akan mengekstrak item, kemasan, bobot, dan mencocokkan pos tarif HS code otomatis.</p>
                 </div>
-                <span class="text-xs font-mono text-slate-400 dark:text-slate-500">Tool: parse_packing_list</span>
+                <span class="text-xs font-mono text-slate-500 dark:text-slate-400">Tool: parse_packing_list</span>
             </div>
 
             <div class="space-y-3">
                 <textarea x-model="batchText" 
                           rows="7" 
+                          aria-label="Teks mentah Packing List"
                           placeholder="Tempel isi Packing List di sini..." 
                           class="w-full p-4 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none"></textarea>
 
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <button type="button" 
                             @click="loadSamplePackingList()" 
                             class="text-xs text-[#0284c7] hover:underline font-semibold cursor-pointer">
@@ -553,9 +556,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <button type="button" 
                             @click="runBatchPackingList()" 
                             :disabled="batchLoading"
-                            class="btn-apple-filled px-5 py-2.5 text-xs flex items-center gap-2 cursor-pointer disabled:opacity-50">
-                        <span x-show="!batchLoading">Jalankan Ekstraksi & Pencocokan HS Massal</span>
-                        <i data-lucide="sparkles" class="w-3.5 h-3.5" x-show="!batchLoading"></i>
+                            class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-5 py-2 text-xs flex items-center gap-2 cursor-pointer disabled:opacity-50">
+                        <span x-show="!batchLoading">Jalankan Ekstraksi &amp; Pencocokan HS Massal</span>
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5" x-show="!batchLoading" aria-hidden="true"></i>
                         <span x-show="batchLoading">Menganalisis Dokumen...</span>
                     </button>
                 </div>
@@ -573,7 +576,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 Total Gross: <strong class="tabular-nums" x-text="batchResult.total_gross_weight"></strong> KGS
                             </span>
                         </div>
-                        <div class="border border-black/[0.06] dark:border-white/[0.08] rounded-2xl overflow-x-auto max-h-96">
+                        <div class="table-responsive border border-black/[0.06] dark:border-white/[0.08] rounded-2xl max-h-96">
                             <table class="w-full text-left text-xs">
                                 <thead class="bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal">
                                     <tr>
@@ -618,10 +621,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <div x-show="activeTab === 'tokens'" class="space-y-6">
         
         <!-- Header & Action Button -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <i data-lucide="key" class="w-4 h-4 text-[#0284c7]"></i>
+                    <i data-lucide="key" class="w-4 h-4 text-[#0284c7]" aria-hidden="true"></i>
                     <span>Daftar Kunci Akses MCP (API Bearer Tokens)</span>
                 </h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
@@ -630,20 +633,20 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </div>
             <button type="button" 
                     @click="showTokenModal = true" 
-                    class="btn-apple-filled px-4 py-2.5 text-xs inline-flex items-center gap-2 shrink-0 cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4"></i>
+                    class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs inline-flex items-center gap-2 shrink-0 cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
                 <span>Buat Token MCP Baru</span>
             </button>
         </div>
 
         <!-- Tabel Daftar Token Aktif & Terdaftar -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs overflow-hidden">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
             <div class="p-4 border-b border-black/[0.06] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.02] flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-800 dark:text-white">Token Terdaftar ({{ count($tokens) }})</span>
+                <span class="text-xs font-bold text-slate-800 dark:text-white tabular-nums">Token Terdaftar ({{ count($tokens) }})</span>
                 <span class="text-[11px] text-slate-500 dark:text-slate-400">Format: <code class="font-mono text-[#0284c7]">genie_mcp_live_...</code></span>
             </div>
 
-            <div class="overflow-x-auto">
+            <div class="table-responsive">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal">
                         <tr>
@@ -733,11 +736,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         </div>
 
         <!-- Audit Trail Log Pemanggilan Tool MCP -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] shadow-xs p-6 space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i data-lucide="scroll-text" class="w-4 h-4 text-purple-600"></i>
+                        <i data-lucide="scroll-text" class="w-4 h-4 text-purple-600" aria-hidden="true"></i>
                         <span>Audit Log Pemanggilan Tool MCP (15 Aktivitas Terakhir)</span>
                     </h3>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Catatan forensik setiap kali klien AI eksternal mengeksekusi tool kepabeanan GENIE.</p>
@@ -745,7 +748,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <span class="text-xs font-mono text-slate-500 dark:text-slate-400">Total Bulan Ini: <strong class="text-slate-800 dark:text-white tabular-nums">{{ $totalCallsThisMonth }}</strong> panggilan</span>
             </div>
 
-            <div class="overflow-x-auto">
+            <div class="table-responsive">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-black/[0.02] dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.06] text-slate-500 dark:text-slate-400 font-semibold text-[11px] tracking-normal">
                         <tr>
@@ -792,10 +795,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     </div>
 
     <!-- TAB 3: PANDUAN KONEKSI KLIEN AI -->
-    <div x-show="activeTab === 'guide'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-black/[0.06] dark:border-white/[0.08] shadow-xs space-y-6">
+    <div x-show="activeTab === 'guide'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] space-y-6">
         <div>
             <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <i data-lucide="plug-2" class="w-4 h-4 text-[#0284c7]"></i>
+                <i data-lucide="plug-2" class="w-4 h-4 text-[#0284c7]" aria-hidden="true"></i>
                 <span>Cara Menghubungkan Klien AI ke GENIE MCP Server</span>
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Pilih platform AI yang Anda gunakan di bawah untuk melihat konfigurasi siap salin.</p>
@@ -804,13 +807,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <!-- Token Selector / Custom Token Input -->
         <div class="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex-1">
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label for="mcp_guide_token" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Token Akses yang Digunakan dalam Cuplikan Kode:
                 </label>
-                <input type="text" 
+                <input id="mcp_guide_token"
+                       type="text" 
                        x-model="customToken" 
                        placeholder="genie_mcp_live_... (atau buat baru di tab Kunci Akses)" 
-                       class="w-full px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                       class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
             </div>
             <div class="shrink-0 flex items-end">
                 <button type="button" 
@@ -1013,7 +1017,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- TAB 4: KATALOG TOOL MCP -->
     <div x-show="activeTab === 'tools'" class="space-y-4">
         <!-- Filter Bar & Search -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 border border-black/[0.06] dark:border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
                 <button type="button" 
                         @click="toolCategory = 'ALL'" 
@@ -1036,8 +1040,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <div class="w-full md:w-64">
                 <input type="text" 
                        x-model="toolSearch" 
+                       aria-label="Cari tool MCP"
                        placeholder="Cari tool MCP..." 
-                       class="w-full px-3.5 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                       class="w-full min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
             </div>
         </div>
 
@@ -1049,7 +1054,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     $name = $tool['name'];
                 @endphp
                 <div x-show="(toolCategory === 'ALL' || toolCategory === '{{ $cat }}') && ('{{ strtolower($name) }}'.includes(toolSearch.toLowerCase()) || '{{ strtolower($tool['description']) }}'.includes(toolSearch.toLowerCase()))"
-                     class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] shadow-xs flex flex-col justify-between hover:border-[#0284c7]/40 transition-colors">
+                     class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between hover:border-[#0284c7]/40 transition-colors">
                     <div>
                         <div class="flex items-center justify-between mb-2">
                             <span class="font-mono font-bold text-[#0284c7] text-sm bg-[#0284c7]/10 px-2.5 py-0.5 rounded-lg border border-[#0284c7]/20">
@@ -1091,6 +1096,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
     <!-- MODAL POPUP: BUAT KUNCI AKSES MCP BARU (Apple HIG Dialog) -->
     <div x-show="showTokenModal" 
+         @keydown.escape.window="showTokenModal = false"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Buat Token Akses MCP Baru"
          x-cloak
          class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          x-transition:enter="transition ease-out duration-200"
@@ -1099,22 +1108,22 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
          x-transition:leave="transition ease-in duration-150"
          x-transition:leave-start="opacity-100 scale-100"
          x-transition:leave-end="opacity-0 scale-95">
-        <div @click="showTokenModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+        <div @click="showTokenModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         
-        <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[92vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-6 pb-24 sm:p-7 sm:pb-7 shadow-2xl border border-black/10 dark:border-white/10 space-y-5">
+        <div class="relative z-10 w-full app-modal-dialog max-h-[92vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] p-6 pb-24 sm:p-7 sm:pb-7 shadow-2xl border border-black/10 dark:border-white/10 space-y-5">
             
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center text-base font-bold">
-                        <i data-lucide="key" class="w-4 h-4"></i>
+                        <i data-lucide="key" class="w-4 h-4" aria-hidden="true"></i>
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-slate-900 dark:text-white">Buat Token Akses MCP Baru</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400">Konfigurasikan peran, izin CRUD, dan otoritas persetujuan (Approval) untuk AI Agent Anda.</p>
                     </div>
                 </div>
-                <button type="button" @click="showTokenModal = false" class="btn-apple-plain p-1.5 rounded-lg text-slate-400 hover:text-slate-600">
-                    <i data-lucide="x" class="w-4 h-4"></i>
+                <button type="button" @click="showTokenModal = false" aria-label="Tutup Modal Buat Token" class="btn-apple-plain p-2 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -1123,23 +1132,24 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                 <!-- Nama Token -->
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label for="mcp_token_name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Nama Token / Identitas Klien <span class="text-rose-500">*</span>
                     </label>
-                    <input type="text" 
+                    <input id="mcp_token_name"
+                           type="text" 
                            name="name" 
                            required 
                            placeholder="Contoh: Claude Desktop - Impor Samarinda, Cursor IDE Tim AI, Production Agent"
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
+                           class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                 </div>
 
                 <!-- Provider & Expiry Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        <label for="mcp_provider_hint" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                             Aplikasi / Provider Hint
                         </label>
-                        <select name="provider_hint" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-[#0284c7]">
+                        <select id="mcp_provider_hint" name="provider_hint" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-[#0284c7]">
                             <option value="all">Universal (Semua Klien)</option>
                             <option value="claude">Claude Desktop</option>
                             <option value="cursor">Cursor IDE</option>
@@ -1152,10 +1162,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        <label for="mcp_expires_in" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                             Masa Berlaku Token
                         </label>
-                        <select name="expires_in" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-[#0284c7]">
+                        <select id="mcp_expires_in" name="expires_in" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-[#0284c7]">
                             <option value="never">Permanen (Tidak Pernah Kedaluwarsa)</option>
                             <option value="30_days">30 Hari</option>
                             <option value="90_days">90 Hari</option>
@@ -1412,7 +1422,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>finance:create</strong>
-                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Buat Invoice P19 & Tagihan Vendor AP</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Buat Invoice Klien &amp; Tagihan Vendor AP</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">

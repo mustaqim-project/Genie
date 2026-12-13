@@ -269,14 +269,14 @@
                 <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-black/[0.05] dark:border-white/[0.08] overflow-x-auto no-scrollbar shrink-0">
                     <button type="button"
                             @click="activeTab = 'tracking'"
-                            :class="activeTab === 'tracking' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+                            :class="activeTab === 'tracking' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white border border-black/[0.06] dark:border-white/[0.08] font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
                             class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5">
                         <i data-lucide="route" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Pelacakan &amp; Rute</span>
                     </button>
                     <button type="button"
                             @click="activeTab = 'review'"
-                            :class="activeTab === 'review' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] shadow-xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+                            :class="activeTab === 'review' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] border border-black/[0.06] dark:border-white/[0.08] font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
                             class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5">
                         <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Review Draft {{ $docKind }}</span>
@@ -286,12 +286,12 @@
                     </button>
                     <button type="button"
                             @click="activeTab = 'documents'"
-                            :class="activeTab === 'documents' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white shadow-xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+                            :class="activeTab === 'documents' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white border border-black/[0.06] dark:border-white/[0.08] font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
                             class="px-3.5 min-h-[38px] rounded-lg text-xs whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5">
                         <i data-lucide="receipt" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Dokumen &amp; Tagihan</span>
                         @if(($invoiceTotals['count'] ?? 0) > 0)
-                            <span class="px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-white/15 text-[10px] font-mono">{{ $invoiceTotals['count'] }}</span>
+                            <span class="px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-white/15 text-[11px] font-mono">{{ $invoiceTotals['count'] }}</span>
                         @endif
                     </button>
                 </div>
@@ -430,7 +430,7 @@
                         <div class="flex items-center justify-between">
                             <h3 class="text-xs font-bold tracking-normal text-slate-400">Kapal, Pelabuhan &amp; Kepabeanan</h3>
                             @if(!empty($etaInfo['label']) && $etaInfo['status'] !== 'UNKNOWN')
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $etaInfo['badge_class'] ?? 'bg-slate-100 text-slate-600' }}">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $etaInfo['badge_class'] ?? 'bg-slate-100 text-slate-600' }}">
                                     {{ $etaInfo['label'] }}
                                 </span>
                             @endif
@@ -486,8 +486,8 @@
                                      loading="lazy"
                                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200">
                                 <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2">
-                                    <div class="text-[10px] font-bold text-white truncate">{{ $gPhoto['stage'] }}</div>
-                                    <div class="text-[10px] text-white/80 font-mono truncate">{{ $gPhoto['taken_at'] }}</div>
+                                    <div class="text-[11px] font-bold text-white truncate">{{ $gPhoto['stage'] }}</div>
+                                    <div class="text-[11px] text-white/80 font-mono truncate">{{ $gPhoto['taken_at'] }}</div>
                                 </div>
                             </button>
                         @endforeach
@@ -727,11 +727,11 @@
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <span class="font-mono font-bold text-slate-900 dark:text-white">{{ $inv->invoice_no }}</span>
-                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] font-semibold text-slate-600 dark:text-slate-300">{{ $inv->invoice_type ?? 'JASA' }}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px] font-semibold text-slate-600 dark:text-slate-300">{{ $inv->invoice_type ?? 'JASA' }}</span>
                                     @if($isCreditNote)
-                                        <span class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-[10px] font-bold">CREDIT NOTE</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-[11px] font-bold">CREDIT NOTE</span>
                                     @elseif($isDebitNote)
-                                        <span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[10px] font-bold">DEBIT NOTE</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[11px] font-bold">DEBIT NOTE</span>
                                     @endif
                                 </div>
                                 <div class="text-[11px] text-slate-400 mt-0.5">

@@ -44,7 +44,7 @@
                 <template x-for="f in ({{ $modelVar }}.legal_files || [])" :key="f.filename">
                     <a :href="f.download_url"
                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/[0.04] dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:text-[#0284c7] dark:hover:text-[#0A84FF] font-mono text-[11px] border border-black/5 dark:border-white/10">
-                        <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[10px] font-bold"
+                        <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[11px] font-bold"
                               x-text="f.doc_type || 'LEGAL'"></span>
                         <span x-text="f.filename"></span>
                     </a>

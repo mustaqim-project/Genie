@@ -8,7 +8,7 @@
         title="CEISA 4.0 Gateway & HS Tariff"
         subtitle="Sinkronisasi database Pos Tarif BTKI 2022 (PMK 26/PMK.010/2022), tarif pungutan kepabeanan, regulasi Lartas, dan konfigurasi API DJBC."
         :breadcrumbs="[
-            ['label' => 'Customs & Clearance', 'url' => route('core.document.index')],
+            ['label' => 'Dokumen Pabean', 'url' => route('core.document.index')],
             ['label' => 'CEISA 4.0 & HS Tariff']
         ]"
     >
@@ -57,7 +57,7 @@
 
     @if(session('hs_result'))
         @php $res = session('hs_result'); @endphp
-        <div class="mb-6 p-5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 text-sky-900 dark:text-sky-200 text-xs shadow-xs animate-fade-in">
+        <div class="mb-6 p-5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 text-sky-900 dark:text-sky-200 text-xs animate-fade-in">
             <div class="flex items-center justify-between pb-3 mb-3 border-b border-sky-200/60 dark:border-sky-800/40">
                 <div class="flex items-center space-x-2">
                     <span class="px-2.5 py-1 rounded-lg bg-[#0284c7] text-white font-mono font-bold text-xs">{{ $res['code'] ?? $res['clean_code'] }}</span>
@@ -67,26 +67,26 @@
                     {{ ($res['has_lartas'] ?? false) ? 'TERKENA LARTAS' : 'BEBAS LARTAS (NON-LARTAS)' }}
                 </span>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs mb-3">
-                <div class="bg-white/80 dark:bg-[#1C1C1E] p-2.5 rounded-xl border border-sky-100 dark:border-white/10">
-                    <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Bea Masuk (BM)</span>
-                    <span class="text-sm font-bold text-slate-800 dark:text-white font-mono tabular-nums">{{ $res['bm'] ?? 0 }}%</span>
+            <div class="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-sky-200/70 dark:divide-white/10 rounded-xl bg-white dark:bg-[#1C1C1E] border border-sky-200/70 dark:border-white/10 text-xs mb-3 overflow-hidden">
+                <div class="p-3">
+                    <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Bea Masuk (BM)</span>
+                    <span class="text-sm font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $res['bm'] ?? 0 }}%</span>
                 </div>
-                <div class="bg-white/80 dark:bg-[#1C1C1E] p-2.5 rounded-xl border border-sky-100 dark:border-white/10">
-                    <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">PPN Impor</span>
-                    <span class="text-sm font-bold text-slate-800 dark:text-white font-mono tabular-nums">{{ $res['ppn'] ?? 11 }}%</span>
+                <div class="p-3">
+                    <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">PPN Impor</span>
+                    <span class="text-sm font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $res['ppn'] ?? 11 }}%</span>
                 </div>
-                <div class="bg-white/80 dark:bg-[#1C1C1E] p-2.5 rounded-xl border border-sky-100 dark:border-white/10">
-                    <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">PPh Pasal 22</span>
-                    <span class="text-sm font-bold text-slate-800 dark:text-white font-mono tabular-nums">{{ $res['pph'] ?? 2.5 }}%</span>
+                <div class="p-3">
+                    <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">PPh Pasal 22</span>
+                    <span class="text-sm font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $res['pph'] ?? 2.5 }}%</span>
                 </div>
-                <div class="bg-white/80 dark:bg-[#1C1C1E] p-2.5 rounded-xl border border-sky-100 dark:border-white/10">
-                    <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Bea Keluar (BK)</span>
-                    <span class="text-sm font-bold text-slate-800 dark:text-white font-mono tabular-nums">{{ $res['bk'] ?? 0 }}%</span>
+                <div class="p-3">
+                    <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Bea Keluar (BK)</span>
+                    <span class="text-sm font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $res['bk'] ?? 0 }}%</span>
                 </div>
-                <div class="bg-white/80 dark:bg-[#1C1C1E] p-2.5 rounded-xl border border-sky-100 dark:border-white/10">
-                    <span class="text-slate-400 dark:text-slate-500 block text-[11px] uppercase font-bold">Satuan Pabean</span>
-                    <span class="text-sm font-bold text-[#0284c7] font-mono">{{ $res['satuan'] ?? 'PCE' }}</span>
+                <div class="p-3 col-span-2 sm:col-span-1">
+                    <span class="text-slate-500 dark:text-slate-400 block text-[11px] font-semibold">Satuan Pabean</span>
+                    <span class="text-sm font-bold text-[#0284c7] dark:text-[#38bdf8] font-mono">{{ $res['satuan'] ?? 'PCE' }}</span>
                 </div>
             </div>
             @if(!empty($res['is_placeholder_rate']))
@@ -111,21 +111,21 @@
     @endif
 
     <!-- Modul Khusus: Tarik Sinkronisasi Data CEISA ke Sistem Genie -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-slate-200/80 dark:border-white/10 shadow-xs">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100 dark:border-white/10">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 border border-black/[0.06] dark:border-white/[0.08]">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
             <div>
                 <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#0284c7]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#0284c7]" aria-hidden="true"></span>
                     <h2 class="text-sm font-bold text-slate-900 dark:text-white tracking-normal">
-                        Tarik & Sinkronkan Data dari CEISA 4.0 ke Sistem Genie
+                        Tarik &amp; Sinkronkan Data dari CEISA 4.0 ke Sistem Genie
                     </h2>
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Masukkan 26-digit Nomor Aju (PIB BC 2.0 atau PEB BC 3.0) untuk menarik status pabean, jalur pengawasan, kode billing MPN G3, nomor pendaftaran, dan respon resmi SPPB/NPE ke database Genie.
                 </p>
             </div>
-            <div class="text-right">
-                <span class="text-[11px] px-2.5 py-1 rounded-full font-semibold bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] border border-sky-200 dark:border-sky-800">
+            <div class="text-right shrink-0">
+                <span class="text-[11px] px-2.5 py-1 rounded-full font-semibold bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200 dark:border-sky-800">
                     Auto-Generate Proyek Pengapalan Aktif
                 </span>
             </div>
@@ -135,25 +135,25 @@
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                 <div class="md:col-span-8">
-                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label for="config_sync_nomor_aju" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Nomor Pengajuan Pabean (Nomor Aju CEISA) *
                     </label>
                     <div class="relative">
-                        <input type="text" name="nomor_aju" required placeholder="Contoh: 040300-012345-20261112-000001 atau 04030001234520261112000001"
-                               class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50/50 dark:bg-[#2C2C2E]/60 text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:border-[#0284c7]">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                        <input id="config_sync_nomor_aju" type="text" name="nomor_aju" required placeholder="Contoh: 040300-012345-20261112-000001 atau 04030001234520261112000001"
+                               class="w-full min-h-[44px] sm:min-h-[40px] pl-9 pr-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50/50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:border-[#0284c7]">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
                     </div>
                 </div>
 
                 <div class="md:col-span-4 flex items-center gap-3">
-                    <button type="submit" class="w-full btn-apple-filled py-2.5 text-xs font-semibold flex items-center justify-center gap-2 shadow-lg">
-                        <i data-lucide="cloud-download" class="w-4 h-4"></i>
+                    <button type="submit" class="w-full btn-apple-filled min-h-[44px] sm:min-h-[40px] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="cloud-download" class="w-4 h-4" aria-hidden="true"></i>
                         <span>Tarik Data dari CEISA</span>
                     </button>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-2 pt-1 text-xs text-slate-600 dark:text-slate-400">
                 <input type="checkbox" name="auto_create_shipment" id="auto_create_shipment" value="1" checked class="rounded border-slate-300 text-[#0284c7] focus:ring-[#0284c7]">
                 <label for="auto_create_shipment" class="cursor-pointer">
                     Buka otomatis Proyek Pengapalan (Shipment) di Genie jika dokumen belum terdaftar di sistem.
@@ -162,99 +162,96 @@
         </form>
     </div>
 
-    <!-- Metrics Stat Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Pos Tarif di Database</span>
-                <span class="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0284c7]">
-                    <i data-lucide="database" class="w-4 h-4"></i>
-                </span>
+    <!-- Unified Seamless Metric Strip -->
+    @php
+        $totalHs = (int) ($hsStats['total_hs_codes'] ?? 0);
+        $totalLartas = (int) ($hsStats['total_lartas_codes'] ?? 0);
+        $totalRegs = (int) ($hsStats['total_regulations'] ?? 0);
+    @endphp
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
+        <div class="p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Pos Tarif Database</span>
+                <i data-lucide="database" class="w-4 h-4 text-[#0284c7] dark:text-[#38bdf8]" aria-hidden="true"></i>
             </div>
-            <div class="text-2xl font-semibold text-slate-900 dark:text-white font-mono tabular-nums">{{ number_format($hsStats['total_hs_codes'] ?? 0) }}</div>
-            <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block">Tersimpan dalam tabel hs_codes</span>
+            <div class="text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ number_format($totalHs) }}</div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Tersimpan di master BTKI</span>
         </div>
 
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <div class="flex items-center justify-between mb-2">
+        <div class="p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-1.5">
                 <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Komoditas Lartas</span>
-                <span class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
-                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-                </span>
+                <i data-lucide="alert-triangle" class="w-4 h-4 {{ $totalLartas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500' }}" aria-hidden="true"></i>
             </div>
-            <div class="text-2xl font-semibold text-amber-600 dark:text-amber-400 font-mono tabular-nums">{{ number_format($hsStats['total_lartas_codes'] ?? 0) }}</div>
-            <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block">Wajib dokumen izin tambahan</span>
+            <div class="text-2xl font-bold font-mono tabular-nums {{ $totalLartas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500' }}">{{ number_format($totalLartas) }}</div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Wajib dokumen izin tambahan</span>
         </div>
 
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Aturan Regulasi Pabean</span>
-                <span class="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
-                    <i data-lucide="file-check" class="w-4 h-4"></i>
-                </span>
+        <div class="p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Aturan Regulasi</span>
+                <i data-lucide="file-check" class="w-4 h-4 {{ $totalRegs > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500' }}" aria-hidden="true"></i>
             </div>
-            <div class="text-2xl font-semibold text-indigo-600 dark:text-indigo-400 font-mono tabular-nums">{{ number_format($hsStats['total_regulations'] ?? 0) }}</div>
-            <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block">Tersimpan dalam hs_regulations</span>
+            <div class="text-2xl font-bold font-mono tabular-nums {{ $totalRegs > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500' }}">{{ number_format($totalRegs) }}</div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Pemetaan izin pabean</span>
         </div>
 
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <div class="flex items-center justify-between mb-2">
+        <div class="p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-1.5">
                 <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Status Sinkronisasi</span>
-                <span class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
-                    <i data-lucide="shield-check" class="w-4 h-4"></i>
-                </span>
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
             </div>
-            <div class="text-sm font-bold text-emerald-700 dark:text-emerald-400">TERHUBUNG & SINKRON</div>
-            <span class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block">
+            <div class="text-sm font-bold text-emerald-700 dark:text-emerald-400">Terhubung &amp; Sinkron</div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
                 {{ $hsStats['latest_synced'] ? \Carbon\Carbon::parse($hsStats['latest_synced'])->diffForHumans() : 'Siap Sinkronisasi' }}
             </span>
         </div>
     </div>
 
     <!-- Quick HS Lookup Tool & Search Bar -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs mb-8">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-100 dark:border-white/10">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08]">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
             <div>
-                <h2 class="text-base font-bold text-slate-900 dark:text-white">Uji Simulator Cepat Tarif & Lartas Pos HS</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ketik 8-digit Pos Tarif untuk menguji query database lokal dan verifikasi API DJBC</p>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">Simulator Tarif &amp; Lartas Pos HS</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ketik 8-digit Pos Tarif untuk menguji query database lokal dan verifikasi API DJBC.</p>
             </div>
-            <form action="{{ route('config.test-hs') }}" method="POST" class="flex items-center space-x-2">
+            <form action="{{ route('config.test-hs') }}" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 @csrf
-                <input type="text" name="test_hs" placeholder="Contoh: 8431.49.90 / 84713020" required class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs font-mono focus:ring-2 focus:ring-[#0284c7] focus:outline-none w-56">
-                <button type="submit" class="btn-apple-filled !py-2">
-                    Cek Tarif & Lartas
+                <input type="text" name="test_hs" aria-label="Masukkan 8 digit Pos Tarif HS Code" placeholder="Contoh: 8431.49.90 / 84713020" required class="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-[#0284c7] focus:outline-none w-full sm:w-56">
+                <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
+                    Cek Tarif &amp; Lartas
                 </button>
             </form>
         </div>
 
         <!-- Filter Search Table & Impor Excel Tarif HS -->
         <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-1">
-            <form method="GET" action="{{ route('config.index') }}" class="flex flex-col sm:flex-row items-center gap-2 flex-1">
+            <form method="GET" action="{{ route('config.index') }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
                 <div class="flex-1 w-full sm:w-auto relative">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-                    <input type="text" name="search_hs" value="{{ $searchHs }}" placeholder="Cari Pos Tarif, Nama Barang, Bab, atau Deskripsi..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none bg-slate-50/50 dark:bg-[#2C2C2E] dark:text-white">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+                    <input type="text" name="search_hs" value="{{ $searchHs }}" aria-label="Cari Pos Tarif, Nama Barang, atau Deskripsi" placeholder="Cari Pos Tarif, Nama Barang, Bab, atau Deskripsi..." class="w-full min-h-[44px] sm:min-h-[38px] pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none bg-slate-50/50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                 </div>
-                <div class="flex items-center space-x-2 w-full sm:w-auto">
-                    <select name="lartas_filter" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <select name="lartas_filter" aria-label="Filter status Lartas" onchange="this.form.submit()" class="min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs text-slate-700 dark:text-slate-200 bg-white dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                         <option value="">Semua Status Lartas</option>
                         <option value="lartas" {{ $lartasFilter === 'lartas' ? 'selected' : '' }}>Hanya Lartas</option>
                         <option value="non_lartas" {{ $lartasFilter === 'non_lartas' ? 'selected' : '' }}>Hanya Bebas Lartas</option>
                     </select>
-                    <button type="submit" class="btn-apple-filled !py-2">
+                    <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
                         Filter
                     </button>
                     @if($searchHs || $lartasFilter)
-                        <a href="{{ route('config.index') }}" class="btn-apple-gray !py-2">
+                        <a href="{{ route('config.index') }}" class="btn-apple-gray min-h-[44px] sm:min-h-[38px]">
                             Reset
                         </a>
                     @endif
                 </div>
             </form>
 
-            <form action="{{ route('config.import-hs-tariffs') }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 pt-2 xl:pt-0 xl:pl-3 xl:border-l border-slate-100 dark:border-white/10">
+            <form action="{{ route('config.import-hs-tariffs') }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 pt-2 xl:pt-0 xl:pl-3 xl:border-l border-black/[0.06] dark:border-white/[0.08]">
                 @csrf
-                <input type="file" name="hs_file" accept=".xlsx,.xls,.csv" required class="text-[11px] text-slate-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 dark:file:bg-sky-950/60 dark:file:text-sky-300 max-w-[230px]">
-                <button type="submit" class="btn-apple-gray !py-2" title="Unggah Excel/CSV BTKI atau INSW INTR berisi kolom Pos Tarif, BM, PPN, PPh, BK, Lartas">
+                <input type="file" name="hs_file" aria-label="Unggah berkas Excel atau CSV tarif HS" accept=".xlsx,.xls,.csv" required class="text-[11px] text-slate-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 dark:file:bg-sky-950/60 dark:file:text-sky-300 max-w-[230px]">
+                <button type="submit" class="btn-apple-gray min-h-[44px] sm:min-h-[38px] cursor-pointer" title="Unggah Excel/CSV BTKI atau INSW INTR berisi kolom Pos Tarif, BM, PPN, PPh, BK, Lartas">
                     <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
                     <span>Impor Tarif Excel/CSV</span>
                 </button>
@@ -263,18 +260,18 @@
     </div>
 
     <!-- Master HS Code Database Table -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden mb-10">
-        <div class="p-5 border-b border-slate-100 dark:border-white/10 flex items-center justify-between">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
             <div>
-                <h2 class="font-bold text-slate-900 dark:text-white">Database Master Pos Tarif BTKI 2022 Tersimpan</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Menampilkan {{ $hsCodes->total() }} Pos Tarif resmi Bea Cukai dengan tarif pungutan dan regulasi dokumen</p>
+                <h2 class="font-bold text-sm text-slate-900 dark:text-white">Database Master Pos Tarif BTKI 2022</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">Menampilkan {{ $hsCodes->total() }} Pos Tarif resmi Bea Cukai dengan tarif pungutan dan regulasi dokumen</p>
             </div>
-            <span class="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-white/10 px-3 py-1 rounded-lg tabular-nums">
+            <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                 Halaman {{ $hsCodes->currentPage() }} dari {{ $hsCodes->lastPage() }}
             </span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="table-responsive">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50/80 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-bold border-b border-slate-100 dark:border-white/10 text-[11px] tracking-normal">
                     <tr>
@@ -354,9 +351,9 @@
     </div>
 
     <!-- Grid Detail Gateway & Petunjuk Integrasi -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Profil Perusahaan & Kredensial (1 col) -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs space-y-6">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08] space-y-6">
             <div>
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white pb-2 border-b border-slate-100 dark:border-white/10 mb-3">Profil Entitas Terdaftar DJBC</h2>
                 <div class="space-y-2.5 text-xs">
@@ -439,76 +436,76 @@
         </div>
 
         <!-- Panduan REST API H2H untuk ERP Eksternal (2 cols) -->
-        <div class="lg:col-span-2 bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 shadow-xs">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white mb-2">Panduan Integrasi REST API H2H (Server-to-Server)</h2>
+        <div class="lg:col-span-2 bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08]">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-1">Panduan Integrasi REST API H2H (Server-to-Server)</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
-                Sistem eksternal (seperti ERP COOCA, WMS, atau In-House System lainnya) dan Bea Cukai DJBC dapat berkomunikasi secara dua arah (Two-Way H2H) ke endpoint service <strong>PATS_CEISA</strong>:
+                Sistem eksternal (ERP, WMS, atau In-House System) dan Bea Cukai DJBC berkomunikasi secara dua arah melalui endpoint resmi <strong>GENIE CEISA 4.0</strong>:
             </p>
 
-            <div class="space-y-3.5 text-xs font-mono">
+            <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08] border border-black/[0.06] dark:border-white/[0.08] rounded-xl text-xs font-mono overflow-hidden">
                 <!-- Endpoint 0: Webhook Listener DJBC -->
-                <div class="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/40">
-                    <div class="flex items-center space-x-2 mb-1.5">
-                        <span class="px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-bold text-[11px]">POST</span>
-                        <span class="font-bold text-slate-800 dark:text-white">/api/v1/ceisa/webhook</span>
-                        <span class="px-1.5 py-0.5 rounded bg-purple-200/60 dark:bg-purple-800/50 text-purple-800 dark:text-purple-200 text-[11px] font-sans font-bold">Callback DJBC</span>
+                <div class="p-3.5 bg-purple-50/40 dark:bg-purple-950/20">
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span class="font-bold text-purple-700 dark:text-purple-300">POST</span>
+                        <span class="font-bold text-slate-900 dark:text-white">/api/v1/ceisa/webhook</span>
+                        <span class="text-[11px] font-sans font-semibold text-purple-700 dark:text-purple-300">&bull; Callback DJBC</span>
                     </div>
-                    <p class="text-slate-500 dark:text-slate-400 font-sans text-[11px]">Menerima notifikasi push real-time dari Bea Cukai saat SPPB terbit, NPE terbit, penjaluran (Merah/Kuning/Hijau), atau kode billing MPN G3 siap disetor.</p>
+                    <p class="text-slate-600 dark:text-slate-400 font-sans text-[11px]">Menerima notifikasi push real-time dari Bea Cukai saat SPPB terbit, NPE terbit, penjaluran (Merah/Kuning/Hijau), atau kode billing MPN G3 siap disetor.</p>
                 </div>
 
                 <!-- Endpoint 1: Tarif HS -->
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10">
-                    <div class="flex items-center space-x-2 mb-1.5">
-                        <span class="px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] font-bold text-[11px]">GET</span>
-                        <span class="font-bold text-slate-800 dark:text-white">/api/v1/ceisa/tarif-hs/{hsCode}</span>
+                <div class="p-3.5">
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span class="font-bold text-[#0284c7] dark:text-[#38bdf8]">GET</span>
+                        <span class="font-bold text-slate-900 dark:text-white">/api/v1/ceisa/tarif-hs/{hsCode}</span>
                     </div>
-                    <p class="text-slate-500 dark:text-slate-400 font-sans text-[11px]">Dapatkan rincian tarif Bea Masuk, PPN 11%, PPh 2.5%, Satuan, dan regulasi Lartas berdasarkan kode pos tarif 8-digit.</p>
+                    <p class="text-slate-600 dark:text-slate-400 font-sans text-[11px]">Dapatkan rincian tarif Bea Masuk, PPN 11%, PPh 2.5%, Satuan, dan regulasi Lartas berdasarkan kode pos tarif 8-digit.</p>
                 </div>
 
                 <!-- Endpoint 2: Submit Dokumen Impor BC 2.0 -->
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10">
-                    <div class="flex items-center space-x-2 mb-1.5">
-                        <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-bold text-[11px]">POST</span>
-                        <span class="font-bold text-slate-800 dark:text-white">/api/v1/ceisa/bc-20/submit</span>
+                <div class="p-3.5">
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span class="font-bold text-emerald-700 dark:text-emerald-400">POST</span>
+                        <span class="font-bold text-slate-900 dark:text-white">/api/v1/ceisa/bc-20/submit</span>
                     </div>
-                    <p class="text-slate-500 dark:text-slate-400 font-sans text-[11px]">Submit dokumen Impor BC 2.0 (PIB), auto-generate 26-digit Nomor Aju, dan teruskan ke CEISA 4.0.</p>
+                    <p class="text-slate-600 dark:text-slate-400 font-sans text-[11px]">Submit dokumen Impor BC 2.0 (PIB), auto-generate 26-digit Nomor Aju, dan teruskan ke CEISA 4.0.</p>
                 </div>
 
                 <!-- Endpoint 2B: Submit Dokumen Ekspor BC 3.0 -->
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10">
-                    <div class="flex items-center space-x-2 mb-1.5">
-                        <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-bold text-[11px]">POST</span>
-                        <span class="font-bold text-slate-800 dark:text-white">/api/v1/ceisa/bc-30/submit</span>
+                <div class="p-3.5">
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span class="font-bold text-emerald-700 dark:text-emerald-400">POST</span>
+                        <span class="font-bold text-slate-900 dark:text-white">/api/v1/ceisa/bc-30/submit</span>
                     </div>
-                    <p class="text-slate-500 dark:text-slate-400 font-sans text-[11px]">Submit dokumen Ekspor BC 3.0 (PEB), auto-generate Nomor Aju, dan teruskan ke CEISA 4.0.</p>
+                    <p class="text-slate-600 dark:text-slate-400 font-sans text-[11px]">Submit dokumen Ekspor BC 3.0 (PEB), auto-generate Nomor Aju, dan teruskan ke CEISA 4.0.</p>
                 </div>
 
                 <!-- Endpoint 3: Status & Respon -->
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#2C2C2E]/60 border border-slate-200 dark:border-white/10">
-                    <div class="flex items-center space-x-2 mb-1.5">
-                        <span class="px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-950/50 text-[#0284c7] font-bold text-[11px]">GET</span>
-                        <span class="font-bold text-slate-800 dark:text-white">/api/v1/ceisa/dokumen/{nomorAju}/status</span>
+                <div class="p-3.5">
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span class="font-bold text-[#0284c7] dark:text-[#38bdf8]">GET</span>
+                        <span class="font-bold text-slate-900 dark:text-white">/api/v1/ceisa/dokumen/{nomorAju}/status</span>
                     </div>
-                    <p class="text-slate-500 dark:text-slate-400 font-sans text-[11px]">Tarik status terkini dan respon resmi (Billing MPN G3 / SPPB / NPE) berdasarkan Nomor Aju.</p>
+                    <p class="text-slate-600 dark:text-slate-400 font-sans text-[11px]">Tarik status terkini dan respon resmi (Billing MPN G3 / SPPB / NPE) berdasarkan Nomor Aju.</p>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Complete Audit Trail Table -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden">
-        <div class="p-5 border-b border-slate-100 dark:border-white/10">
-            <h2 class="font-bold text-slate-900 dark:text-white">Jejak Audit Komunikasi API CEISA 4.0 (Immutable Logs)</h2>
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <h2 class="font-bold text-sm text-slate-900 dark:text-white">Jejak Audit Komunikasi API CEISA 4.0</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Catatan seluruh request dan response HTTP ke gateway Bea Cukai</p>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="table-responsive">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-100 dark:border-white/10">
                     <tr>
                         <th class="py-3 px-4">Waktu</th>
                         <th class="py-3 px-4">Nomor Aju</th>
-                        <th class="py-3 px-4">Method & Endpoint</th>
+                        <th class="py-3 px-4">Method &amp; Endpoint</th>
                         <th class="py-3 px-4">Status Code</th>
                         <th class="py-3 px-4">Durasi</th>
                         <th class="py-3 px-4">Hasil</th>
@@ -522,7 +519,7 @@
                                 {{ $log->nomor_aju ?? '-' }}
                             </td>
                             <td class="py-3 px-4 font-mono">
-                                <span class="px-1.5 py-0.5 rounded font-bold text-[11px] {{ $log->method === 'POST' ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400' : 'bg-sky-100 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400' }}">
+                                <span class="font-bold text-[11px] {{ $log->method === 'POST' ? 'text-emerald-700 dark:text-emerald-400' : 'text-sky-700 dark:text-sky-400' }}">
                                     {{ $log->method }}
                                 </span>
                                 <span class="text-slate-700 dark:text-slate-300 ml-1">{{ $log->endpoint }}</span>
@@ -557,7 +554,7 @@
 
     @can('setting.manage')
     <!-- FORM SETTING API GATEWAY CEISA 4.0 & PROFIL ENTITAS DJBC -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 sm:p-8 border border-slate-200/80 dark:border-white/10 shadow-xs" id="api-setting-form">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08]" id="api-setting-form">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-white/10">
             <div>
                 <div class="flex items-center space-x-2">
@@ -706,10 +703,10 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-white/10">
-                <div class="text-xs text-slate-500">Perubahan konfigurasi langsung berlaku secara runtime.</div>
-                <button type="submit" class="btn-apple-filled px-6 py-2.5 font-bold shadow-lg">
-                    <i data-lucide="save" class="w-4 h-4"></i>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
+                <div class="text-xs text-slate-500 dark:text-slate-400">Perubahan konfigurasi langsung berlaku secara runtime.</div>
+                <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[40px] px-6 font-semibold cursor-pointer">
+                    <i data-lucide="save" class="w-4 h-4" aria-hidden="true"></i>
                     <span>Simpan Pengaturan API CEISA</span>
                 </button>
             </div>
@@ -717,37 +714,37 @@
     </div>
     @endcan
 
-    <!-- Master Referensi Kepabeanan & Logistik (Zero Hardcoding) -->
-    <div id="master-ceisa-references" x-data="{ showAddRefModal: false, editRef: null }" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden text-xs">
-        <div class="p-5 border-b border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+    <!-- Master Referensi Kepabeanan & Logistik -->
+    <div id="master-ceisa-references" x-data="{ showAddRefModal: false, editRef: null }" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden text-xs">
+        <div class="p-4 sm:p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white">Master Tabel Referensi CEISA 4.0 &amp; Operasional</h2>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Kelola Pelabuhan UN/LOCODE, KPPBC, Valuta, Negara, Kemasan, Kontainer, Incoterm, Jalur &amp; Hold Type langsung dari database</p>
             </div>
             @can('setting.manage')
-            <button type="button" @click="showAddRefModal = true" class="btn-apple-filled !h-9 !px-3.5 !text-xs">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <button type="button" @click="showAddRefModal = true" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] !px-3.5 !text-xs cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
                 <span>Tambah Referensi</span>
             </button>
             @endcan
         </div>
 
-        <div class="p-4 border-b border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02]">
+        <div class="p-4 border-b border-black/[0.06] dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02]">
             <form method="GET" action="{{ route('config.index') }}" class="flex flex-wrap items-center gap-2">
-                <select name="ref_category" class="input-apple !h-8 !text-xs w-52" onchange="this.form.submit()">
+                <select name="ref_category" aria-label="Filter kategori referensi" class="input-apple !h-10 sm:!h-9 !text-xs w-full sm:w-52" onchange="this.form.submit()">
                     <option value="">Semua Kategori Referensi</option>
                     @foreach($referenceCategories ?? [] as $cat)
                         <option value="{{ $cat }}" {{ ($refCategory ?? '') === $cat ? 'selected' : '' }}>{{ strtoupper(str_replace('_', ' ', $cat)) }}</option>
                     @endforeach
                 </select>
-                <input type="text" name="ref_search" value="{{ $refSearch ?? '' }}" placeholder="Cari kode atau uraian referensi..." class="input-apple !h-8 !text-xs flex-1 min-w-[200px]">
-                <button type="submit" class="btn-apple-gray !h-8 !px-3">Filter</button>
+                <input type="text" name="ref_search" aria-label="Cari kode atau uraian referensi" value="{{ $refSearch ?? '' }}" placeholder="Cari kode atau uraian referensi..." class="input-apple !h-10 sm:!h-9 !text-xs flex-1 min-w-[200px]">
+                <button type="submit" class="btn-apple-gray min-h-[44px] sm:min-h-[36px] !px-3.5 cursor-pointer">Filter</button>
             </form>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="table-responsive">
             <table class="w-full text-left">
-                <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-[11px] uppercase text-slate-500 border-b border-slate-100 dark:border-white/10">
+                <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-[11px] text-slate-600 dark:text-slate-300 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                     <tr>
                         <th class="px-4 py-2.5">Kategori</th>
                         <th class="px-4 py-2.5">Kode</th>
@@ -758,61 +755,114 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-white/5">
                     @forelse($ceisaReferences ?? [] as $ref)
-                    <tr>
+                    <tr class="hover:bg-slate-50/50 dark:hover:bg-white/[0.02] transition-colors">
                         <td class="px-4 py-2.5 font-mono text-[11px] text-sky-600 dark:text-sky-400">{{ $ref->category }}</td>
-                        <td class="px-4 py-2.5 font-mono font-bold">{{ $ref->code }}</td>
-                        <td class="px-4 py-2.5">{{ $ref->name }}</td>
+                        <td class="px-4 py-2.5 font-mono font-bold text-slate-900 dark:text-white">{{ $ref->code }}</td>
+                        <td class="px-4 py-2.5 text-slate-700 dark:text-slate-200">{{ $ref->name }}</td>
                         <td class="px-4 py-2.5 text-center">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $ref->is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">{{ $ref->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $ref->is_active ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">{{ $ref->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
                         </td>
-                        <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+                        <td class="px-4 py-2.5 text-right whitespace-nowrap">
                             @can('setting.manage')
-                            <button type="button" @click="editRef = {{ \Illuminate\Support\Js::from(['id'=>$ref->id,'category'=>$ref->category,'code'=>$ref->code,'name'=>$ref->name]) }}" class="btn-apple-gray !py-1 !px-2 !text-[11px]">Edit</button>
-                            <form action="{{ route('config.references.toggle', $ref->id) }}" method="POST" class="inline-block">@csrf @method('PATCH')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px]">{{ $ref->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button></form>
-                            <form action="{{ route('config.references.destroy', $ref->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Hapus referensi {{ $ref->code }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')<button type="submit" class="btn-apple-gray !py-1 !px-2 !text-[11px] text-rose-600">Hapus</button></form>
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <button type="button" @click="editRef = {{ \Illuminate\Support\Js::from(['id'=>$ref->id,'category'=>$ref->category,'code'=>$ref->code,'name'=>$ref->name]) }}" class="btn-apple-gray !h-8 !px-2.5 !text-[11px] cursor-pointer">Edit</button>
+                                <x-action-menu size="sm" :width="180" title="Opsi Referensi">
+                                    <form action="{{ route('config.references.toggle', $ref->id) }}" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="action-menu-item">
+                                            <i data-lucide="{{ $ref->is_active ? 'pause-circle' : 'play-circle' }}" class="w-3.5 h-3.5 text-sky-600 shrink-0" aria-hidden="true"></i>
+                                            <span>{{ $ref->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</span>
+                                        </button>
+                                    </form>
+                                    <div class="action-menu-divider"></div>
+                                    <form action="{{ route('config.references.destroy', $ref->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus referensi {{ $ref->code }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="action-menu-item-danger">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                                            <span>Hapus</span>
+                                        </button>
+                                    </form>
+                                </x-action-menu>
+                            </div>
                             @endcan
                         </td>
                     </tr>
                     @empty
-                    <tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada referensi CEISA ditemukan.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500 dark:text-slate-400">Belum ada referensi CEISA ditemukan.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         @if(isset($ceisaReferences))
-        <div class="p-4 border-t border-slate-100 dark:border-white/10">{{ $ceisaReferences->links() }}</div>
+        <div class="p-4 border-t border-black/[0.06] dark:border-white/[0.08]">{{ $ceisaReferences->links() }}</div>
         @endif
 
         <!-- Modal Tambah Referensi -->
-        <div x-show="showAddRefModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div class="fixed inset-0 bg-black/55 backdrop-blur-sm" @click="showAddRefModal = false"></div>
-            <div class="relative z-10 w-full sm:max-w-2xl max-h-[94vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] rounded-t-[28px] sm:rounded-[22px] p-5 sm:p-6 pb-24 sm:pb-6 space-y-3 shadow-2xl">
-                <h3 class="text-sm font-semibold text-black dark:text-white">Tambah Referensi CEISA Baru</h3>
+        <div x-show="showAddRefModal" x-cloak @keydown.escape.window="showAddRefModal = false" role="dialog" aria-modal="true" aria-label="Tambah Referensi CEISA Baru" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="fixed inset-0 bg-black/60 dark:bg-black/75" @click="showAddRefModal = false"></div>
+            <div class="relative z-10 w-full app-modal-dialog max-h-[94vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] rounded-t-[28px] sm:rounded-[22px] p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 shadow-2xl">
+                <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                    <h3 class="text-sm font-semibold text-black dark:text-white">Tambah Referensi CEISA Baru</h3>
+                    <button type="button" @click="showAddRefModal = false" aria-label="Tutup Modal Tambah Referensi" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+                    </button>
+                </div>
                 <form action="{{ route('config.references.store') }}" method="POST" class="space-y-3">@csrf
-                    <input type="text" name="category" list="ceisa-ref-cat-list" required placeholder="Kategori (cth: pelabuhan / kantor_pabean) *" class="input-apple !h-9 !text-xs w-full font-mono">
+                    <div>
+                        <label for="add_ref_category" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Kategori *</label>
+                        <input id="add_ref_category" type="text" name="category" list="ceisa-ref-cat-list" required placeholder="cth: pelabuhan / kantor_pabean" class="input-apple !h-10 sm:!h-9 !text-xs w-full font-mono">
+                    </div>
                     <datalist id="ceisa-ref-cat-list">
                         @foreach($referenceCategories ?? [] as $cat)
                             <option value="{{ $cat }}"></option>
                         @endforeach
                     </datalist>
-                    <input type="text" name="code" required placeholder="Kode Referensi *" class="input-apple !h-9 !text-xs w-full font-mono">
-                    <input type="text" name="name" required placeholder="Nama / Deskripsi *" class="input-apple !h-9 !text-xs w-full">
-                    <div class="flex justify-end gap-2"><button type="button" @click="showAddRefModal = false" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Simpan</button></div>
+                    <div>
+                        <label for="add_ref_code" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Referensi *</label>
+                        <input id="add_ref_code" type="text" name="code" required placeholder="Kode Referensi" class="input-apple !h-10 sm:!h-9 !text-xs w-full font-mono">
+                    </div>
+                    <div>
+                        <label for="add_ref_name" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama / Deskripsi *</label>
+                        <input id="add_ref_name" type="text" name="name" required placeholder="Nama atau deskripsi referensi" class="input-apple !h-10 sm:!h-9 !text-xs w-full">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" @click="showAddRefModal = false" class="btn-apple-gray min-h-[44px] sm:min-h-[36px] cursor-pointer">Batal</button>
+                        <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[36px] cursor-pointer">Simpan</button>
+                    </div>
                 </form>
             </div>
         </div>
 
         <!-- Modal Edit Referensi -->
         <template x-if="editRef">
-            <div class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-4">
-                <div class="fixed inset-0 bg-black/55 backdrop-blur-sm" @click="editRef = null"></div>
-                <div class="relative z-10 w-full sm:max-w-2xl max-h-[94vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] rounded-t-[28px] sm:rounded-[22px] p-5 sm:p-6 pb-24 sm:pb-6 space-y-3 shadow-2xl">
-                    <h3 class="text-sm font-semibold text-black dark:text-white">Edit Referensi CEISA</h3>
+            <div @keydown.escape.window="editRef = null" role="dialog" aria-modal="true" aria-label="Edit Referensi CEISA" class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-4">
+                <div class="fixed inset-0 bg-black/60 dark:bg-black/75" @click="editRef = null"></div>
+                <div class="relative z-10 w-full app-modal-dialog max-h-[94vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] rounded-t-[28px] sm:rounded-[22px] p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 shadow-2xl">
+                    <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                        <h3 class="text-sm font-semibold text-black dark:text-white">Edit Referensi CEISA</h3>
+                        <button type="button" @click="editRef = null" aria-label="Tutup Modal Edit Referensi" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
+                            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+                        </button>
+                    </div>
                     <form :action="'/config/references/' + editRef.id" method="POST" class="space-y-3">@csrf @method('PUT')
-                        <input type="text" name="category" x-model="editRef.category" required class="input-apple !h-9 !text-xs w-full font-mono">
-                        <input type="text" name="code" x-model="editRef.code" required class="input-apple !h-9 !text-xs w-full font-mono">
-                        <input type="text" name="name" x-model="editRef.name" required class="input-apple !h-9 !text-xs w-full">
-                        <div class="flex justify-end gap-2"><button type="button" @click="editRef = null" class="btn-apple-gray">Batal</button><button type="submit" class="btn-apple-filled">Perbarui</button></div>
+                        <div>
+                            <label for="edit_ref_category" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Kategori *</label>
+                            <input id="edit_ref_category" type="text" name="category" x-model="editRef.category" required class="input-apple !h-10 sm:!h-9 !text-xs w-full font-mono">
+                        </div>
+                        <div>
+                            <label for="edit_ref_code" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Referensi *</label>
+                            <input id="edit_ref_code" type="text" name="code" x-model="editRef.code" required class="input-apple !h-10 sm:!h-9 !text-xs w-full font-mono">
+                        </div>
+                        <div>
+                            <label for="edit_ref_name" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama / Deskripsi *</label>
+                            <input id="edit_ref_name" type="text" name="name" x-model="editRef.name" required class="input-apple !h-10 sm:!h-9 !text-xs w-full">
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2">
+                            <button type="button" @click="editRef = null" class="btn-apple-gray min-h-[44px] sm:min-h-[36px] cursor-pointer">Batal</button>
+                            <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[36px] cursor-pointer">Perbarui</button>
+                        </div>
                     </form>
                 </div>
             </div>

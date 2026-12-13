@@ -10,20 +10,24 @@
     <meta charset="UTF-8">
     <title>Formulir 1721-A1 Tahun {{ $reconciliation['year'] }} - {{ $reconciliation['employee']->full_name }}</title>
     <style>
-        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 11px; color: #111; line-height: 1.3; margin: 0; padding: 20px; }
+        @page { size: A4 portrait; margin: 12mm; }
+        body { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #111; line-height: 1.35; margin: 0; padding: 14px; background: #ffffff; }
         .border-box { border: 2px solid #000; padding: 12px; margin-bottom: 12px; }
         .header-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-        .header-title { font-size: 14px; font-weight: bold; text-align: center; text-transform: uppercase; }
-        .header-sub { font-size: 10px; text-align: center; color: #444; }
+        .header-title { font-size: 11.5pt; font-weight: bold; text-align: center; text-transform: uppercase; }
+        .header-sub { font-size: 8.5pt; text-align: center; color: #333; font-weight: normal; }
         .data-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
         .data-table th, .data-table td { border: 1px solid #333; padding: 4px 6px; }
-        .data-table th { background-color: #f2f2f2; font-weight: bold; text-align: center; font-size: 10px; }
-        .num-col { width: 5%; text-align: center; font-family: monospace; }
+        .data-table th { background-color: #f2f2f2; font-weight: bold; text-align: center; font-size: 8.5pt; }
+        .num-col { width: 5%; text-align: center; font-family: 'Courier New', Courier, monospace; }
         .desc-col { width: 65%; }
-        .amt-col { width: 30%; text-align: right; font-family: monospace; }
-        .section-hdr { background-color: #e6e6e6; font-weight: bold; padding: 4px 6px; }
-        .footer-sig { width: 100%; margin-top: 20px; }
+        .amt-col { width: 30%; text-align: right; font-family: 'Courier New', Courier, monospace; }
+        .section-hdr { background-color: #e6e6e6; font-weight: bold; padding: 4px 6px; border: 1px solid #333; border-bottom: none; }
+        .footer-sig { width: 100%; margin-top: 20px; border-collapse: collapse; }
         .footer-sig td { vertical-align: top; }
+        @media print {
+            body { padding: 0; }
+        }
     </style>
 </head>
 <body>

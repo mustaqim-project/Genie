@@ -8,12 +8,7 @@
         .leaflet-container {
             font-family: inherit;
             z-index: 10;
-            border-radius: 18px;
-        }
-        .portal-glass {
-            background: rgba(255, 255, 255, 0.88);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+            border-radius: 16px;
         }
         .custom-user-dot {
             position: relative;
@@ -772,6 +767,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 </script>
 
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
+     @keydown.escape.window="showCorrectionModal = false; showLeaveModal = false; showKasbonModal = false; showFaceRegisterModal = false; stopCamera()"
      x-data="staffPortalManager({
         activeTab: '{{ $activeTab ?? 'attendance' }}',
         clockInRoute: '{{ route('hrm.portal.clock-in') }}',
@@ -793,61 +789,61 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
     {{-- ALERT FLASH NOTIFICATIONS --}}
     @if(session('success'))
-        <div class="flex items-center gap-3 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold shadow-xs animate-fadeIn">
-            <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div class="flex items-center gap-3 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-semibold animate-fadeIn">
+            <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
             <div class="flex-1">{{ session('success') }}</div>
-            <button type="button" @click="$el.parentElement.remove()" class="p-1 hover:bg-emerald-100 rounded-lg transition cursor-pointer">
-                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="p-1.5 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 rounded-lg transition cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
             </button>
         </div>
     @endif
 
     @if(session('warning'))
-        <div class="flex items-center gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-semibold shadow-xs animate-fadeIn">
-            <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        <div class="flex items-center gap-3 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs sm:text-sm font-semibold animate-fadeIn">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true"></i>
             <div class="flex-1">{{ session('warning') }}</div>
-            <button type="button" @click="$el.parentElement.remove()" class="p-1 hover:bg-amber-100 rounded-lg transition cursor-pointer">
-                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="p-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-lg transition cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true"></i>
             </button>
         </div>
     @endif
 
     @if(session('error'))
-        <div class="flex items-center gap-3 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-semibold shadow-xs animate-fadeIn">
-            <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div class="flex items-center gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs sm:text-sm font-semibold animate-fadeIn">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" aria-hidden="true"></i>
             <div class="flex-1">{{ session('error') }}</div>
-            <button type="button" @click="$el.parentElement.remove()" class="p-1 hover:bg-rose-100 rounded-lg transition cursor-pointer">
-                <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" @click="$el.parentElement.remove()" aria-label="Tutup notifikasi" class="p-1.5 hover:bg-rose-100 dark:hover:bg-rose-900/40 rounded-lg transition cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4 text-rose-600 dark:text-rose-400" aria-hidden="true"></i>
             </button>
         </div>
     @endif
 
     <!-- ============================================================== -->
-    <!-- 1. APPLE HIG TOP BAR HEADER: PROFIL STAF & JAM DIGITAL         -->
+    <!-- 1. TOP BAR HEADER: PROFIL STAF & JAM DIGITAL                   -->
     <!-- ============================================================== -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 portal-glass p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
         <div class="space-y-1">
             <div class="flex items-center space-x-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200 uppercase tracking-wide">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/12 text-[#0284c7] dark:text-[#0A84FF] uppercase tracking-wide">
                     PORTAL MANDIRI KARYAWAN (ESS)
                 </span>
-                <span class="text-xs text-slate-300">/</span>
-                <span class="text-xs text-slate-500 font-semibold">Masa Kerja: {{ $tenureText }}</span>
+                <span class="text-xs text-slate-300 dark:text-slate-600">/</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Masa Kerja: {{ $tenureText }}</span>
             </div>
             <div class="flex items-center space-x-3">
-                <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
+                <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
                     Halo, {{ $employee->full_name }}
                 </h1>
             </div>
-            <p class="text-xs text-slate-500 font-medium flex flex-wrap items-center gap-1.5">
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium flex flex-wrap items-center gap-1.5">
                 <span>{{ $employee->position }}</span>
-                <span class="text-slate-300">/</span>
-                <span>Divisi <span class="font-bold text-slate-700">{{ $employee->team }}</span></span>
-                <span class="text-slate-300">/</span>
-                <span>NIK: <span class="font-mono font-bold">{{ $employee->nik }}</span></span>
-                <span class="text-slate-300">/</span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold {{ $employee->isFieldWorker() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-700 border border-slate-200' }}">
-                    <span class="w-1.5 h-1.5 rounded-full {{ $employee->isFieldWorker() ? 'bg-emerald-500' : 'bg-slate-500' }}"></span>
+                <span class="text-slate-300 dark:text-slate-600">/</span>
+                <span>Divisi <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $employee->team }}</span></span>
+                <span class="text-slate-300 dark:text-slate-600">/</span>
+                <span>NIK: <span class="font-mono font-semibold text-slate-700 dark:text-slate-200">{{ $employee->nik }}</span></span>
+                <span class="text-slate-300 dark:text-slate-600">/</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $employee->isFieldWorker() ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'bg-black/[0.05] dark:bg-white/10 text-slate-700 dark:text-slate-300' }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $employee->isFieldWorker() ? 'bg-emerald-500' : 'bg-slate-500 dark:bg-slate-400' }}"></span>
                     <span>Absen: {{ $employee->attendance_location_label }}</span>
                 </span>
             </p>
@@ -858,82 +854,82 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             @if($hasFaceRegistered)
                 @if($needsBiometricUpgrade)
                     <button type="button" @click="showFaceRegisterModal = true; startCamera(true)"
-                            class="px-3.5 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 flex items-center space-x-2.5 transition active:scale-[0.98] cursor-pointer">
+                            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/25 flex items-center space-x-2.5 transition cursor-pointer">
                         <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
                         <div class="text-left">
-                            <span class="text-[11px] font-bold text-amber-700 block tracking-normal">Biometrik Wajah (Legacy)</span>
-                            <span class="text-xs font-bold text-amber-800">Upgrade Wajah AI &rarr;</span>
+                            <span class="text-[11px] font-semibold text-amber-700 dark:text-amber-300 block">Biometrik Wajah (Legacy)</span>
+                            <span class="text-xs font-semibold text-amber-800 dark:text-amber-200">Upgrade Wajah AI &rarr;</span>
                         </div>
                     </button>
                 @else
                     <button type="button" @click="showFaceRegisterModal = true; startCamera(true)"
                             title="Klik untuk perbarui foto biometrik"
-                            class="px-3.5 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 flex items-center space-x-2.5 transition cursor-pointer">
+                            class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/25 flex items-center space-x-2.5 transition cursor-pointer">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                         <div class="text-left">
-                            <span class="text-[11px] font-bold text-emerald-700 block tracking-normal">Biometrik Wajah</span>
-                            <span class="text-xs font-bold text-emerald-800">Terdaftar &amp; Aktif</span>
+                            <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 block">Biometrik Wajah</span>
+                            <span class="text-xs font-semibold text-emerald-800 dark:text-emerald-200">Terdaftar &amp; Aktif</span>
                         </div>
                     </button>
                 @endif
             @else
                 <button type="button" @click="showFaceRegisterModal = true; startCamera(true)"
-                        class="px-3.5 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 flex items-center space-x-2.5 transition active:scale-[0.98] cursor-pointer">
-                    <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/25 flex items-center space-x-2.5 transition cursor-pointer">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true"></i>
                     <div class="text-left">
-                        <span class="text-[11px] font-bold text-amber-700 block tracking-normal">Biometrik UU PDP</span>
-                        <span class="text-xs font-bold text-amber-800">Daftarkan Wajah &rarr;</span>
+                        <span class="text-[11px] font-semibold text-amber-700 dark:text-amber-300 block">Biometrik UU PDP</span>
+                        <span class="text-xs font-semibold text-amber-800 dark:text-amber-200">Daftarkan Wajah &rarr;</span>
                     </div>
                 </button>
             @endif
 
-            <div class="px-4 py-2.5 rounded-2xl bg-slate-900 text-white flex items-center space-x-3 shadow-md shadow-slate-900/10">
+            <div class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 text-white flex items-center space-x-3">
                 <div class="text-right">
-                    <div class="text-[11px] text-slate-400 font-medium" x-text="currentDate">Memuat tanggal...</div>
-                    <div class="text-base sm:text-lg font-mono font-bold text-sky-400 tracking-tight" x-text="currentTime">--:--:-- WIB</div>
+                    <div class="text-[11px] text-slate-300 font-medium" x-text="currentDate">Memuat tanggal...</div>
+                    <div class="text-base sm:text-lg font-mono font-bold text-sky-400 tracking-tight tabular-nums" x-text="currentTime">--:--:-- WIB</div>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- ============================================================== -->
-    <!-- 2. APPLE HIG SEGMENTED TABS (Touch target min 44px)            -->
+    <!-- 2. SEGMENTED TABS (Touch target min 44px)                      -->
     <!-- ============================================================== -->
-    <div class="bg-slate-200/80 p-1.5 rounded-2xl overflow-x-auto no-scrollbar shadow-inner">
-        <div class="flex items-center space-x-1 min-w-max">
+    <div class="bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.08] p-1 rounded-xl overflow-x-auto no-scrollbar">
+        <div class="flex items-center gap-1 min-w-max">
             <button type="button" @click="activeTab = 'attendance'"
-                    :class="activeTab === 'attendance' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2 cursor-pointer">
-                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                <span>Presensi & Absensi GPS</span>
+                    :class="activeTab === 'attendance' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-semibold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+                    class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-lg text-xs transition-colors flex items-center gap-2 cursor-pointer">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
+                <span>Presensi &amp; Absensi GPS</span>
                 @if($todayClockIn)
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                 @endif
             </button>
 
             <button type="button" @click="activeTab = 'profile'"
-                    :class="activeTab === 'profile' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2 cursor-pointer">
-                <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                <span>Profil & Dokumen Saya</span>
+                    :class="activeTab === 'profile' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-semibold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+                    class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-lg text-xs transition-colors flex items-center gap-2 cursor-pointer">
+                <i data-lucide="user" class="w-4 h-4 text-[#0284c7] dark:text-[#0A84FF] shrink-0" aria-hidden="true"></i>
+                <span>Profil &amp; Dokumen Saya</span>
             </button>
 
             <button type="button" @click="activeTab = 'payslips'"
-                    :class="activeTab === 'payslips' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2 cursor-pointer">
-                <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                    :class="activeTab === 'payslips' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-semibold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+                    class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-lg text-xs transition-colors flex items-center gap-2 cursor-pointer">
+                <i data-lucide="wallet" class="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" aria-hidden="true"></i>
                 <span>Slip Gaji Mandiri</span>
-                <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-purple-100 text-purple-800 font-bold">{{ $payslips->count() }}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[11px] bg-purple-500/15 text-purple-800 dark:text-purple-300 font-semibold tabular-nums">{{ $payslips->count() }}</span>
             </button>
 
             <button type="button" @click="activeTab = 'history'"
-                    :class="activeTab === 'history' ? 'bg-white text-slate-900 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                    class="min-h-[44px] px-4 py-2 rounded-xl text-xs transition-colors flex items-center space-x-2 cursor-pointer">
-                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <span>Riwayat & Pengajuan</span>
+                    :class="activeTab === 'history' ? 'bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-semibold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'"
+                    class="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-lg text-xs transition-colors flex items-center gap-2 cursor-pointer">
+                <i data-lucide="clock" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true"></i>
+                <span>Riwayat &amp; Pengajuan</span>
                 @php $totalPending = $corrections->where('status', 'PENDING')->count() + $myLeaveRequests->where('status', 'PENDING')->count(); @endphp
                 @if($totalPending > 0)
-                    <span class="px-1.5 py-0.2 rounded-full text-[11px] bg-amber-100 text-amber-800 font-bold">{{ $totalPending }}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[11px] bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold tabular-nums">{{ $totalPending }}</span>
                 @endif
             </button>
         </div>
@@ -946,62 +942,63 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
             <!-- Kiri: Peta Geofencing Leaflet.js Interaktif (7 Kolom) -->
-            <div class="lg:col-span-7 bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
+            <div class="lg:col-span-7 bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between space-y-4">
                 <div class="flex items-center justify-between flex-wrap gap-2">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Radar Lokasi Geofencing</h2>
-                        <p class="text-xs text-slate-500">Peta satelit verifikasi radius kantor & terminal petikemas TPS.</p>
+                        <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white">Radar Lokasi Geofencing</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Peta satelit verifikasi radius kantor &amp; terminal petikemas TPS.</p>
                     </div>
 
                     <!-- Dropdown Pilihan Titik Tugas -->
                     <div class="flex items-center space-x-2">
-                        <select @change="switchLocation(JSON.parse($event.target.value))"
-                                class="text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 focus:ring-2 focus:ring-sky-500/20">
+                        <label for="portal-location-select" class="sr-only">Pilih Titik Lokasi Geofence</label>
+                        <select id="portal-location-select" @change="switchLocation(JSON.parse($event.target.value))"
+                                class="min-h-[40px] sm:min-h-[36px] text-xs font-semibold px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                             @foreach($locations as $loc)
                                 <option value="{{ json_encode($loc) }}" {{ $loc->id === $primaryLocation?->id ? 'selected' : '' }}>
                                     {{ $loc->name }} ({{ $loc->radius_m }}m)
                                 </option>
                             @endforeach
                         </select>
-                        <button type="button" @click="trackLocation()"
-                                class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer" title="Refresh GPS">
-                            <svg class="w-4 h-4" :class="{ 'animate-spin': gpsTracking }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <button type="button" @click="trackLocation()" aria-label="Segarkan lokasi GPS"
+                                class="min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center rounded-xl bg-black/[0.05] dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Refresh GPS">
+                            <i data-lucide="refresh-cw" class="w-4 h-4" :class="{ 'animate-spin': gpsTracking }" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
 
                 <!-- Wadah Peta Leaflet.js -->
-                <div id="portalGeofenceMap" class="w-full h-72 sm:h-80 rounded-2xl border border-slate-200/80 shadow-inner overflow-hidden relative"></div>
+                <div id="portalGeofenceMap" class="w-full h-72 sm:h-80 rounded-2xl border border-black/[0.08] dark:border-white/10 overflow-hidden relative bg-slate-100 dark:bg-slate-900"></div>
 
                 <!-- Status Radius Bar -->
-                <div class="p-3.5 rounded-2xl flex items-center justify-between text-xs font-medium"
-                     :class="isInsideGeofence ? 'bg-emerald-50 border border-emerald-200/80 text-emerald-800' : 'bg-rose-50 border border-rose-200/80 text-rose-800'">
+                <div class="p-3.5 rounded-xl flex items-center justify-between text-xs font-medium border"
+                     :class="isInsideGeofence ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'">
                     <div class="flex items-center space-x-2.5">
-                        <span class="w-2.5 h-2.5 rounded-full" :class="isInsideGeofence ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" :class="isInsideGeofence ? 'bg-emerald-500' : 'bg-rose-500'"></span>
                         <span x-text="gpsStatus">Memvalidasi jarak...</span>
                     </div>
-                    <span class="font-mono font-bold" x-text="distanceM + ' meter'">0 m</span>
+                    <span class="font-mono font-semibold tabular-nums shrink-0" x-text="distanceM + ' meter'">0 m</span>
                 </div>
             </div>
 
             <!-- Kanan: Kontrol Aksi Presensi & Kamera Verifikasi Wajah (5 Kolom) -->
-            <div class="lg:col-span-5 bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-5">
+            <div class="lg:col-span-5 bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between space-y-5">
                 <div>
-                    <div class="flex items-center justify-between mb-3">
-                        <h2 class="text-base font-bold text-slate-900">Aksi Presensi Harian</h2>
-                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white">Aksi Presensi Harian</h2>
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-black/[0.05] dark:bg-white/10 text-slate-700 dark:text-slate-300 tabular-nums">
                             Shift: {{ $activeShift?->name }} ({{ $activeShift?->formatted_hours }})
                         </span>
                     </div>
 
-                    <!-- Status Presensi Hari Ini Card -->
+                    <!-- Status Presensi Hari Ini -->
                     <div class="grid grid-cols-2 gap-3 mb-4">
-                        <div class="p-3.5 rounded-2xl {{ $todayClockIn ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-slate-50 border border-slate-200 text-slate-500' }}">
-                            <div class="text-[11px] font-bold tracking-normal">Jam Masuk (Clock In)</div>
-                            <div class="text-lg font-bold font-mono mt-1">
+                        <div class="p-3.5 rounded-xl border {{ $todayClockIn ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200' : 'bg-black/[0.02] dark:bg-white/[0.03] border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300' }}">
+                            <div class="text-[11px] font-semibold">Jam Masuk (Clock In)</div>
+                            <div class="text-lg font-semibold font-mono mt-1 tabular-nums">
                                 {{ $todayClockIn ? $todayClockIn->at->format('H:i') . ' WIB' : '--:--' }}
                             </div>
-                            <div class="text-[11px] mt-0.5 font-normal">
+                            <div class="text-[11px] mt-0.5 tabular-nums">
                                 @if($todayClockIn)
                                     Valid {{ $todayClockIn->distance_m ?? 0 }}m
                                     @if(!is_null($todayClockIn->face_match))
@@ -1013,12 +1010,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             </div>
                         </div>
 
-                        <div class="p-3.5 rounded-2xl {{ $todayClockOut ? 'bg-sky-50 border border-sky-200 text-sky-900' : 'bg-slate-50 border border-slate-200 text-slate-500' }}">
-                            <div class="text-[11px] font-bold tracking-normal">Jam Pulang (Clock Out)</div>
-                            <div class="text-lg font-bold font-mono mt-1">
+                        <div class="p-3.5 rounded-xl border {{ $todayClockOut ? 'bg-sky-50 dark:bg-sky-950/30 border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200' : 'bg-black/[0.02] dark:bg-white/[0.03] border-black/[0.06] dark:border-white/[0.08] text-slate-600 dark:text-slate-300' }}">
+                            <div class="text-[11px] font-semibold">Jam Pulang (Clock Out)</div>
+                            <div class="text-lg font-semibold font-mono mt-1 tabular-nums">
                                 {{ $todayClockOut ? $todayClockOut->at->format('H:i') . ' WIB' : '--:--' }}
                             </div>
-                            <div class="text-[11px] mt-0.5 font-normal">
+                            <div class="text-[11px] mt-0.5 tabular-nums">
                                 @if($todayClockOut)
                                     Selesai {{ $todayClockOut->distance_m ?? 0 }}m
                                     @if(!is_null($todayClockOut->face_match))
@@ -1032,13 +1029,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
 
                     <!-- Live Kamera Selfie & Face Liveness Box -->
-                    <div class="rounded-2xl border border-slate-200 bg-slate-900/95 text-white p-3.5 space-y-3 relative overflow-hidden">
+                    <div class="rounded-2xl border border-black/10 dark:border-white/10 bg-slate-900 text-white p-3.5 space-y-3 relative overflow-hidden">
                         <div class="flex items-center justify-between text-xs gap-2">
-                            <span class="font-bold flex items-center space-x-1.5 text-slate-200">
-                                <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
+                            <span class="font-semibold flex items-center space-x-1.5 text-slate-200">
+                                <i data-lucide="camera" class="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true"></i>
                                 <span>Verifikasi Wajah Liveness</span>
                             </span>
-                            <span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold font-mono shrink-0"
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full font-semibold font-mono tabular-nums shrink-0"
                                   :class="attendancePhoto
                                     ? (attendanceVerified ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : (hasFaceRegistered ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-sky-500/20 text-sky-300 border border-sky-500/40'))
                                     : (cameraActive && cameraMode === 'attendance' && faceAligned && livenessPassed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-300')">
@@ -1070,11 +1067,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <template x-if="!(cameraActive && cameraMode === 'attendance') && !attendancePhoto">
                                 <div class="text-center p-6 space-y-3">
                                     <div class="w-16 h-16 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center mx-auto">
-                                        <svg class="w-9 h-9 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        <i data-lucide="user-round" class="w-8 h-8 text-slate-400" aria-hidden="true"></i>
                                     </div>
-                                    <p class="text-xs text-slate-400 max-w-xs mx-auto">Kamera otomatis mirror seperti cermin. Pastikan wajah berada di dalam bingkai oval.</p>
+                                    <p class="text-xs text-slate-300 max-w-xs mx-auto">Kamera otomatis mirror seperti cermin. Pastikan wajah berada di dalam bingkai oval.</p>
                                     <button type="button" @click="startCamera(false)"
-                                            class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition shadow-sm cursor-pointer">
+                                            class="btn-apple-filled !h-10 !px-4 !text-xs cursor-pointer">
                                         Buka Kamera Selfie
                                     </button>
                                 </div>
@@ -1083,7 +1080,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <!-- Oval Face Guide Overlay -->
                             <template x-if="cameraActive && cameraMode === 'attendance'">
                                 <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                                    <svg viewBox="0 0 240 180" class="w-full h-full face-guide-pulse" preserveAspectRatio="xMidYMid meet">
+                                    <svg viewBox="0 0 240 180" class="w-full h-full face-guide-pulse" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
                                         <ellipse cx="120" cy="88" rx="54" ry="70" fill="none"
                                                  :stroke="faceAligned && livenessPassed ? '#34d399' : (faceDetected ? '#38bdf8' : '#fbbf24')"
                                                  stroke-width="2.5" stroke-dasharray="6 4" />
@@ -1093,7 +1090,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                             <!-- Top-Left AI Mode Chip -->
                             <template x-if="cameraActive && cameraMode === 'attendance'">
-                                <div class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-md bg-slate-900/75 border border-white/10 text-slate-200 flex items-center gap-1.5">
+                                <div class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900/90 border border-white/15 text-slate-200 flex items-center gap-1.5">
                                     <span class="w-1.5 h-1.5 rounded-full"
                                           :class="aiModelState === 'ready' ? 'bg-emerald-400' : (aiModelState === 'loading' ? 'bg-sky-400 animate-pulse' : 'bg-amber-400')"></span>
                                     <span x-text="aiModelState === 'ready' ? 'AI Wajah Aktif (Mirror)' : (aiModelState === 'loading' ? 'Memuat AI...' : 'Mode Kamera Standar')"></span>
@@ -1102,10 +1099,10 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                             <!-- Bottom Score Pill on Captured Photo -->
                             <template x-if="attendancePhoto && attendanceScore !== null">
-                                <div class="absolute bottom-2.5 inset-x-2.5 px-3 py-1.5 rounded-xl backdrop-blur-md text-[11px] font-bold flex items-center justify-between"
-                                     :class="attendanceVerified ? 'bg-emerald-950/85 border border-emerald-400/40 text-emerald-200' : 'bg-rose-950/85 border border-rose-400/40 text-rose-200'">
+                                <div class="absolute bottom-2.5 inset-x-2.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-between"
+                                     :class="attendanceVerified ? 'bg-emerald-950/90 border border-emerald-400/40 text-emerald-200' : 'bg-rose-950/90 border border-rose-400/40 text-rose-200'">
                                     <span x-text="attendanceVerified ? 'Verifikasi Wajah Lolos' : 'Kecocokan Belum Memenuhi'"></span>
-                                    <span class="font-mono" x-text="'Skor: ' + attendanceScore + '%'"></span>
+                                    <span class="font-mono tabular-nums" x-text="'Skor: ' + attendanceScore + '%'"></span>
                                 </div>
                             </template>
 
@@ -1129,13 +1126,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <template x-if="cameraActive && cameraMode === 'attendance'">
                                     <button type="button" @click="snapAttendancePhoto()"
                                             :disabled="attendanceVerifying"
-                                            class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold transition shadow-sm cursor-pointer">
+                                            class="min-h-[38px] px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold transition cursor-pointer">
                                         <span x-text="attendanceVerifying ? 'Memproses...' : 'Ambil & Verifikasi Wajah'"></span>
                                     </button>
                                 </template>
                                 <template x-if="attendancePhoto">
                                     <button type="button" @click="startCamera(false)"
-                                            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition cursor-pointer">
+                                            class="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition cursor-pointer">
                                         Foto Ulang
                                     </button>
                                 </template>
@@ -1155,8 +1152,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <input type="hidden" name="face_descriptor" :value="attendanceDescriptor">
                         <button type="submit"
                                 :disabled="{{ $todayClockIn ? 'true' : 'false' }} || attendanceVerifying"
-                                class="w-full min-h-[46px] rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center space-x-2 transition shadow-sm {{ $todayClockIn ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white active:scale-[0.98] cursor-pointer' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                                class="w-full min-h-[46px] rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center space-x-2 transition {{ $todayClockIn ? 'bg-black/[0.05] dark:bg-white/10 text-slate-400 dark:text-slate-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer' }}">
+                            <i data-lucide="log-in" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                             <span>{{ $todayClockIn ? 'Sudah Presensi Masuk' : 'CLOCK IN (MASUK KERJA)' }}</span>
                         </button>
                     </form>
@@ -1170,8 +1167,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <input type="hidden" name="face_descriptor" :value="attendanceDescriptor">
                         <button type="submit"
                                 :disabled="{{ (!$todayClockIn || $todayClockOut) ? 'true' : 'false' }} || attendanceVerifying"
-                                class="w-full min-h-[46px] rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center space-x-2 transition shadow-sm {{ (!$todayClockIn || $todayClockOut) ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-700 text-white active:scale-[0.98] cursor-pointer' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                                class="w-full min-h-[46px] rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center space-x-2 transition {{ (!$todayClockIn || $todayClockOut) ? 'bg-black/[0.05] dark:bg-white/10 text-slate-400 dark:text-slate-500 cursor-not-allowed' : 'bg-[#0284c7] hover:bg-[#0071E3] text-white cursor-pointer' }}">
+                            <i data-lucide="log-out" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                             <span>{{ $todayClockOut ? 'Sudah Presensi Pulang' : 'CLOCK OUT (PULANG KERJA)' }}</span>
                         </button>
                     </form>
@@ -1184,118 +1181,122 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- TAB 2: PROFIL KARYAWAN & DATA KREDENSIAL LENGKAP               -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'profile'" class="space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
 
-            <!-- Card Profil Personal -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                <div class="flex items-center space-x-4">
-                    <div class="w-16 h-16 rounded-2xl bg-[#0284c7] text-white font-semibold text-2xl flex items-center justify-center overflow-hidden">
-                        @if($employee->photo_url)
-                            <img src="{{ $employee->photo_url }}" class="w-full h-full object-cover" alt="Foto Profil">
-                        @else
-                            {{ $employee->initials }}
-                        @endif
+                <!-- Kolom 1: Profil Personal -->
+                <div class="p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-16 h-16 rounded-2xl bg-[#0284c7] text-white font-semibold text-2xl flex items-center justify-center overflow-hidden shrink-0">
+                            @if($employee->photo_url)
+                                <img src="{{ $employee->photo_url }}" class="w-full h-full object-cover" alt="Foto Profil">
+                            @else
+                                {{ $employee->initials }}
+                            @endif
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-lg font-semibold text-slate-900 dark:text-white leading-snug truncate">{{ $employee->full_name }}</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ $employee->position }}</p>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
+                                {{ $employee->status }}
+                            </span>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-900 leading-snug">{{ $employee->full_name }}</h3>
-                        <p class="text-xs text-slate-500">{{ $employee->position }}</p>
-                        <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                            {{ $employee->status }}
-                        </span>
+
+                    <div class="border-t border-black/[0.06] dark:border-white/[0.08] pt-3 divide-y divide-black/[0.04] dark:divide-white/[0.05] text-xs">
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Nomor Induk Karyawan</span>
+                            <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">{{ $employee->nik }}</span>
+                        </div>
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Departemen / Divisi</span>
+                            <span class="font-semibold text-slate-900 dark:text-white">{{ $employee->team }}</span>
+                        </div>
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Email Akun</span>
+                            <span class="font-medium text-slate-800 dark:text-slate-200 truncate">{{ $user->email }}</span>
+                        </div>
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Nomor Telepon / WA</span>
+                            <span class="font-medium text-slate-800 dark:text-slate-200 font-mono tabular-nums">{{ $employee->phone ?: ($user->phone ?: '-') }}</span>
+                        </div>
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Kontak Darurat</span>
+                            <span class="font-medium text-slate-800 dark:text-slate-200 text-right">{{ $employee->emergency_contact_name ?: '-' }} ({{ $employee->emergency_contact_phone ?: '-' }})</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="border-t border-slate-100 pt-3 space-y-2.5 text-xs">
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-400">Nomor Induk Karyawan</span>
-                        <span class="font-mono font-bold text-slate-800">{{ $employee->nik }}</span>
+                <!-- Kolom 2: Rekening Bank & Pajak PPh 21 -->
+                <div class="p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-purple-500/12 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="credit-card" class="w-4 h-4" aria-hidden="true"></i>
+                        </div>
+                        <h3 class="text-[15px] font-semibold text-slate-900 dark:text-white">Rekening Gaji &amp; Pajak</h3>
                     </div>
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-400">Departemen / Divisi</span>
-                        <span class="font-bold text-slate-800">{{ $employee->team }}</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-400">Email Akun</span>
-                        <span class="font-medium text-slate-800">{{ $user->email }}</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-400">Nomor Telepon / WA</span>
-                        <span class="font-medium text-slate-800">{{ $employee->phone ?: ($user->phone ?: '-') }}</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-400">Kontak Darurat</span>
-                        <span class="font-medium text-slate-800">{{ $employee->emergency_contact_name ?: '-' }} ({{ $employee->emergency_contact_phone ?: '-' }})</span>
-                    </div>
-                </div>
-            </div>
 
-            <!-- Card Rekening Bank & Pajak PPh 21 -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                <div class="flex items-center space-x-2.5 mb-2">
-                    <div class="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-                    </div>
-                    <h3 class="text-base font-bold text-slate-900">Rekening Gaji & Pajak</h3>
-                </div>
-
-                <div class="space-y-2.5 text-xs">
-                    <div class="flex justify-between py-1.5 border-b border-slate-50">
-                        <span class="text-slate-400">Bank Penyalur</span>
-                        <span class="font-bold text-slate-800">{{ $employee->bank_name ?: 'BCA (Bank Central Asia)' }}</span>
-                    </div>
-                    <div class="flex justify-between py-1.5 border-b border-slate-50">
-                        <span class="text-slate-400">Nomor Rekening</span>
-                        <span class="font-mono font-bold text-purple-700">{{ $employee->bank_account_number ?: '8801928371' }}</span>
-                    </div>
-                    <div class="flex justify-between py-1.5 border-b border-slate-50">
-                        <span class="text-slate-400">Atas Nama Rekening</span>
-                        <span class="font-bold text-slate-800">{{ $employee->bank_account_holder ?: $employee->full_name }}</span>
-                    </div>
-                    <div class="flex justify-between py-1.5 border-b border-slate-50">
-                        <span class="text-slate-400">BPJS Ketenagakerjaan</span>
-                        <span class="font-mono text-slate-700">{{ $employee->bpjs_tk_number ?: '00012398711' }}</span>
-                    </div>
-                    <div class="flex justify-between py-1.5 border-b border-slate-50">
-                        <span class="text-slate-400">BPJS Kesehatan</span>
-                        <span class="font-mono text-slate-700">{{ $employee->bpjs_kes_number ?: '00087654321' }}</span>
-                    </div>
-                    <div class="flex justify-between py-1.5 border-b border-slate-50">
-                        <span class="text-slate-400">Status PTKP Pajak</span>
-                        <span class="font-bold text-slate-800">{{ $employee->tax_ptkp_status ?: 'TK/0' }}</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Card Kontrak Kerja & Cuti -->
-            <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                <div class="flex items-center space-x-2.5 mb-2">
-                    <div class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    </div>
-                    <h3 class="text-base font-bold text-slate-900">Kontrak & Hak Cuti</h3>
-                </div>
-
-                <div class="space-y-2.5 text-xs">
-                    <div class="flex justify-between py-1.5 border-b border-slate-50">
-                        <span class="text-slate-400">Tipe Perjanjian Kerja</span>
-                        <span class="font-bold text-sky-800">{{ $employee->latestContract?->kind ?: 'PKWT (PP 35/2021)' }}</span>
-                    </div>
-                    <div class="flex justify-between py-1.5 border-b border-slate-50">
-                        <span class="text-slate-400">Tanggal Mulai Bekerja</span>
-                        <span class="font-bold text-slate-800">{{ $employee->start_date ? $employee->start_date->format('d M Y') : '-' }}</span>
-                    </div>
-                    <div class="flex justify-between py-1.5 border-b border-slate-50">
-                        <span class="text-slate-400">Sisa Kuota Cuti Tahunan</span>
-                        <span class="font-semibold text-emerald-600 text-sm">{{ $leaveBalance ? $leaveBalance->balance : 12 }} Hari</span>
+                    <div class="divide-y divide-black/[0.04] dark:divide-white/[0.05] text-xs">
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Bank Penyalur</span>
+                            <span class="font-semibold text-slate-900 dark:text-white">{{ $employee->bank_name ?: 'BCA (Bank Central Asia)' }}</span>
+                        </div>
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Nomor Rekening</span>
+                            <span class="font-mono font-semibold text-purple-700 dark:text-purple-300 tabular-nums">{{ $employee->bank_account_number ?: '8801928371' }}</span>
+                        </div>
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Atas Nama Rekening</span>
+                            <span class="font-semibold text-slate-900 dark:text-white">{{ $employee->bank_account_holder ?: $employee->full_name }}</span>
+                        </div>
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">BPJS Ketenagakerjaan</span>
+                            <span class="font-mono text-slate-700 dark:text-slate-300 tabular-nums">{{ $employee->bpjs_tk_number ?: '00012398711' }}</span>
+                        </div>
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">BPJS Kesehatan</span>
+                            <span class="font-mono text-slate-700 dark:text-slate-300 tabular-nums">{{ $employee->bpjs_kes_number ?: '00087654321' }}</span>
+                        </div>
+                        <div class="flex justify-between py-2 gap-2">
+                            <span class="text-slate-500 dark:text-slate-400">Status PTKP Pajak</span>
+                            <span class="font-semibold text-slate-900 dark:text-white">{{ $employee->tax_ptkp_status ?: 'TK/0' }}</span>
+                        </div>
                     </div>
                 </div>
 
-                <div class="pt-2">
-                    <button type="button" @click="showFaceRegisterModal = true; startCamera(true)"
-                            class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center space-x-2 cursor-pointer">
-                        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>Update Foto Wajah Biometrik</span>
-                    </button>
+                <!-- Kolom 3: Kontrak Kerja & Cuti -->
+                <div class="p-5 sm:p-6 space-y-4 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div class="flex items-center space-x-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-sky-500/12 text-[#0284c7] dark:text-[#0A84FF] flex items-center justify-center shrink-0">
+                                <i data-lucide="file-text" class="w-4 h-4" aria-hidden="true"></i>
+                            </div>
+                            <h3 class="text-[15px] font-semibold text-slate-900 dark:text-white">Kontrak &amp; Hak Cuti</h3>
+                        </div>
+
+                        <div class="divide-y divide-black/[0.04] dark:divide-white/[0.05] text-xs">
+                            <div class="flex justify-between py-2 gap-2">
+                                <span class="text-slate-500 dark:text-slate-400">Tipe Perjanjian Kerja</span>
+                                <span class="font-semibold text-[#0284c7] dark:text-[#0A84FF]">{{ $employee->latestContract?->kind ?: 'PKWT (PP 35/2021)' }}</span>
+                            </div>
+                            <div class="flex justify-between py-2 gap-2">
+                                <span class="text-slate-500 dark:text-slate-400">Tanggal Mulai Bekerja</span>
+                                <span class="font-semibold text-slate-900 dark:text-white tabular-nums">{{ $employee->start_date ? $employee->start_date->format('d M Y') : '-' }}</span>
+                            </div>
+                            <div class="flex justify-between py-2 gap-2">
+                                <span class="text-slate-500 dark:text-slate-400">Sisa Kuota Cuti Tahunan</span>
+                                <span class="font-semibold text-emerald-600 dark:text-emerald-400 text-sm tabular-nums">{{ $leaveBalance ? $leaveBalance->balance : 12 }} Hari</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="button" @click="showFaceRegisterModal = true; startCamera(true)"
+                                class="btn-apple-filled w-full !h-10 !text-xs cursor-pointer">
+                            <i data-lucide="scan-face" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                            <span>Update Foto Wajah Biometrik</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1305,46 +1306,46 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- TAB 3: SLIP GAJI MANDIRI (DIGITAL PAYSLIPS)                     -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'payslips'" class="space-y-6">
-        <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
             <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Arsip Slip Gaji Mandiri</h2>
-                    <p class="text-xs text-slate-500">Unduh dan cetak rincian take home pay bulanan Anda secara privat.</p>
+                    <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white">Arsip Slip Gaji Mandiri</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Unduh dan cetak rincian take home pay bulanan Anda secara privat.</p>
                 </div>
             </div>
 
             @if($payslips->isEmpty())
-                <div class="text-center py-12 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
-                    <svg class="w-12 h-12 text-slate-300 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    <p class="text-xs font-semibold text-slate-600">Belum ada slip gaji yang diterbitkan untuk akun Anda.</p>
-                    <p class="text-[11px] text-slate-400 mt-1">Slip gaji otomatis muncul setelah siklus payroll bulanan disahkan oleh HR.</p>
+                <div class="text-center py-12 bg-black/[0.02] dark:bg-white/[0.02] rounded-2xl border border-dashed border-black/15 dark:border-white/15">
+                    <i data-lucide="file-text" class="w-10 h-10 text-slate-400 dark:text-slate-500 mx-auto mb-2" aria-hidden="true"></i>
+                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Belum ada slip gaji yang diterbitkan untuk akun Anda.</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Slip gaji otomatis muncul setelah siklus payroll bulanan disahkan oleh HR.</p>
                 </div>
             @else
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     @foreach($payslips as $slip)
-                        <div class="p-5 rounded-2xl border border-slate-200/90 hover:border-sky-300 bg-white dark:bg-[#1C1C1E] transition hover:shadow-md flex flex-col justify-between space-y-3">
+                        <div class="p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] hover:border-[#0284c7]/40 bg-black/[0.015] dark:bg-white/[0.03] transition flex flex-col justify-between space-y-3">
                             <div class="flex items-center justify-between">
-                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold font-mono bg-purple-100 text-purple-800">
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono bg-purple-500/12 text-purple-800 dark:text-purple-300 tabular-nums">
                                     Periode {{ $slip->run?->period ?: date('Y-m') }}
                                 </span>
-                                <span class="text-[11px] font-bold text-emerald-600">LUNAS</span>
+                                <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">LUNAS</span>
                             </div>
 
                             <div>
-                                <div class="text-xs text-slate-400">Take Home Pay (Bersih)</div>
-                                <div class="text-xl font-bold font-mono text-slate-900">
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Take Home Pay (Bersih)</div>
+                                <div class="text-xl font-semibold font-mono text-slate-900 dark:text-white tabular-nums mt-0.5">
                                     Rp {{ number_format((float) $slip->net, 0, ',', '.') }}
                                 </div>
-                                <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
-                                    <span>Gaji Kotor: Rp {{ number_format((float) $slip->gross, 0, ',', '.') }}</span>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex justify-between gap-2 tabular-nums">
+                                    <span>Kotor: Rp {{ number_format((float) $slip->gross, 0, ',', '.') }}</span>
                                     <span>Potongan: Rp {{ number_format((float) $slip->deductions, 0, ',', '.') }}</span>
                                 </div>
                             </div>
 
                             <a href="{{ route('hrm.portal.payslips.show', $slip->id) }}" target="_blank"
-                               class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center space-x-2 cursor-pointer" rel="noopener noreferrer">
-                                <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                <span>Lihat & Cetak Slip Gaji</span>
+                               class="btn-apple-filled w-full !h-9 !text-xs" rel="noopener noreferrer">
+                                <i data-lucide="eye" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                                <span>Lihat &amp; Cetak Slip Gaji</span>
                             </a>
                         </div>
                     @endforeach
@@ -1357,70 +1358,69 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- TAB 4: RIWAYAT PRESENSI & AJUKAN IZIN / CUTI / KASBON          -->
     <!-- ============================================================== -->
     <div x-show="activeTab === 'history'" class="space-y-6">
-        <div class="bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-100">
+        <div class="bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Riwayat Kehadiran & Pengajuan Mandiri</h2>
-                    <p class="text-xs text-slate-500">Log presensi 30 hari terakhir dan status permohonan izin, cuti, atau kasbon Anda.</p>
+                    <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white">Riwayat Kehadiran &amp; Pengajuan Mandiri</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Log presensi 30 hari terakhir dan status permohonan izin, cuti, atau kasbon Anda.</p>
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
-                    <button type="button" @click="showCorrectionModal = true"
-                            class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer">
-                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                        <span>Koreksi Absen</span>
-                    </button>
-                    <button type="button" @click="showLeaveModal = true"
-                            class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer">
-                        <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    <button type="button" @click="showLeaveModal = true" class="btn-apple-filled !h-10 sm:!h-9 !px-3.5 !text-xs cursor-pointer">
+                        <i data-lucide="calendar" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                         <span>Ajukan Cuti</span>
                     </button>
-                    <button type="button" @click="showKasbonModal = true"
-                            class="px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer">
-                        <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>Ajukan Kasbon</span>
-                    </button>
+                    <x-action-menu label="Pengajuan Lain" size="md" :width="210" title="Formulir Pengajuan Mandiri">
+                        <button type="button" @click="showCorrectionModal = true" role="menuitem" class="action-menu-item">
+                            <i data-lucide="pencil" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                            <span>Koreksi Absen</span>
+                        </button>
+                        <button type="button" @click="showKasbonModal = true" role="menuitem" class="action-menu-item">
+                            <i data-lucide="banknote" class="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0"></i>
+                            <span>Ajukan Kasbon</span>
+                        </button>
+                    </x-action-menu>
                 </div>
             </div>
 
             <!-- Bagian 1: Status Pengajuan Terbaru (Cuti & Koreksi) -->
             @if($corrections->isNotEmpty() || $myLeaveRequests->isNotEmpty() || $myCashAdvances->isNotEmpty())
                 <div class="space-y-3">
-                    <h3 class="text-xs font-bold tracking-normal text-slate-400">Status Permohonan Aktif</h3>
+                    <h3 class="text-xs font-semibold text-slate-500 dark:text-slate-400">Status Permohonan Aktif</h3>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         @foreach($corrections->take(2) as $corr)
-                            <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between space-y-2 text-xs">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-slate-800">Koreksi Absen ({{ $corr->correction_date?->format('d/m/Y') }})</span>
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ $corr->status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : ($corr->status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                            <div class="p-3.5 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] flex flex-col justify-between space-y-2 text-xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-slate-800 dark:text-white tabular-nums">Koreksi Absen ({{ $corr->correction_date?->format('d/m/Y') }})</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold {{ $corr->status === 'APPROVED' ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : ($corr->status === 'REJECTED' ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300' : 'bg-amber-500/12 text-amber-700 dark:text-amber-300') }}">
                                         {{ $corr->status }}
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-slate-500 line-clamp-1">{{ $corr->reason }}</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">{{ $corr->reason }}</p>
                             </div>
                         @endforeach
 
                         @foreach($myLeaveRequests->take(2) as $leave)
-                            <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between space-y-2 text-xs">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-slate-800">Cuti: {{ $leave->kind }}</span>
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ $leave->status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : ($leave->status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                            <div class="p-3.5 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] flex flex-col justify-between space-y-2 text-xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-slate-800 dark:text-white">Cuti: {{ $leave->kind }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold {{ $leave->status === 'APPROVED' ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : ($leave->status === 'REJECTED' ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300' : 'bg-amber-500/12 text-amber-700 dark:text-amber-300') }}">
                                         {{ $leave->status }}
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-slate-500">{{ $leave->from_date?->format('d M') }} s/d {{ $leave->to_date?->format('d M Y') }}</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $leave->from_date?->format('d M') }} s/d {{ $leave->to_date?->format('d M Y') }}</p>
                             </div>
                         @endforeach
 
                         @foreach($myCashAdvances->take(2) as $advance)
-                            <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between space-y-2 text-xs">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-slate-800">Kasbon Rp {{ number_format((float) $advance->amount, 0, ',', '.') }}</span>
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-100 text-purple-800">
+                            <div class="p-3.5 rounded-xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] flex flex-col justify-between space-y-2 text-xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-slate-800 dark:text-white tabular-nums">Kasbon Rp {{ number_format((float) $advance->amount, 0, ',', '.') }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-500/12 text-purple-800 dark:text-purple-300">
                                         {{ $advance->status }}
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-slate-500">Cicilan: {{ $advance->installments }} bln (Sisa: Rp {{ number_format((float) $advance->balance, 0, ',', '.') }})</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Cicilan: {{ $advance->installments }} bln (Sisa: Rp {{ number_format((float) $advance->balance, 0, ',', '.') }})</p>
                             </div>
                         @endforeach
                     </div>
@@ -1429,12 +1429,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
             <!-- Bagian 2: Log Presensi 30 Hari Terakhir -->
             <div class="space-y-3">
-                <h3 class="text-xs font-bold tracking-normal text-slate-400">Log Presensi 30 Hari Terakhir</h3>
-                <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
-                    <table class="w-full text-left text-xs text-slate-600">
-                        <thead class="bg-slate-50 text-slate-500 font-bold text-[11px] tracking-normal border-b border-slate-200/80">
+                <h3 class="text-xs font-semibold text-slate-500 dark:text-slate-400">Log Presensi 30 Hari Terakhir</h3>
+                <div class="table-responsive overflow-x-auto rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+                    <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                        <thead class="bg-black/[0.02] dark:bg-white/[0.03] text-black/55 dark:text-white/55 font-semibold text-[11px] border-b border-black/[0.06] dark:border-white/[0.08]">
                             <tr>
-                                <th class="px-4 py-3">Waktu & Tanggal</th>
+                                <th class="px-4 py-3">Waktu &amp; Tanggal</th>
                                 <th class="px-4 py-3">Tipe</th>
                                 <th class="px-4 py-3">Lokasi Titik Geofence</th>
                                 <th class="px-4 py-3">Jarak</th>
@@ -1442,42 +1442,42 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <th class="px-4 py-3">Status Radius</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06] tabular-nums">
                             @forelse($recentAttendances as $log)
-                                <tr class="hover:bg-slate-50/70 transition">
-                                    <td class="px-4 py-3 font-mono font-medium text-slate-800">
+                                <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+                                    <td class="px-4 py-3 font-mono font-medium text-slate-800 dark:text-slate-200">
                                         {{ $log->at?->format('d M Y, H:i') }} WIB
                                     </td>
-                                    <td class="px-4 py-3 font-bold">
+                                    <td class="px-4 py-3 font-semibold">
                                         @if($log->kind === 'CLOCK_IN')
-                                            <span class="text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded text-[11px]">MASUK</span>
+                                            <span class="text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 px-2 py-0.5 rounded text-[11px]">MASUK</span>
                                         @else
-                                            <span class="text-sky-700 bg-sky-100 px-2 py-0.5 rounded text-[11px]">PULANG</span>
+                                            <span class="text-sky-700 dark:text-sky-300 bg-sky-500/12 px-2 py-0.5 rounded text-[11px]">PULANG</span>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-3 text-slate-700">
+                                    <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
                                         {{ $log->location?->name ?? 'Titik Lapangan Bebas' }}
                                     </td>
                                     <td class="px-4 py-3 font-mono">
                                         {{ $log->distance_m ?? 0 }} m
                                     </td>
-                                    <td class="px-4 py-3 font-mono font-bold">
+                                    <td class="px-4 py-3 font-mono font-semibold">
                                         @if(is_null($log->face_match))
-                                            <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 text-slate-500">N/A</span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] bg-black/[0.05] dark:bg-white/10 text-slate-500 dark:text-slate-400">N/A</span>
                                         @elseif($log->face_match >= \App\Services\Hrm\FaceVerificationService::DEFAULT_MATCH_THRESHOLD)
-                                            <span class="px-2 py-0.5 rounded text-[11px] bg-emerald-100 text-emerald-700">{{ $log->face_match_percentage }}</span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">{{ $log->face_match_percentage }}</span>
                                         @else
-                                            <span class="px-2 py-0.5 rounded text-[11px] bg-rose-100 text-rose-700">{{ $log->face_match_percentage }}</span>
+                                            <span class="px-2 py-0.5 rounded text-[11px] bg-rose-500/12 text-rose-700 dark:text-rose-300">{{ $log->face_match_percentage }}</span>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-3 font-bold">
+                                    <td class="px-4 py-3 font-semibold">
                                         @if($log->is_geofenced)
-                                            <span class="text-emerald-600 flex items-center space-x-1">
+                                            <span class="text-emerald-700 dark:text-emerald-400 inline-flex items-center space-x-1.5">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                 <span>Sesuai Radius</span>
                                             </span>
                                         @else
-                                            <span class="text-amber-600 flex items-center space-x-1">
+                                            <span class="text-amber-700 dark:text-amber-400 inline-flex items-center space-x-1.5">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                                 <span>Luar Geofence</span>
                                             </span>
@@ -1486,7 +1486,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-4 py-8 text-center text-slate-400">
+                                    <td colspan="6" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
                                         Belum ada catatan presensi dalam 30 hari terakhir.
                                     </td>
                                 </tr>
@@ -1502,48 +1502,49 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 1: AJUKAN KOREKSI PRESENSI                               -->
     <!-- ============================================================== -->
     <div x-show="showCorrectionModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="showCorrectionModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Koreksi Presensi</h3>
-                <button type="button" @click="showCorrectionModal = false" aria-label="Tutup modal koreksi presensi" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
+         role="dialog" aria-modal="true" aria-labelledby="portal-modal-correction-title">
+        <div @click="showCorrectionModal = false" class="fixed inset-0 bg-black/55 dark:bg-black/75"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-black/10 dark:border-white/10 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <h3 id="portal-modal-correction-title" class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Koreksi Presensi</h3>
+                <button type="button" @click="showCorrectionModal = false" aria-label="Tutup modal koreksi presensi" class="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
             <form method="POST" action="{{ route('hrm.portal.corrections.store') }}" class="space-y-4 text-xs">
                 @csrf
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Tanggal yang Ingin Dikoreksi</label>
-                    <input type="date" name="correction_date" value="{{ date('Y-m-d') }}" required
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                    <label for="corr_date" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal yang Ingin Dikoreksi</label>
+                    <input id="corr_date" type="date" name="correction_date" value="{{ date('Y-m-d') }}" required
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7]">
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Usulan Jam Masuk</label>
-                        <input type="time" name="proposed_clock_in" value="08:00"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                        <label for="corr_clock_in" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Usulan Jam Masuk</label>
+                        <input id="corr_clock_in" type="time" name="proposed_clock_in" value="08:00"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7]">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Usulan Jam Pulang</label>
-                        <input type="time" name="proposed_clock_out" value="17:00"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                        <label for="corr_clock_out" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Usulan Jam Pulang</label>
+                        <input id="corr_clock_out" type="time" name="proposed_clock_out" value="17:00"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7]">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Alasan Koreksi Presensi</label>
-                    <textarea name="reason" rows="3" required placeholder="Contoh: Terjadi kendala sinyal GPS saat tugas lapangan di TPS Tanjung Priok..."
-                              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20"></textarea>
+                    <label for="corr_reason" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Alasan Koreksi Presensi</label>
+                    <textarea id="corr_reason" name="reason" rows="3" required placeholder="Contoh: Terjadi kendala sinyal GPS saat tugas lapangan di TPS Tanjung Priok..."
+                              class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7]"></textarea>
                 </div>
 
-                <div class="flex justify-end space-x-2 pt-2">
-                    <button type="button" @click="showCorrectionModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+                <div class="flex justify-end space-x-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <button type="button" @click="showCorrectionModal = false" class="btn-apple-gray cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-sm cursor-pointer">
+                    <button type="submit" class="btn-apple-filled cursor-pointer">
                         Kirim Permohonan
                     </button>
                 </div>
@@ -1555,24 +1556,25 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 2: AJUKAN CUTI MANDIRI                                   -->
     <!-- ============================================================== -->
     <div x-show="showLeaveModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="showLeaveModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
+         role="dialog" aria-modal="true" aria-labelledby="portal-modal-leave-title">
+        <div @click="showLeaveModal = false" class="fixed inset-0 bg-black/55 dark:bg-black/75"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-black/10 dark:border-white/10 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Permohonan Cuti</h3>
-                    <p class="text-xs text-slate-500 dark:text-zinc-400">Sisa Kuota Cuti Tahunan Anda: <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ $leaveBalance ? $leaveBalance->balance : 12 }} Hari</span></p>
+                    <h3 id="portal-modal-leave-title" class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Permohonan Cuti</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Sisa Kuota Cuti Tahunan Anda: <span class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ $leaveBalance ? $leaveBalance->balance : 12 }} Hari</span></p>
                 </div>
-                <button type="button" @click="showLeaveModal = false" aria-label="Tutup modal permohonan cuti" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                <button type="button" @click="showLeaveModal = false" aria-label="Tutup modal permohonan cuti" class="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
             <form method="POST" action="{{ route('hrm.portal.leaves.store') }}" class="space-y-4 text-xs">
                 @csrf
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Jenis Cuti</label>
-                    <select name="kind" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                    <label for="leave_kind" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Cuti</label>
+                    <select id="leave_kind" name="kind" required class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7]">
                         <option value="TAHUNAN">Cuti Tahunan (Potong Saldo Kuota)</option>
                         <option value="SAKIT">Izin Sakit (Wajib Surat Dokter)</option>
                         <option value="MELAHIRKAN">Cuti Melahirkan / Bersalin</option>
@@ -1580,16 +1582,16 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </select>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Mulai Tanggal</label>
-                        <input type="date" name="from_date" value="{{ date('Y-m-d') }}" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                        <label for="leave_from_date" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Mulai Tanggal</label>
+                        <input id="leave_from_date" type="date" name="from_date" value="{{ date('Y-m-d') }}" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7]">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Sampai Tanggal</label>
-                        <input type="date" name="to_date" value="{{ date('Y-m-d') }}" required
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                        <label for="leave_to_date" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Sampai Tanggal</label>
+                        <input id="leave_to_date" type="date" name="to_date" value="{{ date('Y-m-d') }}" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7]">
                     </div>
                 </div>
 
@@ -1598,11 +1600,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <span><strong>Otomasi Operasional:</strong> Apabila Anda bertindak sebagai PIC pada order pengiriman aktif, sistem GENIE secara otomatis mengalihkan tugas pengawasan ke PIC cadangan selama masa cuti.</span>
                 </div>
 
-                <div class="flex justify-end space-x-2 pt-2">
-                    <button type="button" @click="showLeaveModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+                <div class="flex justify-end space-x-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <button type="button" @click="showLeaveModal = false" class="btn-apple-gray cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm cursor-pointer">
+                    <button type="submit" class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
                         Ajukan Cuti
                     </button>
                 </div>
@@ -1614,31 +1616,32 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 3: AJUKAN KASBON MANDIRI                                 -->
     <!-- ============================================================== -->
     <div x-show="showKasbonModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="showKasbonModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
+         role="dialog" aria-modal="true" aria-labelledby="portal-modal-kasbon-title">
+        <div @click="showKasbonModal = false" class="fixed inset-0 bg-black/55 dark:bg-black/75"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] lg:max-w-3xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-black/10 dark:border-white/10 space-y-4 max-h-[96vh] sm:max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Kasbon Mandiri</h3>
-                    <p class="text-xs text-slate-500 dark:text-zinc-400">Pinjaman darurat karyawan dipotong otomatis dari slip gaji bulanan.</p>
+                    <h3 id="portal-modal-kasbon-title" class="text-base font-bold text-slate-900 dark:text-white">Form Pengajuan Kasbon Mandiri</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Pinjaman darurat karyawan dipotong otomatis dari slip gaji bulanan.</p>
                 </div>
-                <button type="button" @click="showKasbonModal = false" aria-label="Tutup modal pengajuan kasbon" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                <button type="button" @click="showKasbonModal = false" aria-label="Tutup modal pengajuan kasbon" class="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
             <form method="POST" action="{{ route('hrm.portal.cash-advances.store') }}" class="space-y-4 text-xs">
                 @csrf
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Nominal Pinjaman (Rp)</label>
-                    <input type="number" name="amount" min="100000" step="any" placeholder="Contoh: 1500000" required
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20 font-mono font-bold">
-                    <p class="text-[11px] text-slate-400 mt-1">Minimal pengajuan Rp 100.000.</p>
+                    <label for="kasbon_amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal Pinjaman (Rp)</label>
+                    <input id="kasbon_amount" type="number" name="amount" min="100000" step="any" placeholder="Contoh: 1500000" required
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] font-mono font-semibold tabular-nums">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Minimal pengajuan Rp 100.000.</p>
                 </div>
 
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">Skema Tenor Cicilan Potong Gaji</label>
-                    <select name="installments" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-sky-500/20">
+                    <label for="kasbon_installments" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Skema Tenor Cicilan Potong Gaji</label>
+                    <select id="kasbon_installments" name="installments" required class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7]">
                         <option value="1">1 Bulan (Lunas pada payroll bulan berikutnya)</option>
                         <option value="2">2 Bulan Cicilan</option>
                         <option value="3" selected>3 Bulan Cicilan</option>
@@ -1647,11 +1650,11 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </select>
                 </div>
 
-                <div class="flex justify-end space-x-2 pt-2">
-                    <button type="button" @click="showKasbonModal = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+                <div class="flex justify-end space-x-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <button type="button" @click="showKasbonModal = false" class="btn-apple-gray cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm cursor-pointer">
+                    <button type="submit" class="btn-apple-filled cursor-pointer">
                         Kirim Pengajuan Kasbon
                     </button>
                 </div>
@@ -1663,18 +1666,19 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     <!-- MODAL 4: REGISTRASI WAJAH BIOMETRIK UU PDP                     -->
     <!-- ============================================================== -->
     <div x-show="showFaceRegisterModal" x-cloak
-         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="showFaceRegisterModal = false; stopCamera()" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] md:max-w-xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-slate-200 dark:border-zinc-800 space-y-4 max-h-[96vh] sm:max-h-[92vh] overflow-y-auto">
-            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-zinc-800">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Registrasi Biometrik Wajah UU PDP</h3>
-                <button type="button" @click="showFaceRegisterModal = false; stopCamera()" aria-label="Tutup modal registrasi wajah" class="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 p-1 cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
+         role="dialog" aria-modal="true" aria-labelledby="portal-modal-face-title">
+        <div @click="showFaceRegisterModal = false; stopCamera()" class="fixed inset-0 bg-black/55 dark:bg-black/75"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] sm:max-w-[94vw] md:max-w-xl w-full p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl border border-black/10 dark:border-white/10 space-y-4 max-h-[96vh] sm:max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <h3 id="portal-modal-face-title" class="text-base font-bold text-slate-900 dark:text-white">Registrasi Biometrik Wajah UU PDP</h3>
+                <button type="button" @click="showFaceRegisterModal = false; stopCamera()" aria-label="Tutup modal registrasi wajah" class="min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
-            <p class="text-xs text-slate-500 leading-relaxed">
-                Sesuai ketentuan <span class="font-bold text-slate-700">UU Pelindungan Data Pribadi No. 27/2022</span>, data biometrik wajah hanya digunakan secara eksklusif untuk verifikasi absensi kehadiran karyawan PT Agung Trans Logistics.
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                Sesuai ketentuan <span class="font-semibold text-slate-700 dark:text-slate-200">UU Pelindungan Data Pribadi No. 27/2022</span>, data biometrik wajah hanya digunakan secara eksklusif untuk verifikasi absensi kehadiran karyawan PT Agung Trans Logistics.
             </p>
 
             <form method="POST" action="{{ route('hrm.portal.face-register') }}" class="space-y-4 text-xs">
@@ -1683,7 +1687,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <input type="hidden" name="face_descriptor" :value="registerDescriptor">
                 <input type="hidden" name="return_tab" value="attendance">
 
-                <div class="rounded-2xl border border-slate-200 bg-slate-900 text-white p-3.5 space-y-3">
+                <div class="rounded-2xl border border-black/10 dark:border-white/10 bg-slate-900 text-white p-3.5 space-y-3">
                     <div class="relative w-full camera-viewport min-h-[300px] sm:min-h-[360px] max-h-[440px] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center border border-slate-800">
                         <template x-if="cameraActive && cameraMode === 'register'">
                             <video id="portalVideoReg" class="w-full h-full object-cover camera-mirror" playsinline autoplay muted></video>
@@ -1693,9 +1697,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         </template>
                         <template x-if="!(cameraActive && cameraMode === 'register') && !registerPhoto">
                             <div class="text-center p-6 space-y-3">
-                                <p class="text-xs text-slate-400">Kamera mirror siap memindai wajah Anda.</p>
+                                <p class="text-xs text-slate-300">Kamera mirror siap memindai wajah Anda.</p>
                                 <button type="button" @click="startCamera(true)"
-                                        class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+                                        class="btn-apple-filled !h-10 !px-4 !text-xs cursor-pointer">
                                     Aktifkan Kamera
                                 </button>
                             </div>
@@ -1704,7 +1708,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <!-- Oval Face Guide Overlay -->
                         <template x-if="cameraActive && cameraMode === 'register'">
                             <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                                <svg viewBox="0 0 240 180" class="w-full h-full face-guide-pulse" preserveAspectRatio="xMidYMid meet">
+                                <svg viewBox="0 0 240 180" class="w-full h-full face-guide-pulse" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
                                     <ellipse cx="120" cy="88" rx="54" ry="70" fill="none"
                                              :stroke="faceAligned && livenessPassed ? '#34d399' : (faceDetected ? '#38bdf8' : '#fbbf24')"
                                              stroke-width="2.5" stroke-dasharray="6 4" />
@@ -1714,7 +1718,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <!-- Top-Left AI Mode Chip -->
                         <template x-if="cameraActive && cameraMode === 'register'">
-                            <div class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-md bg-slate-900/75 border border-white/10 text-slate-200 flex items-center gap-1.5">
+                            <div class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900/90 border border-white/15 text-slate-200 flex items-center gap-1.5">
                                 <span class="w-1.5 h-1.5 rounded-full"
                                       :class="aiModelState === 'ready' ? 'bg-emerald-400' : (aiModelState === 'loading' ? 'bg-sky-400 animate-pulse' : 'bg-amber-400')"></span>
                                 <span x-text="aiModelState === 'ready' ? 'AI 128-D Aktif (Mirror)' : (aiModelState === 'loading' ? 'Memuat AI...' : 'Mode Kamera Standar')"></span>
@@ -1723,9 +1727,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <!-- Quality Badge on Captured Face -->
                         <template x-if="registerPhoto && registerFaceReady">
-                            <div class="absolute bottom-2.5 inset-x-2.5 px-3 py-1.5 rounded-xl backdrop-blur-md bg-emerald-950/85 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold flex items-center justify-between">
+                            <div class="absolute bottom-2.5 inset-x-2.5 px-3 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-400/40 text-emerald-200 text-[11px] font-semibold flex items-center justify-between">
                                 <span>Template Biometrik Siap Disimpan</span>
-                                <span class="font-mono" x-text="registerQualityScore ? 'Kualitas: ' + registerQualityScore + '%' : 'OK'"></span>
+                                <span class="font-mono tabular-nums" x-text="registerQualityScore ? 'Kualitas: ' + registerQualityScore + '%' : 'OK'"></span>
                             </div>
                         </template>
                     </div>
@@ -1736,13 +1740,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <template x-if="cameraActive && cameraMode === 'register'">
                                 <button type="button" @click="snapRegisterPhoto()"
                                         :disabled="registerExtracting"
-                                        class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold transition cursor-pointer">
+                                        class="min-h-[38px] px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold transition cursor-pointer">
                                     <span x-text="registerExtracting ? 'Memindai...' : 'Ambil Foto Wajah'"></span>
                                 </button>
                             </template>
                             <template x-if="registerPhoto">
                                 <button type="button" @click="startCamera(true)"
-                                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold cursor-pointer">
+                                        class="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold cursor-pointer">
                                     Foto Ulang
                                 </button>
                             </template>
@@ -1755,18 +1759,18 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <div class="flex items-start space-x-2.5">
                     <input type="checkbox" id="consent_agreed" name="consent_agreed" value="1" required
                            :checked="hasValidConsent"
-                           class="mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                    <label for="consent_agreed" class="text-[11px] text-slate-600 leading-relaxed">
+                           class="mt-0.5 rounded border-slate-300 text-[#0284c7] focus:ring-[#0284c7]">
+                    <label for="consent_agreed" class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                         Saya secara sadar menyetujui pemrosesan data biometrik wajah saya untuk keperluan verifikasi kehadiran di lingkungan kerja GENIE ERP.
                     </label>
                 </div>
 
-                <div class="flex justify-end space-x-2 pt-2">
-                    <button type="button" @click="showFaceRegisterModal = false; stopCamera()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+                <div class="flex justify-end space-x-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <button type="button" @click="showFaceRegisterModal = false; stopCamera()" class="btn-apple-gray cursor-pointer">
                         Batal
                     </button>
                     <button type="submit" :disabled="!registerPhoto || registerExtracting || (aiModelState === 'ready' && !registerFaceReady)"
-                            class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm disabled:opacity-50 cursor-pointer">
+                            class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-700 disabled:opacity-50 cursor-pointer">
                         Simpan Biometrik
                     </button>
                 </div>

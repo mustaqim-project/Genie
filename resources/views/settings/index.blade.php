@@ -6,158 +6,141 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: '{{ request('tab', 'users') }}', showAddUserModal: false, showAddSocialModal: false, resetPasswordModal: false, selectedUserId: null, selectedUserName: '' }">
     <!-- Header -->
     <x-module-header
-        title="System Settings & User Management"
-        subtitle="Manajemen pengguna, matriks hak akses RBAC (12 peran resmi), konfigurasi modul, WABA, serta integrasi CEISA 4.0."
-        badge="RBAC Core: ACTIVE"
+        title="Pengaturan Sistem &amp; Pengguna"
+        subtitle="Manajemen pengguna, matriks hak akses RBAC, konfigurasi modul bisnis, WABA, serta integrasi CEISA 4.0."
+        badge="RBAC Core: Aktif"
         badge-tone="emerald"
         :breadcrumbs="[
-            ['label' => 'Administration', 'url' => route('dashboard')],
-            ['label' => 'System Settings'],
+            ['label' => 'Pengaturan', 'url' => route('dashboard')],
+            ['label' => 'Pengaturan Sistem'],
         ]"
     >
         <x-slot name="actions">
-            <a href="{{ route('settings.roles.index') }}" class="btn-apple-gray">
-                <i data-lucide="shield" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-                <span>Roles &amp; Permissions (RBAC)</span>
-            </a>
-            <button type="button" @click="showAddUserModal = true" class="btn-apple-filled cursor-pointer">
-                <i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i>
+            <button type="button" @click="showAddUserModal = true" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
+                <i data-lucide="user-plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Tambah Pengguna</span>
             </button>
+            <x-action-menu label="Lainnya" size="md" :width="235">
+                <a href="{{ route('settings.roles.index') }}" class="action-menu-item">
+                    <i data-lucide="shield" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
+                    <span>Roles &amp; Permissions (RBAC)</span>
+                </a>
+                <a href="{{ route('settings.templates.index') }}" class="action-menu-item">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true"></i>
+                    <span>Template Dokumen &amp; Email</span>
+                </a>
+                <a href="{{ route('settings.mcp') }}" class="action-menu-item">
+                    <i data-lucide="plug-2" class="w-3.5 h-3.5 text-purple-600 shrink-0" aria-hidden="true"></i>
+                    <span>MCP &amp; Asisten AI</span>
+                </a>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 
     <!-- Navigation Tabs -->
-    <div class="flex items-center space-x-2 border-b border-slate-200 mb-8 overflow-x-auto">
-        <button type="button" @click="activeTab = 'users'" :class="activeTab === 'users' ? 'border-brand-600 text-brand-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="px-4 py-3 border-b-2 text-xs transition-colors whitespace-nowrap flex items-center space-x-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
+    <div class="bg-black/[0.04] dark:bg-white/[0.06] p-1.5 rounded-2xl flex items-center gap-1 overflow-x-auto text-xs font-medium">
+        <button type="button" @click="activeTab = 'users'" :class="activeTab === 'users' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] dark:text-[#38bdf8] font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="users" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
             <span>Manajemen Pengguna ({{ $users->total() }})</span>
         </button>
 
-        <button type="button" @click="activeTab = 'matrix'" :class="activeTab === 'matrix' ? 'border-brand-600 text-brand-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="px-4 py-3 border-b-2 text-xs transition-colors whitespace-nowrap flex items-center space-x-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
+        <button type="button" @click="activeTab = 'matrix'" :class="activeTab === 'matrix' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] dark:text-[#38bdf8] font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
             <span>Matriks Hak Akses (12 Peran)</span>
         </button>
 
-        <button type="button" @click="activeTab = 'waba'" :class="activeTab === 'waba' ? 'border-emerald-600 text-emerald-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="px-4 py-3 border-b-2 text-xs transition-colors whitespace-nowrap flex items-center space-x-2">
-            <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.97.53 1.951.815 2.796.815 3.183 0 5.767-2.586 5.768-5.766 0-3.18-2.585-5.766-5.768-5.766zm3.376 8.21c-.14.394-.71.724-1.015.768-.29.043-.664.068-2.148-.546-1.898-.786-3.119-2.73-3.214-2.857-.095-.127-.771-1.026-.771-1.955 0-.928.487-1.385.66-1.574.173-.189.378-.236.504-.236.126 0 .252.001.362.006.116.006.27-.044.423.323.158.378.539 1.314.587 1.408.047.095.079.205.016.331-.063.126-.095.205-.189.315-.094.11-.198.246-.283.33-.095.095-.194.198-.083.388.11.19.49 8.08 1.05 1.306.721.643 1.33.842 1.519.936.19.095.3.079.41-.047.11-.126.473-.551.6-.74.126-.19.252-.158.425-.095.174.063 1.103.52 1.292.615.19.095.316.142.363.22.047.079.047.457-.094.851z"/>
-            </svg>
-            <span>WhatsApp WABA (Cloud API)</span>
+        <button type="button" @click="activeTab = 'waba'" :class="activeTab === 'waba' ? 'bg-white dark:bg-[#1C1C1E] text-emerald-700 dark:text-emerald-400 font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
+            <span>WhatsApp WABA</span>
         </button>
 
-        <button type="button" @click="activeTab = 'social'" :class="activeTab === 'social' ? 'border-brand-600 text-brand-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="px-4 py-3 border-b-2 text-xs transition-colors whitespace-nowrap flex items-center space-x-2">
-            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-            </svg>
-            <span>Media Sosial Resmi</span>
+        <button type="button" @click="activeTab = 'social'" :class="activeTab === 'social' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] dark:text-[#38bdf8] font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="share-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+            <span>Media Sosial</span>
         </button>
 
-        <button type="button" @click="activeTab = 'gateway'" :class="activeTab === 'gateway' ? 'border-brand-600 text-brand-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="px-4 py-3 border-b-2 text-xs transition-colors whitespace-nowrap flex items-center space-x-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span>Gateway CEISA 4.0 & Audit Log</span>
+        <button type="button" @click="activeTab = 'gateway'" :class="activeTab === 'gateway' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] dark:text-[#38bdf8] font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="server-cog" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+            <span>Gateway CEISA 4.0</span>
         </button>
 
-        <button type="button" @click="activeTab = 'security'" :class="activeTab === 'security' ? 'border-amber-600 text-amber-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="px-4 py-3 border-b-2 text-xs transition-colors whitespace-nowrap flex items-center space-x-2">
-            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>Kebijakan Sesi (Reset Senin)</span>
+        <button type="button" @click="activeTab = 'security'" :class="activeTab === 'security' ? 'bg-white dark:bg-[#1C1C1E] text-amber-700 dark:text-amber-400 font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true"></i>
+            <span>Kebijakan Sesi</span>
         </button>
 
-        <button type="button" @click="activeTab = 'parameters'" :class="activeTab === 'parameters' ? 'border-sky-600 text-sky-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="px-4 py-3 border-b-2 text-xs transition-colors whitespace-nowrap flex items-center space-x-2">
-            <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span>Parameter Sistem (Zero Hardcoding)</span>
+        <button type="button" @click="activeTab = 'parameters'" :class="activeTab === 'parameters' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] dark:text-[#38bdf8] font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="sliders" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+            <span>Parameter Sistem</span>
         </button>
 
-        <button type="button" @click="activeTab = 'mom_config'" :class="activeTab === 'mom_config' ? 'border-emerald-600 text-emerald-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="px-4 py-3 border-b-2 text-xs transition-colors whitespace-nowrap flex items-center space-x-2">
-            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <span>Konfigurasi MoM ERP &amp; Retensi 10 Tahun</span>
+        <button type="button" @click="activeTab = 'mom_config'" :class="activeTab === 'mom_config' ? 'bg-white dark:bg-[#1C1C1E] text-emerald-700 dark:text-emerald-400 font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="archive" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
+            <span>Standar Operasional &amp; Retensi 10 Tahun</span>
         </button>
 
-        <button type="button" @click="activeTab = 'feature_modules'" :class="activeTab === 'feature_modules' ? 'border-indigo-600 text-indigo-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'" class="px-4 py-3 border-b-2 text-xs transition-colors whitespace-nowrap flex items-center space-x-2">
-            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-            </svg>
+        <button type="button" @click="activeTab = 'feature_modules'" :class="activeTab === 'feature_modules' ? 'bg-white dark:bg-[#1C1C1E] text-indigo-700 dark:text-indigo-400 font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 shrink-0 cursor-pointer">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true"></i>
             <span>Pengaturan Modul &amp; Fitur</span>
         </button>
     </div>
 
     <!-- TAB 1: MANAJEMEN PENGGUNA -->
-    <div x-show="activeTab === 'users'" class="space-y-6">
-        <!-- Actions & Summary -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#1C1C1E] p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-            <div class="flex items-center space-x-3 text-xs text-slate-500">
-                <span>Total: <strong class="text-slate-800">{{ $users->total() }} Pengguna</strong></span>
-                <span class="text-slate-300">/</span>
-                <span class="text-emerald-700 font-semibold">{{ $users->where('is_active', true)->count() }} Aktif</span>
+    <div x-show="activeTab === 'users'" class="space-y-4">
+        <!-- Summary Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#1C1C1E] px-4 py-3 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+            <div class="flex items-center space-x-3 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                <span>Total: <strong class="text-slate-900 dark:text-white">{{ $users->total() }} Pengguna</strong></span>
+                <span class="text-slate-300 dark:text-slate-600">/</span>
+                <span class="text-emerald-700 dark:text-emerald-400 font-semibold">{{ $users->where('is_active', true)->count() }} Aktif</span>
             </div>
-            <div>
-                <button type="button" @click="showAddUserModal = true" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs flex items-center space-x-1.5 transition-colors active:scale-95 cursor-pointer">
-                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                    </svg>
-                    <span>Tambah Pengguna Baru</span>
-                </button>
-            </div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Ubah peran langsung atau kelola status dari menu aksi</span>
         </div>
 
         <!-- Users Table -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+            <div class="table-responsive">
                 <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-100">
+                    <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                         <tr>
                             <th class="py-3.5 px-4">Pengguna</th>
-                            <th class="py-3.5 px-4">Jabatan & Departemen</th>
+                            <th class="py-3.5 px-4">Jabatan &amp; Departemen</th>
                             <th class="py-3.5 px-4">Kontak / WA</th>
                             <th class="py-3.5 px-4">Peran (RBAC)</th>
                             <th class="py-3.5 px-4 text-center">Status</th>
-                            <th class="py-3.5 px-4 text-right">Aksi Manajemen</th>
+                            <th class="py-3.5 px-4 text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                         @foreach($users as $u)
-                            <tr class="hover:bg-slate-50/60 transition-colors {{ !$u->is_active ? 'bg-slate-50/50 opacity-70' : '' }}">
+                            <tr class="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition-colors {{ !$u->is_active ? 'bg-slate-50/50 dark:bg-white/[0.01] opacity-75' : '' }}">
                                 <td class="py-3.5 px-4">
                                     <div class="flex items-center space-x-3">
-                                        <div class="w-8 h-8 rounded-xl bg-slate-800 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                        <div class="w-8 h-8 rounded-xl bg-slate-800 dark:bg-white/15 text-white font-bold text-xs flex items-center justify-center shrink-0">
                                             {{ substr($u->name, 0, 1) }}
                                         </div>
                                         <div>
-                                            <div class="font-bold text-slate-900 flex items-center space-x-1.5">
+                                            <div class="font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
                                                 <span>{{ $u->name }}</span>
                                                 @if($u->id === auth()->id())
-                                                    <span class="px-1.5 py-0.2 rounded text-[11px] font-bold bg-blue-100 text-blue-700">Anda</span>
+                                                    <span class="px-1.5 py-0.2 rounded text-[11px] font-bold bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300">Anda</span>
                                                 @endif
                                             </div>
-                                            <div class="text-[11px] text-slate-400 font-mono">{{ $u->email }}</div>
+                                            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ $u->email }}</div>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="py-3.5 px-4">
-                                    <div class="font-medium text-slate-800">{{ $u->job_title ?? '-' }}</div>
-                                    <div class="text-[11px] text-slate-400">{{ $u->department ?? '-' }}</div>
+                                    <div class="font-medium text-slate-800 dark:text-slate-200">{{ $u->job_title ?? '-' }}</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ $u->department ?? '-' }}</div>
                                 </td>
-                                <td class="py-3.5 px-4 font-mono text-slate-600">
+                                <td class="py-3.5 px-4 font-mono text-slate-600 dark:text-slate-300">
                                     {{ $u->phone ?? '-' }}
                                 </td>
                                 <td class="py-3.5 px-4">
                                     <form action="{{ route('setting.user-role', $u->id) }}" method="POST" class="flex items-center space-x-1.5">
                                         @csrf
-                                        <select name="role_id" onchange="this.form.submit()" class="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white dark:bg-[#2C2C2E] font-semibold font-mono text-slate-700 focus:ring-1 focus:ring-brand-500">
+                                        <select name="role_id" aria-label="Pilih peran untuk {{ $u->name }}" onchange="this.form.submit()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-semibold font-mono text-slate-700 dark:text-slate-200 focus:ring-1 focus:ring-[#0284c7]">
                                             @foreach($roles as $r)
                                                 <option value="{{ $r->id }}" {{ $u->hasRole($r->code) ? 'selected' : '' }}>
                                                     [{{ $r->code }}] {{ $r->name }}
@@ -168,55 +151,49 @@
                                 </td>
                                 <td class="py-3.5 px-4 text-center">
                                     @if($u->is_active)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
                                             Aktif
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
                                             Nonaktif
                                         </span>
                                     @endif
                                 </td>
                                 <td class="py-3.5 px-4 text-right">
-                                    <div class="flex items-center justify-end space-x-2">
-                                        <!-- Quick Login Link for Simulation (Local/Testing Only) -->
-                                        @if(app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login') && $u->roles->isNotEmpty() && $u->is_active)
-                                            <a href="{{ route('quick-login', $u->roles->first()->code) }}" title="Login sebagai user ini" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
-                                                </svg>
-                                            </a>
-                                        @endif
-
-                                        <!-- Toggle Status -->
-                                        @if($u->id !== auth()->id())
-                                            <form action="{{ route('setting.users.toggle-status', $u->id) }}" method="POST" class="inline">
-                                                @csrf
-                                                <button type="submit" title="{{ $u->is_active ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}" class="p-1.5 rounded-lg border {{ $u->is_active ? 'border-amber-200 text-amber-700 hover:bg-amber-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50' }} transition-colors">
-                                                    @if($u->is_active)
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                                                        </svg>
-                                                    @else
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                        </svg>
-                                                    @endif
-                                                </button>
-                                            </form>
-
-                                            <!-- Delete User -->
-                                            <form action="{{ route('setting.users.destroy', $u->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin menghapus pengguna {{ $u->name }}?');" class="inline">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" title="Hapus Pengguna" class="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                    </svg>
-                                                </button>
-                                            </form>
-                                        @endif
-                                    </div>
+                                    @php
+                                        $canQuickLogin = app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login') && $u->roles->isNotEmpty() && $u->is_active;
+                                    @endphp
+                                    @if($canQuickLogin || $u->id !== auth()->id())
+                                        <x-action-menu size="sm" :width="195" title="Opsi Pengguna">
+                                            @if($canQuickLogin)
+                                                <a href="{{ route('quick-login', $u->roles->first()->code) }}" class="action-menu-item">
+                                                    <i data-lucide="log-in" class="w-3.5 h-3.5 text-sky-600 shrink-0" aria-hidden="true"></i>
+                                                    <span>Simulasi Login</span>
+                                                </a>
+                                            @endif
+                                            @if($u->id !== auth()->id())
+                                                <form action="{{ route('setting.users.toggle-status', $u->id) }}" method="POST">
+                                                    @csrf
+                                                    <button type="submit" class="action-menu-item">
+                                                        <i data-lucide="{{ $u->is_active ? 'user-x' : 'user-check' }}" class="w-3.5 h-3.5 {{ $u->is_active ? 'text-amber-600' : 'text-emerald-600' }} shrink-0" aria-hidden="true"></i>
+                                                        <span>{{ $u->is_active ? 'Nonaktifkan Akun' : 'Aktifkan Akun' }}</span>
+                                                    </button>
+                                                </form>
+                                                <div class="action-menu-divider"></div>
+                                                <form action="{{ route('setting.users.destroy', $u->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin menghapus pengguna {{ $u->name }}?', { isDanger: true, confirmText: 'Ya, Hapus' });">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="action-menu-item-danger">
+                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                                                        <span>Hapus Pengguna</span>
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </x-action-menu>
+                                    @else
+                                        <span class="text-[11px] text-slate-400 dark:text-slate-500">-</span>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
@@ -224,7 +201,7 @@
                 </table>
             </div>
 
-            <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+            <div class="p-4 border-t border-black/[0.06] dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02]">
                 {{ $users->links() }}
             </div>
         </div>
@@ -232,11 +209,11 @@
 
     <!-- TAB 2: MATRIKS HAK AKSES PER PERAN -->
     <div x-show="activeTab === 'matrix'" class="space-y-6">
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 shadow-sm">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Matriks Hak Akses Dinamis (12 Peran Resmi)</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Atur izin per modul untuk masing-masing peran. Perubahan langsung tersimpan ke basis data RBAC.</p>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">Matriks Hak Akses Dinamis (12 Peran Resmi)</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Atur izin per modul untuk masing-masing peran. Perubahan langsung tersimpan ke basis data RBAC.</p>
                 </div>
             </div>
 
@@ -268,9 +245,9 @@
                 }
             }">
                 <!-- Role Selector Badges -->
-                <div class="flex flex-wrap gap-2 pb-4 border-b border-slate-100">
+                <div class="flex flex-wrap gap-2 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
                     @foreach($roles as $role)
-                        <button type="button" @click="selectedRole = '{{ $role->code }}'" :class="selectedRole === '{{ $role->code }}' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'" class="px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors active:scale-95 cursor-pointer">
+                        <button type="button" @click="selectedRole = '{{ $role->code }}'" :class="selectedRole === '{{ $role->code }}' ? 'bg-slate-900 dark:bg-[#0284c7] text-white border-transparent' : 'bg-slate-50 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10'" class="px-3 py-1.5 rounded-xl text-xs font-bold font-mono transition-colors cursor-pointer">
                             [{{ $role->code }}] {{ $role->name }}
                         </button>
                     @endforeach
@@ -278,39 +255,39 @@
 
                 <!-- Single Reactive Form Driven by Selected Role -->
                 <div class="pt-2">
-                    <div class="p-4 rounded-2xl bg-brand-50/50 border border-brand-100 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="p-4 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/50 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <div class="font-bold text-sm text-brand-900">Peran: [<span x-text="currentRole.code"></span>] <span x-text="currentRole.name"></span></div>
-                            <div class="text-xs text-brand-700 mt-0.5" x-text="currentRole.description"></div>
+                            <div class="font-bold text-sm text-sky-950 dark:text-sky-100">Peran: [<span x-text="currentRole.code"></span>] <span x-text="currentRole.name"></span></div>
+                            <div class="text-xs text-sky-800 dark:text-sky-300 mt-0.5" x-text="currentRole.description"></div>
                         </div>
-                        <div class="text-xs font-mono font-bold text-brand-800">
+                        <div class="text-xs font-mono font-bold text-sky-900 dark:text-sky-200 tabular-nums">
                             <span x-text="currentRole.permIds.length"></span> Izin Aktif Saat Ini
                         </div>
                     </div>
 
-                    <div x-show="currentRole.is_superadmin" x-cloak class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs mb-6">
-                        <strong>Catatan SuperAdmin:</strong> Peran <span x-text="currentRole.name"></span> secara otomatis memiliki bypass penuh ke semua modul sistem sesuai arsitektur Laravel Gate &amp; Klausul PKS.
+                    <div x-show="currentRole.is_superadmin" x-cloak class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-300 text-xs mb-6">
+                        <strong>Catatan SuperAdmin:</strong> Peran <span x-text="currentRole.name"></span> secara otomatis memiliki akses penuh ke seluruh modul sesuai kebijakan otorisasi dan standar keamanan sistem.
                     </div>
 
                     <form :action="currentRole.action" method="POST">
                         @csrf
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             @foreach($permissions as $moduleName => $perms)
-                                <div class="p-4 rounded-2xl border border-slate-200 bg-white dark:bg-[#1C1C1E] shadow-sm">
-                                    <div class="font-bold text-xs text-slate-900 border-b border-slate-100 pb-2 mb-3 flex items-center justify-between">
+                                <div class="p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02]">
+                                    <div class="font-bold text-xs text-slate-900 dark:text-white border-b border-black/[0.06] dark:border-white/[0.08] pb-2 mb-3 flex items-center justify-between">
                                         <span>{{ $moduleName }}</span>
-                                        <span class="text-[11px] text-slate-400 font-mono">{{ count($perms) }} izin</span>
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">{{ count($perms) }} izin</span>
                                     </div>
                                     <div class="space-y-2">
                                         @foreach($perms as $perm)
-                                            <label class="flex items-start space-x-2 text-xs text-slate-700 cursor-pointer hover:text-slate-900">
+                                            <label class="flex items-start space-x-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer hover:text-slate-900 dark:hover:text-white">
                                                 <input type="checkbox" name="permissions[]" value="{{ $perm->id }}"
                                                     :checked="currentRole.permIds.includes({{ \Illuminate\Support\Js::from($perm->id) }})"
                                                     @change="togglePerm({{ \Illuminate\Support\Js::from($perm->id) }})"
-                                                    class="mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                                                    class="mt-0.5 rounded border-slate-300 text-[#0284c7] focus:ring-[#0284c7]">
                                                 <div>
                                                     <div class="font-semibold">{{ $perm->name }}</div>
-                                                    <div class="text-[11px] text-slate-400 font-mono">{{ $perm->code }}</div>
+                                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">{{ $perm->code }}</div>
                                                 </div>
                                             </label>
                                         @endforeach
@@ -319,8 +296,8 @@
                             @endforeach
                         </div>
 
-                        <div class="mt-8 pt-4 border-t border-slate-100 flex justify-end">
-                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 cursor-pointer">
+                        <div class="mt-6 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end">
+                            <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-5 text-xs cursor-pointer">
                                 Simpan Perubahan Matriks Izin [<span x-text="currentRole.code"></span>]
                             </button>
                         </div>
@@ -333,28 +310,24 @@
     <!-- TAB 3: GATEWAY & AUDIT LOGS -->
     <div x-show="activeTab === 'gateway'" class="space-y-6">
         <!-- Tarik & Sinkronisasi Data CEISA 4.0 ke Sistem Genie -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08]">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Tarik &amp; Sinkronkan Data dari CEISA 4.0 ke Sistem Genie</h2>
-                    <p class="text-xs text-slate-500 mt-1">Tarik status terbaru, respon DJBC (SPPB/NPE/Billing), dan data PIB/PEB berdasarkan Nomor Aju ke database Genie, atau sinkronkan seluruh dokumen aktif sekaligus.</p>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">Tarik &amp; Sinkronkan Data dari CEISA 4.0 ke Sistem Genie</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tarik status terbaru, respon DJBC (SPPB/NPE/Billing), dan data PIB/PEB berdasarkan Nomor Aju ke database Genie, atau sinkronkan seluruh dokumen aktif sekaligus.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <form action="{{ route('config.sync-all-active') }}" method="POST">
                         @csrf
-                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            </svg>
+                        <button type="submit" class="btn-apple-gray min-h-[44px] sm:min-h-[38px] text-xs flex items-center space-x-1.5 cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-4 h-4 text-[#0284c7] shrink-0" aria-hidden="true"></i>
                             <span>Tarik Dokumen Aktif</span>
                         </button>
                     </form>
                     <form action="{{ route('config.sync-all') }}" method="POST">
                         @csrf
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                            </svg>
+                        <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] text-xs flex items-center space-x-1.5 cursor-pointer">
+                            <i data-lucide="cloud-download" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                             <span>Tarik Semua (Dokumen + Kurs + HS Code)</span>
                         </button>
                     </form>
@@ -364,18 +337,18 @@
             <form action="{{ route('config.sync-document') }}" method="POST" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                 @csrf
                 <div class="md:col-span-6">
-                    <label for="setting_sync_nomor_aju" class="block text-xs font-bold text-slate-700 mb-1.5">Nomor Aju (26 Digit) <span class="text-red-500">*</span></label>
+                    <label for="setting_sync_nomor_aju" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Nomor Aju (26 Digit) <span class="text-red-500">*</span></label>
                     <input type="text" id="setting_sync_nomor_aju" name="nomor_aju" required maxlength="30" placeholder="Contoh: 00002001055520261112000001"
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0284c7]/20 focus:border-[#0284c7] text-sm font-mono bg-white dark:bg-[#2C2C2E]">
+                           class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 focus:ring-2 focus:ring-[#0284c7]/20 focus:border-[#0284c7] text-sm font-mono bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                 </div>
                 <div class="md:col-span-3 flex items-center pb-2.5">
                     <label class="inline-flex items-center space-x-2 cursor-pointer">
                         <input type="checkbox" name="auto_create_shipment" value="1" checked class="w-4 h-4 text-[#0284c7] rounded border-slate-300 focus:ring-[#0284c7]">
-                        <span class="text-xs font-medium text-slate-700">Buat/tautkan Shipment otomatis</span>
+                        <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Buat/tautkan Shipment otomatis</span>
                     </label>
                 </div>
                 <div class="md:col-span-3">
-                    <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-[#0284c7] hover:bg-[#0066D6] text-white font-bold text-xs shadow-xs transition-colors active:scale-95 cursor-pointer">
+                    <button type="submit" class="w-full btn-apple-filled min-h-[44px] sm:min-h-[38px] text-xs cursor-pointer">
                         Tarik Data CEISA Sekarang
                     </button>
                 </div>
@@ -383,22 +356,20 @@
         </div>
 
         <!-- Gateway Configuration Form (Saved to Database, Independent from .env) -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08]">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
                     <div class="flex items-center space-x-2">
                         <span class="w-2.5 h-2.5 rounded-full {{ ($config['api']['mock_mode'] ?? true) ? 'bg-amber-500' : 'bg-emerald-500' }}"></span>
-                        <h2 class="text-base font-bold text-slate-900">Konfigurasi Gateway CEISA 4.0 & Profil Entitas DJBC</h2>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">Konfigurasi Gateway CEISA 4.0 &amp; Profil Entitas DJBC</h2>
                     </div>
-                    <p class="text-xs text-slate-500 mt-1">Seluruh pengaturan tersimpan aman di basis data (<code class="font-mono text-slate-700 bg-slate-100 px-1 py-0.5 rounded">system_settings</code>) tanpa bergantung pada file <code class="font-mono text-slate-700 bg-slate-100 px-1 py-0.5 rounded">.env</code>. Anda dapat mengganti ke Live Production kapan saja.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Seluruh pengaturan tersimpan aman di basis data (<code class="font-mono text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-white/10 px-1 py-0.5 rounded">system_settings</code>) tanpa bergantung pada file <code class="font-mono text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-white/10 px-1 py-0.5 rounded">.env</code>. Anda dapat mengganti ke Live Production kapan saja.</p>
                 </div>
-                <div class="flex items-center space-x-2">
+                <div class="flex items-center space-x-2 shrink-0">
                     <form action="{{ route('config.test-auth') }}" method="POST">
                         @csrf
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 cursor-pointer">
-                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                            </svg>
+                        <button type="submit" class="btn-apple-gray min-h-[44px] sm:min-h-[38px] text-xs flex items-center space-x-1.5 cursor-pointer">
+                            <i data-lucide="zap" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
                             <span>Uji Koneksi Token OAuth CEISA</span>
                         </button>
                     </form>
@@ -409,32 +380,32 @@
                 @csrf
 
                 <!-- 1. Pemilihan Mode Lingkungan (Segmented Switcher) -->
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200" x-data="{ currentMode: '{{ old('ceisa_mode', ($config['api']['mock_mode'] ?? true) ? 'sandbox' : 'production') }}' }">
-                    <label class="block text-xs font-bold text-slate-700 tracking-normal mb-2">Mode Lingkungan Gateway CEISA 4.0</label>
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08]" x-data="{ currentMode: '{{ old('ceisa_mode', ($config['api']['mock_mode'] ?? true) ? 'sandbox' : 'production') }}' }">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 tracking-normal mb-2">Mode Lingkungan Gateway CEISA 4.0</label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <label class="p-3.5 rounded-xl border-2 transition-colors flex items-start space-x-3 cursor-pointer"
-                               :class="currentMode === 'sandbox' ? 'border-amber-500 bg-white shadow-xs' : 'border-slate-200 bg-slate-100/60 opacity-70 hover:opacity-100'">
+                               :class="currentMode === 'sandbox' ? 'border-amber-500 bg-white dark:bg-[#1C1C1E]' : 'border-slate-200 dark:border-white/10 bg-slate-100/60 dark:bg-white/[0.02] opacity-75 hover:opacity-100'">
                             <input type="radio" name="ceisa_mode" value="sandbox" x-model="currentMode" class="mt-0.5 text-amber-600 focus:ring-amber-500">
                             <div>
-                                <span class="font-bold text-amber-700 flex items-center gap-1.5">
+                                <span class="font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                                     <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block shrink-0"></span>
                                     <span>Mode Sandbox / Simulator DJBC</span>
                                 </span>
-                                <span class="text-[11px] text-slate-500 leading-relaxed block mt-0.5">
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed block mt-0.5">
                                     Simulasi lokal terstandar format DJBC. Dokumen PIB/PEB diuji tanpa memotong kuota atau mengirim data transaksi sungguhan ke Bea Cukai.
                                 </span>
                             </div>
                         </label>
 
                         <label class="p-3.5 rounded-xl border-2 transition-colors flex items-start space-x-3 cursor-pointer"
-                               :class="currentMode === 'production' ? 'border-emerald-500 bg-white shadow-xs' : 'border-slate-200 bg-slate-100/60 opacity-70 hover:opacity-100'">
+                               :class="currentMode === 'production' ? 'border-emerald-500 bg-white dark:bg-[#1C1C1E]' : 'border-slate-200 dark:border-white/10 bg-slate-100/60 dark:bg-white/[0.02] opacity-75 hover:opacity-100'">
                             <input type="radio" name="ceisa_mode" value="production" x-model="currentMode" class="mt-0.5 text-emerald-600 focus:ring-emerald-500">
                             <div>
-                                <span class="font-bold text-emerald-700 flex items-center gap-1.5">
+                                <span class="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shrink-0"></span>
                                     <span>Mode Live Production (Gateway DJBC Asli)</span>
                                 </span>
-                                <span class="text-[11px] text-slate-500 leading-relaxed block mt-0.5">
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed block mt-0.5">
                                     Koneksi langsung ke server Open API Bea Cukai. Menggunakan API Key resmi dan menerbitkan respon sah (Billing MPN, SPPB, NPE).
                                 </span>
                             </div>
@@ -442,16 +413,16 @@
                     </div>
 
                     <!-- Proteksi Read-Only / Tarik Data Saja -->
-                    <label class="mt-3 p-3.5 rounded-xl border border-sky-200 bg-sky-50/70 flex items-start space-x-3 cursor-pointer">
+                    <label class="mt-3 p-3.5 rounded-xl border border-sky-200 dark:border-sky-800/50 bg-sky-50/70 dark:bg-sky-950/30 flex items-start space-x-3 cursor-pointer">
                         <input type="checkbox" name="ceisa_read_only" value="1"
                                {{ old('ceisa_read_only', ($settings['ceisa_read_only'] ?? config('ceisa.api.read_only', true))) ? 'checked' : '' }}
                                class="mt-0.5 w-4 h-4 text-[#0284c7] rounded border-slate-300 focus:ring-[#0284c7]">
                         <div class="text-xs">
-                            <span class="font-bold text-slate-900 flex items-center gap-1.5">
-                                <i data-lucide="lock" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                            <span class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
                                 <span>Mode Tarik Data Saja (Read-Only - Jangan Kirim Data ke CEISA)</span>
                             </span>
-                            <span class="text-[11px] text-slate-600 block mt-0.5">
+                            <span class="text-[11px] text-slate-600 dark:text-slate-300 block mt-0.5">
                                 Jika aktif, Genie memblokir seluruh pengiriman/submit dokumen (<code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">POST /document</code>) ke server CEISA dan hanya mengizinkan penarikan data (<code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">GET /status</code>, <code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">/kurs</code>, <code class="font-mono bg-white dark:bg-[#1C1C1E] px-1 rounded">/tarif-hs</code>).
                             </span>
                         </div>
@@ -459,104 +430,104 @@
                 </div>
 
                 <!-- 2. Kredensial Gateway Host to Host (H2H) -->
-                <div class="p-5 rounded-2xl border border-slate-200 bg-white dark:bg-[#1C1C1E] space-y-4">
-                    <div class="flex items-center space-x-2 border-b border-slate-100 pb-2">
-                        <span class="w-6 h-6 rounded-lg bg-sky-100 text-[#0284c7] flex items-center justify-center text-xs font-bold">1</span>
-                        <h3 class="font-bold text-xs text-slate-900 tracking-normal">Kredensial Gateway Host to Host (H2H)</h3>
+                <div class="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-4">
+                    <div class="flex items-center space-x-2 pb-1">
+                        <span class="w-6 h-6 rounded-lg bg-sky-100 dark:bg-sky-950/60 text-[#0284c7] dark:text-[#38bdf8] flex items-center justify-center text-xs font-bold">1</span>
+                        <h3 class="font-bold text-xs text-slate-900 dark:text-white tracking-normal">Kredensial Gateway Host to Host (H2H)</h3>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">API Key Header (<code class="text-[#0284c7]">beacukai-api-key</code>)</label>
-                            <input type="password" name="ceisa_api_key"
+                            <label for="gw_ceisa_api_key" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">API Key Header (<code class="text-[#0284c7] dark:text-[#38bdf8]">beacukai-api-key</code>)</label>
+                            <input id="gw_ceisa_api_key" type="password" name="ceisa_api_key"
                                    value="" autocomplete="new-password"
                                    placeholder="{{ !empty($secretStatus['ceisa_api_key']) ? '•••••••• (Sudah tersimpan - kosongkan jika tidak diubah)' : 'Masukkan API Key CEISA 4.0' }}"
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 focus:ring-2 focus:ring-[#0284c7]">
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                         </div>
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Application ID *</label>
-                            <input type="text" name="ceisa_application_id" 
+                            <label for="gw_ceisa_app_id" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">Application ID *</label>
+                            <input id="gw_ceisa_app_id" type="text" name="ceisa_application_id" 
                                    value="{{ old('ceisa_application_id', $settings['ceisa_application_id'] ?? config('ceisa.api.application_id')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 focus:ring-2 focus:ring-[#0284c7]" required>
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Nomor WhatsApp Notifikasi DJBC</label>
-                            <input type="text" name="ceisa_whatsapp_no" 
+                            <label for="gw_ceisa_wa" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor WhatsApp Notifikasi DJBC</label>
+                            <input id="gw_ceisa_wa" type="text" name="ceisa_whatsapp_no" 
                                    value="{{ old('ceisa_whatsapp_no', $settings['ceisa_whatsapp_no'] ?? config('ceisa.api.whatsapp_no')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]">
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono pt-2">
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Username Akun API DJBC *</label>
-                            <input type="text" name="ceisa_username" 
+                            <label for="gw_ceisa_user" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">Username Akun API DJBC *</label>
+                            <input id="gw_ceisa_user" type="text" name="ceisa_username" 
                                    value="{{ old('ceisa_username', $settings['ceisa_username'] ?? config('ceisa.api.username')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]" required>
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Password Akun API DJBC</label>
-                            <input type="password" name="ceisa_password"
+                            <label for="gw_ceisa_pass" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">Password Akun API DJBC</label>
+                            <input id="gw_ceisa_pass" type="password" name="ceisa_password"
                                    value="" autocomplete="new-password"
                                    placeholder="{{ !empty($secretStatus['ceisa_password']) ? '•••••••• (Sudah tersimpan - kosongkan jika tidak diubah)' : 'Masukkan password akun DJBC' }}"
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]">
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono pt-2 border-t border-slate-100">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Base URL Gateway DJBC *</label>
-                            <input type="url" name="ceisa_base_url" 
+                            <label for="gw_ceisa_base_url" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">Base URL Gateway DJBC *</label>
+                            <input id="gw_ceisa_base_url" type="url" name="ceisa_base_url" 
                                    value="{{ old('ceisa_base_url', $settings['ceisa_base_url'] ?? config('ceisa.api.base_url')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]" required>
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Auth URL Login (OAuth) *</label>
-                            <input type="url" name="ceisa_auth_url" 
+                            <label for="gw_ceisa_auth_url" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">Auth URL Login (OAuth) *</label>
+                            <input id="gw_ceisa_auth_url" type="url" name="ceisa_auth_url" 
                                    value="{{ old('ceisa_auth_url', $settings['ceisa_auth_url'] ?? config('ceisa.api.auth_url')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]" required>
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Refresh Token URL</label>
-                            <input type="url" name="ceisa_refresh_token_url" 
+                            <label for="gw_ceisa_refresh_url" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">Refresh Token URL</label>
+                            <input id="gw_ceisa_refresh_url" type="url" name="ceisa_refresh_token_url" 
                                    value="{{ old('ceisa_refresh_token_url', $settings['ceisa_refresh_token_url'] ?? config('ceisa.api.refresh_token_url')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]">
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                         </div>
                     </div>
                 </div>
 
                 <!-- 3. Profil Entitas Perusahaan Terdaftar DJBC -->
-                <div class="p-5 rounded-2xl border border-slate-200 bg-white dark:bg-[#1C1C1E] space-y-4">
-                    <div class="flex items-center space-x-2 border-b border-slate-100 pb-2">
-                        <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">2</span>
-                        <h3 class="font-bold text-xs text-slate-900 tracking-normal">Profil Entitas Perusahaan Terdaftar DJBC</h3>
+                <div class="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-4">
+                    <div class="flex items-center space-x-2 pb-1">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-xs font-bold">2</span>
+                        <h3 class="font-bold text-xs text-slate-900 dark:text-white tracking-normal">Profil Entitas Perusahaan Terdaftar DJBC</h3>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Nama Perusahaan (Sesuai NIB) *</label>
-                            <input type="text" name="company_name" 
+                            <label for="gw_company_name" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">Nama Perusahaan (Sesuai NIB) *</label>
+                            <input id="gw_company_name" type="text" name="company_name" 
                                    value="{{ old('company_name', $settings['company_name'] ?? config('ceisa.company.name')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 font-sans focus:ring-2 focus:ring-[#0284c7]" required>
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-bold text-slate-900 dark:text-white font-sans focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">NIB (Nomor Induk Berusaha) *</label>
-                            <input type="text" name="company_nib" 
+                            <label for="gw_company_nib" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">NIB (Nomor Induk Berusaha) *</label>
+                            <input id="gw_company_nib" type="text" name="company_nib" 
                                    value="{{ old('company_nib', $settings['company_nib'] ?? config('ceisa.company.nib')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]" required>
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">NPWP 15/16 Digit *</label>
-                            <input type="text" name="company_npwp" 
+                            <label for="gw_company_npwp" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">NPWP 15/16 Digit *</label>
+                            <input id="gw_company_npwp" type="text" name="company_npwp" 
                                    value="{{ old('company_npwp', $settings['company_npwp'] ?? config('ceisa.company.npwp')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]" required>
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono pt-2">
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Kantor Pabean Default *</label>
-                            <select name="company_kode_kantor" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-sans font-semibold text-slate-800 focus:ring-2 focus:ring-[#0284c7]">
+                            <label for="gw_company_kantor" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">Kantor Pabean Default *</label>
+                            <select id="gw_company_kantor" name="company_kode_kantor" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-sans font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                                 @foreach($kantorList as $code => $name)
                                     <option value="{{ $code }}" {{ (old('company_kode_kantor', $settings['company_kode_kantor'] ?? config('ceisa.company.default_kode_kantor')) === $code) ? 'selected' : '' }}>
                                         {{ $code }} - {{ $name }}
@@ -565,26 +536,26 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">ID Unik Perusahaan (6 Digit Nomor Aju) *</label>
-                            <input type="text" name="company_id_perusahaan" 
+                            <label for="gw_company_id_perusahaan" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">ID Unik Perusahaan (6 Digit Nomor Aju) *</label>
+                            <input id="gw_company_id_perusahaan" type="text" name="company_id_perusahaan" 
                                    value="{{ old('company_id_perusahaan', $settings['company_id_perusahaan'] ?? config('ceisa.company.id_perusahaan')) }}" 
                                    maxlength="6"
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-[#0284c7]" required>
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                         <div>
-                            <label class="block font-sans font-semibold text-slate-700 mb-1">Alamat Kantor / Domisili *</label>
-                            <input type="text" name="company_address" 
+                            <label for="gw_company_address" class="block font-sans font-semibold text-slate-700 dark:text-slate-300 mb-1">Alamat Kantor / Domisili *</label>
+                            <input id="gw_company_address" type="text" name="company_address" 
                                    value="{{ old('company_address', $settings['company_address'] ?? config('ceisa.company.address')) }}" 
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-sans text-slate-800 focus:ring-2 focus:ring-[#0284c7]" required>
+                                   class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-sans text-slate-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]" required>
                         </div>
                     </div>
                 </div>
 
                 <!-- 4. Parameter Server & Webhook DJBC -->
-                <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-4">
-                    <div class="flex items-center space-x-2 border-b border-slate-200/60 pb-2">
-                        <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">3</span>
-                        <h3 class="font-bold text-xs text-slate-900 tracking-normal">Integrasi Server & Webhook DJBC</h3>
+                <div class="p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.02] space-y-4">
+                    <div class="flex items-center space-x-2 border-b border-black/[0.06] dark:border-white/[0.08] pb-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-xs font-bold">3</span>
+                        <h3 class="font-bold text-xs text-slate-900 dark:text-white tracking-normal">Integrasi Server &amp; Webhook DJBC</h3>
                     </div>
 
                     @php
@@ -594,41 +565,39 @@
                     @endphp
 
                     <div>
-                        <label for="ceisa_webhook_secret" class="block text-xs font-bold text-slate-700 mb-1.5">Token Keamanan Callback Webhook (Opsional)</label>
+                        <label for="ceisa_webhook_secret" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Token Keamanan Callback Webhook (Opsional)</label>
                         <input type="password" id="ceisa_webhook_secret" name="ceisa_webhook_secret"
                                value="" autocomplete="new-password"
                                placeholder="{{ $hasWebhookSecret ? '•••••••• (Sudah tersimpan - kosongkan jika tidak diubah)' : 'Isi secret key baru agar endpoint hanya menerima request valid' }}"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0284c7]/20 focus:border-[#0284c7] text-sm font-mono bg-white dark:bg-[#1C1C1E]">
-                        <p class="text-[11px] text-slate-500 mt-1">Jika diisi, sistem CEISA harus mengirimkan token ini via header <code class="font-mono bg-slate-100 px-1 rounded">X-CEISA-Webhook-Secret</code>, header <code class="font-mono bg-slate-100 px-1 rounded">X-Webhook-Token</code>, atau query parameter <code class="font-mono bg-slate-100 px-1 rounded">?token=...</code>.</p>
+                               class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 focus:ring-2 focus:ring-[#0284c7]/20 focus:border-[#0284c7] text-sm font-mono bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Jika diisi, sistem CEISA harus mengirimkan token ini via header <code class="font-mono bg-slate-100 dark:bg-white/10 px-1 rounded">X-CEISA-Webhook-Secret</code>, header <code class="font-mono bg-slate-100 dark:bg-white/10 px-1 rounded">X-Webhook-Token</code>, atau query parameter <code class="font-mono bg-slate-100 dark:bg-white/10 px-1 rounded">?token=...</code>.</p>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
-                        <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-slate-200">
-                            <span class="text-slate-400 block font-sans text-[11px] mb-1 font-semibold">IP Public Server (Untuk Form Whitelist DJBC):</span>
-                            <span class="font-bold text-slate-900 text-sm block">{{ config('ceisa.whitelist_ip') ?: (request()->server('SERVER_ADDR') ?: 'Konfigurasikan CEISA_WHITELIST_IP di server') }}</span>
-                            <p class="text-[11px] font-sans text-slate-500 mt-1">Masukkan IP statis VPS/server produksi Anda ke kolom whitelist portal DJBC.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] text-xs font-mono">
+                        <div class="p-3.5">
+                            <span class="text-slate-500 dark:text-slate-400 block font-sans text-[11px] mb-1 font-semibold">IP Public Server (Untuk Form Whitelist DJBC):</span>
+                            <span class="font-bold text-slate-900 dark:text-white text-sm block">{{ config('ceisa.whitelist_ip') ?: (request()->server('SERVER_ADDR') ?: 'Konfigurasikan CEISA_WHITELIST_IP di server') }}</span>
+                            <p class="text-[11px] font-sans text-slate-500 dark:text-slate-400 mt-1">Masukkan IP statis VPS/server produksi Anda ke kolom whitelist portal DJBC.</p>
                         </div>
 
-                        <div class="p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-slate-200" x-data="{ copied: false }">
-                            <span class="text-slate-400 block font-sans text-[11px] mb-1 font-semibold">Webhook URL Callback DJBC (Real-Time, POST JSON):</span>
+                        <div class="p-3.5" x-data="{ copied: false }">
+                            <span class="text-slate-500 dark:text-slate-400 block font-sans text-[11px] mb-1 font-semibold">Webhook URL Callback DJBC (Real-Time, POST JSON):</span>
                             <div class="flex items-center space-x-2">
-                                <span class="font-bold text-[#0284c7] text-xs truncate select-all">{{ $callbackDisplayUrl }}</span>
+                                <span class="font-bold text-[#0284c7] dark:text-[#38bdf8] text-xs truncate select-all">{{ $callbackDisplayUrl }}</span>
                                 <button type="button" @click="navigator.clipboard.writeText('{{ $callbackBaseUrl }}'); copied = true; setTimeout(() => copied = false, 2000)" 
-                                        class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold font-sans cursor-pointer shrink-0">
+                                        class="px-2 py-1 rounded bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 text-[11px] font-bold font-sans cursor-pointer shrink-0">
                                     <span x-text="copied ? '✓ Tersalin' : 'Salin Base URL'">Salin Base URL</span>
                                 </button>
                             </div>
-                            <p class="text-[11px] font-sans text-slate-500 mt-1">Gunakan URL callback ini pada portal CEISA 4.0 untuk menerima notifikasi status/SPPB/NPE otomatis{{ $hasWebhookSecret ? ' (sertakan header/token rahasia).' : '.' }}</p>
+                            <p class="text-[11px] font-sans text-slate-500 dark:text-slate-400 mt-1">Gunakan URL callback ini pada portal CEISA 4.0 untuk menerima notifikasi status/SPPB/NPE otomatis{{ $hasWebhookSecret ? ' (sertakan header/token rahasia).' : '.' }}</p>
                         </div>
                     </div>
                 </div>
 
                 <!-- Submit Button -->
-                <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100">
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-2 cursor-pointer">
-                        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                        </svg>
+                <div class="flex items-center justify-end space-x-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-6 text-xs flex items-center space-x-2 cursor-pointer">
+                        <i data-lucide="check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                         <span>Simpan Seluruh Pengaturan ke Database</span>
                     </button>
                 </div>
@@ -636,16 +605,16 @@
         </div>
 
         <!-- Audit Logs Table -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-                <h2 class="font-bold text-xs text-slate-800 tracking-normal">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+            <div class="p-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
+                <h2 class="font-bold text-xs text-slate-800 dark:text-white tracking-normal">
                     Log Audit Interaksi Gateway CEISA Terbaru
                 </h2>
-                <span class="text-xs text-slate-400">10 Log Terakhir</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">10 Log Terakhir</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="table-responsive">
                 <table class="w-full text-left text-xs font-mono">
-                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-100">
+                    <thead class="bg-slate-50 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 font-semibold border-b border-black/[0.06] dark:border-white/[0.08]">
                         <tr>
                             <th class="py-3 px-4">Waktu</th>
                             <th class="py-3 px-4">Endpoint</th>
@@ -654,22 +623,22 @@
                             <th class="py-3 px-4">Durasi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                         @forelse($logs as $log)
-                            <tr class="hover:bg-slate-50/50">
-                                <td class="py-3 px-4 text-slate-500">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
-                                <td class="py-3 px-4 text-slate-800">{{ $log->endpoint }}</td>
-                                <td class="py-3 px-4 font-bold text-slate-600">{{ $log->method }}</td>
+                            <tr class="hover:bg-slate-50/50 dark:hover:bg-white/[0.02]">
+                                <td class="py-3 px-4 text-slate-500 dark:text-slate-400 tabular-nums">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
+                                <td class="py-3 px-4 text-slate-800 dark:text-slate-200">{{ $log->endpoint }}</td>
+                                <td class="py-3 px-4 font-bold text-slate-600 dark:text-slate-300">{{ $log->method }}</td>
                                 <td class="py-3 px-4">
-                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ $log->response_status >= 200 && $log->response_status < 300 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold tabular-nums {{ $log->response_status >= 200 && $log->response_status < 300 ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300' }}">
                                         {{ $log->response_status }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-4 text-slate-500">{{ $log->execution_time_ms ?? 120 }} ms</td>
+                                <td class="py-3 px-4 text-slate-500 dark:text-slate-400 tabular-nums">{{ $log->execution_time_ms ?? 120 }} ms</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-6 text-center text-slate-400 italic">Belum ada riwayat log audit API.</td>
+                                <td colspan="5" class="py-6 text-center text-slate-500 dark:text-slate-400 italic font-sans">Belum ada riwayat log audit API.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -681,16 +650,14 @@
     <!-- TAB 4: WHATSAPP WABA GATEWAY -->
     <div x-show="activeTab === 'waba'" class="space-y-6" x-cloak>
         <!-- Status Card Meta Cloud API -->
-        <div class="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 sm:p-8 text-white shadow-sm relative overflow-hidden">
+        <div class="bg-[#1C1C1E] border border-white/10 rounded-2xl p-5 sm:p-6 text-white relative overflow-hidden">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
                 <div class="flex items-start sm:items-center space-x-4">
-                    <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-400 flex-shrink-0">
-                        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.97.53 1.951.815 2.796.815 3.183 0 5.767-2.586 5.768-5.766 0-3.18-2.585-5.766-5.768-5.766zm3.376 8.21c-.14.394-.71.724-1.015.768-.29.043-.664.068-2.148-.546-1.898-.786-3.119-2.73-3.214-2.857-.095-.127-.771-1.026-.771-1.955 0-.928.487-1.385.66-1.574.173-.189.378-.236.504-.236.126 0 .252.001.362.006.116.006.27-.044.423.323.158.378.539 1.314.587 1.408.047.095.079.205.016.331-.063.126-.095.205-.189.315-.094.11-.198.246-.283.33-.095.095-.194.198-.083.388.11.19.49 8.08 1.05 1.306.721.643 1.33.842 1.519.936.19.095.3.079.41-.047.11-.126.473-.551.6-.74.126-.19.252-.158.425-.095.174.063 1.103.52 1.292.615.19.095.316.142.363.22.047.079.047.457-.094.851z"/>
-                        </svg>
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-400 shrink-0">
+                        <i data-lucide="message-circle" class="w-7 h-7" aria-hidden="true"></i>
                     </div>
                     <div>
-                        <div class="flex items-center space-x-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5"></span>
                                 Meta Official Cloud API v20.0
@@ -701,9 +668,7 @@
                         </div>
                         <h2 class="text-xl font-bold mt-1.5 flex items-center space-x-2">
                             <span>{{ $waSetting->verified_name ?? 'PT AGUNG TRANS LOGISTICS' }}</span>
-                            <svg class="w-5 h-5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-                            </svg>
+                            <i data-lucide="badge-check" class="w-5 h-5 text-emerald-400 shrink-0" aria-hidden="true"></i>
                         </h2>
                         <p class="text-xs text-slate-300 font-mono mt-0.5">
                             Nomor Resmi: {{ $waSetting->display_phone_number ?? '+62 812-9000-8888' }} <span class="text-white/40 mx-1">/</span> WABA ID: {{ $waSetting->waba_id ?? '104928374829103' }}
@@ -712,20 +677,20 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
-                    <div class="bg-white/10 dark:bg-[#1C1C1E] backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10 text-right">
-                        <div class="text-[11px] text-slate-400 tracking-normal font-semibold">Tier Pengiriman</div>
+                    <div class="bg-white/10 px-3.5 py-2 rounded-2xl border border-white/10 text-right">
+                        <div class="text-[11px] text-slate-300 tracking-normal font-semibold">Tier Pengiriman</div>
                         <div class="text-xs font-bold text-white font-mono">{{ $waSetting->messaging_limit_tier ?? 'TIER_10K' }} (10.000/hari)</div>
                     </div>
-                    <div class="bg-white/10 dark:bg-[#1C1C1E] backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10 text-right">
-                        <div class="text-[11px] text-slate-400 tracking-normal font-semibold">Quality Rating</div>
+                    <div class="bg-white/10 px-3.5 py-2 rounded-2xl border border-white/10 text-right">
+                        <div class="text-[11px] text-slate-300 tracking-normal font-semibold">Quality Rating</div>
                         <div class="text-xs font-bold text-emerald-400 flex items-center justify-end space-x-1">
                             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                             <span>{{ $waSetting->quality_rating ?? 'GREEN (Sangat Baik)' }}</span>
                         </div>
                     </div>
-                    <a href="{{ route('whatsapp.index') }}" class="px-4 py-2.5 rounded-xl bg-white dark:bg-[#1C1C1E] text-slate-900 font-bold text-xs hover:bg-slate-100 transition-colors shadow-sm flex items-center space-x-1.5">
+                    <a href="{{ route('whatsapp.index') }}" class="min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-slate-100 transition-colors flex items-center space-x-1.5">
                         <span>Buka WhatsApp Cockpit</span>
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
                     </a>
                 </div>
             </div>
@@ -735,134 +700,132 @@
         <form action="{{ route('setting.whatsapp.update') }}" method="POST" class="space-y-6">
             @csrf
             
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
-                <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6">
+                <div class="flex items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/[0.08] mb-6">
                     <div>
-                        <h3 class="text-base font-bold text-slate-900">Kredensial Meta Business & WhatsApp Cloud API</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Konfigurasi API token sistem permanen dari Meta Developer Console.</p>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Kredensial Meta Business &amp; WhatsApp Cloud API</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Konfigurasi API token sistem permanen dari Meta Developer Console.</p>
                     </div>
-                    <span class="text-[11px] font-mono text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">Graph API v20.0</span>
+                    <span class="text-[11px] font-mono text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-white/10 px-2.5 py-1 rounded-lg">Graph API v20.0</span>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Bisnis Terverifikasi (Verified Name)</label>
-                        <input type="text" name="verified_name" value="{{ old('verified_name', $waSetting->verified_name) }}" required
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">Nama resmi bercentang hijau yang muncul di layar WhatsApp klien.</p>
+                        <label for="wa_verified_name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Nama Bisnis Terverifikasi (Verified Name)</label>
+                        <input id="wa_verified_name" type="text" name="verified_name" value="{{ old('verified_name', $waSetting->verified_name) }}" required
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Nama resmi bercentang hijau yang muncul di layar WhatsApp klien.</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Nomor Telepon Pengirim (Display Number)</label>
-                        <input type="text" name="display_phone_number" value="{{ old('display_phone_number', $waSetting->display_phone_number) }}" required
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">Format internasional dengan kode negara (contoh: +62 812-9000-8888).</p>
+                        <label for="wa_display_phone" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Nomor Telepon Pengirim (Display Number)</label>
+                        <input id="wa_display_phone" type="text" name="display_phone_number" value="{{ old('display_phone_number', $waSetting->display_phone_number) }}" required
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Format internasional dengan kode negara (contoh: +62 812-9000-8888).</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">WhatsApp Business Account ID (WABA ID)</label>
-                        <input type="text" name="waba_id" value="{{ old('waba_id', $waSetting->waba_id) }}" required
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">ID akun WABA di Meta Business Suite Manager.</p>
+                        <label for="wa_waba_id" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">WhatsApp Business Account ID (WABA ID)</label>
+                        <input id="wa_waba_id" type="text" name="waba_id" value="{{ old('waba_id', $waSetting->waba_id) }}" required
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">ID akun WABA di Meta Business Suite Manager.</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Phone Number ID (Meta Graph API)</label>
-                        <input type="text" name="phone_number_id" value="{{ old('phone_number_id', $waSetting->phone_number_id) }}" required
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">Identifier unik nomor pengirim di dashboard Developer Meta.</p>
+                        <label for="wa_phone_number_id" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Phone Number ID (Meta Graph API)</label>
+                        <input id="wa_phone_number_id" type="text" name="phone_number_id" value="{{ old('phone_number_id', $waSetting->phone_number_id) }}" required
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Identifier unik nomor pengirim di dashboard Developer Meta.</p>
                     </div>
 
                     <div class="md:col-span-2">
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Permanent System User Access Token</label>
-                        <input type="password" name="access_token" value="" autocomplete="new-password"
+                        <label for="wa_access_token" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Permanent System User Access Token</label>
+                        <input id="wa_access_token" type="password" name="access_token" value="" autocomplete="new-password"
                             placeholder="{{ !empty($secretStatus['wa_access_token']) ? '•••••••• (Token tersimpan aman - kosongkan jika tidak ingin mengubah)' : 'EAABw...' }}"
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">Kosongkan jika tidak ingin mengubah access token permanen Meta yang sudah tersimpan aman.</p>
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Kosongkan jika tidak ingin mengubah access token permanen Meta yang sudah tersimpan aman.</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Webhook Callback URL</label>
-                        <div class="flex items-center space-x-2">
-                            <input type="text" readonly value="{{ url('/api/v1/webhook/whatsapp') }}"
-                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-600 focus:outline-none select-all">
-                        </div>
-                        <p class="text-[11px] text-slate-400 mt-1">Salin URL ini ke konfigurasi Webhook Meta Cloud API untuk menerima status pesan masuk & centang biru.</p>
+                        <label for="wa_webhook_url" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Webhook Callback URL</label>
+                        <input id="wa_webhook_url" type="text" readonly value="{{ url('/api/v1/webhook/whatsapp') }}"
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/[0.04] text-xs font-mono text-slate-700 dark:text-slate-300 focus:outline-none select-all">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Salin URL ini ke konfigurasi Webhook Meta Cloud API untuk menerima status pesan masuk &amp; centang biru.</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Webhook Verify Token</label>
-                        <input type="password" name="webhook_verify_token" value="" autocomplete="new-password"
+                        <label for="wa_verify_token" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Webhook Verify Token</label>
+                        <input id="wa_verify_token" type="password" name="webhook_verify_token" value="" autocomplete="new-password"
                             placeholder="{{ !empty($secretStatus['wa_webhook_verify_token']) ? '•••••••• (Verify token tersimpan - kosongkan jika tidak diubah)' : 'Masukkan token rahasia verify webhook' }}"
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">Token rahasia verifikasi webhook antara server GENIE dan Meta. Kosongkan jika tidak ingin mengubah.</p>
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Token rahasia verifikasi webhook antara server GENIE dan Meta. Kosongkan jika tidak ingin mengubah.</p>
                     </div>
                 </div>
             </div>
 
             <!-- Trigger Otomasi Notifikasi Kargo & Logistik -->
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
-                <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-black/[0.06] dark:border-white/[0.08] mb-5">
                     <div>
-                        <h3 class="text-base font-bold text-slate-900">Trigger Otomasi Notifikasi Kargo & Kepabeanan</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Sistem akan secara otomatis mengirimkan pesan resmi WhatsApp WABA ke klien saat event logistik berikut tercapai.</p>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Trigger Otomasi Notifikasi Kargo &amp; Kepabeanan</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Sistem akan secara otomatis mengirimkan pesan resmi WhatsApp WABA ke klien saat event logistik berikut tercapai.</p>
                     </div>
-                    <span class="inline-flex items-center px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>
                         Event Listener Active
                     </span>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <label class="flex items-start space-x-3.5 p-4 rounded-2xl border border-slate-200/80 hover:bg-slate-50/70 transition-colors cursor-pointer {{ $waSetting->auto_send_sppb ? 'bg-emerald-50/30 border-emerald-200' : '' }}">
+                    <label class="flex items-start space-x-3.5 p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors cursor-pointer {{ $waSetting->auto_send_sppb ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50' : '' }}">
                         <input type="checkbox" name="auto_send_sppb" value="1" {{ $waSetting->auto_send_sppb ? 'checked' : '' }}
                             class="mt-1 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
                         <div>
-                            <div class="font-bold text-xs text-slate-900">Kirim Otomatis SPPB (Jalur Hijau Bea Cukai)</div>
-                            <div class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                            <div class="font-bold text-xs text-slate-900 dark:text-white">Kirim Otomatis SPPB (Jalur Hijau Bea Cukai)</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                                 Notifikasi instan ke importir saat respon CEISA 4.0 menerbitkan Surat Persetujuan Pengeluaran Barang beserta nomor pendaftaran pabean.
                             </div>
                         </div>
                     </label>
 
-                    <label class="flex items-start space-x-3.5 p-4 rounded-2xl border border-slate-200/80 hover:bg-slate-50/70 transition-colors cursor-pointer {{ $waSetting->auto_send_npe ? 'bg-emerald-50/30 border-emerald-200' : '' }}">
+                    <label class="flex items-start space-x-3.5 p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors cursor-pointer {{ $waSetting->auto_send_npe ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50' : '' }}">
                         <input type="checkbox" name="auto_send_npe" value="1" {{ $waSetting->auto_send_npe ? 'checked' : '' }}
                             class="mt-1 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
                         <div>
-                            <div class="font-bold text-xs text-slate-900">Kirim Otomatis NPE (Nota Pelayanan Ekspor)</div>
-                            <div class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                            <div class="font-bold text-xs text-slate-900 dark:text-white">Kirim Otomatis NPE (Nota Pelayanan Ekspor)</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                                 Notifikasi instan ke eksportir begitu dokumen NPE terbit untuk kepastian pemuatan kontainer (stuffing) ke kapal/pesawat.
                             </div>
                         </div>
                     </label>
 
-                    <label class="flex items-start space-x-3.5 p-4 rounded-2xl border border-slate-200/80 hover:bg-slate-50/70 transition-colors cursor-pointer {{ $waSetting->auto_send_do ? 'bg-emerald-50/30 border-emerald-200' : '' }}">
+                    <label class="flex items-start space-x-3.5 p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors cursor-pointer {{ $waSetting->auto_send_do ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50' : '' }}">
                         <input type="checkbox" name="auto_send_do" value="1" {{ $waSetting->auto_send_do ? 'checked' : '' }}
                             class="mt-1 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
                         <div>
-                            <div class="font-bold text-xs text-slate-900">Kirim Otomatis Delivery Order (DO) Release</div>
-                            <div class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                                Notifikasi ke pihak consignee & armada trucking bahwa Delivery Order pelayaran telah ditebus dan kontainer siap ditarik dari depo/TPS.
+                            <div class="font-bold text-xs text-slate-900 dark:text-white">Kirim Otomatis Delivery Order (DO) Release</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                                Notifikasi ke pihak consignee &amp; armada trucking bahwa Delivery Order pelayaran telah ditebus dan kontainer siap ditarik dari depo/TPS.
                             </div>
                         </div>
                     </label>
 
-                    <label class="flex items-start space-x-3.5 p-4 rounded-2xl border border-slate-200/80 hover:bg-slate-50/70 transition-colors cursor-pointer {{ $waSetting->auto_send_billing ? 'bg-emerald-50/30 border-emerald-200' : '' }}">
+                    <label class="flex items-start space-x-3.5 p-4 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors cursor-pointer {{ $waSetting->auto_send_billing ? 'bg-emerald-50/30 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50' : '' }}">
                         <input type="checkbox" name="auto_send_billing" value="1" {{ $waSetting->auto_send_billing ? 'checked' : '' }}
                             class="mt-1 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
                         <div>
-                            <div class="font-bold text-xs text-slate-900">Kirim Otomatis Invoice Billing & Kwitansi</div>
-                            <div class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                            <div class="font-bold text-xs text-slate-900 dark:text-white">Kirim Otomatis Invoice Billing &amp; Kwitansi</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                                 Kirim ringkasan invoice, link pembayaran/rekening resmi, dan dokumen tagihan saat invoice pengiriman disahkan bagian finance.
                             </div>
                         </div>
                     </label>
                 </div>
 
-                <div class="pt-6 mt-6 border-t border-slate-100 flex items-center justify-between">
-                    <p class="text-xs text-slate-400">Template pesan resmi yang dikirimkan mengacu pada template yang disetujui Meta di menu WhatsApp WABA.</p>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-2 cursor-pointer">
-                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <div class="pt-5 mt-5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Template pesan resmi yang dikirimkan mengacu pada template yang disetujui Meta di menu WhatsApp WABA.</p>
+                    <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-5 text-xs flex items-center space-x-2 cursor-pointer shrink-0">
+                        <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
                         <span>Simpan Konfigurasi WhatsApp WABA</span>
                     </button>
                 </div>
@@ -872,20 +835,18 @@
 
     <!-- TAB 5: KONEKSI MEDIA SOSIAL RESMI -->
     <div x-show="activeTab === 'social'" class="space-y-6" x-cloak>
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#1C1C1E] p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#1C1C1E] p-5 sm:p-6 rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
             <div>
-                <h2 class="text-base font-bold text-slate-900">Koneksi Akun Media Sosial Resmi Perusahaan</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Kelola saluran media sosial resmi PT Agung Trans Logistics untuk publikasi konten kargo dan integrasi pesan masuk.</p>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Koneksi Akun Media Sosial Resmi Perusahaan</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Kelola saluran media sosial resmi PT Agung Trans Solusindo untuk publikasi konten kargo dan integrasi pesan masuk.</p>
             </div>
-            <div class="flex items-center space-x-3">
-                <a href="{{ route('social-media.index') }}" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-colors flex items-center space-x-1.5">
-                    <span>Buka Komposer & Feed</span>
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a href="{{ route('social-media.index') }}" class="btn-apple-gray min-h-[44px] sm:min-h-[38px] text-xs flex items-center space-x-1.5">
+                    <span>Buka Komposer &amp; Feed</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
                 </a>
-                <button type="button" @click="showAddSocialModal = true" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 cursor-pointer">
-                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                    </svg>
+                <button type="button" @click="showAddSocialModal = true" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] text-xs flex items-center space-x-1.5 cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
                     <span>Hubungkan Saluran Baru</span>
                 </button>
             </div>
@@ -897,77 +858,77 @@
                 @php
                     $isLinked = $acc->status === 'active';
                     $platformColors = [
-                        'linkedin' => ['bg' => 'bg-sky-50 text-sky-700 border-sky-200', 'badge' => 'bg-sky-600'],
-                        'instagram' => ['bg' => 'bg-pink-50 text-pink-700 border-pink-200', 'badge' => 'bg-pink-600'],
-                        'facebook' => ['bg' => 'bg-blue-50 text-blue-700 border-blue-200', 'badge' => 'bg-blue-600'],
-                        'tiktok' => ['bg' => 'bg-slate-900 text-white border-slate-800', 'badge' => 'bg-slate-800'],
-                        'youtube' => ['bg' => 'bg-red-50 text-red-700 border-red-200', 'badge' => 'bg-red-600'],
+                        'linkedin' => ['bg' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800/50'],
+                        'instagram' => ['bg' => 'bg-pink-50 dark:bg-pink-950/50 text-pink-700 dark:text-pink-300 border-pink-200 dark:border-pink-800/50'],
+                        'facebook' => ['bg' => 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/50'],
+                        'tiktok' => ['bg' => 'bg-slate-900 text-white border-slate-800'],
+                        'youtube' => ['bg' => 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/50'],
                     ];
-                    $theme = $platformColors[$acc->platform] ?? ['bg' => 'bg-slate-50 text-slate-700 border-slate-200', 'badge' => 'bg-slate-600'];
+                    $theme = $platformColors[$acc->platform] ?? ['bg' => 'bg-slate-50 dark:bg-white/10 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'];
                 @endphp
-                <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
+                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 flex flex-col justify-between hover:border-[#0284c7]/30 transition-colors">
                     <div>
                         <div class="flex items-center justify-between mb-4">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-bold tracking-normal {{ $acc->platform === 'tiktok' ? 'bg-slate-900 text-white' : $theme['bg'] }}">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-bold tracking-normal border {{ $theme['bg'] }}">
                                 {{ $acc->platform }}
                             </span>
                             @if($isLinked)
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
                                     Terhubung
                                 </span>
                             @else
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
                                     Terputus
                                 </span>
                             @endif
                         </div>
 
-                        <div class="font-bold text-slate-900 text-sm truncate">{{ $acc->account_name }}</div>
-                        <div class="text-xs text-slate-400 font-mono mt-0.5">@<span>{{ $acc->username }}</span></div>
+                        <div class="font-bold text-slate-900 dark:text-white text-sm truncate">{{ $acc->account_name }}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">@<span>{{ $acc->username }}</span></div>
 
-                        <div class="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-slate-100">
+                        <div class="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
                             <div>
-                                <div class="text-[11px] text-slate-400">Pengikut / Audiens</div>
-                                <div class="text-xs font-bold text-slate-800 font-mono">{{ number_format($acc->followers_count) }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400">Pengikut / Audiens</div>
+                                <div class="text-xs font-bold text-slate-800 dark:text-white font-mono tabular-nums">{{ number_format($acc->followers_count) }}</div>
                             </div>
                             <div>
-                                <div class="text-[11px] text-slate-400">Sinkronisasi</div>
-                                <div class="text-[11px] font-bold text-slate-700">{{ $acc->updated_at ? $acc->updated_at->diffForHumans() : 'Hari ini' }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400">Sinkronisasi</div>
+                                <div class="text-[11px] font-bold text-slate-700 dark:text-slate-200">{{ $acc->updated_at ? $acc->updated_at->diffForHumans() : 'Hari ini' }}</div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="pt-4 mt-4 border-t border-slate-100">
+                    <div class="pt-4 mt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
                         @if($isLinked)
                             <form action="{{ route('setting.social.disconnect', $acc->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin memutuskan integrasi akun ini?');">
                                 @csrf
-                                <button type="submit" class="w-full py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-xs transition-colors">
+                                <button type="submit" class="w-full min-h-[44px] sm:min-h-[36px] py-2 rounded-xl border border-rose-200 dark:border-rose-800/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-bold text-xs transition-colors cursor-pointer">
                                     Putuskan Koneksi
                                 </button>
                             </form>
                         @else
-                            <button type="button" @click="showAddSocialModal = true" class="w-full py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition-colors">
+                            <button type="button" @click="showAddSocialModal = true" class="w-full btn-apple-gray min-h-[44px] sm:min-h-[36px] font-bold text-xs cursor-pointer">
                                 Hubungkan Kembali
                             </button>
                         @endif
                     </div>
                 </div>
             @empty
-                <div class="col-span-4 bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-8 text-center">
-                    <p class="text-xs text-slate-400 italic">Belum ada akun media sosial yang terhubung.</p>
+                <div class="col-span-4 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-8 text-center">
+                    <p class="text-xs text-slate-500 dark:text-slate-400 italic">Belum ada akun media sosial yang terhubung.</p>
                 </div>
             @endforelse
         </div>
 
         <!-- Panduan API Meta & LinkedIn -->
-        <div class="bg-blue-50/60 rounded-3xl border border-blue-200/70 p-6">
-            <h4 class="text-xs font-bold text-blue-900 flex items-center space-x-2">
-                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div class="bg-sky-50/70 dark:bg-sky-950/25 rounded-2xl border-l-4 border-[#0284c7] border-y border-r border-black/[0.06] dark:border-white/[0.08] p-5">
+            <h4 class="text-xs font-bold text-sky-950 dark:text-sky-200 flex items-center space-x-2">
+                <i data-lucide="info" class="w-4 h-4 text-[#0284c7] dark:text-[#38bdf8]" aria-hidden="true"></i>
                 <span>Panduan Integrasi Multi-Channel Media Sosial</span>
             </h4>
-            <p class="text-xs text-blue-800 mt-1 leading-relaxed">
-                Untuk penyiaran posting otomatis ke Instagram Business & Facebook Pages, pastikan Halaman Facebook resmi telah tertaut ke Meta Business Manager yang sama dengan WhatsApp Cloud API. Konten yang diterbitkan dari menu Media Sosial akan otomatis disinkronkan ke feed resmi tanpa memotong kuota pihak ketiga.
+            <p class="text-xs text-sky-900 dark:text-sky-300 mt-1 leading-relaxed">
+                Untuk penyiaran posting otomatis ke Instagram Business &amp; Facebook Pages, pastikan Halaman Facebook resmi telah tertaut ke Meta Business Manager yang sama dengan WhatsApp Cloud API. Konten yang diterbitkan dari menu Media Sosial akan otomatis disinkronkan ke feed resmi tanpa memotong kuota pihak ketiga.
             </p>
         </div>
     </div>
@@ -975,7 +936,7 @@
     <!-- TAB 6: KEBIJAKAN SESI & KEAMANAN SISTEM (RESET SENIN) -->
     <div x-show="activeTab === 'security'" class="space-y-6" x-cloak>
         <!-- Policy Banner Card -->
-        <div class="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 sm:p-8 text-white shadow-sm relative overflow-hidden">
+        <div class="bg-[#1C1C1E] border border-white/10 rounded-2xl p-5 sm:p-6 text-white relative overflow-hidden">
             <div class="relative z-10">
                 <div class="flex items-center space-x-2 text-xs font-mono text-amber-400 font-semibold mb-2">
                     <span class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -988,12 +949,12 @@
                     Sesi pengguna diatur bertahan selama <strong>7 hari penuh</strong> agar aktivitas operasional forwarder tidak terputus di tengah hari. Setiap hari Senin pukul 00:00:00 WIB, sistem secara otomatis me-reset seluruh sesi aktif untuk mewajibkan re-autentikasi berkala demi standar audit kepabeanan.
                 </p>
 
-                <div class="mt-6 flex flex-wrap items-center gap-3 text-xs font-mono">
-                    <div class="px-3.5 py-1.5 rounded-xl bg-white/10 dark:bg-[#1C1C1E] backdrop-blur-md border border-white/10">
-                        <span class="text-slate-400">Siklus Aktif:</span>
+                <div class="mt-5 flex flex-wrap items-center gap-3 text-xs font-mono">
+                    <div class="px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/10">
+                        <span class="text-slate-300">Siklus Aktif:</span>
                         <strong class="text-white ml-1">Senin, {{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->translatedFormat('d F Y') }}</strong>
                     </div>
-                    <div class="px-3.5 py-1.5 rounded-xl bg-amber-500/20 backdrop-blur-md border border-amber-500/30 text-amber-300">
+                    <div class="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-300">
                         <span class="text-amber-200">Reset Berikutnya:</span>
                         <strong class="text-white ml-1">Senin, {{ now()->endOfWeek(\Carbon\Carbon::SUNDAY)->addDay()->translatedFormat('d F Y') }} (00:00 WIB)</strong>
                     </div>
@@ -1002,11 +963,11 @@
         </div>
 
         <!-- Session Policy Form (Saved to Database, Independent from .env) -->
-        <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08]">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900">Parameter Masa Berlaku & Reset Sesi</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Konfigurasi runtime disimpan langsung ke basis data tanpa mengubah berkas .env.</p>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Parameter Masa Berlaku &amp; Reset Sesi</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Konfigurasi runtime disimpan langsung ke basis data tanpa mengubah berkas .env.</p>
                 </div>
             </div>
 
@@ -1016,8 +977,8 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Opsi Reset Hari Senin -->
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-2">Reset Rutin Mingguan Hari Senin</label>
-                        <select name="session_weekly_monday_reset" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        <label for="sec_monday_reset" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Reset Rutin Mingguan Hari Senin</label>
+                        <select id="sec_monday_reset" name="session_weekly_monday_reset" class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                             <option value="1" {{ ($settings['session_weekly_monday_reset'] ?? true) ? 'selected' : '' }}>
                                 Aktif (Reset otomatis setiap 1x dalam 7 hari pada hari Senin)
                             </option>
@@ -1025,28 +986,28 @@
                                 Nonaktif (Sesi tidak di-reset mingguan)
                             </option>
                         </select>
-                        <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
                             Jika aktif, sesi login pengguna akan di-invalidate saat melewati hari Senin, mewajibkan login ulang 1x per minggu.
                         </p>
                     </div>
 
                     <!-- Masa Berlaku Sesi (Hari) -->
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-2">Masa Berlaku Idle Sesi Maksimal</label>
+                        <label for="sec_lifetime_days" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Masa Berlaku Idle Sesi Maksimal</label>
                         <div class="relative">
-                            <input type="number" step="any" name="session_lifetime_days" min="1" max="30" 
+                            <input id="sec_lifetime_days" type="number" step="any" name="session_lifetime_days" min="1" max="30" 
                                 value="{{ $settings['session_lifetime_days'] ?? 7 }}" required
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                            <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs text-slate-400 pointer-events-none">Hari</span>
+                                class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono tabular-nums focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                            <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs text-slate-500 dark:text-slate-400 pointer-events-none">Hari</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
                             Default: <strong>7 hari (10.080 menit)</strong>. Sesi tetap terjaga aktif selama hari kerja tanpa terputus mendadak.
                         </p>
                     </div>
                 </div>
 
-                <div class="pt-4 flex items-center justify-end border-t border-slate-100">
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 cursor-pointer">
+                <div class="pt-4 flex items-center justify-end border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-5 text-xs cursor-pointer">
                         Simpan Kebijakan Sesi ke Database
                     </button>
                 </div>
@@ -1054,20 +1015,20 @@
         </div>
 
         <!-- Emergency Force Reset Sessions -->
-        <div class="bg-rose-50/60 rounded-3xl p-6 sm:p-8 border border-rose-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div class="bg-rose-50/70 dark:bg-rose-950/25 rounded-2xl p-5 sm:p-6 border border-rose-200/80 dark:border-rose-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
-                <h4 class="text-sm font-bold text-rose-900 flex items-center gap-2">
-                    <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <h4 class="text-sm font-bold text-rose-900 dark:text-rose-200 flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 dark:text-rose-400" aria-hidden="true"></i>
                     <span>Tindakan Darurat: Reset Sesi Semua Pengguna</span>
                 </h4>
-                <p class="text-xs text-rose-800 mt-1.5 leading-relaxed max-w-2xl">
+                <p class="text-xs text-rose-800 dark:text-rose-300 mt-1.5 leading-relaxed max-w-2xl">
                     Paksa keluar (logout) seluruh pengguna aktif di seluruh cabang dan perangkat saat ini juga. Gunakan fitur ini jika terjadi investigasi keamanan atau perubahan izin akses masif.
                 </p>
             </div>
 
             <form action="{{ route('setting.session.force-reset') }}" method="POST" onsubmit="return confirmSweetAlert(event, 'PERINGATAN: Seluruh pengguna yang sedang login akan dipaksa logout seketika. Lanjutkan?', { isDanger: true, confirmText: 'Ya, Reset Semua Sesi' });">
                 @csrf
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 whitespace-nowrap cursor-pointer">
+                <button type="submit" class="btn-apple-danger min-h-[44px] sm:min-h-[38px] px-4 text-xs whitespace-nowrap cursor-pointer">
                     Force Reset Semua Sesi
                 </button>
             </form>
@@ -1075,58 +1036,56 @@
     </div>
 
     <!-- MODAL TAMBAH PENGGUNA BARU -->
-    <div x-show="showAddUserModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
-        <div @click="showAddUserModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-3xl p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10 mb-6">
+    <div x-show="showAddUserModal" @keydown.escape.window="showAddUserModal = false" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label="Tambah Akun Pengguna Baru">
+        <div @click="showAddUserModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full app-modal-dialog p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8">
+            <div class="flex items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/10 mb-6">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Akun Pengguna Baru</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftarkan akun staf dan pilih peran RBAC yang berwenang.</p>
                 </div>
                 <button type="button" @click="showAddUserModal = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer" aria-label="Tutup Modal Pengguna">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
             <form action="{{ route('setting.users.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap</label>
-                    <input type="text" name="name" required placeholder="Contoh: Rian Hidayat"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    <label for="add_user_name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap</label>
+                    <input id="add_user_name" type="text" name="name" required placeholder="Contoh: Rian Hidayat"
+                        class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Email Resmi</label>
-                        <input type="email" name="email" required placeholder="nama@agungtrans.co.id"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <label for="add_user_email" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Email Resmi</label>
+                        <input id="add_user_email" type="email" name="email" required placeholder="nama@agungtrans.co.id"
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">No. HP / WA</label>
-                        <input type="text" name="phone" placeholder="08123456789"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <label for="add_user_phone" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">No. HP / WA</label>
+                        <input id="add_user_phone" type="text" name="phone" placeholder="08123456789"
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Jabatan</label>
-                        <input type="text" name="job_title" placeholder="Contoh: Staff Dokumen"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <label for="add_user_job_title" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Jabatan</label>
+                        <input id="add_user_job_title" type="text" name="job_title" placeholder="Contoh: Staff Dokumen"
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Departemen</label>
-                        <input type="text" name="department" placeholder="Customs & Documentation"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <label for="add_user_department" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Departemen</label>
+                        <input id="add_user_department" type="text" name="department" placeholder="Customs & Documentation"
+                            class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Peran Awal (RBAC)</label>
-                    <select name="role_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
+                    <label for="add_user_role_id" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Peran Awal (RBAC)</label>
+                    <select id="add_user_role_id" name="role_id" required class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-medium focus:ring-2 focus:ring-[#0284c7] focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                         @foreach($roles as $r)
                             <option value="{{ $r->id }}">[{{ $r->code }}] {{ $r->name }} - {{ $r->description }}</option>
                         @endforeach
@@ -1134,16 +1093,16 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Kata Sandi Awal</label>
-                    <input type="password" name="password" required placeholder="Minimal 6 karakter"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    <label for="add_user_password" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Kata Sandi Awal</label>
+                    <input id="add_user_password" type="password" name="password" required placeholder="Minimal 6 karakter"
+                        class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                 </div>
 
-                <div class="pt-4 flex items-center justify-end space-x-3 border-t border-slate-100 dark:border-white/10">
-                    <button type="button" @click="showAddUserModal = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-slate-600 dark:text-slate-300 font-bold text-xs hover:bg-slate-50 dark:hover:bg-white/10 transition-colors cursor-pointer">
+                <div class="pt-4 flex items-center justify-end space-x-3 border-t border-black/[0.06] dark:border-white/10">
+                    <button type="button" @click="showAddUserModal = false" class="btn-apple-gray min-h-[44px] sm:min-h-[38px] px-4 text-xs cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white font-bold text-xs shadow-xs transition-colors active:scale-95 cursor-pointer">
+                    <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-5 text-xs cursor-pointer">
                         Simpan Pengguna
                     </button>
                 </div>
@@ -1152,26 +1111,24 @@
     </div>
 
     <!-- MODAL HUBUNGKAN AKUN MEDIA SOSIAL -->
-    <div x-show="showAddSocialModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
-        <div @click="showAddSocialModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
-        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full sm:max-w-[94vw] lg:max-w-3xl p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10 mb-6">
+    <div x-show="showAddSocialModal" @keydown.escape.window="showAddSocialModal = false" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label="Hubungkan Saluran Media Sosial">
+        <div @click="showAddSocialModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+        <div class="relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] w-full app-modal-dialog p-5 sm:p-8 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[92vh] overflow-y-auto pb-24 sm:pb-8">
+            <div class="flex items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/10 mb-6">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Hubungkan Saluran Media Sosial</h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tautkan akun resmi perusahaan ke sistem GENIE.</p>
                 </div>
                 <button type="button" @click="showAddSocialModal = false" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer" aria-label="Tutup Modal Media Sosial">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
                 </button>
             </div>
 
             <form action="{{ route('setting.social.connect') }}" method="POST" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Platform Media Sosial</label>
-                    <select name="platform" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
+                    <label for="add_social_platform" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Platform Media Sosial</label>
+                    <select id="add_social_platform" name="platform" required class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-medium focus:ring-2 focus:ring-[#0284c7] focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                         <option value="linkedin">LinkedIn Company Page</option>
                         <option value="instagram">Instagram Professional / Creator</option>
                         <option value="facebook">Facebook Business Page</option>
@@ -1181,25 +1138,25 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Profil / Akun Resmi</label>
-                    <input type="text" name="account_name" required placeholder="Contoh: PT Agung Trans Logistics Indonesia"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    <label for="add_social_name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Profil / Akun Resmi</label>
+                    <input id="add_social_name" type="text" name="account_name" required placeholder="Contoh: PT Agung Trans Solusindo Indonesia"
+                        class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Username / Handle (@)</label>
+                    <label for="add_social_username" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Username / Handle (@)</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-mono text-xs">@</span>
-                        <input type="text" name="username" required placeholder="agungtrans.id"
-                            class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        <input id="add_social_username" type="text" name="username" required placeholder="agungtrans.id"
+                            class="w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                     </div>
                 </div>
 
-                <div class="pt-4 flex items-center justify-end space-x-3 border-t border-slate-100 dark:border-white/10">
-                    <button type="button" @click="showAddSocialModal = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-slate-600 dark:text-slate-300 font-bold text-xs hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer">
+                <div class="pt-4 flex items-center justify-end space-x-3 border-t border-black/[0.06] dark:border-white/10">
+                    <button type="button" @click="showAddSocialModal = false" class="btn-apple-gray min-h-[44px] sm:min-h-[38px] px-4 text-xs cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-[#0A84FF] hover:bg-slate-800 dark:hover:bg-[#0071E3] text-white font-bold text-xs shadow-xs transition-colors active:scale-95 cursor-pointer">
+                    <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-5 text-xs cursor-pointer">
                         Hubungkan Akun
                     </button>
                 </div>
@@ -1207,17 +1164,17 @@
         </div>
     </div>
 
-    <!-- TAB 7: PARAMETER SISTEM TERPUSAT (ZERO HARDCODING) -->
+    <!-- TAB 7: PARAMETER SISTEM TERPUSAT -->
     <div x-show="activeTab === 'parameters'" class="space-y-6" x-cloak>
-        <div class="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 sm:p-8 text-white shadow-sm relative overflow-hidden">
-            <div class="relative z-10 max-w-2xl">
+        <div class="bg-[#1C1C1E] border border-white/10 rounded-2xl p-5 sm:p-6 text-white">
+            <div class="max-w-2xl">
                 <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-semibold mb-3">
                     <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-                    <span>Arsitektur Bebas Hardcode (Zero Hardcoding Compliance)</span>
+                    <span>Konfigurasi Dinamis Basis Data</span>
                 </div>
-                <h3 class="text-xl sm:text-2xl font-bold tracking-tight text-white mb-2">Parameterisasi Basis Data Terpusat</h3>
+                <h3 class="text-lg sm:text-xl font-bold tracking-tight text-white mb-2">Parameterisasi Basis Data Terpusat</h3>
                 <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    Seluruh nilai mock gateway CEISA 4.0, ambang batas demurrage, neraca saldo akuntansi, lapisan pajak PPh 21 Pasal 17, dan identitas perusahaan tersimpan terpusat di tabel <code class="bg-slate-800 px-1.5 py-0.5 rounded text-sky-300 font-mono text-xs">system_settings</code>. Nilai dapat disunting secara real-time tanpa menyentuh kode program.
+                    Seluruh nilai gateway CEISA 4.0, ambang batas demurrage, neraca saldo akuntansi, lapisan pajak PPh 21 Pasal 17, dan identitas perusahaan tersimpan terpusat di tabel <code class="bg-slate-800 px-1.5 py-0.5 rounded text-sky-300 font-mono text-xs">system_settings</code> dan dapat disunting secara real-time.
                 </p>
             </div>
         </div>
@@ -1226,15 +1183,15 @@
             $rawSettings = \App\Models\SystemSetting::all()->groupBy('group');
         @endphp
 
-        <div class="space-y-6">
+        <div class="space-y-5">
             @forelse($rawSettings as $groupName => $groupItems)
-                <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 shadow-sm">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6">
+                    <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3.5 mb-4">
                         <div class="flex items-center space-x-2">
-                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold tracking-normal bg-sky-50 text-sky-700 border border-sky-200">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold tracking-normal bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/40">
                                 Grup: {{ strtoupper($groupName) }}
                             </span>
-                            <span class="text-xs text-slate-400">({{ $groupItems->count() }} Parameter)</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">({{ $groupItems->count() }} Parameter)</span>
                         </div>
                     </div>
 
@@ -1243,8 +1200,9 @@
                             @php
                                 $decoded = json_decode($item->value, true);
                                 $isJson = json_last_error() === JSON_ERROR_NONE && (is_array($decoded) || is_object($decoded));
+                                $paramFieldId = 'param_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $item->group . '_' . $item->key);
                             @endphp
-                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 hover:border-sky-300 transition-colors">
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] hover:border-sky-400 dark:hover:border-sky-500/40 transition-colors">
                                 <form action="{{ route('setting.parameters.update') }}" method="POST" class="space-y-3">
                                     @csrf
                                     <input type="hidden" name="group" value="{{ $item->group }}">
@@ -1252,18 +1210,18 @@
 
                                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div>
-                                            <span class="font-mono text-xs font-bold text-slate-800">{{ $item->key }}</span>
-                                            <p class="text-xs text-slate-500 mt-0.5">{{ $item->description ?? 'Tidak ada deskripsi' }}</p>
+                                            <label for="{{ $paramFieldId }}" class="font-mono text-xs font-bold text-slate-800 dark:text-white cursor-pointer">{{ $item->key }}</label>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ $item->description ?? 'Tidak ada deskripsi' }}</p>
                                         </div>
-                                        <button type="submit" class="self-start sm:self-auto px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors shadow-xs">
+                                        <button type="submit" class="btn-apple-filled !min-h-[38px] !px-3.5 !text-xs self-start sm:self-auto shrink-0">
                                             Simpan Perubahan
                                         </button>
                                     </div>
 
                                     <div>
-                                        <textarea name="value" rows="{{ $isJson ? 6 : 2 }}" class="w-full text-xs font-mono rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500 bg-white dark:bg-[#2C2C2E] p-3 shadow-inner">{{ $isJson ? json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : $item->value }}</textarea>
+                                        <textarea id="{{ $paramFieldId }}" name="value" rows="{{ $isJson ? 6 : 2 }}" class="w-full text-xs font-mono rounded-xl border border-slate-200 dark:border-white/15 focus:border-[#0284c7] focus:ring-2 focus:ring-[#0284c7]/20 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white p-3">{{ $isJson ? json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : $item->value }}</textarea>
                                         @if($isJson)
-                                            <p class="text-[11px] text-slate-400 mt-1">Format JSON terstruktur. Pastikan sintaks JSON valid saat menyimpan.</p>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Format JSON terstruktur. Pastikan sintaks JSON valid saat menyimpan.</p>
                                         @endif
                                     </div>
                                 </form>
@@ -1272,29 +1230,29 @@
                     </div>
                 </div>
             @empty
-                <div class="p-8 text-center text-slate-400 bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200 text-xs">
+                <div class="p-8 text-center text-slate-500 dark:text-slate-400 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] text-xs">
                     Belum ada parameter yang terdaftar di basis data.
                 </div>
             @endforelse
         </div>
     </div>
 
-    <!-- TAB 8: KONFIGURASI MOM ERP, TEMPLATE SURAT JALAN & RETENSI 10 TAHUN -->
+    <!-- TAB 8: KONFIGURASI OPERASIONAL, TEMPLATE SURAT JALAN & RETENSI 10 TAHUN -->
     <div x-show="activeTab === 'mom_config'" class="space-y-6" x-cloak>
-        <!-- Hero Banner MoM Compliance -->
-        <div class="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 sm:p-8 text-white shadow-sm relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div class="relative z-10 max-w-2xl">
+        <!-- Banner Standar Operasional -->
+        <div class="bg-[#1C1C1E] border border-white/10 rounded-2xl p-5 sm:p-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="max-w-2xl">
                 <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold mb-3">
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span>Minutes of Meeting (MoM) ERP Import Export Standards</span>
+                    <span>Standar Operasional Ekspor Impor &amp; Kepatuhan Arsip</span>
                 </div>
-                <h3 class="text-xl sm:text-2xl font-bold tracking-tight text-white mb-2">Pusat Konfigurasi Operasional &amp; Master Data MoM</h3>
+                <h3 class="text-lg sm:text-xl font-bold tracking-tight text-white mb-2">Pusat Konfigurasi Operasional &amp; Retensi Arsip</h3>
                 <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
                     Kelola format default 4 template Surat Jalan resmi, template korespondensi email per divisi, rekening penampung deposit klien, serta jadwal audit dan masa retensi arsip 10 tahun (UU KUP Pasal 28 &amp; Kepabeanan).
                 </p>
             </div>
-            <div class="relative z-10 shrink-0">
-                <a href="{{ route('settings.templates.index') }}" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg inline-flex items-center gap-2 transition-colors active:scale-95">
+            <div class="shrink-0">
+                <a href="{{ route('settings.templates.index') }}" class="btn-apple-filled !min-h-[44px] inline-flex items-center gap-2 whitespace-nowrap">
                     <i data-lucide="layout-template" class="w-4 h-4"></i>
                     <span>Kelola CRUD Master Template</span>
                 </a>
@@ -1305,52 +1263,49 @@
             @csrf
 
             <!-- 1. PENGATURAN MASTER SURAT JALAN -->
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
-                <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6">
+                <div class="flex items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/[0.08] mb-5">
                     <div>
-                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                            <i data-lucide="truck" class="w-5 h-5 text-emerald-600"></i>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="truck" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
                             <span>Master Konfigurasi Surat Jalan (4 Template Resmi)</span>
                         </h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Penetapan template default pengeluaran kargo dan klausul sah serah terima.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Penetapan template default pengeluaran kargo dan klausul sah serah terima.</p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 font-mono">
-                        MoM Poin 1 &amp; 2
-                    </span>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Template Surat Jalan Default</label>
-                        <select name="surat_jalan_default_template" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white dark:bg-[#2C2C2E]">
+                        <label for="sj_default_template" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Template Surat Jalan Default</label>
+                        <select id="sj_default_template" name="surat_jalan_default_template" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white dark:bg-[#2C2C2E]">
                             @php $defTpl = \App\Models\SystemSetting::get('surat_jalan_default_template', 'fcl'); @endphp
                             <option value="fcl" {{ $defTpl === 'fcl' ? 'selected' : '' }}>Template 1: Kontainer FCL (Pelabuhan ke Gudang Klien)</option>
                             <option value="lcl" {{ $defTpl === 'lcl' ? 'selected' : '' }}>Template 2: Kargo LCL / Udara (CFS &amp; Air Freight)</option>
                             <option value="inter_factory" {{ $defTpl === 'inter_factory' ? 'selected' : '' }}>Template 3: Antar Pabrik KB (BC 2.7 / BC 4.0)</option>
                             <option value="empty_depo" {{ $defTpl === 'empty_depo' ? 'selected' : '' }}>Template 4: Pengembalian Empty Depo (EIR Return)</option>
                         </select>
-                        <p class="text-[11px] text-slate-400 mt-1">Dapat dipilih dan disesuaikan per shipment saat proses cetak.</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Dapat dipilih dan disesuaikan per shipment saat proses cetak.</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Penanggung Jawab Logistik (Signee)</label>
-                        <input type="text" name="surat_jalan_signee_name" 
+                        <label for="sj_signee_name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Nama Penanggung Jawab Logistik (Signee)</label>
+                        <input id="sj_signee_name" type="text" name="surat_jalan_signee_name"
                                value="{{ \App\Models\SystemSetting::get('surat_jalan_signee_name', 'Bambang Wijaya (Manager Ops Lapangan)') }}"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">Nama dan jabatan yang tercantum di lembar tanda tangan pengirim.</p>
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Nama dan jabatan yang tercantum di lembar tanda tangan pengirim.</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">No. Kontak Hotline / Dispatch Driver</label>
-                        <input type="text" name="surat_jalan_emergency_phone" 
+                        <label for="sj_emergency_phone" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">No. Kontak Hotline / Dispatch Driver</label>
+                        <input id="sj_emergency_phone" type="text" name="surat_jalan_emergency_phone"
                                value="{{ \App\Models\SystemSetting::get('surat_jalan_emergency_phone', '+62 811-3322-1100 / 031-3558899') }}"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">Kontak darurat yang dicetak di bagian catatan bawah surat jalan.</p>
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Kontak darurat yang dicetak di bagian catatan bawah surat jalan.</p>
                     </div>
 
                     <div class="md:col-span-3">
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Klausul Syarat &amp; Ketentuan Pengiriman Kargo</label>
-                        <textarea name="surat_jalan_terms" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">{{ \App\Models\SystemSetting::get('surat_jalan_terms', '1. Segel kontainer/koli wajib dalam keadaan utuh saat serah terima. 2. Penerima wajib membubuhkan stempel resmi, tanda tangan, nama jelas & jam terima barang pada lembar putih. 3. Klaim kerusakan/kekurangan kargo harus dicatat langsung di lembar surat jalan sebelum truk meninggalkan lokasi.') }}</textarea>
+                        <label for="sj_terms" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Klausul Syarat &amp; Ketentuan Pengiriman Kargo</label>
+                        <textarea id="sj_terms" name="surat_jalan_terms" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">{{ \App\Models\SystemSetting::get('surat_jalan_terms', '1. Segel kontainer/koli wajib dalam keadaan utuh saat serah terima. 2. Penerima wajib membubuhkan stempel resmi, tanda tangan, nama jelas & jam terima barang pada lembar putih. 3. Klaim kerusakan/kekurangan kargo harus dicatat langsung di lembar surat jalan sebelum truk meninggalkan lokasi.') }}</textarea>
                     </div>
                 </div>
             </div>
@@ -1401,7 +1356,7 @@
                     ]);
                 }
             @endphp
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 dark:border-white/10 p-6 sm:p-8 shadow-sm space-y-6">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6 space-y-6">
                 <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/10">
                     <div>
                         <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -1541,7 +1496,7 @@
                                         <span class="text-[11px] font-semibold" :class="showSmtp ? 'text-[#0284c7] dark:text-sky-400' : 'text-slate-400'" x-text="showSmtp ? 'Dedicated SMTP Aktif' : 'Default .env'"></span>
                                     </div>
 
-                                    <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 dark:border-white/10 shadow-xs">
+                                    <div x-show="showSmtp" x-transition class="mt-3 space-y-2.5 p-3.5 rounded-xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08]">
                                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                             <div class="sm:col-span-2">
                                                 <label class="block font-semibold text-slate-700 dark:text-slate-300 text-[11px] mb-1">SMTP Host</label>
@@ -1616,98 +1571,92 @@
             </div>
 
             <!-- 3. RETENSI ARSIP 10 TAHUN & JADWAL BACKUP -->
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
-                <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6">
+                <div class="flex items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/[0.08] mb-5">
                     <div>
-                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                            <i data-lucide="archive" class="w-5 h-5 text-purple-600"></i>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="archive" class="w-5 h-5 text-purple-600 dark:text-purple-400"></i>
                             <span>Backup Otomatis Harian &amp; Retensi 10 Tahun</span>
                         </h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Kepatuhan regulasi penyimpanan arsip perpajakan (UU KUP No. 28/2007) dan dokumen pabean.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Kepatuhan regulasi penyimpanan arsip perpajakan (UU KUP No. 28/2007) dan dokumen pabean.</p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 font-mono">
-                        MoM Poin 11
-                    </span>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Masa Retensi Arsip Dokumen</label>
+                        <label for="backup_retention_years" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Masa Retensi Arsip Dokumen</label>
                         <div class="relative">
-                            <input type="number" step="any" name="backup_retention_years" min="1" max="30"
+                            <input id="backup_retention_years" type="number" step="any" name="backup_retention_years" min="1" max="30"
                                    value="{{ \App\Models\SystemSetting::get('backup_retention_years', 10) }}"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none">
-                            <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs text-slate-400 pointer-events-none">Tahun</span>
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                            <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs text-slate-500 dark:text-slate-400 pointer-events-none">Tahun</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1">Standar wajib: <strong>10 Tahun</strong> (Surat Jalan, Invoice, Dokumen Pabean).</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Standar wajib: <strong>10 Tahun</strong> (Surat Jalan, Invoice, Dokumen Pabean).</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Waktu Eksekusi Backup Harian Otomatis</label>
-                        <input type="text" name="backup_schedule_time" 
+                        <label for="backup_schedule_time" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Waktu Eksekusi Backup Harian Otomatis</label>
+                        <input id="backup_schedule_time" type="text" name="backup_schedule_time"
                                value="{{ \App\Models\SystemSetting::get('backup_schedule_time', '01:00 WIB') }}"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none">
-                        <p class="text-[11px] text-slate-400 mt-1">Dijalankan otomatis oleh background scheduler.</p>
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Dijalankan otomatis oleh background scheduler.</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Status Manifest Retensi Aktif</label>
-                        <div class="p-2.5 rounded-xl bg-purple-50/60 border border-purple-100 text-purple-800 text-xs font-mono">
+                        <span class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Status Manifest Retensi Aktif</span>
+                        <div class="p-2.5 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/40 text-purple-800 dark:text-purple-300 text-xs font-mono">
                             Retensi s/d: <strong>{{ date('d F Y', strtotime('+10 years')) }}</strong>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1">storage/app/backups/archive_10yr/</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">storage/app/backups/archive_10yr/</p>
                     </div>
                 </div>
             </div>
 
             <!-- 4. PENGATURAN DEPOSIT KLIEN -->
-            <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-sm">
-                <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+            <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6">
+                <div class="flex items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/[0.08] mb-5">
                     <div>
-                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                            <i data-lucide="wallet" class="w-5 h-5 text-amber-600"></i>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="wallet" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
                             <span>Rekening Penampung Deposit Klien</span>
                         </h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Penetapan rekening khusus escrow / dana talangan pabean yang disetorkan klien.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Penetapan rekening khusus escrow / dana talangan pabean yang disetorkan klien.</p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 font-mono">
-                        MoM Poin 5
-                    </span>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Keterangan Rekening Penampung Deposit</label>
-                    <input type="text" name="deposit_rekening_tujuan" 
+                    <label for="deposit_rekening_tujuan" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Keterangan Rekening Penampung Deposit</label>
+                    <input id="deposit_rekening_tujuan" type="text" name="deposit_rekening_tujuan"
                            value="{{ \App\Models\SystemSetting::get('deposit_rekening_tujuan', 'BCA a/n Agung Trans Solusindo: 288-8805-333 | Mandiri a/n Agung Trans Solusindo: 118-00156-94481') }}"
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                    <p class="text-[11px] text-slate-400 mt-1">Rekening ini otomatis disarankan saat staf menginput bukti setoran deposit baru dari klien.</p>
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Rekening ini otomatis disarankan saat staf menginput bukti setoran deposit baru dari klien.</p>
                 </div>
             </div>
 
             <!-- Tombol Simpan -->
             <div class="flex items-center justify-end gap-3 pt-2">
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center gap-2 cursor-pointer">
-                    <i data-lucide="save" class="w-4 h-4 text-emerald-400"></i>
-                    <span>Simpan Seluruh Konfigurasi MoM</span>
+                <button type="submit" class="btn-apple-filled !min-h-[44px] flex items-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>Simpan Konfigurasi Operasional</span>
                 </button>
             </div>
         </form>
 
         <!-- Eksekusi Snapshot Manual Backup 10 Tahun (Emergency / On-Demand Action) -->
-        <div class="bg-purple-50/60 rounded-3xl p-6 sm:p-8 border border-purple-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div class="bg-purple-50/60 dark:bg-purple-950/20 rounded-2xl p-5 sm:p-6 border border-purple-200/80 dark:border-purple-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
-                <h4 class="text-sm font-bold text-purple-900 flex items-center gap-2">
-                    <i data-lucide="database-backup" class="w-4 h-4 text-purple-600"></i>
+                <h4 class="text-sm font-bold text-purple-900 dark:text-purple-200 flex items-center gap-2">
+                    <i data-lucide="database-backup" class="w-4 h-4 text-purple-600 dark:text-purple-400"></i>
                     <span>Tindakan Langsung: Jalankan Snapshot Backup Database Sekarang</span>
                 </h4>
-                <p class="text-xs text-purple-800 mt-1.5 leading-relaxed max-w-2xl">
+                <p class="text-xs text-purple-800 dark:text-purple-300 mt-1.5 leading-relaxed max-w-2xl">
                     Ambil snapshot basis data dan perbarui berkas indeks manifest retensi 10 tahun seketika tanpa menunggu jadwal tengah malam.
                 </p>
             </div>
 
             <form action="{{ route('setting.backup-now') }}" method="POST" data-confirm="Mulai proses backup database dan pengindeksan dokumen 10 tahun sekarang?">
                 @csrf
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-xs transition-colors active:scale-95 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                <button type="submit" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs transition-colors active:scale-95 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
                     <i data-lucide="play" class="w-3.5 h-3.5"></i>
                     <span>Backup Database Sekarang</span>
                 </button>
@@ -1718,182 +1667,184 @@
     <!-- TAB: PENGATURAN TERPUSAT SELURUH MODUL & FITUR -->
     <div x-show="activeTab === 'feature_modules'" x-cloak class="space-y-6">
         <!-- Quick Links ke Konsol Spesialis -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <a href="{{ route('settings.roles.index') }}" class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
-                <div class="text-xs font-bold text-slate-900">Master Peran RBAC</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Kelola peran &amp; izin granular</div>
-            </a>
-            <a href="{{ route('settings.templates.index') }}" class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
-                <div class="text-xs font-bold text-slate-900">Template Dokumen</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Invoice, Quotation, Surat Jalan</div>
-            </a>
-            <a href="{{ route('config.index') }}" class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
-                <div class="text-xs font-bold text-slate-900">Gateway CEISA 4.0</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Kredensial DJBC, BTKI &amp; Sinkron</div>
-            </a>
-            <a href="{{ route('settings.mcp') }}" class="p-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-slate-200/80 hover:border-sky-400 transition shadow-xs">
-                <div class="text-xs font-bold text-slate-900">MCP &amp; Asisten AI</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Token integrasi AI &amp; HS Code</div>
-            </a>
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+            <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
+                <a href="{{ route('settings.roles.index') }}" class="p-4 hover:bg-slate-50 dark:hover:bg-white/[0.04] transition-colors">
+                    <div class="text-xs font-bold text-slate-900 dark:text-white">Master Peran RBAC</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Kelola peran &amp; izin granular</div>
+                </a>
+                <a href="{{ route('settings.templates.index') }}" class="p-4 hover:bg-slate-50 dark:hover:bg-white/[0.04] transition-colors">
+                    <div class="text-xs font-bold text-slate-900 dark:text-white">Template Dokumen</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Invoice, Quotation, Surat Jalan</div>
+                </a>
+                <a href="{{ route('config.index') }}" class="p-4 hover:bg-slate-50 dark:hover:bg-white/[0.04] transition-colors">
+                    <div class="text-xs font-bold text-slate-900 dark:text-white">Gateway CEISA 4.0</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Kredensial DJBC, BTKI &amp; Sinkron</div>
+                </a>
+                <a href="{{ route('settings.mcp') }}" class="p-4 hover:bg-slate-50 dark:hover:bg-white/[0.04] transition-colors">
+                    <div class="text-xs font-bold text-slate-900 dark:text-white">MCP &amp; Asisten AI</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Token integrasi AI &amp; HS Code</div>
+                </a>
+            </div>
         </div>
 
-        <form action="{{ route('setting.features.update') }}" method="POST" class="bg-white dark:bg-[#1C1C1E] rounded-3xl border border-slate-200/80 shadow-sm p-6 space-y-6 text-xs">
+        <form action="{{ route('setting.features.update') }}" method="POST" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6 space-y-6 text-xs">
             @csrf
-            <div class="border-b border-slate-100 pb-4">
-                <h3 class="text-sm font-bold text-slate-900">Pusat Pengaturan Modul Bisnis Enterprise</h3>
-                <p class="text-[11px] text-slate-500 mt-0.5">Seluruh parameter operasional Core Bisnis, Salesman Tracking, HRM, Finance/Accounting, dan CRM dikendalikan dari satu tempat.</p>
+            <div class="border-b border-black/[0.06] dark:border-white/[0.08] pb-4">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Pusat Pengaturan Modul Bisnis Enterprise</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Seluruh parameter operasional Core Bisnis, Salesman Tracking, HRM, Finance/Accounting, dan CRM dikendalikan dari satu tempat.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <!-- Core Bisnis & Ekstraksi -->
-                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3">
-                    <h4 class="font-bold text-slate-900">1. Core Bisnis &amp; Ekstraksi Dokumen</h4>
-                    <label class="flex items-center gap-2 cursor-pointer">
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] space-y-3">
+                    <h4 class="font-bold text-slate-900 dark:text-white">1. Core Bisnis &amp; Ekstraksi Dokumen</h4>
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
                         <input type="checkbox" name="core_auto_dedup_items" value="1" {{ $featureSettings['core_auto_dedup_items'] ? 'checked' : '' }} class="rounded text-sky-600">
                         <span>Deduplikasi otomatis item kargo lintas dokumen (Invoice/PL/COO)</span>
                     </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
                         <input type="checkbox" name="core_block_duplicate_bl" value="1" {{ $featureSettings['core_block_duplicate_bl'] ? 'checked' : '' }} class="rounded text-sky-600">
                         <span>Deteksi &amp; peringatkan B/L duplikat antar proyek</span>
                     </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
                         <input type="checkbox" name="core_ai_extraction_enabled" value="1" {{ $featureSettings['core_ai_extraction_enabled'] ? 'checked' : '' }} class="rounded text-sky-600">
                         <span>Izinkan ekstraksi AI Hybrid pada dokumen scan</span>
                     </label>
                     <div>
-                        <label class="flex items-center gap-2 cursor-pointer mb-2">
+                        <label class="flex items-center gap-2 cursor-pointer mb-2 text-slate-700 dark:text-slate-300">
                             <input type="checkbox" name="document_require_review_approval" value="1" {{ $featureSettings['document_require_review_approval'] ? 'checked' : '' }} class="rounded text-sky-600">
                             <span>Wajibkan Approval Draft PIB/PEB (Customer atau SPV/Manager) sebelum penagihan/billing</span>
                         </label>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Default Free Time Kontainer (Hari)</label>
-                        <input type="number" step="any" name="core_default_free_time_days" value="{{ $featureSettings['core_default_free_time_days'] }}" min="0" max="60" class="w-32 px-3 py-1.5 rounded-xl border border-slate-200">
+                        <label for="core_default_free_time_days" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Default Free Time Kontainer (Hari)</label>
+                        <input id="core_default_free_time_days" type="number" step="any" name="core_default_free_time_days" value="{{ $featureSettings['core_default_free_time_days'] }}" min="0" max="60" class="w-32 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                     </div>
                 </div>
 
                 <!-- Salesman Tracking & Absensi Lapangan -->
-                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3">
-                    <h4 class="font-bold text-slate-900">2. Salesman Tracking &amp; Absensi Lapangan</h4>
-                    <label class="flex items-center gap-2 cursor-pointer">
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] space-y-3">
+                    <h4 class="font-bold text-slate-900 dark:text-white">2. Salesman Tracking &amp; Absensi Lapangan</h4>
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
                         <input type="checkbox" name="hrm_allow_field_attendance" value="1" {{ $featureSettings['hrm_allow_field_attendance'] ? 'checked' : '' }} class="rounded text-sky-600">
                         <span>Izinkan absensi mode lapangan untuk tim SALES/FIELD/TRAFFIC/DO</span>
                     </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
                         <input type="checkbox" name="hrm_block_mock_gps" value="1" {{ $featureSettings['hrm_block_mock_gps'] ? 'checked' : '' }} class="rounded text-sky-600">
                         <span>Tandai tidak valid jika terdeteksi Mock GPS</span>
                     </label>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Radius Geofence Klien (m)</label>
-                            <input type="number" step="any" name="sales_geofence_radius_m" value="{{ $featureSettings['sales_geofence_radius_m'] }}" min="50" max="5000" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="sales_geofence_radius_m" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Radius Geofence Klien (m)</label>
+                            <input id="sales_geofence_radius_m" type="number" step="any" name="sales_geofence_radius_m" value="{{ $featureSettings['sales_geofence_radius_m'] }}" min="50" max="5000" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Interval Ping GPS (detik)</label>
-                            <input type="number" step="any" name="sales_ping_interval_sec" value="{{ $featureSettings['sales_ping_interval_sec'] }}" min="10" max="600" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="sales_ping_interval_sec" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Interval Ping GPS (detik)</label>
+                            <input id="sales_ping_interval_sec" type="number" step="any" name="sales_ping_interval_sec" value="{{ $featureSettings['sales_ping_interval_sec'] }}" min="10" max="600" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                     </div>
                 </div>
 
                 <!-- HRM & Payroll -->
-                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3">
-                    <h4 class="font-bold text-slate-900">3. HRM &amp; Penggajian</h4>
-                    <label class="flex items-center gap-2 cursor-pointer">
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] space-y-3">
+                    <h4 class="font-bold text-slate-900 dark:text-white">3. HRM &amp; Penggajian</h4>
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
                         <input type="checkbox" name="hrm_payroll_auto_journal" value="1" {{ $featureSettings['hrm_payroll_auto_journal'] ? 'checked' : '' }} class="rounded text-sky-600">
                         <span>Posting jurnal payroll otomatis ke Buku Besar</span>
                     </label>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Dispensasi Keterlambatan (Menit)</label>
-                            <input type="number" step="any" name="hrm_grace_period_minutes" value="{{ $featureSettings['hrm_grace_period_minutes'] }}" min="0" max="120" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="hrm_grace_period_minutes" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Dispensasi Keterlambatan (Menit)</label>
+                            <input id="hrm_grace_period_minutes" type="number" step="any" name="hrm_grace_period_minutes" value="{{ $featureSettings['hrm_grace_period_minutes'] }}" min="0" max="120" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Denda Telat / 10 Menit (Rp)</label>
-                            <input type="number" name="hrm_late_fine_per_10m_idr" value="{{ $featureSettings['hrm_late_fine_per_10m_idr'] }}" min="0" step="any" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="hrm_late_fine_per_10m_idr" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Denda Telat / 10 Menit (Rp)</label>
+                            <input id="hrm_late_fine_per_10m_idr" type="number" name="hrm_late_fine_per_10m_idr" value="{{ $featureSettings['hrm_late_fine_per_10m_idr'] }}" min="0" step="any" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Cut-Off Absensi</label>
-                            <input type="number" step="any" name="hrm_cutoff_day" value="{{ $featureSettings['hrm_cutoff_day'] }}" min="1" max="28" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="hrm_cutoff_day" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tanggal Cut-Off Absensi</label>
+                            <input id="hrm_cutoff_day" type="number" step="any" name="hrm_cutoff_day" value="{{ $featureSettings['hrm_cutoff_day'] }}" min="1" max="28" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jam Pulang WFO Sabtu</label>
-                            <input type="text" name="hrm_saturday_end_time" value="{{ $featureSettings['hrm_saturday_end_time'] }}" placeholder="12:00" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <label for="hrm_saturday_end_time" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Jam Pulang WFO Sabtu</label>
+                            <input id="hrm_saturday_end_time" type="text" name="hrm_saturday_end_time" value="{{ $featureSettings['hrm_saturday_end_time'] }}" placeholder="12:00" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Insentif WFO Sabtu (Rp)</label>
-                            <input type="number" name="hrm_saturday_incentive_idr" value="{{ $featureSettings['hrm_saturday_incentive_idr'] }}" min="0" step="any" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="hrm_saturday_incentive_idr" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Insentif WFO Sabtu (Rp)</label>
+                            <input id="hrm_saturday_incentive_idr" type="number" name="hrm_saturday_incentive_idr" value="{{ $featureSettings['hrm_saturday_incentive_idr'] }}" min="0" step="any" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Lembur/Jam &amp; Uang Makan (>2j)</label>
+                            <label for="hrm_overtime_hourly_idr" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Lembur/Jam &amp; Uang Makan (&gt;2j)</label>
                             <div class="flex gap-1.5">
-                                <input type="number" name="hrm_overtime_hourly_idr" value="{{ $featureSettings['hrm_overtime_hourly_idr'] }}" min="0" step="any" class="w-1/2 px-2 py-1.5 rounded-xl border border-slate-200" title="Insentif Lembur / Jam">
-                                <input type="number" name="hrm_overtime_meal_idr" value="{{ $featureSettings['hrm_overtime_meal_idr'] }}" min="0" step="any" class="w-1/2 px-2 py-1.5 rounded-xl border border-slate-200" title="Uang Makan Lembur >2 jam">
+                                <input id="hrm_overtime_hourly_idr" type="number" name="hrm_overtime_hourly_idr" value="{{ $featureSettings['hrm_overtime_hourly_idr'] }}" min="0" step="any" class="w-1/2 px-2 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums" title="Insentif Lembur / Jam" aria-label="Insentif Lembur per Jam">
+                                <input type="number" name="hrm_overtime_meal_idr" value="{{ $featureSettings['hrm_overtime_meal_idr'] }}" min="0" step="any" class="w-1/2 px-2 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums" title="Uang Makan Lembur >2 jam" aria-label="Uang Makan Lembur lebih dari 2 jam">
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Finance, Accounting & CRM -->
-                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3">
-                    <h4 class="font-bold text-slate-900">4. Finance, Pajak (PPN/PPh), Accounting &amp; CRM</h4>
-                    <label class="flex items-center gap-2 cursor-pointer">
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] space-y-3">
+                    <h4 class="font-bold text-slate-900 dark:text-white">4. Finance, Pajak (PPN/PPh), Accounting &amp; CRM</h4>
+                    <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
                         <input type="checkbox" name="finance_auto_lock_closed_period" value="1" {{ $featureSettings['finance_auto_lock_closed_period'] ? 'checked' : '' }} class="rounded text-sky-600">
                         <span>Kunci jurnal otomatis setelah tutup buku periode</span>
                     </label>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">TOP Invoice Default (Hari)</label>
-                            <input type="number" step="any" name="finance_default_payment_terms_days" value="{{ $featureSettings['finance_default_payment_terms_days'] }}" min="0" max="180" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="finance_default_payment_terms_days" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">TOP Invoice Default (Hari)</label>
+                            <input id="finance_default_payment_terms_days" type="number" step="any" name="finance_default_payment_terms_days" value="{{ $featureSettings['finance_default_payment_terms_days'] }}" min="0" max="180" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPN Umum (%)</label>
-                            <input type="number" step="any" name="finance_ppn_rate_pct" value="{{ $featureSettings['finance_ppn_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="finance_ppn_rate_pct" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tarif PPN Umum (%)</label>
+                            <input id="finance_ppn_rate_pct" type="number" step="any" name="finance_ppn_rate_pct" value="{{ $featureSettings['finance_ppn_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPN Jasa Forwarding (%)</label>
-                            <input type="number" step="any" name="finance_ppn_jasa_rate_pct" value="{{ $featureSettings['finance_ppn_jasa_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="finance_ppn_jasa_rate_pct" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tarif PPN Jasa Forwarding (%)</label>
+                            <input id="finance_ppn_jasa_rate_pct" type="number" step="any" name="finance_ppn_jasa_rate_pct" value="{{ $featureSettings['finance_ppn_jasa_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPh 23 Jasa (%)</label>
-                            <input type="number" step="any" name="finance_pph23_rate_pct" value="{{ $featureSettings['finance_pph23_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="finance_pph23_rate_pct" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tarif PPh 23 Jasa (%)</label>
+                            <input id="finance_pph23_rate_pct" type="number" step="any" name="finance_pph23_rate_pct" value="{{ $featureSettings['finance_pph23_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarif PPh Final / Alternatif (%)</label>
-                            <input type="number" step="any" name="finance_pph_final_rate_pct" value="{{ $featureSettings['finance_pph_final_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="finance_pph_final_rate_pct" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Tarif PPh Final / Alternatif (%)</label>
+                            <input id="finance_pph_final_rate_pct" type="number" step="any" name="finance_pph_final_rate_pct" value="{{ $featureSettings['finance_pph_final_rate_pct'] }}" min="0" max="25" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Min. Surat Kuasa PPJK (Hari)</label>
-                            <input type="number" step="any" name="crm_surat_kuasa_min_days" value="{{ $featureSettings['crm_surat_kuasa_min_days'] }}" min="0" max="365" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="crm_surat_kuasa_min_days" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Min. Surat Kuasa PPJK (Hari)</label>
+                            <input id="crm_surat_kuasa_min_days" type="number" step="any" name="crm_surat_kuasa_min_days" value="{{ $featureSettings['crm_surat_kuasa_min_days'] }}" min="0" max="365" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                         <div class="col-span-2">
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Maks. Diskon Tanpa Approval (%)</label>
-                            <input type="number" step="any" name="crm_max_discount_without_approval_pct" value="{{ $featureSettings['crm_max_discount_without_approval_pct'] }}" min="0" max="100" class="w-full px-3 py-1.5 rounded-xl border border-slate-200">
+                            <label for="crm_max_discount_without_approval_pct" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Maks. Diskon Tanpa Approval (%)</label>
+                            <input id="crm_max_discount_without_approval_pct" type="number" step="any" name="crm_max_discount_without_approval_pct" value="{{ $featureSettings['crm_max_discount_without_approval_pct'] }}" min="0" max="100" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums">
                         </div>
                     </div>
                 </div>
 
                 <!-- Integrasi Google Calendar OAuth -->
-                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3 md:col-span-2">
-                    <h4 class="font-bold text-slate-900">5. Integrasi Google Calendar (OAuth 2.0)</h4>
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] space-y-3 md:col-span-2">
+                    <h4 class="font-bold text-slate-900 dark:text-white">5. Integrasi Google Calendar (OAuth 2.0)</h4>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Google OAuth Client ID</label>
-                            <input type="text" name="google_calendar_client_id" value="{{ $featureSettings['google_calendar_client_id'] }}" placeholder="xxx.apps.googleusercontent.com" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <label for="google_calendar_client_id" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Google OAuth Client ID</label>
+                            <input id="google_calendar_client_id" type="text" name="google_calendar_client_id" value="{{ $featureSettings['google_calendar_client_id'] }}" placeholder="xxx.apps.googleusercontent.com" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Google OAuth Client Secret</label>
-                            <input type="password" name="google_calendar_client_secret" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['google_calendar_client_secret']) ? '•••••••• (Tersimpan - kosongkan jika tetap)' : 'GOCSPX-...' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <label for="google_calendar_client_secret" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Google OAuth Client Secret</label>
+                            <input id="google_calendar_client_secret" type="password" name="google_calendar_client_secret" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['google_calendar_client_secret']) ? '•••••••• (Tersimpan - kosongkan jika tetap)' : 'GOCSPX-...' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                         </div>
                     </div>
-                    <p class="text-[11px] text-slate-500">Redirect URI: <code class="bg-slate-200/70 px-1.5 py-0.5 rounded">{{ route('calendar.google.callback') }}</code></p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Redirect URI: <code class="bg-slate-200/70 dark:bg-white/10 px-1.5 py-0.5 rounded text-slate-800 dark:text-slate-200">{{ route('calendar.google.callback') }}</code></p>
                 </div>
 
                 <!-- Integrasi Radar Live Pelayaran (AIS) & Penerbangan (ADS-B / Flight Status) -->
-                <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/60 space-y-3 md:col-span-2">
-                    <h4 class="font-bold text-slate-900">6. Live Radar Tracking Pelayaran (AIS) &amp; Penerbangan (ADS-B / Flight API)</h4>
-                    <p class="text-[11px] text-slate-500">Pelayaran laut menggunakan <code class="bg-slate-200/70 px-1 rounded">ais.openwaters.io</code> (Open API gratis tanpa kunci untuk bendera kapal, posisi &amp; ETA) dan penerbangan menggunakan <code class="bg-slate-200/70 px-1 rounded">api.adsb.lol</code> &amp; <code class="bg-slate-200/70 px-1 rounded">OpenSky Network</code> tanpa kunci.</p>
+                <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] space-y-3 md:col-span-2">
+                    <h4 class="font-bold text-slate-900 dark:text-white">6. Live Radar Tracking Pelayaran (AIS) &amp; Penerbangan (ADS-B / Flight API)</h4>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Pelayaran laut menggunakan <code class="bg-slate-200/70 dark:bg-white/10 px-1 rounded">ais.openwaters.io</code> (Open API gratis tanpa kunci untuk bendera kapal, posisi &amp; ETA) dan penerbangan menggunakan <code class="bg-slate-200/70 dark:bg-white/10 px-1 rounded">api.adsb.lol</code> &amp; <code class="bg-slate-200/70 dark:bg-white/10 px-1 rounded">OpenSky Network</code> tanpa kunci.</p>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Provider Marine AIS</label>
-                            <select name="radar_ais_provider" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white dark:bg-[#2C2C2E]">
+                            <label for="radar_ais_provider" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Provider Marine AIS</label>
+                            <select id="radar_ais_provider" name="radar_ais_provider" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                                 <option value="openwaters" {{ $featureSettings['radar_ais_provider'] === 'openwaters' ? 'selected' : '' }}>Open Waters AIS (GRATIS - Tanpa API Key)</option>
                                 <option value="aisstream" {{ $featureSettings['radar_ais_provider'] === 'aisstream' ? 'selected' : '' }}>AISStream.io (Legacy WebSocket)</option>
                                 <option value="datalastic" {{ $featureSettings['radar_ais_provider'] === 'datalastic' ? 'selected' : '' }}>Datalastic Maritime API</option>
@@ -1903,26 +1854,26 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Endpoint URL Marine AIS</label>
-                            <input type="url" name="radar_ais_api_url" value="{{ $featureSettings['radar_ais_api_url'] }}" placeholder="https://ais.openwaters.io (Gratis Tanpa Key)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <label for="radar_ais_api_url" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Endpoint URL Marine AIS</label>
+                            <input id="radar_ais_api_url" type="url" name="radar_ais_api_url" value="{{ $featureSettings['radar_ais_api_url'] }}" placeholder="https://ais.openwaters.io (Gratis Tanpa Key)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Marine AIS API Key / Token</label>
-                            <input type="password" name="radar_ais_api_key" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_ais_api_key']) ? '•••••••• (Tersimpan - kosongkan jika tetap)' : 'API Key Provider AIS' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <label for="radar_ais_api_key" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Marine AIS API Key / Token</label>
+                            <input id="radar_ais_api_key" type="password" name="radar_ais_api_key" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_ais_api_key']) ? '•••••••• (Tersimpan - kosongkan jika tetap)' : 'API Key Provider AIS' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Flight Status API URL (Opsional)</label>
-                            <input type="url" name="radar_flight_api_url" value="{{ $featureSettings['radar_flight_api_url'] }}" placeholder="https://api.aviationstack.com/v1/flights" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <label for="radar_flight_api_url" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Flight Status API URL (Opsional)</label>
+                            <input id="radar_flight_api_url" type="url" name="radar_flight_api_url" value="{{ $featureSettings['radar_flight_api_url'] }}" placeholder="https://api.aviationstack.com/v1/flights" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Flight Status API Key (Opsional)</label>
-                            <input type="password" name="radar_flight_api_key" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_flight_api_key']) ? '•••••••• (Tersimpan - kosongkan jika tetap)' : 'AviationStack / AirLabs Key' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 font-mono">
+                            <label for="radar_flight_api_key" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">Flight Status API Key (Opsional)</label>
+                            <input id="radar_flight_api_key" type="password" name="radar_flight_api_key" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_flight_api_key']) ? '•••••••• (Tersimpan - kosongkan jika tetap)' : 'AviationStack / AirLabs Key' }}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">OpenSky Username / Password (Opsional)</label>
+                            <label for="radar_opensky_username" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">OpenSky Username / Password (Opsional)</label>
                             <div class="grid grid-cols-2 gap-1.5">
-                                <input type="text" name="radar_opensky_username" value="{{ $featureSettings['radar_opensky_username'] }}" placeholder="User" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 font-mono">
-                                <input type="password" name="radar_opensky_password" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_opensky_password']) ? '••••••••' : 'Pass' }}" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 font-mono">
+                                <input id="radar_opensky_username" type="text" name="radar_opensky_username" value="{{ $featureSettings['radar_opensky_username'] }}" placeholder="User" aria-label="OpenSky Username" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
+                                <input type="password" name="radar_opensky_password" value="" autocomplete="new-password" placeholder="{{ !empty($secretStatus['radar_opensky_password']) ? '••••••••' : 'Pass' }}" aria-label="OpenSky Password" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono">
                             </div>
                         </div>
                     </div>
@@ -1930,7 +1881,7 @@
             </div>
 
             <div class="flex justify-end pt-2">
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs cursor-pointer">
+                <button type="submit" class="btn-apple-filled !min-h-[44px]">
                     Simpan Pengaturan Seluruh Fitur
                 </button>
             </div>
