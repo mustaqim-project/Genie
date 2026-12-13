@@ -40,6 +40,38 @@
         </x-slot>
     </x-module-header>
 
+    @php
+        $coaTotal = $accounts->count();
+        $coaAsset = $accounts->where('type', 'ASSET')->count();
+        $coaLiabEq = $accounts->whereIn('type', ['LIABILITY', 'EQUITY'])->count();
+        $coaRevExp = $accounts->whereIn('type', ['REVENUE', 'EXPENSE'])->count();
+    @endphp
+    <section aria-label="Ringkasan Chart of Accounts"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Akun COA</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">{{ number_format($coaTotal) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Struktur akun aktif &amp; nonaktif</div>
+            </div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Akun Aset (1-xxxx)</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-[#0284c7] dark:text-[#38bdf8]">{{ number_format($coaAsset) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Saldo normal Debit</div>
+            </div>
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Kewajiban &amp; Ekuitas (2/3-xxxx)</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">{{ number_format($coaLiabEq) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Saldo normal Kredit</div>
+            </div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Pendapatan &amp; Beban (4/5-xxxx)</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">{{ number_format($coaRevExp) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Akun nominal Laba Rugi</div>
+            </div>
+        </div>
+    </section>
+
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4">
         <form method="GET" action="{{ route('accounting.coa.index') }}" class="flex flex-wrap items-center gap-2 text-xs">
             <input type="text" name="search" aria-label="Cari kode atau nama akun COA" value="{{ request('search') }}" placeholder="Cari kode akun atau nama akun..." class="input-apple !h-9 !text-xs flex-1 min-w-[200px]">
@@ -64,6 +96,7 @@
                         <th class="px-4 py-3">Kode Akun</th>
                         <th class="px-4 py-3">Nama Akun</th>
                         <th class="px-4 py-3">Tipe</th>
+                        <th class="px-4 py-3 text-center">Saldo Normal</th>
                         <th class="px-4 py-3">Induk</th>
                         <th class="px-4 py-3 text-center">Jurnal / Biaya</th>
                         <th class="px-4 py-3 text-center">Status</th>
@@ -81,6 +114,12 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 font-mono text-[11px] text-slate-700 dark:text-slate-300">{{ $acc->type }}</td>
+                        <td class="px-4 py-3 text-center">
+                            @php $isDebitNormal = in_array($acc->type, ['ASSET', 'EXPENSE'], true); @endphp
+                            <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $isDebitNormal ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300' : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300' }}">
+                                {{ $isDebitNormal ? 'Debit' : 'Kredit' }}
+                            </span>
+                        </td>
                         <td class="px-4 py-3 text-slate-500 dark:text-slate-400 font-mono text-[11px]">{{ $acc->parent ? $acc->parent->code . ' - ' . $acc->parent->name : '-' }}</td>
                         <td class="px-4 py-3 text-center font-mono tabular-nums text-slate-700 dark:text-slate-300">{{ $acc->journal_lines_count }} / {{ $acc->master_cost_items_count }}</td>
                         <td class="px-4 py-3 text-center">
@@ -128,7 +167,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada akun COA ditemukan.</td>
+                        <td colspan="8" class="px-4 py-8 text-center text-slate-500 dark:text-slate-400">Belum ada akun COA ditemukan.</td>
                     </tr>
                     @endforelse
                 </tbody>

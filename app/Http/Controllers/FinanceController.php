@@ -159,10 +159,23 @@ class FinanceController extends Controller implements HasMiddleware
             ->where(fn ($q) => $q->whereNull('note_type')->orWhere('note_type', '!=', 'CREDIT_NOTE'))
             ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(sisa_tagihan_idr, 0) > 0 THEN sisa_tagihan_idr WHEN COALESCE(paid_amount_idr, 0) <= 0 THEN total_tagihan_idr ELSE 0 END), 0) as total')
             ->value('total');
+        $totalAp = (float) \App\Models\VendorBill::withSum('payments', 'amount')
+            ->whereNotIn('status', ['PAID', 'VOID', 'CANCELLED', 'REJECTED'])
+            ->get()
+            ->sum(fn ($b) => max(0.0, (float) $b->amount - (float) ($b->payments_sum_amount ?? 0)));
         $totalBilling = (float) CeisaDocument::whereNotNull('kode_billing')->sum('total_billing');
         $totalCashBank = (float) \App\Models\CashBankTransaction::sum('amount');
+        $pendingApprovalsCount = (int) \App\Models\ExpenseRequest::where('status', 'PENDING')->count()
+            + (int) \App\Models\DoPaymentRequest::where('status', '!=', 'PAID')->count();
 
-        return view('finance.index', compact('invoices', 'totalAr', 'totalBilling', 'totalCashBank'));
+        return view('finance.index', compact(
+            'invoices',
+            'totalAr',
+            'totalAp',
+            'totalBilling',
+            'totalCashBank',
+            'pendingApprovalsCount'
+        ));
     }
 
     /**

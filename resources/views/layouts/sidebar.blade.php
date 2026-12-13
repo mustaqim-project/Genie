@@ -349,6 +349,13 @@
             <div x-show="!sidebarCollapsed" class="px-2.5 pt-2 mb-1.5 text-[11px] font-semibold text-black/45 dark:text-white/45">
                 Finance
             </div>
+            <a href="{{ route('finance.index') }}"
+               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
+               class="{{ $navLinkBase }} {{ request()->routeIs('finance.index') ? $navLinkActive : $navLinkIdle }}"
+               title="Ringkasan Finance &amp; Treasury Korporasi">
+                <i data-lucide="pie-chart" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.index') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                <span x-show="!sidebarCollapsed" class="truncate">Finance &amp; Treasury</span>
+            </a>
             <a href="{{ route('finance.invoices.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('finance.invoices.*') ? $navLinkActive : $navLinkIdle }}"
@@ -386,10 +393,24 @@
             </a>
             <a href="{{ route('finance.cash-bank.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
-               class="{{ $navLinkBase }} {{ request()->routeIs('finance.cash-bank.*') ? $navLinkActive : $navLinkIdle }}"
-               title="Kas, Rekening Bank, Mutasi &amp; Rekonsiliasi">
-                <i data-lucide="landmark" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.cash-bank.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+               class="{{ $navLinkBase }} {{ request()->routeIs('finance.cash-bank.index') ? $navLinkActive : $navLinkIdle }}"
+               title="Kas, Rekening Bank &amp; Mutasi">
+                <i data-lucide="landmark" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.cash-bank.index') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">Kas &amp; Rekening Bank</span>
+            </a>
+            <a href="{{ route('finance.cash-bank.recon.index') }}"
+               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
+               class="{{ $navLinkBase }} {{ request()->routeIs('finance.cash-bank.recon.*') ? $navLinkActive : $navLinkIdle }}"
+               title="Rekonsiliasi Rekening Koran BCA &amp; Mandiri">
+                <i data-lucide="git-compare" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.cash-bank.recon.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                <span x-show="!sidebarCollapsed" class="truncate">Rekonsiliasi Bank</span>
+            </a>
+            <a href="{{ route('finance.reports') }}"
+               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
+               class="{{ $navLinkBase }} {{ request()->routeIs('finance.reports*') ? $navLinkActive : $navLinkIdle }}"
+               title="Pusat Laporan Keuangan &amp; Arus Kas">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('finance.reports*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                <span x-show="!sidebarCollapsed" class="truncate">Pusat Laporan Keuangan</span>
             </a>
         </div>
         @endif
@@ -406,10 +427,17 @@
             </div>
             <a href="{{ route('accounting.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
-               class="{{ $navLinkBase }} {{ request()->routeIs('accounting.index', 'accounting.journals*') ? $navLinkActive : $navLinkIdle }}"
+               class="{{ $navLinkBase }} {{ request()->routeIs('accounting.index', 'accounting.journals*') && request('tab') !== 'cash_flow' ? $navLinkActive : $navLinkIdle }}"
                title="Akuntansi, Jurnal Umum, Neraca &amp; Buku Besar">
-                <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('accounting.index', 'accounting.journals*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('accounting.index', 'accounting.journals*') && request('tab') !== 'cash_flow' ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">Akuntansi &amp; Jurnal</span>
+            </a>
+            <a href="{{ route('accounting.index', ['tab' => 'cash_flow']) }}"
+               :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
+               class="{{ $navLinkBase }} {{ request()->routeIs('accounting.index') && request('tab') === 'cash_flow' ? $navLinkActive : $navLinkIdle }}"
+               title="Laporan Arus Kas Korporasi (PSAK 2)">
+                <i data-lucide="arrow-left-right" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('accounting.index') && request('tab') === 'cash_flow' ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
+                <span x-show="!sidebarCollapsed" class="truncate">Arus Kas (PSAK 2)</span>
             </a>
             <a href="{{ route('accounting.governance.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"

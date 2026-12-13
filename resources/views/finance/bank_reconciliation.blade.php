@@ -22,6 +22,39 @@
         </x-slot>
     </x-module-header>
 
+    @php
+        $reconBatchCount = $batches->count();
+        $reconMatched = (int) $batches->sum('matched_count');
+        $reconUnmatched = (int) $batches->sum('unmatched_count');
+        $reconTotalLines = (int) $batches->sum('total_lines');
+        $reconMatchPct = $reconTotalLines > 0 ? round(($reconMatched / $reconTotalLines) * 100, 1) : 0;
+    @endphp
+    <section aria-label="Ringkasan Rekonsiliasi Bank"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Batch Mutasi</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">{{ number_format($reconBatchCount) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Rekening koran terunggah</div>
+            </div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Baris Cocok (Matched)</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">{{ number_format($reconMatched) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Tingkat kecocokan {{ $reconMatchPct }}%</div>
+            </div>
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Belum Cocok (Unmatched)</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ $reconUnmatched > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($reconUnmatched) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Perlu verifikasi manual</div>
+            </div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Mutasi Sistem Unreconciled</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-[#0284c7] dark:text-[#38bdf8]">{{ number_format($unreconciledSystemTrx->count()) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Siap dicocokkan ke rekening koran</div>
+            </div>
+        </div>
+    </section>
+
     <!-- Form Import Rekening Koran -->
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/[0.08]">
         <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Impor Rekening Koran (CSV / XLSX)</h2>

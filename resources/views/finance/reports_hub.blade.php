@@ -19,6 +19,29 @@
                 <input type="date" name="date_to" aria-label="Tanggal selesai" value="{{ $dateTo }}" class="h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
                 <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">Filter</button>
             </form>
+            <x-action-menu label="Laporan PSAK" size="md" :width="235">
+                <a href="{{ route('accounting.index', ['tab' => 'pnl']) }}" class="action-menu-item">
+                    <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Laba Rugi (P&amp;L)</span>
+                </a>
+                <a href="{{ route('accounting.index', ['tab' => 'balance_sheet']) }}" class="action-menu-item">
+                    <i data-lucide="scale" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Neraca (Balance Sheet)</span>
+                </a>
+                <a href="{{ route('accounting.index', ['tab' => 'cash_flow']) }}" class="action-menu-item">
+                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                    <span>Arus Kas (PSAK 2)</span>
+                </a>
+                <a href="{{ route('accounting.index', ['tab' => 'trial_balance']) }}" class="action-menu-item">
+                    <i data-lucide="table" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                    <span>Neraca Saldo (Trial Balance)</span>
+                </a>
+                <div class="action-menu-divider"></div>
+                <button type="button" onclick="window.print()" class="action-menu-item">
+                    <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                    <span>Cetak Ringkasan</span>
+                </button>
+            </x-action-menu>
         </x-slot>
     </x-module-header>
 

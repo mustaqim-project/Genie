@@ -401,6 +401,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [AccountingController::class, 'index'])->name('index');
         Route::get('/export-ledger', [AccountingController::class, 'exportLedger'])->name('export-ledger');
         Route::get('/export-trial-balance', [AccountingController::class, 'exportTrialBalance'])->name('export-trial-balance');
+        Route::get('/export-cash-flow', [AccountingController::class, 'exportCashFlow'])->name('export-cash-flow');
         Route::post('/manual-entry', [AccountingController::class, 'storeManualEntry'])->name('manual-entry');
         Route::post('/reverse/{id}', [AccountingController::class, 'reverseEntry'])->name('reverse');
         Route::post('/close-period', [AccountingController::class, 'closePeriod'])->name('close-period');

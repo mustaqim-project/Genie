@@ -2,6 +2,7 @@
 
 namespace App\Services\Accounting;
 
+use App\Models\CashBankTransaction;
 use App\Models\ChartOfAccount;
 use App\Models\ClientInvoice;
 use App\Models\VendorBill;
@@ -250,5 +251,91 @@ class EnterpriseFinanceService
         }
 
         return 'over_90';
+    }
+
+    /**
+     * Laporan Arus Kas (Cash Flow Statement - PSAK 2 Metode Langsung) dari mutasi Kas & Bank.
+     */
+    public function getCashFlowStatement(Carbon $dateFrom, Carbon $dateTo): array
+    {
+        $openingCash = (float) CashBankTransaction::whereDate('trx_date', '<', $dateFrom->toDateString())->sum('amount');
+
+        $transactions = CashBankTransaction::whereDate('trx_date', '>=', $dateFrom->toDateString())
+            ->whereDate('trx_date', '<=', $dateTo->toDateString())
+            ->whereNotIn('ref_type', ['TRANSFER_IN', 'TRANSFER_OUT'])
+            ->get();
+
+        $operatingBuckets = [
+            'Penerimaan dari Pelanggan (Invoice & Piutang)' => 0.0,
+            'Penerimaan Deposit & Uang Muka Klien' => 0.0,
+            'Pembayaran Billing Pabean (MPN G3)' => 0.0,
+            'Pembayaran Hutang Vendor & Pelayaran (AP)' => 0.0,
+            'Pembayaran DO Pelayaran & Operasional' => 0.0,
+            'Pengeluaran Expense & Kas Operasional' => 0.0,
+            'Pengembalian Deposit Klien (Refund)' => 0.0,
+            'Penerimaan / Pengeluaran Operasional Lainnya' => 0.0,
+        ];
+
+        $investingBuckets = [
+            'Perolehan / Pelepasan Aset Tetap & Investasi' => 0.0,
+        ];
+
+        $financingBuckets = [
+            'Saldo Awal / Setoran Modal & Pendanaan' => 0.0,
+        ];
+
+        foreach ($transactions as $trx) {
+            $amt = (float) $trx->amount;
+            $ref = strtoupper((string) ($trx->ref_type ?? 'MANUAL_CASH'));
+
+            if (in_array($ref, ['ASSET_PURCHASE', 'ASSET_SALE', 'INVESTING'], true)) {
+                $investingBuckets['Perolehan / Pelepasan Aset Tetap & Investasi'] += $amt;
+                continue;
+            }
+
+            if (in_array($ref, ['OPENING_BALANCE', 'EQUITY_INJECTION', 'LOAN', 'DIVIDEND', 'FINANCING'], true)) {
+                $financingBuckets['Saldo Awal / Setoran Modal & Pendanaan'] += $amt;
+                continue;
+            }
+
+            match ($ref) {
+                'CLIENT_INVOICE', 'CLIENT_INVOICE_PAYMENT' => $operatingBuckets['Penerimaan dari Pelanggan (Invoice & Piutang)'] += $amt,
+                'CLIENT_DEPOSIT' => $operatingBuckets['Penerimaan Deposit & Uang Muka Klien'] += $amt,
+                'CUSTOMS_BILLING' => $operatingBuckets['Pembayaran Billing Pabean (MPN G3)'] += $amt,
+                'VENDOR_BILL' => $operatingBuckets['Pembayaran Hutang Vendor & Pelayaran (AP)'] += $amt,
+                'DO_PAYMENT' => $operatingBuckets['Pembayaran DO Pelayaran & Operasional'] += $amt,
+                'EXPENSE_REQUEST' => $operatingBuckets['Pengeluaran Expense & Kas Operasional'] += $amt,
+                'CLIENT_DEPOSIT_REFUND' => $operatingBuckets['Pengembalian Deposit Klien (Refund)'] += $amt,
+                default => $operatingBuckets['Penerimaan / Pengeluaran Operasional Lainnya'] += $amt,
+            };
+        }
+
+        $formatRows = static fn (array $buckets): array => collect($buckets)
+            ->filter(fn ($v) => abs((float) $v) > 0.001)
+            ->map(fn ($v, $label) => ['label' => $label, 'amount' => (float) $v])
+            ->values()
+            ->all();
+
+        $operatingRows = $formatRows($operatingBuckets);
+        $investingRows = $formatRows($investingBuckets);
+        $financingRows = $formatRows($financingBuckets);
+
+        $netOperating = (float) array_sum($operatingBuckets);
+        $netInvesting = (float) array_sum($investingBuckets);
+        $netFinancing = (float) array_sum($financingBuckets);
+        $netChange = $netOperating + $netInvesting + $netFinancing;
+        $endingCash = $openingCash + $netChange;
+
+        return [
+            'opening_cash' => $openingCash,
+            'operating_rows' => $operatingRows,
+            'net_operating' => $netOperating,
+            'investing_rows' => $investingRows,
+            'net_investing' => $netInvesting,
+            'financing_rows' => $financingRows,
+            'net_financing' => $netFinancing,
+            'net_change' => $netChange,
+            'ending_cash' => $endingCash,
+        ];
     }
 }

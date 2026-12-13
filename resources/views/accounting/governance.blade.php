@@ -24,6 +24,39 @@
         </x-slot>
     </x-module-header>
 
+    @php
+        $govAssetCount = $assets->count();
+        $govBookValue = (float) $assets->sum('book_value');
+        $govBudgetTarget = (float) ($budgets->sum('budget_amount_idr') ?? 0);
+        $govBudgetReal = (float) ($budgets->sum('realized_amount_idr') ?? 0);
+        $govBudgetPct = $govBudgetTarget > 0 ? round(($govBudgetReal / $govBudgetTarget) * 100, 1) : 0;
+    @endphp
+    <section aria-label="Ringkasan Aset &amp; Tata Kelola"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Aset Tetap Aktif</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">{{ number_format($govAssetCount) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Terdaftar di neraca aset</div>
+            </div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Nilai Buku Bersih</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-[#0284c7] dark:text-[#38bdf8]">Rp {{ number_format($govBookValue, 0, ',', '.') }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Setelah akumulasi penyusutan</div>
+            </div>
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Anggaran RKAP</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">Rp {{ number_format($govBudgetTarget, 0, ',', '.') }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Plafon anggaran tahunan</div>
+            </div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Serapan Realisasi RKAP</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ $govBudgetPct > 100 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}">{{ $govBudgetPct }}%</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Rp {{ number_format($govBudgetReal, 0, ',', '.') }} terealisasi</div>
+            </div>
+        </div>
+    </section>
+
     <div class="inline-flex flex-wrap gap-1 p-1 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] text-xs font-semibold">
         <button type="button" @click="tab = 'depreciation'"
                 :class="tab === 'depreciation' ? 'bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"

@@ -29,7 +29,20 @@
                 <span>Export Jurnal CSV</span>
             </a>
 
-            <x-action-menu label="Lainnya" size="md" :width="226">
+            <x-action-menu label="Lainnya" size="md" :width="240">
+                <a href="{{ route('accounting.export-trial-balance', ['date_from' => $dateFrom->format('Y-m-d'), 'date_to' => $dateTo->format('Y-m-d')]) }}" class="action-menu-item">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
+                    <span>Export Neraca Saldo CSV</span>
+                </a>
+                <a href="{{ route('accounting.export-cash-flow', ['date_from' => $dateFrom->format('Y-m-d'), 'date_to' => $dateTo->format('Y-m-d')]) }}" class="action-menu-item">
+                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
+                    <span>Export Arus Kas CSV</span>
+                </a>
+                <button type="button" onclick="window.print()" class="action-menu-item">
+                    <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true"></i>
+                    <span>Cetak Laporan (Print / PDF)</span>
+                </button>
+                <div class="action-menu-divider"></div>
                 <a href="{{ route('accounting.coa.index') }}" class="action-menu-item">
                     <i data-lucide="book-open" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                     <span>Chart of Accounts (COA)</span>
@@ -139,6 +152,11 @@
                 class="cursor-pointer">
             7. Faktur Pajak Project &amp; Coretax ({{ ($projectTaxInvoices ?? collect())->count() }})
         </button>
+        <button type="button" @click="currentTab = 'cash_flow'"
+                :class="currentTab === 'cash_flow' ? 'border-[#0284c7] text-[#0284c7] dark:text-[#38bdf8] border-b-2 font-bold pb-2.5' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white pb-2.5'"
+                class="cursor-pointer">
+            8. Arus Kas (PSAK 2)
+        </button>
     </div>
 
     <!-- ========================================================================= -->
@@ -147,8 +165,9 @@
     <div x-show="currentTab === 'pnl'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden p-6 text-xs">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-black/[0.06] dark:border-white/[0.08] gap-2">
             <div>
-                <h2 class="font-bold text-sm text-slate-900 dark:text-white">Laporan Laba Rugi Komprehensif (Income Statement)</h2>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Periode: {{ $dateFrom->translatedFormat('d F Y') }} s/d {{ $dateTo->translatedFormat('d F Y') }}</p>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-[#0284c7] dark:text-[#38bdf8]">PT Agung Trans Solusindo &bull; PSAK 1</div>
+                <h2 class="font-bold text-sm text-slate-900 dark:text-white mt-0.5">Laporan Laba Rugi Komprehensif (Income Statement)</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Periode: {{ $dateFrom->translatedFormat('d F Y') }} s/d {{ $dateTo->translatedFormat('d F Y') }} &bull; Disajikan dalam Rupiah (IDR)</p>
             </div>
             <span class="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-bold text-[11px] self-start sm:self-auto tabular-nums">
                 Gross Margin: {{ $grossMarginPct }}% | Net Margin: {{ $netMarginPct }}%
@@ -246,15 +265,26 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- TAB 2: NERACA KEUANGAN (BALANCE SHEET) -->
+    <!-- TAB 2: NERACA KEUANGAN (BALANCE SHEET - PSAK 1 KLASIFIKASI KORPORASI)    -->
     <!-- ========================================================================= -->
     <div x-show="currentTab === 'balance_sheet'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden p-6 text-xs" x-cloak>
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-black/[0.06] dark:border-white/[0.08] gap-2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-black/[0.06] dark:border-white/[0.08] gap-3">
             <div>
-                <h2 class="font-bold text-sm text-slate-900 dark:text-white">Neraca Posisi Keuangan (Balance Sheet)</h2>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Per Tanggal: {{ $dateTo->translatedFormat('d F Y') }}</p>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-[#0284c7] dark:text-[#38bdf8]">PT Agung Trans Solusindo &bull; PSAK 1</div>
+                <h2 class="font-bold text-sm text-slate-900 dark:text-white mt-0.5">Laporan Posisi Keuangan (Balance Sheet)</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Per Tanggal: {{ $dateTo->translatedFormat('d F Y') }} &bull; Disajikan dalam Rupiah (IDR)</p>
             </div>
-            <div>
+            <div class="flex flex-wrap items-center gap-2">
+                @if($currentRatio !== null)
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 font-mono font-semibold text-[11px] tabular-nums">
+                        Current Ratio: {{ number_format($currentRatio, 2, ',', '.') }}x
+                    </span>
+                @endif
+                @if($debtToEquityRatio !== null)
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 font-mono font-semibold text-[11px] tabular-nums">
+                        DER: {{ number_format($debtToEquityRatio, 2, ',', '.') }}x
+                    </span>
+                @endif
                 @if($isBalanceSheetBalanced)
                     <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-bold text-[11px]">
                         <i data-lucide="check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
@@ -271,20 +301,47 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <!-- SISI KIRI: ASET (1-xxxx) -->
-            <div class="space-y-4">
+            <div class="space-y-5">
                 <div class="pb-2 border-b-2 border-slate-900 dark:border-white/30 font-bold text-slate-900 dark:text-white text-xs flex justify-between">
                     <span>ASET (AKTIVA)</span>
                     <span>JUMLAH (IDR)</span>
                 </div>
-                
-                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-                    @foreach($assetAccounts as $acc)
-                        <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
-                            <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
-                            <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
-                        </div>
-                    @endforeach
+
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 mb-1">Aset Lancar (Current Assets)</div>
+                    <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                        @forelse($currentAssets as $acc)
+                            <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
+                                <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
+                                <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
+                            </div>
+                        @empty
+                            <div class="py-2 px-2 text-slate-400 italic">Tidak ada akun aset lancar.</div>
+                        @endforelse
+                    </div>
+                    <div class="flex items-center justify-between pt-2.5 mt-1 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-slate-800 dark:text-slate-200 px-2">
+                        <span>Total Aset Lancar</span>
+                        <span class="font-mono tabular-nums">Rp {{ number_format($totalCurrentAssets, 0, ',', '.') }}</span>
+                    </div>
                 </div>
+
+                @if($nonCurrentAssets->isNotEmpty())
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 mb-1">Aset Tidak Lancar (Non-Current Assets)</div>
+                    <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                        @foreach($nonCurrentAssets as $acc)
+                            <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
+                                <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
+                                <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="flex items-center justify-between pt-2.5 mt-1 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-slate-800 dark:text-slate-200 px-2">
+                        <span>Total Aset Tidak Lancar</span>
+                        <span class="font-mono tabular-nums">Rp {{ number_format($totalNonCurrentAssets, 0, ',', '.') }}</span>
+                    </div>
+                </div>
+                @endif
 
                 <div class="p-4 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/50 flex items-center justify-between font-bold text-xs mt-6">
                     <span class="text-sky-900 dark:text-sky-200 font-bold">TOTAL ASET</span>
@@ -297,20 +354,43 @@
             <!-- SISI KANAN: KEWAJIBAN & EKUITAS (2-xxxx & 3-xxxx) -->
             <div class="space-y-6">
                 <!-- KEWAJIBAN -->
-                <div>
+                <div class="space-y-4">
                     <div class="pb-2 border-b-2 border-slate-900 dark:border-white/30 font-bold text-slate-900 dark:text-white text-xs flex justify-between">
                         <span>KEWAJIBAN &amp; HUTANG (PASIVA)</span>
                         <span>JUMLAH (IDR)</span>
                     </div>
-                    
-                    <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] mt-2">
-                        @foreach($liabilityAccounts as $acc)
-                            <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
-                                <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
-                                <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
-                            </div>
-                        @endforeach
+
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 mb-1">Kewajiban Jangka Pendek (Current Liabilities)</div>
+                        <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                            @forelse($currentLiabilities as $acc)
+                                <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
+                                    <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
+                                    <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
+                                </div>
+                            @empty
+                                <div class="py-2 px-2 text-slate-400 italic">Tidak ada akun kewajiban jangka pendek.</div>
+                            @endforelse
+                        </div>
+                        <div class="flex items-center justify-between pt-2.5 mt-1 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-slate-800 dark:text-slate-200 px-2">
+                            <span>Total Kewajiban Jangka Pendek</span>
+                            <span class="font-mono tabular-nums">Rp {{ number_format($totalCurrentLiabilities, 0, ',', '.') }}</span>
+                        </div>
                     </div>
+
+                    @if($nonCurrentLiabilities->isNotEmpty())
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 mb-1">Kewajiban Jangka Panjang (Non-Current)</div>
+                        <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                            @foreach($nonCurrentLiabilities as $acc)
+                                <div class="flex items-center justify-between py-2 text-slate-700 dark:text-slate-300 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] px-2 rounded-lg">
+                                    <span class="font-mono text-slate-500 dark:text-slate-400 text-[11px]">{{ $acc->code }} - <span class="text-slate-800 dark:text-slate-200 font-sans font-medium">{{ $acc->name }}</span></span>
+                                    <span class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">Rp {{ number_format($acc->total_amount, 0, ',', '.') }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endif
 
                     <div class="flex items-center justify-between pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-slate-800 dark:text-slate-200 text-xs px-2">
                         <span>Total Kewajiban</span>
@@ -724,6 +804,118 @@
     </div>
 
     <!-- ========================================================================= -->
+    <!-- TAB 8: LAPORAN ARUS KAS (CASH FLOW STATEMENT - PSAK 2 METODE LANGSUNG)    -->
+    <!-- ========================================================================= -->
+    <div x-show="currentTab === 'cash_flow'" x-cloak class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden p-6 text-xs space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/[0.08] gap-2">
+            <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-[#0284c7] dark:text-[#38bdf8]">PT Agung Trans Solusindo &bull; PSAK 2</div>
+                <h2 class="font-bold text-sm text-slate-900 dark:text-white mt-0.5">Laporan Arus Kas (Cash Flow Statement — Metode Langsung)</h2>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Periode: {{ $dateFrom->translatedFormat('d F Y') }} s/d {{ $dateTo->translatedFormat('d F Y') }} &bull; Disajikan dalam Rupiah (IDR)</p>
+            </div>
+            <a href="{{ route('accounting.export-cash-flow', ['date_from' => $dateFrom->format('Y-m-d'), 'date_to' => $dateTo->format('Y-m-d')]) }}"
+               class="btn-apple-gray !h-8 !px-3 !text-[11px] self-start sm:self-auto">
+                <i data-lucide="download" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>Export Arus Kas CSV</span>
+            </a>
+        </div>
+
+        <div class="space-y-5">
+            <!-- I. Aktivitas Operasi -->
+            <div>
+                <div class="flex items-center justify-between font-bold text-slate-900 dark:text-white pb-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11px]">
+                    <span>I. Arus Kas dari Aktivitas Operasi (Operating Activities)</span>
+                    <span>Jumlah (IDR)</span>
+                </div>
+                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] mt-2">
+                    @forelse($cashFlow['operating_rows'] ?? [] as $row)
+                        <div class="flex items-center justify-between py-2 px-2 text-slate-700 dark:text-slate-300">
+                            <span>{{ $row['label'] }}</span>
+                            <span class="font-mono font-semibold tabular-nums {{ $row['amount'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                {{ $row['amount'] < 0 ? '(Rp ' . number_format(abs($row['amount']), 0, ',', '.') . ')' : 'Rp ' . number_format($row['amount'], 0, ',', '.') }}
+                            </span>
+                        </div>
+                    @empty
+                        <div class="py-2 px-2 text-slate-400 italic">Belum ada mutasi kas aktivitas operasi pada periode ini.</div>
+                    @endforelse
+                </div>
+                <div class="flex items-center justify-between pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-slate-900 dark:text-white px-2">
+                    <span>Arus Kas Bersih dari Aktivitas Operasi</span>
+                    <span class="font-mono text-sm tabular-nums {{ ($cashFlow['net_operating'] ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                        {{ ($cashFlow['net_operating'] ?? 0) < 0 ? '(Rp ' . number_format(abs($cashFlow['net_operating']), 0, ',', '.') . ')' : 'Rp ' . number_format($cashFlow['net_operating'] ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- II. Aktivitas Investasi -->
+            <div>
+                <div class="flex items-center justify-between font-bold text-slate-900 dark:text-white pb-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11px]">
+                    <span>II. Arus Kas dari Aktivitas Investasi (Investing Activities)</span>
+                    <span>Jumlah (IDR)</span>
+                </div>
+                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] mt-2">
+                    @forelse($cashFlow['investing_rows'] ?? [] as $row)
+                        <div class="flex items-center justify-between py-2 px-2 text-slate-700 dark:text-slate-300">
+                            <span>{{ $row['label'] }}</span>
+                            <span class="font-mono font-semibold tabular-nums {{ $row['amount'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                {{ $row['amount'] < 0 ? '(Rp ' . number_format(abs($row['amount']), 0, ',', '.') . ')' : 'Rp ' . number_format($row['amount'], 0, ',', '.') }}
+                            </span>
+                        </div>
+                    @empty
+                        <div class="py-2 px-2 text-slate-400 italic">Tidak ada aktivitas investasi pada periode ini.</div>
+                    @endforelse
+                </div>
+                <div class="flex items-center justify-between pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-slate-900 dark:text-white px-2">
+                    <span>Arus Kas Bersih dari Aktivitas Investasi</span>
+                    <span class="font-mono text-sm tabular-nums">Rp {{ number_format($cashFlow['net_investing'] ?? 0, 0, ',', '.') }}</span>
+                </div>
+            </div>
+
+            <!-- III. Aktivitas Pendanaan -->
+            <div>
+                <div class="flex items-center justify-between font-bold text-slate-900 dark:text-white pb-2 border-b border-black/[0.08] dark:border-white/[0.1] text-[11px]">
+                    <span>III. Arus Kas dari Aktivitas Pendanaan (Financing Activities)</span>
+                    <span>Jumlah (IDR)</span>
+                </div>
+                <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06] mt-2">
+                    @forelse($cashFlow['financing_rows'] ?? [] as $row)
+                        <div class="flex items-center justify-between py-2 px-2 text-slate-700 dark:text-slate-300">
+                            <span>{{ $row['label'] }}</span>
+                            <span class="font-mono font-semibold tabular-nums {{ $row['amount'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                {{ $row['amount'] < 0 ? '(Rp ' . number_format(abs($row['amount']), 0, ',', '.') . ')' : 'Rp ' . number_format($row['amount'], 0, ',', '.') }}
+                            </span>
+                        </div>
+                    @empty
+                        <div class="py-2 px-2 text-slate-400 italic">Tidak ada aktivitas pendanaan pada periode ini.</div>
+                    @endforelse
+                </div>
+                <div class="flex items-center justify-between pt-3 mt-2 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-slate-900 dark:text-white px-2">
+                    <span>Arus Kas Bersih dari Aktivitas Pendanaan</span>
+                    <span class="font-mono text-sm tabular-nums">Rp {{ number_format($cashFlow['net_financing'] ?? 0, 0, ',', '.') }}</span>
+                </div>
+            </div>
+
+            <!-- Ringkasan Posisi Kas -->
+            <div class="rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/10 p-4 space-y-2">
+                <div class="flex items-center justify-between text-slate-700 dark:text-slate-300">
+                    <span class="font-semibold">Kenaikan / (Penurunan) Bersih Kas &amp; Setara Kas</span>
+                    <span class="font-mono font-bold tabular-nums {{ ($cashFlow['net_change'] ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                        {{ ($cashFlow['net_change'] ?? 0) < 0 ? '(Rp ' . number_format(abs($cashFlow['net_change']), 0, ',', '.') . ')' : 'Rp ' . number_format($cashFlow['net_change'] ?? 0, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                    <span>Saldo Kas &amp; Bank Awal Periode</span>
+                    <span class="font-mono tabular-nums">Rp {{ number_format($cashFlow['opening_cash'] ?? 0, 0, ',', '.') }}</span>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-black/[0.08] dark:border-white/[0.1] font-bold text-sm text-slate-900 dark:text-white">
+                    <span>SALDO KAS &amp; BANK AKHIR PERIODE</span>
+                    <span class="font-mono text-base text-[#0284c7] dark:text-[#38bdf8] tabular-nums">Rp {{ number_format($cashFlow['ending_cash'] ?? 0, 0, ',', '.') }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
     <!-- MANAJEMEN PERIODE AKUNTANSI (TUTUP BUKU & BUKA KEMBALI PERIODE)           -->
     <!-- ========================================================================= -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden p-6 text-xs space-y-5">
@@ -875,7 +1067,7 @@
 
             <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2">
                 <button type="button" onclick="document.getElementById('modalManualEntry').classList.add('hidden')" class="btn-apple-gray w-full sm:w-auto">Batal</button>
-                <button type="submit" class="btn-apple-filled w-full sm:w-auto">Posting Jurnal Manual</button>
+                <button type="submit" id="manualEntrySubmitBtn" class="btn-apple-filled w-full sm:w-auto">Posting Jurnal Manual</button>
             </div>
         </form>
     </div>
@@ -897,6 +1089,7 @@ function addManualEntryLine() {
     cInput.value = '0';
     container.appendChild(clone);
     manualLineIndex++;
+    updateManualEntryTotals();
 }
 
 function updateManualEntryTotals() {
@@ -904,12 +1097,27 @@ function updateManualEntryTotals() {
     let credit = 0;
     document.querySelectorAll('.manual-debit').forEach(el => { debit += parseFloat(el.value || 0); });
     document.querySelectorAll('.manual-credit').forEach(el => { credit += parseFloat(el.value || 0); });
+    const diff = Math.abs(debit - credit);
+    const isBalanced = debit > 0 && diff < 0.05;
     const statusEl = document.getElementById('manualEntryBalanceStatus');
+    const submitBtn = document.getElementById('manualEntrySubmitBtn');
     if (statusEl) {
-        statusEl.textContent = 'Debit: Rp ' + debit.toLocaleString('id-ID') + ' | Kredit: Rp ' + credit.toLocaleString('id-ID');
+        const badge = debit === 0 && credit === 0
+            ? ''
+            : (isBalanced ? ' • SEIMBANG' : ' • SELISIH: Rp ' + diff.toLocaleString('id-ID'));
+        statusEl.textContent = 'Debit: Rp ' + debit.toLocaleString('id-ID') + ' | Kredit: Rp ' + credit.toLocaleString('id-ID') + badge;
+        statusEl.className = 'font-mono font-bold ' + (isBalanced
+            ? 'text-emerald-600 dark:text-emerald-400'
+            : (debit === 0 && credit === 0 ? 'text-slate-700 dark:text-slate-200' : 'text-rose-600 dark:text-rose-400'));
+    }
+    if (submitBtn) {
+        submitBtn.disabled = !isBalanced;
+        submitBtn.classList.toggle('opacity-50', !isBalanced);
+        submitBtn.classList.toggle('cursor-not-allowed', !isBalanced);
     }
 }
 
+document.addEventListener('DOMContentLoaded', updateManualEntryTotals);
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
         document.getElementById('modalManualEntry')?.classList.add('hidden');

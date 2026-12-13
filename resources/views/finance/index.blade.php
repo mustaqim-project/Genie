@@ -10,14 +10,22 @@
         :breadcrumbs="[['label' => 'Finance & Treasury']]"
     >
         <x-slot name="actions">
-            <x-action-menu label="Lainnya" size="md" :width="225">
+            <x-action-menu label="Lainnya" size="md" :width="235">
                 <a href="{{ route('finance.cash-bank.index') }}" class="action-menu-item">
                     <i data-lucide="landmark" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
                     <span>Cash &amp; Bank</span>
                 </a>
+                <a href="{{ route('finance.cash-bank.recon.index') }}" class="action-menu-item">
+                    <i data-lucide="git-compare" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Rekonsiliasi Bank</span>
+                </a>
                 <a href="{{ route('finance.bills.index') }}" class="action-menu-item">
                     <i data-lucide="receipt" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i>
                     <span>Accounts Payable (AP)</span>
+                </a>
+                <a href="{{ route('finance.approvals') }}" class="action-menu-item">
+                    <i data-lucide="banknote" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                    <span>Expense &amp; Pencairan Kas</span>
                 </a>
                 <a href="{{ route('finance.deposits.index') }}" class="action-menu-item">
                     <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
@@ -26,6 +34,15 @@
                 <a href="{{ route('finance.pnl') }}" class="action-menu-item">
                     <i data-lucide="coins" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
                     <span>Job Profit &amp; Loss (P&amp;L)</span>
+                </a>
+                <div class="action-menu-divider"></div>
+                <a href="{{ route('finance.tax.index') }}" class="action-menu-item">
+                    <i data-lucide="percent" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
+                    <span>Pajak &amp; e-Faktur Coretax</span>
+                </a>
+                <a href="{{ route('finance.reports') }}" class="action-menu-item">
+                    <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                    <span>Pusat Laporan Keuangan</span>
                 </a>
             </x-action-menu>
             <a href="{{ route('finance.invoices.index') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
@@ -38,27 +55,27 @@
     {{-- Unified Seamless Metric Strip --}}
     <section aria-label="Ringkasan Keuangan"
              class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
-        <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
             <div class="p-4 sm:p-5">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Piutang Berjalan (AR)</span>
                     <i data-lucide="clock" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true"></i>
                 </div>
-                <div class="mt-1.5 text-2xl font-semibold font-mono tracking-tight tabular-nums {{ ($totalAr ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">
+                <div class="mt-1.5 text-xl sm:text-2xl font-semibold font-mono tracking-tight tabular-nums {{ ($totalAr ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">
                     Rp {{ number_format($totalAr, 0, ',', '.') }}
                 </div>
                 <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Tagihan klien belum lunas</div>
             </div>
 
-            <div class="p-4 sm:p-5">
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Billing Pabean Terbayar</span>
-                    <i data-lucide="shield-check" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true"></i>
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Hutang Vendor (AP)</span>
+                    <i data-lucide="receipt" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true"></i>
                 </div>
-                <div class="mt-1.5 text-2xl font-semibold font-mono tracking-tight tabular-nums {{ ($totalBilling ?? 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white' }}">
-                    Rp {{ number_format($totalBilling, 0, ',', '.') }}
+                <div class="mt-1.5 text-xl sm:text-2xl font-semibold font-mono tracking-tight tabular-nums {{ ($totalAp ?? 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white' }}">
+                    Rp {{ number_format($totalAp ?? 0, 0, ',', '.') }}
                 </div>
-                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">NTPN MPN G3 terverifikasi</div>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Kewajiban vendor belum lunas</div>
             </div>
 
             <div class="p-4 sm:p-5">
@@ -66,11 +83,58 @@
                     <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Likuiditas Kas &amp; Bank</span>
                     <i data-lucide="wallet" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true"></i>
                 </div>
-                <div class="mt-1.5 text-2xl font-semibold font-mono tracking-tight tabular-nums {{ ($totalCashBank ?? 0) > 0 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-900 dark:text-white' }}">
+                <div class="mt-1.5 text-xl sm:text-2xl font-semibold font-mono tracking-tight tabular-nums {{ ($totalCashBank ?? 0) > 0 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-900 dark:text-white' }}">
                     Rp {{ number_format($totalCashBank, 0, ',', '.') }}
                 </div>
                 <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Saldo seluruh rekening aktif</div>
             </div>
+
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Billing Pabean Terbayar</span>
+                    <i data-lucide="shield-check" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true"></i>
+                </div>
+                <div class="mt-1.5 text-xl sm:text-2xl font-semibold font-mono tracking-tight tabular-nums {{ ($totalBilling ?? 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white' }}">
+                    Rp {{ number_format($totalBilling, 0, ',', '.') }}
+                </div>
+                <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">NTPN MPN G3 terverifikasi</div>
+            </div>
+        </div>
+    </section>
+
+    {{-- Navigasi Cepat Modul Finance & Treasury --}}
+    <section aria-label="Menu Keuangan Korporasi"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <a href="{{ route('finance.invoices.index') }}" class="p-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors flex items-center gap-2.5">
+                <i data-lucide="file-text" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
+                <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">Piutang (AR)</span>
+            </a>
+            <a href="{{ route('finance.bills.index') }}" class="p-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors flex items-center gap-2.5">
+                <i data-lucide="receipt" class="w-4 h-4 text-rose-500 shrink-0"></i>
+                <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">Hutang (AP)</span>
+            </a>
+            <a href="{{ route('finance.cash-bank.index') }}" class="p-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors flex items-center gap-2.5">
+                <i data-lucide="landmark" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">Kas &amp; Bank</span>
+            </a>
+            <a href="{{ route('finance.approvals') }}" class="p-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="banknote" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                    <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">Otorisasi</span>
+                </span>
+                @if(($pendingApprovalsCount ?? 0) > 0)
+                    <span class="px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 tabular-nums">{{ $pendingApprovalsCount }}</span>
+                @endif
+            </a>
+            <a href="{{ route('finance.tax.index') }}" class="p-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors flex items-center gap-2.5">
+                <i data-lucide="percent" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">Pajak &amp; e-Faktur</span>
+            </a>
+            <a href="{{ route('finance.reports') }}" class="p-3.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors flex items-center gap-2.5">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-600 shrink-0"></i>
+                <span class="font-semibold text-slate-800 dark:text-slate-200 truncate">Pusat Laporan</span>
+            </a>
         </div>
     </section>
 

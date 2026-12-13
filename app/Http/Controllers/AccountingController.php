@@ -18,8 +18,8 @@ class AccountingController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:accounting.view', only: ['index', 'exportLedger', 'exportTrialBalance', 'coaIndex']),
-            new Middleware('permission:accounting.manage', except: ['index', 'exportLedger', 'exportTrialBalance', 'coaIndex']),
+            new Middleware('permission:accounting.view', only: ['index', 'exportLedger', 'exportTrialBalance', 'exportCashFlow', 'coaIndex']),
+            new Middleware('permission:accounting.manage', except: ['index', 'exportLedger', 'exportTrialBalance', 'exportCashFlow', 'coaIndex']),
         ];
     }
 
@@ -135,10 +135,25 @@ class AccountingController extends Controller implements HasMiddleware
         $balanceDifference = abs($totalAssets - ($totalLiabilities + $totalEquity));
         $isBalanceSheetBalanced = $balanceDifference < 1.00;
 
+        // Klasifikasi PSAK 1: Aset Lancar (1-1xxx) vs Tidak Lancar, Kewajiban Jangka Pendek (2-1xxx) vs Jangka Panjang
+        $currentAssets = $assetAccounts->filter(fn ($acc) => str_starts_with((string) $acc->code, '1-1'));
+        $nonCurrentAssets = $assetAccounts->reject(fn ($acc) => str_starts_with((string) $acc->code, '1-1'));
+        $totalCurrentAssets = (float) $currentAssets->sum('total_amount');
+        $totalNonCurrentAssets = (float) $nonCurrentAssets->sum('total_amount');
+
+        $currentLiabilities = $liabilityAccounts->filter(fn ($acc) => str_starts_with((string) $acc->code, '2-1'));
+        $nonCurrentLiabilities = $liabilityAccounts->reject(fn ($acc) => str_starts_with((string) $acc->code, '2-1'));
+        $totalCurrentLiabilities = (float) $currentLiabilities->sum('total_amount');
+        $totalNonCurrentLiabilities = (float) $nonCurrentLiabilities->sum('total_amount');
+
+        $currentRatio = $totalCurrentLiabilities > 0 ? round($totalCurrentAssets / $totalCurrentLiabilities, 2) : null;
+        $debtToEquityRatio = $totalEquity > 0 ? round($totalLiabilities / $totalEquity, 2) : null;
+
         // =========================================================================
-        // 2B. NERACA SALDO (TRIAL BALANCE) & AGING AR / AP (ENTERPRISE)
+        // 2B. NERACA SALDO (TRIAL BALANCE), ARUS KAS (PSAK 2) & AGING AR / AP
         // =========================================================================
         $trialBalance = $enterpriseFinance->getTrialBalance($dateFrom, $dateTo);
+        $cashFlow = $enterpriseFinance->getCashFlowStatement($dateFrom, $dateTo);
         $arAging = $enterpriseFinance->getArAgingSchedule($dateTo);
         $apAging = $enterpriseFinance->getApAgingSchedule($dateTo);
         $periods = \App\Models\AccountingPeriod::orderByDesc('end_date')->get();
@@ -245,8 +260,16 @@ class AccountingController extends Controller implements HasMiddleware
             'netOperatingProfit',
             'netMarginPct',
             'assetAccounts',
+            'currentAssets',
+            'nonCurrentAssets',
+            'totalCurrentAssets',
+            'totalNonCurrentAssets',
             'totalAssets',
             'liabilityAccounts',
+            'currentLiabilities',
+            'nonCurrentLiabilities',
+            'totalCurrentLiabilities',
+            'totalNonCurrentLiabilities',
             'totalLiabilities',
             'capitalPaid',
             'retainedEarnings',
@@ -254,10 +277,13 @@ class AccountingController extends Controller implements HasMiddleware
             'totalEquity',
             'balanceDifference',
             'isBalanceSheetBalanced',
+            'currentRatio',
+            'debtToEquityRatio',
             'journalEntries',
             'allCoas',
             'shipments',
             'trialBalance',
+            'cashFlow',
             'arAging',
             'apAging',
             'periods'
@@ -354,6 +380,46 @@ class AccountingController extends Controller implements HasMiddleware
                     number_format($r['ending_credit'], 2, '.', ''),
                 ]);
             }
+
+            fclose($file);
+        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Export Laporan Arus Kas (Cash Flow Statement - PSAK 2) ke CSV
+     */
+    public function exportCashFlow(Request $request)
+    {
+        $dateFrom = $request->filled('date_from') ? Carbon::parse($request->date_from)->startOfDay() : now()->startOfYear();
+        $dateTo = $request->filled('date_to') ? Carbon::parse($request->date_to)->endOfDay() : now()->endOfDay();
+
+        $cashFlow = app(\App\Services\Accounting\EnterpriseFinanceService::class)->getCashFlowStatement($dateFrom, $dateTo);
+        $fileName = "arus_kas_genie_" . date('Ymd_His') . ".csv";
+
+        return response()->streamDownload(function () use ($cashFlow, $dateFrom, $dateTo) {
+            $file = fopen('php://output', 'w');
+            fputs($file, "\xEF\xBB\xBF");
+            fputcsv($file, ['Laporan Arus Kas (PSAK 2 - Metode Langsung)', $dateFrom->format('Y-m-d') . ' s/d ' . $dateTo->format('Y-m-d')]);
+            fputcsv($file, ['AKTIVITAS', 'KETERANGAN', 'NOMINAL_IDR']);
+
+            foreach ($cashFlow['operating_rows'] as $row) {
+                fputcsv($file, ['OPERASI', $row['label'], number_format($row['amount'], 2, '.', '')]);
+            }
+            fputcsv($file, ['OPERASI', 'Arus Kas Bersih Aktivitas Operasi', number_format($cashFlow['net_operating'], 2, '.', '')]);
+
+            foreach ($cashFlow['investing_rows'] as $row) {
+                fputcsv($file, ['INVESTASI', $row['label'], number_format($row['amount'], 2, '.', '')]);
+            }
+            fputcsv($file, ['INVESTASI', 'Arus Kas Bersih Aktivitas Investasi', number_format($cashFlow['net_investing'], 2, '.', '')]);
+
+            foreach ($cashFlow['financing_rows'] as $row) {
+                fputcsv($file, ['PENDANAAN', $row['label'], number_format($row['amount'], 2, '.', '')]);
+            }
+            fputcsv($file, ['PENDANAAN', 'Arus Kas Bersih Aktivitas Pendanaan', number_format($cashFlow['net_financing'], 2, '.', '')]);
+
+            fputcsv($file, ['RINGKASAN', 'Kenaikan / (Penurunan) Bersih Kas', number_format($cashFlow['net_change'], 2, '.', '')]);
+            fputcsv($file, ['RINGKASAN', 'Saldo Kas Awal Periode', number_format($cashFlow['opening_cash'], 2, '.', '')]);
+            fputcsv($file, ['RINGKASAN', 'Saldo Kas Akhir Periode', number_format($cashFlow['ending_cash'], 2, '.', '')]);
 
             fclose($file);
         }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);

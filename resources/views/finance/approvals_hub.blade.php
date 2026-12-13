@@ -25,6 +25,38 @@
         </x-slot>
     </x-module-header>
 
+    @php
+        $expPendingCount = $expenseRequests->where('status', 'PENDING')->count();
+        $expApprovedSum = (float) $expenseRequests->where('status', 'APPROVED')->sum('amount_idr');
+        $doPendingCount = $doPayments->where('status', '!=', 'PAID')->count();
+        $payrollPendingCount = $payrollRuns->where('status', '!=', 'DISBURSED')->count();
+    @endphp
+    <section aria-label="Ringkasan Otorisasi &amp; Pencairan"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Expense Menunggu Approval</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ $expPendingCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($expPendingCount) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Pengajuan operasional baru</div>
+            </div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Siap Dicairkan (Approved)</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ $expApprovedSum > 0 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-900 dark:text-white' }}">Rp {{ number_format($expApprovedSum, 0, ',', '.') }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Menunggu transfer kas/bank</div>
+            </div>
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Pembayaran DO Pending</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ $doPendingCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($doPendingCount) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Pelayaran &amp; perpanjangan DO</div>
+            </div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Payroll HRD Pending</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ $payrollPendingCount > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($payrollPendingCount) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Menunggu rekap pembayaran</div>
+            </div>
+        </div>
+    </section>
+
     <!-- 1. Form Pengajuan Expense Baru -->
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/[0.08]">
         <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Ajukan Expense Operasional Baru (Traffic / DO / Dokumen)</h2>
@@ -111,14 +143,24 @@
                                 @endif
                             </td>
                             <td class="p-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">Rp {{ number_format((float) $exp->amount_idr, 0, ',', '.') }}</td>
-                            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200">{{ $exp->status }}</span></td>
+                            <td class="p-3">
+                                @php
+                                    $expBadge = match ($exp->status) {
+                                        'PAID' => 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300',
+                                        'APPROVED' => 'bg-sky-100 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300',
+                                        'REJECTED' => 'bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300',
+                                        default => 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300',
+                                    };
+                                @endphp
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $expBadge }}">{{ $exp->status }}</span>
+                            </td>
                             <td class="p-3 text-right space-x-1">
                                 @if($exp->status === 'PENDING')
                                     <form action="{{ route('finance.expenses.approve', $exp->id) }}" method="POST" class="inline">@csrf
-                                        <button type="submit" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Setujui</button>
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Setujui</button>
                                     </form>
-                                    <form action="{{ route('finance.expenses.reject', $exp->id) }}" method="POST" class="inline">@csrf
-                                        <button type="submit" class="px-2.5 py-1 rounded bg-rose-600 text-white text-[11px] font-bold cursor-pointer">Tolak</button>
+                                    <form action="{{ route('finance.expenses.reject', $exp->id) }}" method="POST" class="inline" onsubmit="return confirmSweetAlert(event, 'Tolak pengajuan expense {{ $exp->request_no }}?', { isDanger: true, confirmText: 'Ya, Tolak' });">@csrf
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer">Tolak</button>
                                     </form>
                                 @elseif($exp->status === 'APPROVED')
                                     <form action="{{ route('finance.expenses.pay', $exp->id) }}" method="POST" enctype="multipart/form-data" class="inline-flex flex-wrap items-center justify-end gap-1.5">

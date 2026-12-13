@@ -34,6 +34,38 @@
         </x-slot>
     </x-module-header>
 
+    @php
+        $ciTotal = $items->count();
+        $ciTaxable = $items->where('is_taxable_ppn', true)->count();
+        $ciRembes = $items->where('is_reimbursable', true)->count();
+        $ciActive = $items->where('is_active', true)->count();
+    @endphp
+    <section aria-label="Ringkasan Komponen Biaya"
+             class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] text-xs">
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Komponen Biaya</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">{{ number_format($ciTotal) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Katalog tarif standar</div>
+            </div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Objek PPN (PMK 71/2022)</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-[#0284c7] dark:text-[#38bdf8]">{{ number_format($ciTaxable) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Komponen kena PPN jasa</div>
+            </div>
+            <div class="p-4 sm:p-5">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Talangan / Reimbursable</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-amber-600 dark:text-amber-400">{{ number_format($ciRembes) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Pass-through non-PPN</div>
+            </div>
+            <div class="p-4 sm:p-5 border-l border-black/[0.06] dark:border-white/[0.08] lg:border-l-0">
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Status Aktif</div>
+                <div class="mt-1 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">{{ number_format($ciActive) }}</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Tersedia di invoice &amp; quotation</div>
+            </div>
+        </div>
+    </section>
+
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4">
         <form method="GET" action="{{ route('finance.cost-items.index') }}" class="flex flex-wrap items-center gap-2 text-xs">
             <input type="text" name="search" aria-label="Cari kode atau nama komponen biaya" value="{{ request('search') }}" placeholder="Cari kode atau nama komponen biaya..." class="input-apple !h-9 !text-xs flex-1 min-w-[200px]">
