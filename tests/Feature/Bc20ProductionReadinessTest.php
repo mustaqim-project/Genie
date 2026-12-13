@@ -558,35 +558,212 @@ class Bc20ProductionReadinessTest extends TestCase
 
         $noLartasColCsv = UploadedFile::fake()->createWithContent(
             'tariffs_no_lartas.csv',
-            "Pos Tarif / HS Code,Uraian Barang,Bea Masuk,PPN,PPh\n0101.21.00,Kuda bibit murni,0,11,2.5\n"
+            "Pos Tarif / HS Code,Uraian Barang,Bea Masuk,PPN,PPh\n0102.21.00,Sapi bibit murni,0,11,2.5\n"
         );
         $this->post(route('config.import-hs-tariffs'), ['hs_file' => $noLartasColCsv])->assertRedirect();
 
-        $unverified = \App\Models\HsCode::where('code', '0101.21.00')->firstOrFail();
+        $unverified = \App\Models\HsCode::where('code', '0102.21.00')->firstOrFail();
         $this->assertFalse((bool) $unverified->has_lartas);
         $this->assertNull($unverified->lartas_desc);
 
         // 4. Import CSV dengan "Bebas Lartas" -> has_lartas = false & lartas_desc terisi
         $explicitNonLartasCsv = UploadedFile::fake()->createWithContent(
             'tariffs_explicit_non_lartas.csv',
-            "Pos Tarif / HS Code,Uraian Barang,Bea Masuk,PPN,PPh,Lartas\n0101.29.00,Kuda lainnya,5,11,2.5,Bebas Lartas\n"
+            "Pos Tarif / HS Code,Uraian Barang,Bea Masuk,PPN,PPh,Lartas\n0102.29.00,Sapi lainnya,5,11,2.5,Bebas Lartas\n"
         );
         $this->post(route('config.import-hs-tariffs'), ['hs_file' => $explicitNonLartasCsv])->assertRedirect();
 
-        $verifiedNonLartas = \App\Models\HsCode::where('code', '0101.29.00')->firstOrFail();
+        $verifiedNonLartas = \App\Models\HsCode::where('code', '0102.29.00')->firstOrFail();
         $this->assertFalse((bool) $verifiedNonLartas->has_lartas);
         $this->assertSame('Bebas Lartas (Non-Lartas)', $verifiedNonLartas->lartas_desc);
 
         // 5. CeisaHsCodeService menandai unverified dengan keterangan belum terverifikasi
-        $hsServiceRes = app(\App\Services\Ceisa\CeisaHsCodeService::class)->getTariffAndLartas('0101.21.00', false);
+        $hsServiceRes = app(\App\Services\Ceisa\CeisaHsCodeService::class)->getTariffAndLartas('0102.21.00', false);
         $this->assertFalse($hsServiceRes['lartas_verified']);
         $this->assertStringContainsString('Belum Terverifikasi', $hsServiceRes['lartas']);
 
         // 6. Halaman /config dengan filter unverified menampilkan BELUM VERIFIKASI
         $this->get(route('config.index', ['lartas_filter' => 'unverified']))
             ->assertOk()
-            ->assertSee('0101.21.00')
+            ->assertSee('0102.21.00')
             ->assertSee('BELUM VERIFIKASI')
-            ->assertDontSee('0101.29.00');
+            ->assertDontSee('0102.29.00');
+    }
+
+    public function test_official_ceisa_v2_tarif_hs_schema_reverify_and_insw_json_import(): void
+    {
+        $perm = Permission::firstOrCreate(['code' => 'setting.manage'], ['name' => 'setting.manage', 'module' => 'config']);
+        $docPerm = Permission::firstOrCreate(['code' => 'document.view'], ['name' => 'document.view', 'module' => 'document']);
+        $role = Role::where('code', 'R-SUPER-ADMIN')->firstOrFail();
+        $role->permissions()->syncWithoutDetaching([$perm->id, $docPerm->id]);
+        $this->user->refresh();
+        $this->actingAs($this->user);
+        view()->share('errors', new \Illuminate\Support\ViewErrorBag());
+
+        // 1. Seed 1 legacy curated BTKI 2022 code (DJBC_BTKI_2022) and verify reverifyAll hits official CEISA v2 endpoint with kodeHs + tanggal
+        $legacy = \App\Models\HsCode::updateOrCreate(
+            ['code' => '8427.90.00'],
+            [
+                'description' => 'Hand Pallet Truck Manual',
+                'duty_bm' => 0.0,
+                'duty_ppn' => 11.0,
+                'duty_pph' => 2.5,
+                'duty_bk' => 0.0,
+                'satuan' => 'UNT',
+                'has_lartas' => false,
+                'lartas_desc' => 'Bebas Lartas (Non-Lartas)',
+                'source' => 'DJBC_BTKI_2022',
+            ]
+        );
+        \Illuminate\Support\Facades\DB::table('hs_codes')
+            ->where('id', $legacy->id)
+            ->update(['updated_at' => now()->subDays(30)]);
+
+        config([
+            'ceisa.api.mock_mode' => false,
+            'ceisa.api.api_key' => 'test-key',
+            'ceisa.api.username' => 'test-user',
+            'ceisa.api.password' => 'test-pass',
+            'ceisa.api.auth_url' => 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login',
+            'ceisa.api.base_url' => 'https://apis-gw.beacukai.go.id/v2/openapi',
+        ]);
+        app(\App\Services\Ceisa\CeisaAuthService::class)->clearToken();
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login' => \Illuminate\Support\Facades\Http::response([
+                'access_token' => 'live-fake-jwt-token',
+            ], 200),
+            'https://apis-gw.beacukai.go.id/v2/openapi/tarif-hs*' => \Illuminate\Support\Facades\Http::response([
+                'status' => 'OK',
+                'message' => 'success',
+                'posTarif' => [
+                    ['kodeHs' => '84279000', 'kodeFasilitas' => '00', 'kodeSatuan' => 'UNT', 'kodeJenisTarif' => '1', 'kodeJenisPungutan' => 'BM', 'tarif' => 5],
+                    ['kodeHs' => '84279000', 'kodeFasilitas' => '00', 'kodeSatuan' => 'UNT', 'kodeJenisTarif' => '1', 'kodeJenisPungutan' => 'PPN', 'tarif' => 12],
+                    ['kodeHs' => '84279000', 'kodeFasilitas' => 'API', 'kodeSatuan' => 'UNT', 'kodeJenisTarif' => '1', 'kodeJenisPungutan' => 'PPH', 'tarif' => 2.5],
+                ],
+            ], 200),
+        ]);
+
+        $syncRes = app(\App\Services\Ceisa\CeisaBtkiTariffSyncService::class)->syncPendingFromCeisaApi(10, [], true);
+        $this->assertTrue($syncRes['success']);
+        $this->assertSame(1, $syncRes['synced']);
+        // Pastikan posTarif kodeHs 84279000 tidak menimpa kode HS lain
+        $this->assertNull(\App\Services\Ceisa\CeisaBtkiTariffSyncService::normalizeCeisaTarifPayload([
+            'posTarif' => [
+                ['kodeHs' => '84279000', 'kodeJenisPungutan' => 'BM', 'tarif' => 5],
+            ],
+        ], '01012100'));
+
+        \Illuminate\Support\Facades\Http::assertSent(function ($request) {
+            $url = $request->url();
+            return str_contains($url, '/tarif-hs')
+                && str_contains($url, 'kodeHs=84279000')
+                && str_contains($url, 'tanggal=' . now()->format('Y-m-d'));
+        });
+
+        $legacy->refresh();
+        $this->assertEquals(5.0, (float) $legacy->duty_bm);
+        $this->assertEquals(12.0, (float) $legacy->duty_ppn);
+        $this->assertSame('CEISA_OPENAPI', $legacy->source);
+        // Existing lartas_desc is preserved since CEISA /tarif-hs does not return Lartas
+        $this->assertSame('Bebas Lartas (Non-Lartas)', $legacy->lartas_desc);
+
+        // 2. Import INSW detail-komoditas JSON (Non-Lartas 98104020 + Lartas 01012100) via POST /config/import-insw-json
+        $inswPayload = json_encode([
+            [
+                'code' => '01',
+                'message' => 'Sukses',
+                'data' => [
+                    'uraianBarang' => [
+                        'id' => [
+                            ['label' => 'BAB 98', 'value' => 'Ketentuan Khusus untuk Kepentingan Nasional'],
+                            ['label' => '9810', 'value' => 'Komponen kapal dari Bab 90.'],
+                            ['label' => '98104020', 'value' => '- - Sistem pendeteksi gas otomatis di kapal'],
+                        ],
+                        'en' => [
+                            ['label' => '98104020', 'value' => '- - Gas detection system operated automatically in vessel'],
+                        ],
+                    ],
+                    'informasiTarif' => [
+                        ['label' => 'BM MFN (Most Favoured Nation)', 'value' => '0.00%  '],
+                        ['label' => 'PPN', 'value' => '12.00%  '],
+                        ['label' => 'PPH', 'value' => '2.50%  (API)'],
+                        ['label' => 'PPH', 'value' => '7.50%  (NON-API)'],
+                        ['label' => 'BK', 'value' => 'N/A'],
+                    ],
+                    'regulasiImporBorder' => new \stdClass(),
+                    'regulasiImporPostborder' => new \stdClass(),
+                    'regulasiEkspor' => new \stdClass(),
+                    'satuanBarang' => new \stdClass(),
+                ],
+            ],
+            [
+                'code' => '01',
+                'message' => 'Sukses',
+                'data' => [
+                    'uraianBarang' => [
+                        'id' => [
+                            ['label' => 'BAB 01', 'value' => 'Binatang hidup'],
+                            ['label' => '0101', 'value' => 'Kuda hidup'],
+                            ['label' => '01012100', 'value' => '- - Bibit'],
+                        ],
+                        'en' => [
+                            ['label' => '01012100', 'value' => '- - Pure-bred breeding animals'],
+                        ],
+                    ],
+                    'informasiTarif' => [
+                        ['label' => 'BM MFN (Most Favoured Nation)', 'value' => '0.00%  '],
+                        ['label' => 'PPN', 'value' => '0.00%  '],
+                        ['label' => 'PPH', 'value' => '2.50%  (API)'],
+                        ['label' => 'BK', 'value' => 'N/A'],
+                    ],
+                    'regulasiImporBorder' => [
+                        '20' => [
+                            ['kd_ijin' => '943', 'nm_ijin' => 'Karantina Hewan (KH.5, KH.7)', 'no_peraturan' => 'PP 82 Tahun 2000'],
+                        ],
+                    ],
+                    'regulasiImporPostborder' => [
+                        '20' => [
+                            ['kd_ijin' => '959', 'nm_ijin' => 'PI Hewan dan Produk Hewan', 'no_peraturan' => 'Permendag Nomor 16 Tahun 2025 jo. 18 Tahun 2026'],
+                        ],
+                    ],
+                    'regulasiEkspor' => new \stdClass(),
+                    'satuanBarang' => ['I' => [['kd_satuan' => 'PCE']]],
+                ],
+            ],
+        ]);
+
+        $this->post(route('config.import-insw-json'), ['insw_json' => $inswPayload])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $hs9810 = \App\Models\HsCode::where('code', '9810.40.20')->firstOrFail();
+        $this->assertFalse((bool) $hs9810->has_lartas);
+        $this->assertEquals(12.0, (float) $hs9810->duty_ppn);
+        $this->assertSame('INSW_INTR_VERIFIED', $hs9810->source);
+
+        $hs0101 = \App\Models\HsCode::where('code', '0101.21.00')->firstOrFail();
+        $this->assertTrue((bool) $hs0101->has_lartas);
+        $this->assertEquals(0.0, (float) $hs0101->duty_ppn);
+        $this->assertSame('INSW_INTR_VERIFIED', $hs0101->source);
+        $this->assertSame(2, \App\Models\HsRegulation::where('hs_from', '01012100')->count());
+
+        // 3. Manual verification endpoint PUT /config/hs-codes/{id}/verify & filter verified_insw
+        $this->put(route('config.hs-codes.verify', $legacy->id), [
+            'duty_bm' => 5,
+            'duty_ppn' => 12,
+            'duty_pph' => 2.5,
+            'duty_bk' => 0,
+            'satuan' => 'UNT',
+            'has_lartas' => 0,
+            'lartas_desc' => 'Bebas Lartas (Non-Lartas) — Terverifikasi INSW INTR',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $this->assertSame('INSW_INTR_VERIFIED', $legacy->fresh()->source);
+
+        $this->get(route('config.index', ['lartas_filter' => 'verified_insw']))
+            ->assertOk()
+            ->assertSee('9810.40.20')
+            ->assertSee('0101.21.00');
     }
 }

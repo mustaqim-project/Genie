@@ -514,6 +514,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/sync-hs-codes', [CeisaConfigController::class, 'syncHsCodes'])->name('sync-hs-codes');
         Route::post('/sync-hs-api', [CeisaConfigController::class, 'syncHsFromApi'])->name('sync-hs-api');
         Route::post('/import-hs-tariffs', [CeisaConfigController::class, 'importHsTariffs'])->name('import-hs-tariffs');
+        Route::post('/import-insw-json', [CeisaConfigController::class, 'importInswJson'])->name('import-insw-json');
+        Route::put('/hs-codes/{id}/verify', [CeisaConfigController::class, 'verifyHsCode'])->name('hs-codes.verify');
         Route::post('/test-hs', [CeisaConfigController::class, 'testHsCode'])->name('test-hs');
         Route::post('/sync-document', [CeisaConfigController::class, 'syncDocument'])->name('sync-document');
         Route::post('/import-document', [CeisaConfigController::class, 'importDocument'])->name('import-document');

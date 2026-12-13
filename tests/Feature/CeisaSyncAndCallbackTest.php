@@ -400,19 +400,22 @@ class CeisaSyncAndCallbackTest extends TestCase
         $this->assertEquals(11553, $result['official_csv_parsed']);
         $this->assertGreaterThan(11000, HsCode::count());
 
-        // Official CSV codes from Bab 01 and Bab 99 exist
+        // Official CSV codes from Bab 01 and Bab 99 exist (0101.21.00 now verified against INSW INTR 2026)
         $hs0101 = HsCode::where('code', '0101.21.00')->first();
         $this->assertNotNull($hs0101);
         $this->assertStringContainsString('Bibit', $hs0101->description);
+        $this->assertTrue((bool) $hs0101->has_lartas);
+        $this->assertEquals('INSW_INTR_VERIFIED', $hs0101->source);
 
         $hs9901 = HsCode::where('code', '9901.90.00')->first();
         $this->assertNotNull($hs9901);
 
-        // Curated registry code keeps its detailed BM & Lartas metadata
+        // Curated registry code keeps its verified 2026 BM & Lartas metadata
         $hsCurated = HsCode::where('code', '8430.69.00')->first();
         $this->assertNotNull($hsCurated);
-        $this->assertEquals('DJBC_BTKI_2022', $hsCurated->source);
-        $this->assertEquals('0.00', (string) $hsCurated->duty_bm);
+        $this->assertEquals('INSW_INTR_VERIFIED', $hsCurated->source);
+        $this->assertEquals('5.00', (string) $hsCurated->duty_bm);
+        $this->assertFalse((bool) $hsCurated->has_lartas);
     }
 
     public function test_real_ceisa_status_and_respon_array_parses_payment_spjm_sppb_and_gate_out()

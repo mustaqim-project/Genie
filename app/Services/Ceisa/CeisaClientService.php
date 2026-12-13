@@ -138,7 +138,7 @@ class CeisaClientService
                     'POST' => $request->post($url, $payload),
                     'PUT' => $request->put($url, $payload),
                     'DELETE' => $request->delete($url, $payload),
-                    default => $request->get($url, $payload),
+                    default => empty($payload) ? $request->get($url) : $request->get($url, $payload),
                 };
             };
 

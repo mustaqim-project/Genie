@@ -79,6 +79,10 @@ class CeisaConfigController extends Controller implements HasMiddleware
             $hsQuery->where('has_lartas', false)->whereNotNull('lartas_desc');
         } elseif ($lartasFilter === 'unverified') {
             $hsQuery->where('has_lartas', false)->whereNull('lartas_desc');
+        } elseif ($lartasFilter === 'needs_reverify') {
+            $hsQuery->whereIn('source', ['DJBC_BTKI_2022', 'DJBC_BTKI_2022_OFFICIAL']);
+        } elseif ($lartasFilter === 'verified_insw') {
+            $hsQuery->whereIn('source', ['INSW_INTR_VERIFIED', 'INSW_CEISA_IMPORT']);
         }
 
         $hsCodes = $hsQuery->orderBy('code')->paginate(12, ['*'], 'hs_page')->withQueryString();
@@ -155,8 +159,9 @@ class CeisaConfigController extends Controller implements HasMiddleware
     {
         $limit = max(1, min(500, (int) $request->input('limit', 100)));
         $codes = array_filter(preg_split('/[\s,;]+/', (string) $request->input('hs_codes', '')) ?: []);
+        $reverify = $request->boolean('reverify', false);
 
-        $result = $this->btkiSyncService->syncPendingFromCeisaApi($limit, $codes);
+        $result = $this->btkiSyncService->syncPendingFromCeisaApi($limit, $codes, $reverify);
 
         return back()->with(
             !empty($result['success']) ? 'success' : 'error',
@@ -165,16 +170,29 @@ class CeisaConfigController extends Controller implements HasMiddleware
     }
 
     /**
-     * Impor file Excel/CSV Master HS Code & Tarif (BM, PPN, PPh, BK, Lartas) dari INSW INTR / BTKI.
+     * Impor file Excel/CSV/JSON Master HS Code & Tarif (BM, PPN, PPh, BK, Lartas) dari INSW INTR / BTKI.
      */
     public function importHsTariffs(Request $request)
     {
         $request->validate([
-            'hs_file' => 'required|file|mimes:xlsx,xls,csv,txt|max:51200',
+            'hs_file' => 'required|file|mimes:xlsx,xls,csv,txt,json|max:51200',
         ]);
 
         try {
             $file = $request->file('hs_file');
+            $ext = strtolower((string) $file->getClientOriginalExtension());
+            if ($ext === 'json') {
+                $result = $this->btkiSyncService->importInswJson((string) file_get_contents($file->getRealPath()));
+                if (!($result['success'] ?? false)) {
+                    return back()->with('error', $result['error'] ?? 'Gagal mengimpor file JSON INSW INTR.');
+                }
+
+                return back()->with(
+                    'success',
+                    "Impor JSON INSW INTR selesai: {$result['inserted']} baru, {$result['updated']} diperbarui, Lartas terdeteksi: {$result['lartas_found']}, Regulasi tersinkron: {$result['regulations_synced']} (Total DB: {$result['total_in_db']})."
+                );
+            }
+
             $result = $this->btkiSyncService->importTariffSpreadsheet($file->getRealPath());
 
             if (!($result['success'] ?? false)) {
@@ -190,8 +208,92 @@ class CeisaConfigController extends Controller implements HasMiddleware
 
             return back()->with('success', $msg);
         } catch (\Throwable $e) {
-            return back()->with('error', 'Gagal memproses file Excel/CSV HS Code: ' . $e->getMessage());
+            return back()->with('error', 'Gagal memproses file Excel/CSV/JSON HS Code: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Impor payload JSON `detail-komoditas` resmi dari INSW INTR yang di-paste langsung.
+     */
+    public function importInswJson(Request $request)
+    {
+        $validated = $request->validate([
+            'insw_json' => 'required|string|min:10',
+        ]);
+
+        $result = $this->btkiSyncService->importInswJson($validated['insw_json']);
+        if (!($result['success'] ?? false)) {
+            return back()->with('error', $result['error'] ?? 'Gagal memproses JSON INSW INTR.');
+        }
+
+        \App\Models\AuditLog::record('IMPORT_INSW_JSON', 'HsCode', null, null, [
+            'codes' => $result['codes'] ?? [],
+            'inserted' => $result['inserted'] ?? 0,
+            'updated' => $result['updated'] ?? 0,
+            'regulations_synced' => $result['regulations_synced'] ?? 0,
+        ]);
+
+        return back()->with(
+            'success',
+            "Verifikasi JSON INSW INTR berhasil! {$result['inserted']} baru, {$result['updated']} diperbarui, Regulasi Lartas: {$result['regulations_synced']}."
+        );
+    }
+
+    /**
+     * Verifikasi / perbarui manual satu Pos Tarif HS Code berdasarkan hasil pengecekan INSW INTR / CEISA.
+     */
+    public function verifyHsCode(Request $request, string $id)
+    {
+        $hs = HsCode::findOrFail($id);
+
+        if (trim((string) $request->input('insw_json', '')) !== '') {
+            $result = $this->btkiSyncService->importInswJson((string) $request->input('insw_json'));
+            if (!($result['success'] ?? false)) {
+                return back()->with('error', $result['error'] ?? 'Payload JSON INSW INTR tidak valid.');
+            }
+
+            \App\Models\AuditLog::record('VERIFY_HS_INSW_JSON', 'HsCode', $hs->id, null, [
+                'code' => $hs->code,
+                'synced_codes' => $result['codes'] ?? [],
+            ]);
+
+            return back()->with('success', "Pos Tarif {$hs->code} berhasil diverifikasi ulang dari JSON INSW INTR.");
+        }
+
+        $validated = $request->validate([
+            'duty_bm' => 'required|numeric|min:0|max:500',
+            'duty_ppn' => 'required|numeric|min:0|max:100',
+            'duty_pph' => 'required|numeric|min:0|max:100',
+            'duty_bk' => 'nullable|numeric|min:0|max:500',
+            'satuan' => 'required|string|max:10',
+            'has_lartas' => 'nullable|boolean',
+            'lartas_desc' => 'nullable|string|max:1000',
+        ]);
+
+        $old = $hs->only(['duty_bm', 'duty_ppn', 'duty_pph', 'duty_bk', 'satuan', 'has_lartas', 'lartas_desc', 'source']);
+        $hasLartas = $request->boolean('has_lartas', false);
+        $lartasDesc = trim((string) ($validated['lartas_desc'] ?? ''));
+        if ($lartasDesc === '') {
+            $lartasDesc = $hasLartas
+                ? 'Wajib Lartas (Terverifikasi INSW INTR)'
+                : 'Bebas Lartas (Non-Lartas) — Terverifikasi INSW INTR';
+        }
+
+        $hs->update([
+            'duty_bm' => round((float) $validated['duty_bm'], 2),
+            'duty_ppn' => round((float) $validated['duty_ppn'], 2),
+            'duty_pph' => round((float) $validated['duty_pph'], 2),
+            'duty_bk' => round((float) ($validated['duty_bk'] ?? 0), 2),
+            'satuan' => strtoupper(trim($validated['satuan'])),
+            'has_lartas' => $hasLartas,
+            'lartas_desc' => $lartasDesc,
+            'source' => 'INSW_INTR_VERIFIED',
+            'valid_from' => now()->toDateString(),
+        ]);
+
+        \App\Models\AuditLog::record('VERIFY_HS_CODE', 'HsCode', $hs->id, $old, $hs->fresh()->only(['duty_bm', 'duty_ppn', 'duty_pph', 'duty_bk', 'satuan', 'has_lartas', 'lartas_desc', 'source']));
+
+        return back()->with('success', "Pos Tarif {$hs->code} berhasil diverifikasi dan ditandai INSW_INTR_VERIFIED.");
     }
 
     /**

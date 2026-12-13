@@ -44,6 +44,15 @@
                         <span>Tarik BM/PPN/PPh CEISA Live</span>
                     </button>
                 </form>
+                <form action="{{ route('config.sync-hs-api') }}" method="POST">
+                    @csrf
+                    <input type="hidden" name="reverify" value="1">
+                    <input type="hidden" name="limit" value="500">
+                    <button type="submit" class="action-menu-item">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true"></i>
+                        <span>Verifikasi Ulang Semua Tarif CEISA</span>
+                    </button>
+                </form>
                 <form action="{{ route('config.test-auth') }}" method="POST">
                     @csrf
                     <button type="submit" class="action-menu-item">
@@ -63,8 +72,20 @@
                     <span class="px-2.5 py-1 rounded-lg bg-[#0284c7] text-white font-mono font-bold text-xs">{{ $res['code'] ?? $res['clean_code'] }}</span>
                     <span class="font-bold text-sm">{{ $res['desc'] ?? 'Hasil Pemeriksaan HS Code' }}</span>
                 </div>
-                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold {{ ($res['has_lartas'] ?? false) ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700' : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700' }}">
-                    {{ ($res['has_lartas'] ?? false) ? 'TERKENA LARTAS' : 'BEBAS LARTAS (NON-LARTAS)' }}
+                @php
+                    $resHasLartas = (bool) ($res['has_lartas'] ?? false);
+                    $resLartasVerified = $resHasLartas || ($res['lartas_verified'] ?? true);
+                    $resBadgeClass = $resHasLartas
+                        ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
+                        : ($resLartasVerified
+                            ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
+                            : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-white/20');
+                    $resBadgeLabel = $resHasLartas
+                        ? 'TERKENA LARTAS'
+                        : ($resLartasVerified ? 'BEBAS LARTAS (TERVERIFIKASI)' : 'BELUM VERIFIKASI INSW/CEISA');
+                @endphp
+                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold {{ $resBadgeClass }}">
+                    {{ $resBadgeLabel }}
                 </span>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-sky-200/70 dark:divide-white/10 rounded-xl bg-white dark:bg-[#1C1C1E] border border-sky-200/70 dark:border-white/10 text-xs mb-3 overflow-hidden">
@@ -167,6 +188,8 @@
         $totalHs = (int) ($hsStats['total_hs_codes'] ?? 0);
         $totalLartas = (int) ($hsStats['total_lartas_codes'] ?? 0);
         $totalUnverified = (int) ($hsStats['total_unverified_codes'] ?? 0);
+        $totalVerifiedInsw = (int) ($hsStats['total_verified_insw_codes'] ?? 0);
+        $totalLegacyBtki = (int) ($hsStats['total_legacy_btki_codes'] ?? 0);
         $totalRegs = (int) ($hsStats['total_regulations'] ?? 0);
     @endphp
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
@@ -209,6 +232,7 @@
         </div>
     </div>
 
+    <div x-data="{ verifyHs: null, showInswJsonModal: false }" class="space-y-6">
     <!-- Quick HS Lookup Tool & Search Bar -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08]">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 mb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
@@ -216,16 +240,22 @@
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white">Simulator Tarif &amp; Lartas Pos HS</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ketik 8-digit Pos Tarif untuk menguji query database lokal dan verifikasi API DJBC.</p>
             </div>
-            <form action="{{ route('config.test-hs') }}" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                @csrf
-                <input type="text" name="test_hs" aria-label="Masukkan 8 digit Pos Tarif HS Code" placeholder="Contoh: 8431.49.90 / 84713020" required class="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-[#0284c7] focus:outline-none w-full sm:w-56">
-                <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
-                    Cek Tarif &amp; Lartas
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <form action="{{ route('config.test-hs') }}" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    @csrf
+                    <input type="text" name="test_hs" aria-label="Masukkan 8 digit Pos Tarif HS Code" placeholder="Contoh: 8431.49.90 / 84713020" required class="min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-[#0284c7] focus:outline-none w-full sm:w-56">
+                    <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
+                        Cek Tarif &amp; Lartas
+                    </button>
+                </form>
+                <button type="button" @click="showInswJsonModal = true" class="btn-apple-gray min-h-[44px] sm:min-h-[38px] cursor-pointer" title="Paste respons JSON detail-komoditas dari api.insw.go.id untuk memperbarui tarif &amp; Lartas secara instan">
+                    <i data-lucide="braces" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
+                    <span>Impor JSON INSW</span>
                 </button>
-            </form>
+            </div>
         </div>
 
-        <!-- Filter Search Table & Impor Excel Tarif HS -->
+        <!-- Filter Search Table & Impor Excel/CSV/JSON Tarif HS -->
         <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-1">
             <form method="GET" action="{{ route('config.index') }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
                 <div class="flex-1 w-full sm:w-auto relative">
@@ -238,6 +268,8 @@
                         <option value="lartas" {{ $lartasFilter === 'lartas' ? 'selected' : '' }}>Hanya Lartas</option>
                         <option value="non_lartas" {{ $lartasFilter === 'non_lartas' ? 'selected' : '' }}>Hanya Bebas Lartas (Terverifikasi)</option>
                         <option value="unverified" {{ $lartasFilter === 'unverified' ? 'selected' : '' }}>Belum Terverifikasi INSW/CEISA</option>
+                        <option value="needs_reverify" {{ $lartasFilter === 'needs_reverify' ? 'selected' : '' }}>Perlu Verifikasi Ulang (BTKI 2022 + Placeholder)</option>
+                        <option value="verified_insw" {{ $lartasFilter === 'verified_insw' ? 'selected' : '' }}>Terverifikasi INSW INTR 2026</option>
                     </select>
                     <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
                         Filter
@@ -252,12 +284,33 @@
 
             <form action="{{ route('config.import-hs-tariffs') }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 pt-2 xl:pt-0 xl:pl-3 xl:border-l border-black/[0.06] dark:border-white/[0.08]">
                 @csrf
-                <input type="file" name="hs_file" aria-label="Unggah berkas Excel atau CSV tarif HS" accept=".xlsx,.xls,.csv" required class="text-[11px] text-slate-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 dark:file:bg-sky-950/60 dark:file:text-sky-300 max-w-[230px]">
-                <button type="submit" class="btn-apple-gray min-h-[44px] sm:min-h-[38px] cursor-pointer" title="Unggah Excel/CSV BTKI atau INSW INTR berisi kolom Pos Tarif, BM, PPN, PPh, BK, Lartas">
+                <input type="file" name="hs_file" aria-label="Unggah berkas Excel, CSV, atau JSON INSW tarif HS" accept=".xlsx,.xls,.csv,.json" required class="text-[11px] text-slate-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 dark:file:bg-sky-950/60 dark:file:text-sky-300 max-w-[230px]">
+                <button type="submit" class="btn-apple-gray min-h-[44px] sm:min-h-[38px] cursor-pointer" title="Unggah Excel/CSV BTKI atau JSON detail-komoditas dari INSW INTR">
                     <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
-                    <span>Impor Tarif Excel/CSV</span>
+                    <span>Impor Tarif / JSON</span>
                 </button>
             </form>
+        </div>
+    </div>
+
+    <!-- Audit Verifikasi Banner -->
+    <div class="rounded-2xl p-4 bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+        <div class="space-y-1 text-slate-700 dark:text-slate-200">
+            <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <i data-lucide="info" class="w-4 h-4 text-[#0284c7] shrink-0" aria-hidden="true"></i>
+                <span>Status Audit Verifikasi INSW INTR &amp; CEISA 4.0</span>
+            </div>
+            <p class="leading-relaxed">
+                <span class="font-semibold text-emerald-700 dark:text-emerald-300">{{ number_format($totalVerifiedInsw) }}</span> terverifikasi INSW INTR 2026 &bull;
+                <span class="font-semibold text-amber-700 dark:text-amber-300">{{ number_format($totalLegacyBtki) }}</span> kurasi lama BTKI 2022 (perlu cek ulang BM MFN PMK 50/2026, PPN 12%, &amp; Permendag 16/2025 jo. 18/2026) &bull;
+                <span class="font-semibold text-slate-700 dark:text-slate-300">{{ number_format($totalUnverified) }}</span> placeholder belum terverifikasi.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a href="https://insw.go.id/intr" target="_blank" rel="noopener" class="btn-apple-gray min-h-[36px] text-[11px]">
+                <span>Buka Portal INSW INTR</span>
+                <i data-lucide="external-link" class="w-3 h-3" aria-hidden="true"></i>
+            </a>
         </div>
     </div>
 
@@ -286,10 +339,21 @@
                         <th class="py-3 px-3 text-center">Satuan</th>
                         <th class="py-3 px-4">Status & Izin Lartas</th>
                         <th class="py-3 px-4">Sumber Data</th>
+                        <th class="py-3 px-4 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-white/5 font-sans">
                     @forelse($hsCodes as $hs)
+                        @php
+                            $src = $hs->source ?? 'DJBC_BTKI_2022';
+                            $srcClass = match ($src) {
+                                'INSW_INTR_VERIFIED', 'INSW_CEISA_IMPORT' => 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800',
+                                'CEISA_OPENAPI' => 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800',
+                                'DJBC_BTKI_2022' => 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800',
+                                default => 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-400',
+                            };
+                            $cleanHsForUrl = str_replace(['.', ' ', '-'], '', (string) $hs->code);
+                        @endphp
                         <tr class="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition-colors">
                             <td class="py-3.5 px-4 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
                                 <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-white/10 text-xs">{{ $hs->code }}</span>
@@ -334,14 +398,38 @@
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 whitespace-nowrap text-[11px]">
-                                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-mono text-slate-600 dark:text-slate-400 font-semibold">
-                                    {{ $hs->source ?? 'DJBC_BTKI_2022' }}
+                                <span class="px-2 py-0.5 rounded font-mono font-semibold {{ $srcClass }}">
+                                    {{ $src }}
                                 </span>
+                                @if($src === 'DJBC_BTKI_2022')
+                                    <span class="block text-[10px] text-amber-700 dark:text-amber-400 mt-0.5">Kurasi 2022 (cek ulang)</span>
+                                @endif
+                            </td>
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <a href="https://insw.go.id/intr?keyword={{ $cleanHsForUrl }}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 text-[11px] font-semibold" title="Lihat detail resmi di INSW INTR">
+                                        INSW
+                                    </a>
+                                    <button type="button" @click="verifyHs = {{ Js::from([
+                                        'id' => $hs->id,
+                                        'code' => $hs->code,
+                                        'description' => $hs->description,
+                                        'duty_bm' => $hs->duty_bm ?? 0,
+                                        'duty_ppn' => $hs->duty_ppn ?? 12,
+                                        'duty_pph' => $hs->duty_pph ?? 2.5,
+                                        'duty_bk' => $hs->duty_bk ?? 0,
+                                        'satuan' => $hs->satuan ?? 'PCE',
+                                        'has_lartas' => (bool) $hs->has_lartas,
+                                        'lartas_desc' => $hs->lartas_desc ?? '',
+                                    ]) }}" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200 dark:border-sky-800 text-[11px] font-semibold cursor-pointer">
+                                        Verifikasi
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="py-12 text-center text-slate-400 dark:text-slate-500">
+                            <td colspan="10" class="py-12 text-center text-slate-400 dark:text-slate-500">
                                 <p class="text-sm font-semibold">Tidak ada Pos Tarif yang cocok dengan pencarian.</p>
                                 <p class="text-xs mt-1">Gunakan tombol "Sinkronkan Master BTKI 2022" untuk memuat data resmi Bea Cukai.</p>
                             </td>
@@ -356,6 +444,91 @@
                 {{ $hsCodes->links() }}
             </div>
         @endif
+    </div>
+
+    <!-- Modal Paste JSON INSW INTR -->
+    <div x-show="showInswJsonModal" x-cloak @keydown.escape.window="showInswJsonModal = false" role="dialog" aria-modal="true" aria-label="Impor JSON INSW INTR" class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75" @click="showInswJsonModal = false"></div>
+        <div class="relative z-10 w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] rounded-t-[28px] sm:rounded-[22px] p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Impor JSON Resmi INSW INTR (`detail-komoditas`)</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tempel 1 objek atau array JSON dari `api.insw.go.id/api/cms/detail-komoditas?hsCode=...` untuk menyinkronkan BM, PPN, PPh, BK, status Lartas, dan regulasi izin.</p>
+                </div>
+                <button type="button" @click="showInswJsonModal = false" aria-label="Tutup Modal" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+            </div>
+            <form action="{{ route('config.import-insw-json') }}" method="POST" class="space-y-3">
+                @csrf
+                <textarea name="insw_json" rows="10" required placeholder='{"code":"01","message":"Sukses","data":{"uraianBarang":...,"informasiTarif":...}}' class="w-full p-3 rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="showInswJsonModal = false" class="btn-apple-gray min-h-[38px] cursor-pointer">Batal</button>
+                    <button type="submit" class="btn-apple-filled min-h-[38px] cursor-pointer">Proses &amp; Sinkronkan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Verifikasi / Edit HS Code -->
+    <template x-if="verifyHs">
+        <div @keydown.escape.window="verifyHs = null" role="dialog" aria-modal="true" aria-label="Verifikasi Pos Tarif HS Code" class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="fixed inset-0 bg-black/60 dark:bg-black/75" @click="verifyHs = null"></div>
+            <div class="relative z-10 w-full max-w-xl max-h-[94vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.10] rounded-t-[28px] sm:rounded-[22px] p-5 sm:p-6 space-y-4 shadow-2xl">
+                <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Verifikasi Pos Tarif <span class="font-mono text-[#0284c7]" x-text="verifyHs.code"></span></h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1" x-text="verifyHs.description"></p>
+                    </div>
+                    <button type="button" @click="verifyHs = null" aria-label="Tutup Modal Verifikasi" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <form :action="'/config/hs-codes/' + verifyHs.id + '/verify'" method="POST" class="space-y-3">
+                    @csrf
+                    @method('PUT')
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">BM (%)</label>
+                            <input type="number" step="0.01" name="duty_bm" x-model="verifyHs.duty_bm" required class="input-apple !h-9 !text-xs w-full font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">PPN (%)</label>
+                            <input type="number" step="0.01" name="duty_ppn" x-model="verifyHs.duty_ppn" required class="input-apple !h-9 !text-xs w-full font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">PPh (%)</label>
+                            <input type="number" step="0.01" name="duty_pph" x-model="verifyHs.duty_pph" required class="input-apple !h-9 !text-xs w-full font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">BK (%)</label>
+                            <input type="number" step="0.01" name="duty_bk" x-model="verifyHs.duty_bk" class="input-apple !h-9 !text-xs w-full font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Satuan</label>
+                            <input type="text" name="satuan" x-model="verifyHs.satuan" required class="input-apple !h-9 !text-xs w-full font-mono uppercase">
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <input id="verify_has_lartas" type="checkbox" name="has_lartas" value="1" x-model="verifyHs.has_lartas" class="rounded border-slate-300 text-[#0284c7] focus:ring-[#0284c7]">
+                        <label for="verify_has_lartas" class="text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">Terkena Lartas (Wajib Izin Impor/Ekspor K/L)</label>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Keterangan &amp; Regulasi Lartas (INSW INTR)</label>
+                        <textarea name="lartas_desc" rows="2" x-model="verifyHs.lartas_desc" placeholder="Kosongkan untuk mengisi label default sesuai status centang di atas" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none"></textarea>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 dark:border-white/10">
+                        <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Atau Paste Langsung JSON `detail-komoditas` INSW (Opsional — menimpa field di atas)</label>
+                        <textarea name="insw_json" rows="3" placeholder="Tempel JSON respons api.insw.go.id/api/cms/detail-komoditas?hsCode=... jika tersedia" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-[11px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" @click="verifyHs = null" class="btn-apple-gray min-h-[38px] cursor-pointer">Batal</button>
+                        <button type="submit" class="btn-apple-filled min-h-[38px] cursor-pointer">Simpan Verifikasi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </template>
     </div>
 
     <!-- Grid Detail Gateway & Petunjuk Integrasi -->

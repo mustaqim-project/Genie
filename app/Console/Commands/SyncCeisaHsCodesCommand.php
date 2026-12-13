@@ -15,8 +15,9 @@ class SyncCeisaHsCodesCommand extends Command
     protected $signature = 'ceisa:sync-hs-codes 
                             {--source=btki : Sumber sinkronisasi (btki, api, all)}
                             {--force : Paksa menimpa data yang telah ada di database}
+                            {--reverify : Verifikasi ulang seluruh HS Code termasuk yang sudah bertarif/terkurasi lama}
                             {--hs= : Kode HS spesifik untuk sinkronisasi via live API}
-                            {--file= : Path file Excel/CSV tarif HS Code (BM, PPN, PPh, Lartas)}
+                            {--file= : Path file Excel/CSV/JSON INSW tarif HS Code (BM, PPN, PPh, Lartas)}
                             {--limit=100 : Batas maksimum Pos Tarif yang ditarik saat mode api}';
 
     /**
@@ -39,11 +40,26 @@ class SyncCeisaHsCodesCommand extends Command
 
         $source = strtolower($this->option('source'));
         $force = (bool) $this->option('force');
+        $reverify = (bool) $this->option('reverify');
         $specificHs = $this->option('hs');
         $fileOption = $this->option('file');
         $limit = max(1, (int) $this->option('limit'));
 
         if ($fileOption) {
+            if (!is_file($fileOption) || !is_readable($fileOption)) {
+                $this->error("File tidak ditemukan atau tidak dapat dibaca: {$fileOption}");
+                return Command::FAILURE;
+            }
+            if (strtolower(pathinfo($fileOption, PATHINFO_EXTENSION)) === 'json') {
+                $this->info("Mengimpor JSON detail-komoditas INSW INTR dari: {$fileOption}...");
+                $jsonRes = $syncService->importInswJson((string) file_get_contents($fileOption));
+                if (!($jsonRes['success'] ?? false)) {
+                    $this->error("Gagal impor JSON INSW: " . ($jsonRes['error'] ?? 'Unknown error'));
+                    return Command::FAILURE;
+                }
+                $this->info("✓ Impor JSON INSW selesai: {$jsonRes['inserted']} baru, {$jsonRes['updated']} diperbarui, Lartas: {$jsonRes['lartas_found']}, Regulasi: {$jsonRes['regulations_synced']}.");
+                return Command::SUCCESS;
+            }
             $this->info("Mengimpor spreadsheet tarif HS Code dari: {$fileOption}...");
             $fileRes = $syncService->importTariffSpreadsheet($fileOption);
             if (!($fileRes['success'] ?? false)) {
@@ -105,8 +121,9 @@ class SyncCeisaHsCodesCommand extends Command
         }
 
         if (in_array($source, ['api', 'all'], true)) {
-            $this->info("Menarik tarif BM, PPN, dan PPh live dari CEISA 4.0 Open API (maks. {$limit} pos)...");
-            $apiResult = $syncService->syncPendingFromCeisaApi($limit);
+            $modeLabel = $reverify ? 'verifikasi ulang seluruh pos' : "maks. {$limit} pos";
+            $this->info("Menarik tarif BM, PPN, dan PPh live dari CEISA 4.0 Open API ({$modeLabel})...");
+            $apiResult = $syncService->syncPendingFromCeisaApi($limit, [], $reverify);
             if ($apiResult['success']) {
                 $this->info("✓ {$apiResult['message']}");
             } else {

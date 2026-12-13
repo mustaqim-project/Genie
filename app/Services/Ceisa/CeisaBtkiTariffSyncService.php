@@ -85,8 +85,8 @@ class CeisaBtkiTariffSyncService
                     'has_lartas' => (bool) $item['has_lartas'],
                     'lartas_desc' => $item['lartas_desc'] ?? null,
                     'btki' => $item['btki'] ?? ("BTKI 2022 Pos {$cleanCode}"),
-                    'source' => 'DJBC_BTKI_2022',
-                    'valid_from' => '2022-04-01', // Efektif berlakunya BTKI 2022 PMK 26/2022
+                    'source' => $item['source'] ?? 'DJBC_BTKI_2022',
+                    'valid_from' => $item['valid_from'] ?? '2022-04-01', // Efektif berlakunya BTKI 2022 PMK 26/2022 atau tanggal verifikasi INSW
                     'valid_to' => null,
                 ];
 
@@ -104,6 +104,7 @@ class CeisaBtkiTariffSyncService
                 }
 
                 // Sinkronisasi Tabel Regulasi Lartas (hs_regulations)
+                $regValidFrom = $item['valid_from'] ?? '2022-04-01';
                 if (!empty($item['regulations'])) {
                     foreach ($item['regulations'] as $reg) {
                         $regKey = $cleanCode . '|' . $cleanCode . '|' . $reg['required_doc'];
@@ -113,7 +114,7 @@ class CeisaBtkiTariffSyncService
                                 'doc_condition' => $reg['doc_condition'],
                                 'source_regulation' => $reg['source_regulation'],
                                 'verified' => $reg['verified'] ?? true,
-                                'valid_from' => '2022-04-01',
+                                'valid_from' => $regValidFrom,
                             ]);
                         } else {
                             $existingRegsByKey[$regKey] = HsRegulation::create([
@@ -123,7 +124,7 @@ class CeisaBtkiTariffSyncService
                                 'doc_condition' => $reg['doc_condition'],
                                 'source_regulation' => $reg['source_regulation'],
                                 'verified' => $reg['verified'] ?? true,
-                                'valid_from' => '2022-04-01',
+                                'valid_from' => $regValidFrom,
                             ]);
                         }
                         $regulationsCount++;
@@ -380,8 +381,9 @@ class CeisaBtkiTariffSyncService
     }
 
     /**
-     * Normalisasi struktur JSON respons CEISA 4.0 Open API (/tarif-hs atau /referensi/tarif)
-     * baik format flat (bm, ppn, pph) maupun nested (bm.persen, pajak.ppn.persen, pajak.pphImpor.denganApi).
+     * Normalisasi struktur JSON respons CEISA 4.0 Open API (/tarif-hs)
+     * mendukung format resmi `posTarif` array (kodeJenisPungutan/tarif), flat (bm, ppn, pph),
+     * maupun nested (bm.persen, pajak.ppn.persen, pajak.pphImpor.denganApi).
      *
      * @param  array<string, mixed>  $raw
      * @return array<string, mixed>|null
@@ -395,6 +397,9 @@ class CeisaBtkiTariffSyncService
 
         $d = $raw;
         for ($depth = 0; $depth < 3; $depth++) {
+            if (isset($d['posTarif']) && is_array($d['posTarif']) && array_is_list($d['posTarif'])) {
+                break;
+            }
             if (isset($d['data']) && is_array($d['data'])) {
                 $d = $d['data'];
             } elseif (isset($d['item']) && is_array($d['item'])) {
@@ -403,6 +408,117 @@ class CeisaBtkiTariffSyncService
                 break;
             }
         }
+
+        // Format Resmi CEISA 4.0 Open API v2 (/tarif-hs?kodeHs=...&tanggal=YYYY-MM-DD):
+        // { "status": "OK", "message": "...", "posTarif": [ { kodeHs, kodeFasilitas, kodeSatuan, kodeJenisTarif, kodeJenisPungutan, tarif }, ... ], "hargaEkspor": ... }
+        $posTarifRows = null;
+        if (isset($d['posTarif']) && is_array($d['posTarif']) && array_is_list($d['posTarif'])) {
+            $posTarifRows = $d['posTarif'];
+        } elseif (array_is_list($d) && !empty($d) && is_array($d[0] ?? null) && isset($d[0]['kodeJenisPungutan'])) {
+            $posTarifRows = $d;
+        }
+
+        if ($posTarifRows !== null) {
+            if (empty($posTarifRows)) {
+                return null;
+            }
+
+            $hasExplicitRowHs = false;
+            $matchedRows = array_values(array_filter($posTarifRows, static function ($row) use ($cleanReq, &$hasExplicitRowHs) {
+                if (!is_array($row)) {
+                    return false;
+                }
+                $rowHs = preg_replace('/[^0-9]/', '', (string) ($row['kodeHs'] ?? $row['posTarif'] ?? ''));
+                if ($rowHs !== '') {
+                    $hasExplicitRowHs = true;
+                }
+                return $rowHs === '' || $rowHs === $cleanReq || str_starts_with($rowHs, $cleanReq);
+            }));
+            if ($hasExplicitRowHs && empty($matchedRows)) {
+                return null;
+            }
+            $rows = !empty($matchedRows) ? $matchedRows : array_values(array_filter($posTarifRows, 'is_array'));
+
+            $bmVal = null;
+            $bmMfnVal = null;
+            $ppnVal = null;
+            $pphCandidates = [];
+            $bkVal = null;
+            $satuan = '';
+            $respCode = $cleanReq;
+
+            foreach ($rows as $row) {
+                $pungutan = strtoupper(trim((string) ($row['kodeJenisPungutan'] ?? '')));
+                $fasilitas = strtoupper(trim((string) ($row['kodeFasilitas'] ?? '')));
+                $tarif = $row['tarif'] ?? null;
+                if ($satuan === '' && !empty($row['kodeSatuan'])) {
+                    $satuan = strtoupper(trim((string) $row['kodeSatuan']));
+                }
+                $rowHs = preg_replace('/[^0-9]/', '', (string) ($row['kodeHs'] ?? ''));
+                if ($rowHs !== '') {
+                    $respCode = substr($rowHs, 0, 8);
+                }
+
+                if (!is_numeric($tarif)) {
+                    continue;
+                }
+                $tarifFloat = (float) $tarif;
+
+                if ($pungutan === 'BM') {
+                    if ($bmVal === null) {
+                        $bmVal = $tarifFloat;
+                    }
+                    if ($fasilitas === '' || $fasilitas === '00' || $fasilitas === 'MFN') {
+                        $bmMfnVal = $tarifFloat;
+                    }
+                } elseif ($pungutan === 'PPN') {
+                    if ($ppnVal === null) {
+                        $ppnVal = $tarifFloat;
+                    }
+                } elseif (in_array($pungutan, ['PPH', 'PPH22', 'PPH_IMPOR'], true)) {
+                    $pphCandidates[] = ['fasilitas' => $fasilitas, 'tarif' => $tarifFloat];
+                } elseif ($pungutan === 'BK') {
+                    if ($bkVal === null) {
+                        $bkVal = $tarifFloat;
+                    }
+                }
+            }
+
+            $finalBm = $bmMfnVal ?? $bmVal;
+            $finalPph = null;
+            if (!empty($pphCandidates)) {
+                foreach ($pphCandidates as $cand) {
+                    if ($cand['fasilitas'] === '' || $cand['fasilitas'] === 'API' || $cand['fasilitas'] === '00') {
+                        $finalPph = $cand['tarif'];
+                        break;
+                    }
+                }
+                if ($finalPph === null) {
+                    $nonZero = array_values(array_filter($pphCandidates, static fn ($c) => $c['tarif'] > 0));
+                    $finalPph = !empty($nonZero)
+                        ? min(array_column($nonZero, 'tarif'))
+                        : $pphCandidates[0]['tarif'];
+                }
+            }
+
+            if ($finalBm === null && $ppnVal === null && $finalPph === null) {
+                return null;
+            }
+
+            return [
+                'code' => self::formatHsCode($respCode),
+                'clean_code' => $respCode,
+                'description' => null,
+                'duty_bm' => $finalBm,
+                'duty_ppn' => $ppnVal ?? 11.0,
+                'duty_pph' => $finalPph ?? 2.5,
+                'duty_bk' => $bkVal ?? 0.0,
+                'satuan' => $satuan !== '' ? $satuan : 'PCE',
+                'has_lartas' => null,
+                'lartas_desc' => null,
+            ];
+        }
+
         if (array_is_list($d)) {
             $matched = null;
             foreach ($d as $item) {
@@ -494,17 +610,18 @@ class CeisaBtkiTariffSyncService
     /**
      * Sinkronisasi Pos Tarif Spesifik langsung dari Live Gateway CEISA 4.0 Open API
      */
-    public function syncFromCeisaApi(string $posTarif): ?HsCode
+    public function syncFromCeisaApi(string $posTarif, ?string $tanggal = null): ?HsCode
     {
-        return $this->syncFromCeisaApiDetailed($posTarif)['record'];
+        return $this->syncFromCeisaApiDetailed($posTarif, $tanggal)['record'];
     }
 
     /**
      * Sinkronisasi Pos Tarif Spesifik dengan detail status/error untuk diagnostik massal.
+     * Menggunakan spesifikasi resmi CEISA 4.0 Open API: GET /tarif-hs?kodeHs={8-digit}&tanggal={YYYY-MM-DD}.
      *
      * @return array{record: ?HsCode, status_code: ?int, error: ?string, config_error: bool}
      */
-    protected function syncFromCeisaApiDetailed(string $posTarif): array
+    protected function syncFromCeisaApiDetailed(string $posTarif, ?string $tanggal = null): array
     {
         $cleanCode = preg_replace('/[^0-9]/', '', trim($posTarif));
         if ($cleanCode === '' || $this->client->isMockMode()) {
@@ -512,9 +629,11 @@ class CeisaBtkiTariffSyncService
         }
 
         try {
-            $apiRes = $this->client->send('GET', "/tarif-hs?posTarif={$cleanCode}");
+            $date = $tanggal ?: now()->format('Y-m-d');
+            $apiRes = $this->client->send('GET', "/tarif-hs?kodeHs={$cleanCode}&tanggal={$date}");
 
-            if (!empty($apiRes['success']) && !empty($apiRes['data'])) {
+            $payloadCandidate = $apiRes['data'] ?? $apiRes;
+            if (!empty($apiRes['success']) && is_array($payloadCandidate)) {
                 $normalized = self::normalizeCeisaTarifPayload($apiRes, $cleanCode);
                 if (!$normalized) {
                     return ['record' => null, 'status_code' => $apiRes['status_code'] ?? 200, 'error' => 'Format respons CEISA tidak memuat tarif BM/PPN/PPh yang valid.', 'config_error' => false];
@@ -562,12 +681,13 @@ class CeisaBtkiTariffSyncService
     }
 
     /**
-     * Tarik massal tarif BM, PPN, dan PPh live dari CEISA 4.0 Open API untuk HS code aktif/belum bertarif.
+     * Tarik massal tarif BM, PPN, dan PPh live dari CEISA 4.0 Open API untuk HS code aktif/belum bertarif,
+     * atau verifikasi ulang semua HS code termasuk yang berasal dari kurasi BTKI 2022 lama.
      *
      * @param  array<int, string>  $hsCodesFilter
      * @return array<string, mixed>
      */
-    public function syncPendingFromCeisaApi(int $limit = 100, array $hsCodesFilter = []): array
+    public function syncPendingFromCeisaApi(int $limit = 100, array $hsCodesFilter = [], bool $reverifyAll = false): array
     {
         if ($this->client->isMockMode()) {
             return [
@@ -589,16 +709,25 @@ class CeisaBtkiTariffSyncService
             $usedInShipments = \App\Models\ShipmentItem::query()
                 ->whereNotNull('kode_hs')
                 ->pluck('kode_hs')
+                ->merge(\App\Models\ImportItem::query()->whereNotNull('hs_code')->pluck('hs_code'))
+                ->merge(\App\Models\ClientHsCode::query()->whereNotNull('hs_code')->pluck('hs_code'))
                 ->map(fn ($c) => preg_replace('/[^0-9]/', '', (string) $c))
                 ->filter(fn ($c) => strlen($c) >= 8);
 
-            $missingTariffCodes = HsCode::query()
-                ->where(function ($q) {
+            $query = HsCode::query();
+            if ($reverifyAll) {
+                $query->whereIn('source', ['DJBC_BTKI_2022', 'DJBC_BTKI_2022_OFFICIAL', 'CEISA_OPENAPI'])
+                    ->orderBy('updated_at');
+            } else {
+                $query->where(function ($q) {
                     $q->whereNull('duty_bm')
                         ->orWhere(function ($q2) {
                             $q2->where('has_lartas', false)->whereNull('lartas_desc');
                         });
-                })
+                });
+            }
+
+            $missingTariffCodes = $query
                 ->limit(max(1, $limit))
                 ->pluck('code')
                 ->map(fn ($c) => preg_replace('/[^0-9]/', '', (string) $c))
@@ -867,6 +996,339 @@ class CeisaBtkiTariffSyncService
     }
 
     /**
+     * Parse respons JSON resmi INSW INTR (`https://api.insw.go.id/api/cms/detail-komoditas?hsCode=...`)
+     * menjadi atribut `hs_codes` dan daftar `hs_regulations` terstruktur.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>|null
+     */
+    public static function parseInswDetailKomoditasPayload(array $payload, ?string $fallbackHsCode = null): ?array
+    {
+        $d = (isset($payload['data']) && is_array($payload['data'])) ? $payload['data'] : $payload;
+        if (empty($d) || (!isset($d['uraianBarang']) && !isset($d['informasiTarif']))) {
+            return null;
+        }
+
+        $uraianIdList = is_array($d['uraianBarang']['id'] ?? null) ? $d['uraianBarang']['id'] : [];
+        $uraianEnList = is_array($d['uraianBarang']['en'] ?? null) ? $d['uraianBarang']['en'] : [];
+
+        $cleanCode = '';
+        $descId = '';
+        $descEn = '';
+        $babLabel = '';
+        $posLabel = '';
+
+        foreach ($uraianIdList as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $lbl = trim((string) ($entry['label'] ?? ''));
+            $val = trim((string) ($entry['value'] ?? ''));
+            $digits = preg_replace('/[^0-9]/', '', $lbl);
+            if (preg_match('/^BAB\s+\d+/i', $lbl) && $val !== '') {
+                $babLabel = "{$lbl}: {$val}";
+            } elseif (strlen($digits) === 4 && $val !== '') {
+                $posLabel = substr($digits, 0, 2) . '.' . substr($digits, 2, 2) . " - {$val}";
+            } elseif (strlen($digits) === 8) {
+                $cleanCode = $digits;
+                $descId = trim(preg_replace('/\s+/', ' ', ltrim($val, "- \t\n\r\0\x0B")) ?? $val);
+            }
+        }
+
+        foreach ($uraianEnList as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $digits = preg_replace('/[^0-9]/', '', trim((string) ($entry['label'] ?? '')));
+            if (strlen($digits) === 8) {
+                if ($cleanCode === '') {
+                    $cleanCode = $digits;
+                }
+                $val = trim((string) ($entry['value'] ?? ''));
+                $descEn = trim(preg_replace('/\s+/', ' ', ltrim($val, "- \t\n\r\0\x0B")) ?? $val);
+            }
+        }
+
+        if ($cleanCode === '' && $fallbackHsCode !== null) {
+            $cleanCode = preg_replace('/[^0-9]/', '', $fallbackHsCode);
+        }
+        if (strlen($cleanCode) < 8) {
+            return null;
+        }
+        $cleanCode = substr($cleanCode, 0, 8);
+        $formattedCode = self::formatHsCode($cleanCode);
+
+        $description = $descId !== '' ? $descId : ($descEn !== '' ? $descEn : "Pos Tarif {$formattedCode}");
+        if ($descId !== '' && $descEn !== '' && strcasecmp($descId, $descEn) !== 0) {
+            $description .= " ({$descEn})";
+        }
+
+        $parseTarifNum = static function (mixed $raw): ?float {
+            if ($raw === null) {
+                return null;
+            }
+            $s = trim((string) $raw);
+            if ($s === '' || strtoupper($s) === 'N/A' || $s === '-') {
+                return null;
+            }
+            if (preg_match('/([0-9]+(?:[.,][0-9]+)?)\s*%?/', $s, $m)) {
+                return round((float) str_replace(',', '.', $m[1]), 2);
+            }
+            return null;
+        };
+
+        $bm = null;
+        $ppn = null;
+        $pphApi = null;
+        $pphAny = null;
+        $bk = null;
+
+        foreach (($d['informasiTarif'] ?? []) as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $label = strtoupper(trim((string) ($row['label'] ?? '')));
+            $valStr = trim((string) ($row['value'] ?? ''));
+            $num = $parseTarifNum($valStr);
+
+            if (str_contains($label, 'BM MFN') || $label === 'BM') {
+                if ($bm === null && $num !== null) {
+                    $bm = $num;
+                }
+            } elseif ($label === 'PPN') {
+                if ($ppn === null && $num !== null) {
+                    $ppn = $num;
+                }
+            } elseif (str_starts_with($label, 'PPH')) {
+                if ($num !== null) {
+                    if ($pphAny === null) {
+                        $pphAny = $num;
+                    }
+                    if ($pphApi === null && (str_contains(strtoupper($valStr), '(API)') || !str_contains(strtoupper($valStr), 'NON-API'))) {
+                        $pphApi = $num;
+                    }
+                }
+            } elseif ($label === 'BK') {
+                if ($bk === null && $num !== null) {
+                    $bk = $num;
+                }
+            }
+        }
+
+        // Ekstrak satuan barang bila tersedia di satuanBarang
+        $satuan = 'PCE';
+        $extractSatuan = static function (mixed $node) use (&$extractSatuan): ?string {
+            if (!is_array($node)) {
+                return null;
+            }
+            foreach (['kd_satuan', 'kode_satuan', 'kodeSatuan', 'satuan', 'unit'] as $k) {
+                if (!empty($node[$k]) && is_string($node[$k])) {
+                    $cand = strtoupper(trim($node[$k]));
+                    if (preg_match('/^[A-Z0-9]{2,5}$/', $cand)) {
+                        return $cand;
+                    }
+                }
+            }
+            foreach ($node as $v) {
+                if (is_array($v)) {
+                    $found = $extractSatuan($v);
+                    if ($found !== null) {
+                        return $found;
+                    }
+                }
+            }
+            return null;
+        };
+        if (!empty($d['satuanBarang']) && is_array($d['satuanBarang'])) {
+            $satuan = $extractSatuan($d['satuanBarang']) ?? 'PCE';
+        }
+
+        // Kumpulkan regulasi Lartas dari 3 node resmi INSW INTR
+        $regulations = [];
+        $scopeLabels = [];
+        $collectRegs = static function (mixed $node, string $scope) use (&$collectRegs, &$regulations, &$scopeLabels): void {
+            if (!is_array($node) || empty($node)) {
+                return;
+            }
+            $isRegLeaf = isset($node['kd_ijin']) || isset($node['kode_ijin']) || isset($node['nm_ijin']) || isset($node['uraian_ijin']) || isset($node['no_peraturan']) || isset($node['uraian_peraturan']) || isset($node['peraturan']);
+            if ($isRegLeaf) {
+                $kodeIjin = trim((string) ($node['kd_ijin'] ?? $node['kode_ijin'] ?? $node['kd_dokumen'] ?? '860'));
+                $namaIjin = trim((string) ($node['nm_ijin'] ?? $node['uraian_ijin'] ?? $node['nama_ijin'] ?? $node['perizinan'] ?? 'Dokumen Perizinan Lartas'));
+                $regulasi = trim((string) ($node['no_peraturan'] ?? $node['uraian_peraturan'] ?? $node['peraturan'] ?? $node['sumber_regulasi'] ?? 'Regulasi INSW INTR'));
+                $komoditi = trim((string) ($node['komoditi'] ?? $node['uraian_komoditi'] ?? ''));
+                $regulations[] = [
+                    'required_doc' => $namaIjin,
+                    'doc_condition' => [
+                        'code' => $kodeIjin !== '' ? $kodeIjin : '860',
+                        'title' => $namaIjin,
+                        'scope' => $scope,
+                        'commodity' => $komoditi !== '' ? $komoditi : null,
+                    ],
+                    'source_regulation' => $regulasi,
+                    'verified' => true,
+                ];
+                $scopeLabels[$scope] = true;
+                return;
+            }
+            foreach ($node as $child) {
+                if (is_array($child)) {
+                    $collectRegs($child, $scope);
+                }
+            }
+        };
+
+        $collectRegs($d['regulasiImporBorder'] ?? [], 'Lartas Impor Border');
+        $collectRegs($d['regulasiImporPostborder'] ?? [], 'Lartas Impor Post-Border');
+        $collectRegs($d['regulasiEkspor'] ?? [], 'Lartas Ekspor');
+
+        $hasLartas = count($regulations) > 0;
+        if ($hasLartas) {
+            $summaryParts = [];
+            foreach (array_slice($regulations, 0, 3) as $regItem) {
+                $summaryParts[] = "[{$regItem['doc_condition']['code']}] {$regItem['required_doc']} ({$regItem['source_regulation']})";
+            }
+            $lartasDesc = implode(' / ', array_keys($scopeLabels)) . ': ' . implode('; ', $summaryParts);
+        } else {
+            $lartasDesc = 'Bebas Lartas (Non-Lartas) — Terverifikasi INSW INTR';
+        }
+
+        $btkiCtx = "BTKI 2022 Pos {$cleanCode}";
+        if ($posLabel !== '') {
+            $btkiCtx .= " | {$posLabel}";
+        } elseif ($babLabel !== '') {
+            $btkiCtx .= " | {$babLabel}";
+        }
+
+        return [
+            'code' => $formattedCode,
+            'clean_code' => $cleanCode,
+            'description' => $description,
+            'duty_bm' => $bm ?? 0.0,
+            'duty_ppn' => $ppn ?? 11.0,
+            'duty_pph' => $pphApi ?? ($pphAny ?? 2.5),
+            'duty_bk' => $bk ?? 0.0,
+            'satuan' => $satuan,
+            'has_lartas' => $hasLartas,
+            'lartas_desc' => $lartasDesc,
+            'btki' => $btkiCtx,
+            'regulations' => $regulations,
+        ];
+    }
+
+    /**
+     * Impor satu atau banyak payload JSON `detail-komoditas` dari INSW INTR ke `hs_codes` dan `hs_regulations`.
+     *
+     * @return array<string, mixed>
+     */
+    public function importInswJson(string $jsonContent): array
+    {
+        $decoded = json_decode(trim($jsonContent), true);
+        if (!is_array($decoded)) {
+            return [
+                'success' => false,
+                'error' => 'Konten JSON INSW INTR tidak valid: ' . json_last_error_msg(),
+            ];
+        }
+
+        $items = array_is_list($decoded) ? $decoded : [$decoded];
+        $inserted = 0;
+        $updated = 0;
+        $lartasFound = 0;
+        $regulationsSynced = 0;
+        $processedCodes = [];
+
+        DB::beginTransaction();
+        try {
+            foreach ($items as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $parsed = self::parseInswDetailKomoditasPayload($item);
+                if (!$parsed) {
+                    continue;
+                }
+
+                $cleanCode = $parsed['clean_code'];
+                $formattedCode = $parsed['code'];
+
+                $existing = HsCode::where('code', $formattedCode)
+                    ->orWhere('code', $cleanCode)
+                    ->orWhereRaw("REPLACE(REPLACE(REPLACE(code, '.', ''), ' ', ''), '-', '') = ?", [$cleanCode])
+                    ->first();
+
+                $attrs = [
+                    'description' => $parsed['description'],
+                    'duty_bm' => $parsed['duty_bm'],
+                    'duty_ppn' => $parsed['duty_ppn'],
+                    'duty_pph' => $parsed['duty_pph'],
+                    'duty_bk' => $parsed['duty_bk'],
+                    'satuan' => $parsed['satuan'],
+                    'has_lartas' => $parsed['has_lartas'],
+                    'lartas_desc' => $parsed['lartas_desc'],
+                    'btki' => $parsed['btki'],
+                    'source' => 'INSW_INTR_VERIFIED',
+                    'valid_from' => now()->toDateString(),
+                    'valid_to' => null,
+                ];
+
+                if ($existing) {
+                    $existing->update($attrs);
+                    $updated++;
+                } else {
+                    HsCode::create(array_merge($attrs, ['code' => $formattedCode]));
+                    $inserted++;
+                }
+
+                if ($parsed['has_lartas']) {
+                    $lartasFound++;
+                }
+
+                HsRegulation::where('hs_from', $cleanCode)->where('hs_to', $cleanCode)->delete();
+                foreach ($parsed['regulations'] as $reg) {
+                    HsRegulation::create([
+                        'hs_from' => $cleanCode,
+                        'hs_to' => $cleanCode,
+                        'required_doc' => $reg['required_doc'],
+                        'doc_condition' => $reg['doc_condition'],
+                        'source_regulation' => $reg['source_regulation'],
+                        'verified' => true,
+                        'valid_from' => now()->toDateString(),
+                    ]);
+                    $regulationsSynced++;
+                }
+
+                $processedCodes[] = $formattedCode;
+            }
+
+            DB::commit();
+
+            if (empty($processedCodes)) {
+                return [
+                    'success' => false,
+                    'error' => 'Tidak ada objek detail-komoditas INSW INTR yang valid ditemukan di dalam JSON.',
+                ];
+            }
+
+            return [
+                'success' => true,
+                'inserted' => $inserted,
+                'updated' => $updated,
+                'lartas_found' => $lartasFound,
+                'regulations_synced' => $regulationsSynced,
+                'codes' => $processedCodes,
+                'total_in_db' => HsCode::count(),
+            ];
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error("Gagal impor JSON INSW INTR: {$e->getMessage()}");
+            return [
+                'success' => false,
+                'error' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
      * Dapatkan Statistik Status Database HS Code Bea Cukai
      */
     public function getStats(): array
@@ -876,6 +1338,9 @@ class CeisaBtkiTariffSyncService
             'total_lartas_codes' => HsCode::where('has_lartas', true)->count(),
             'total_verified_non_lartas_codes' => HsCode::where('has_lartas', false)->whereNotNull('lartas_desc')->count(),
             'total_unverified_codes' => HsCode::where('has_lartas', false)->whereNull('lartas_desc')->count(),
+            'total_verified_insw_codes' => HsCode::whereIn('source', ['INSW_INTR_VERIFIED', 'INSW_CEISA_IMPORT'])->count(),
+            'total_legacy_btki_codes' => HsCode::where('source', 'DJBC_BTKI_2022')->count(),
+            'total_needs_reverify_codes' => HsCode::whereIn('source', ['DJBC_BTKI_2022', 'DJBC_BTKI_2022_OFFICIAL'])->count(),
             'total_regulations' => HsRegulation::count(),
             'latest_synced' => HsCode::latest('updated_at')->value('updated_at'),
             'sources' => HsCode::select('source', DB::raw('count(*) as total'))
