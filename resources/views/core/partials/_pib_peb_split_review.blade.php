@@ -134,6 +134,20 @@ window.pibPebReviewWorkspace = function () {
         modalLabel: '',
         savingKey: null,
 
+        init() {
+            this.refreshIcons();
+            this.$watch('showChecklist', () => this.refreshIcons());
+            this.$watch('showAttachments', () => this.refreshIcons());
+            this.$watch('activeDocIndex', () => this.refreshIcons());
+            this.$watch('checklist', () => this.refreshIcons());
+        },
+
+        refreshIcons() {
+            this.$nextTick(() => {
+                if (window.lucide) window.lucide.createIcons();
+            });
+        },
+
         get gridColumnsClass() {
             if (this.showChecklist && this.showAttachments) {
                 return 'xl:grid-cols-[240px_minmax(0,1fr)_360px] 2xl:grid-cols-[255px_minmax(0,1fr)_420px]';
@@ -337,7 +351,7 @@ window.pibPebReviewWorkspace = function () {
                             class="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/15 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
                             title="Tampilkan Checklist"
                             aria-label="Tampilkan Checklist">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
                     </button>
                     <span class="text-[11px] font-bold text-slate-500 xl:[writing-mode:vertical-rl] xl:rotate-180">Checklist</span>
                 </div>
@@ -391,10 +405,10 @@ window.pibPebReviewWorkspace = function () {
                                                             ? 'bg-rose-500 text-white'
                                                             : 'border border-slate-300 dark:border-slate-600 text-transparent hover:border-emerald-500')">
                                                 <template x-if="isApproved('{{ $cKey }}')">
-                                                    <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                                    <i data-lucide="check" class="w-2.5 h-2.5" aria-hidden="true"></i>
                                                 </template>
                                                 <template x-if="!isApproved('{{ $cKey }}') && isFlagged('{{ $cKey }}')">
-                                                    <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                    <i data-lucide="x" class="w-2.5 h-2.5" aria-hidden="true"></i>
                                                 </template>
                                             </button>
                                             <span class="truncate text-[11.5px] leading-tight">{{ $cLabel }}</span>
@@ -410,7 +424,7 @@ window.pibPebReviewWorkspace = function () {
                                                     class="w-4 h-4 rounded flex items-center justify-center text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer transition-colors"
                                                     title="Beri catatan pada {{ $cLabel }}"
                                                     aria-label="Catatan {{ $cLabel }}">
-                                                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                <i data-lucide="x" class="w-3 h-3" aria-hidden="true"></i>
                                             </button>
                                         </div>
                                     </div>
@@ -489,7 +503,7 @@ window.pibPebReviewWorkspace = function () {
                             class="w-7 h-7 rounded-lg border border-slate-200 dark:border-white/15 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
                             title="Tampilkan Lampiran Pendukung"
                             aria-label="Tampilkan Lampiran Pendukung">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        <i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i>
                     </button>
                     <span class="text-[11px] font-bold text-slate-500 xl:[writing-mode:vertical-rl]">Lampiran Pendukung</span>
                 </div>
@@ -504,12 +518,12 @@ window.pibPebReviewWorkspace = function () {
                                 class="w-6 h-6 rounded-md border border-slate-200 dark:border-white/15 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 shrink-0 cursor-pointer"
                                 title="Sembunyikan Panel Lampiran"
                                 aria-label="Sembunyikan Panel Lampiran">
-                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
                         </button>
 
                         <template x-if="supportingDocs.length > 0">
                             <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                                <svg class="w-3.5 h-3.5 text-rose-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                                <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-500 shrink-0" aria-hidden="true"></i>
                                 <select x-model.number="activeDocIndex"
                                         aria-label="Pilih Dokumen Lampiran"
                                         class="w-full h-7 px-2 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-[11px] font-semibold text-slate-800 dark:text-slate-100 truncate focus:outline-none focus:ring-1 focus:ring-sky-500">
@@ -532,7 +546,7 @@ window.pibPebReviewWorkspace = function () {
                                         :disabled="supportingDocs.length <= 1"
                                         class="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center disabled:opacity-40 cursor-pointer"
                                         aria-label="Dokumen Sebelumnya">
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                                    <i data-lucide="chevron-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
                                 </button>
                                 <span class="font-mono text-[11px]">Dokumen <strong x-text="(activeDocIndex + 1) + '/' + supportingDocs.length"></strong></span>
                                 <button type="button"
@@ -540,23 +554,23 @@ window.pibPebReviewWorkspace = function () {
                                         :disabled="supportingDocs.length <= 1"
                                         class="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center disabled:opacity-40 cursor-pointer"
                                         aria-label="Dokumen Berikutnya">
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
                                 </button>
                             </div>
 
                             <div class="flex items-center gap-1" x-show="currentDoc">
                                 <template x-if="currentDoc && currentDoc.is_image">
                                     <div class="flex items-center gap-1 mr-1">
-                                        <button type="button" @click="docZoom = Math.max(50, docZoom - 15)" class="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Perkecil Gambar"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+                                        <button type="button" @click="docZoom = Math.max(50, docZoom - 15)" class="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Perkecil Gambar"><i data-lucide="minus" class="w-3 h-3" aria-hidden="true"></i></button>
                                         <span class="font-mono text-[11px]" x-text="docZoom + '%'"></span>
-                                        <button type="button" @click="docZoom = Math.min(200, docZoom + 15)" class="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Perbesar Gambar"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+                                        <button type="button" @click="docZoom = Math.min(200, docZoom + 15)" class="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center cursor-pointer" aria-label="Perbesar Gambar"><i data-lucide="plus" class="w-3 h-3" aria-hidden="true"></i></button>
                                     </div>
                                 </template>
                                 <a :href="currentDoc ? currentDoc.url : '#'"
                                    target="_blank"
                                    class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 text-[11px] font-semibold"
                                    title="Buka di Tab Baru" rel="noopener noreferrer">
-                                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                                    <i data-lucide="external-link" class="w-3 h-3" aria-hidden="true"></i>
                                     <span>Tab Baru</span>
                                 </a>
                             </div>
@@ -584,14 +598,14 @@ window.pibPebReviewWorkspace = function () {
                     <template x-if="currentDoc && currentDoc.file_exists && !currentDoc.is_pdf && !currentDoc.is_image">
                         <div class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-white dark:bg-[#1C1C1E] rounded-xl border border-slate-200 dark:border-white/10 space-y-3">
                             <div class="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] flex items-center justify-center">
-                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                                <i data-lucide="file-text" class="w-6 h-6" aria-hidden="true"></i>
                             </div>
                             <div>
                                 <div class="text-xs font-bold text-slate-900 dark:text-white" x-text="currentDoc.name"></div>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Format berkas (<span class="uppercase font-mono" x-text="currentDoc.ext"></span>) tidak dapat ditampilkan inline.</p>
                             </div>
                             <a :href="currentDoc.url" target="_blank" class="px-3.5 py-2 rounded-xl bg-[#0284c7] text-white text-xs font-bold hover:bg-[#0071E3] inline-flex items-center gap-1.5" rel="noopener noreferrer">
-                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                <i data-lucide="download" class="w-3.5 h-3.5" aria-hidden="true"></i>
                                 <span>Unduh Berkas</span>
                             </a>
                         </div>
@@ -600,7 +614,7 @@ window.pibPebReviewWorkspace = function () {
                     <template x-if="currentDoc && !currentDoc.file_exists">
                         <div class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-white dark:bg-[#1C1C1E] rounded-xl border border-dashed border-amber-300 dark:border-amber-700/60 space-y-2">
                             <div class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                                <i data-lucide="file-warning" class="w-5 h-5" aria-hidden="true"></i>
                             </div>
                             <div class="text-xs font-bold text-slate-800 dark:text-slate-100" x-text="currentDoc.name"></div>
                             <div class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Berkas Fisik Belum Tersedia di Server</div>
@@ -613,7 +627,7 @@ window.pibPebReviewWorkspace = function () {
                     <template x-if="!currentDoc">
                         <div class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-white dark:bg-[#1C1C1E] rounded-xl border border-dashed border-slate-300 dark:border-white/15 space-y-2">
                             <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/10 text-slate-400 flex items-center justify-center">
-                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                                <i data-lucide="file-text" class="w-5 h-5" aria-hidden="true"></i>
                             </div>
                             <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Belum Ada Dokumen Lampiran</div>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs leading-relaxed">
@@ -632,15 +646,17 @@ window.pibPebReviewWorkspace = function () {
     <div id="modal-review-comment"
          x-show="commentModalOpen"
          x-cloak
+         @keydown.escape.window="commentModalOpen = false"
          class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog"
-         aria-modal="true">
-        <div @click="commentModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+         aria-modal="true"
+         aria-labelledby="review-comment-modal-title">
+        <div @click="commentModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/15 p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-white/10">
                 <div>
                     <span class="text-[11px] font-bold tracking-normal text-rose-600 dark:text-rose-400">Catatan &amp; Koreksi Draft {{ $docKind }}</span>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white mt-0.5" x-text="modalLabel"></h3>
+                    <h3 id="review-comment-modal-title" class="text-base font-bold text-slate-900 dark:text-white mt-0.5" x-text="modalLabel"></h3>
                 </div>
                 <button type="button"
                         @click="commentModalOpen = false"

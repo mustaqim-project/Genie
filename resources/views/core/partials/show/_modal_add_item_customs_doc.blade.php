@@ -81,3 +81,13 @@
         </form>
     </div>
 </div>
+<script>
+if (!window.__genieModalEscBound_addItemCustomsDoc) {
+    window.__genieModalEscBound_addItemCustomsDoc = true;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var m = document.getElementById('modal-add-item-customs-doc');
+        if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
+    });
+}
+</script>

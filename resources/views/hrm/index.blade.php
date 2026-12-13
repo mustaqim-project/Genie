@@ -1918,23 +1918,25 @@
                         <button type="button"
                                 @click="searchMapPlace()"
                                 :disabled="locSearching"
+                                aria-label="Cari lokasi di peta"
                                 class="absolute right-1.5 top-1.5 px-3 py-1 rounded-lg bg-slate-900 dark:bg-[#0A84FF] text-white text-[11px] font-semibold cursor-pointer">
-                            <span x-text="locSearching ? 'Cari...' : 'Cari Peta'"></span>
+                            <span x-text="locSearching ? 'Cari...' : 'Cari Peta'">Cari Peta</span>
                         </button>
                     </div>
                     <button type="button"
                             @click="useCurrentGpsForLocation()"
                             :disabled="locGpsLoading"
+                            aria-label="Gunakan GPS saya"
                             class="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
                         <i data-lucide="map-pin" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-                        <span x-text="locGpsLoading ? 'Mengunci GPS...' : 'Gunakan GPS Saya'"></span>
+                        <span x-text="locGpsLoading ? 'Mengunci GPS...' : 'Gunakan GPS Saya'">Gunakan GPS Saya</span>
                     </button>
                 </div>
 
                 <!-- Dropdown Hasil Pencarian OpenStreetMap -->
-                <div x-show="locSearchResults.length > 0" x-cloak class="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] divide-y divide-black/[0.06] dark:divide-white/10 max-h-40 overflow-y-auto shadow-md">
+                <div x-show="locSearchResults.length > 0" x-cloak class="rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] divide-y divide-black/[0.06] dark:divide-white/10 max-h-40 overflow-y-auto shadow-sm">
                     <template x-for="(item, idx) in locSearchResults" :key="idx">
-                        <button type="button" @click="pickSearchResult(item)" class="w-full text-left px-3 py-2 hover:bg-sky-50 dark:hover:bg-sky-500/20 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer flex items-start justify-between gap-2">
+                        <button type="button" @click="pickSearchResult(item)" aria-label="Pilih lokasi dari hasil pencarian peta" class="w-full text-left px-3 py-2 hover:bg-sky-50 dark:hover:bg-sky-500/20 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer flex items-start justify-between gap-2">
                             <span x-text="item.display_name"></span>
                             <span class="font-mono text-[11px] text-[#0284c7] dark:text-[#0A84FF] shrink-0" x-text="parseFloat(item.lat).toFixed(4) + ', ' + parseFloat(item.lon).toFixed(4)"></span>
                         </button>
@@ -2001,8 +2003,8 @@
                     <button type="button" @click="showCreateLocationModal = false" class="btn-apple-gray cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="btn-apple-filled cursor-pointer"
-                            x-text="locationModalMode === 'edit' ? 'Perbarui Lokasi' : 'Simpan Titik Geofence'"></button>
+                    <button type="submit" aria-label="Simpan titik lokasi geofence" class="btn-apple-filled cursor-pointer"
+                            x-text="locationModalMode === 'edit' ? 'Perbarui Lokasi' : 'Simpan Titik Geofence'">Simpan Titik Geofence</button>
                 </div>
             </form>
         </div>

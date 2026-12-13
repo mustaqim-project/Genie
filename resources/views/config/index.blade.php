@@ -166,6 +166,7 @@
     @php
         $totalHs = (int) ($hsStats['total_hs_codes'] ?? 0);
         $totalLartas = (int) ($hsStats['total_lartas_codes'] ?? 0);
+        $totalUnverified = (int) ($hsStats['total_unverified_codes'] ?? 0);
         $totalRegs = (int) ($hsStats['total_regulations'] ?? 0);
     @endphp
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
@@ -184,7 +185,7 @@
                 <i data-lucide="alert-triangle" class="w-4 h-4 {{ $totalLartas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500' }}" aria-hidden="true"></i>
             </div>
             <div class="text-2xl font-bold font-mono tabular-nums {{ $totalLartas > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500' }}">{{ number_format($totalLartas) }}</div>
-            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Wajib dokumen izin tambahan</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Wajib dokumen izin ({{ number_format($totalUnverified) }} belum verifikasi)</span>
         </div>
 
         <div class="p-4 sm:p-5">
@@ -235,7 +236,8 @@
                     <select name="lartas_filter" aria-label="Filter status Lartas" onchange="this.form.submit()" class="min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 text-xs text-slate-700 dark:text-slate-200 bg-white dark:bg-[#2C2C2E] focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                         <option value="">Semua Status Lartas</option>
                         <option value="lartas" {{ $lartasFilter === 'lartas' ? 'selected' : '' }}>Hanya Lartas</option>
-                        <option value="non_lartas" {{ $lartasFilter === 'non_lartas' ? 'selected' : '' }}>Hanya Bebas Lartas</option>
+                        <option value="non_lartas" {{ $lartasFilter === 'non_lartas' ? 'selected' : '' }}>Hanya Bebas Lartas (Terverifikasi)</option>
+                        <option value="unverified" {{ $lartasFilter === 'unverified' ? 'selected' : '' }}>Belum Terverifikasi INSW/CEISA</option>
                     </select>
                     <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
                         Filter
@@ -298,8 +300,8 @@
                                     <span class="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5 font-mono">{{ $hs->btki }}</span>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-3 text-center font-mono font-bold tabular-nums {{ $hs->duty_bm > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' }}">
-                                {{ (float) $hs->duty_bm }}%
+                            <td class="py-3.5 px-3 text-center font-mono font-bold tabular-nums {{ $hs->duty_bm === null ? 'text-slate-400 dark:text-slate-500 font-normal' : ($hs->duty_bm > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400') }}">
+                                {{ $hs->duty_bm === null ? 'N/A' : ((float) $hs->duty_bm . '%') }}
                             </td>
                             <td class="py-3.5 px-3 text-center font-mono font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
                                 {{ (float) $hs->duty_ppn }}%
@@ -319,10 +321,16 @@
                                         LARTAS
                                     </span>
                                     <p class="text-[11px] text-amber-900 dark:text-amber-200 leading-tight">{{ $hs->lartas_desc }}</p>
-                                @else
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                @elseif(!empty($hs->lartas_desc))
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 mb-1">
                                         BEBAS LARTAS
                                     </span>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">{{ $hs->lartas_desc }}</p>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/15 mb-1">
+                                        BELUM VERIFIKASI
+                                    </span>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Belum sinkron INSW INTR / CEISA</p>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 whitespace-nowrap text-[11px]">

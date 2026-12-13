@@ -280,23 +280,23 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Jenis Faktur Pajak *</label>
-                            <select name="tax_direction" x-model="taxDirection" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                            <label for="pti_tax_direction" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Jenis Faktur Pajak *</label>
+                            <select id="pti_tax_direction" name="tax_direction" x-model="taxDirection" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
                                 <option value="KELUARAN">Faktur Pajak KELUARAN</option>
                                 <option value="MASUKAN">Faktur Pajak MASUKAN (Kredit)</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Kode Transaksi Coretax</label>
-                            <select name="faktur_kode_transaksi" x-model="kodeTransaksi" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                            <label for="pti_faktur_kode_transaksi" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Kode Transaksi Coretax</label>
+                            <select id="pti_faktur_kode_transaksi" name="faktur_kode_transaksi" x-model="kodeTransaksi" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
                                 @foreach(\App\Models\ProjectTaxInvoice::KODE_TRANSAKSI_OPTIONS as $code => $lbl)
                                     <option value="{{ $code }}">{{ $lbl }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Status Pelaporan</label>
-                            <select name="reporting_status" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                            <label for="pti_reporting_status" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Status Pelaporan</label>
+                            <select id="pti_reporting_status" name="reporting_status" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
                                 @foreach(\App\Models\ProjectTaxInvoice::REPORTING_STATUSES as $stKey => $stLbl)
                                     <option value="{{ $stKey }}">{{ $stLbl }}</option>
                                 @endforeach
@@ -306,46 +306,46 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Nomor Seri Faktur Pajak (NSFP / Coretax)</label>
-                            <input type="text" name="nomor_faktur_pajak" placeholder="0400260000123456" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <label for="pti_nomor_faktur_pajak" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Nomor Seri Faktur Pajak (NSFP / Coretax)</label>
+                            <input id="pti_nomor_faktur_pajak" type="text" name="nomor_faktur_pajak" placeholder="0400260000123456" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Tanggal Faktur</label>
-                            <input type="date" name="tanggal_faktur" value="{{ now()->format('Y-m-d') }}" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                            <label for="pti_tanggal_faktur" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Tanggal Faktur</label>
+                            <input id="pti_tanggal_faktur" type="date" name="tanggal_faktur" value="{{ now()->format('Y-m-d') }}" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Masa Pajak (YYYY-MM)</label>
-                            <input type="text" name="masa_pajak" value="{{ now()->format('Y-m') }}" placeholder="2026-12" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <label for="pti_masa_pajak" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Masa Pajak (YYYY-MM)</label>
+                            <input id="pti_masa_pajak" type="text" name="masa_pajak" value="{{ now()->format('Y-m') }}" placeholder="2026-12" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">NPWP Lawan Transaksi</label>
-                            <input type="text" name="npwp_lawan_transaksi" x-model="npwpLawan" placeholder="01.234.567.8-901.000 / NITKU 16 digit" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <label for="pti_npwp_lawan_transaksi" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">NPWP Lawan Transaksi</label>
+                            <input id="pti_npwp_lawan_transaksi" type="text" name="npwp_lawan_transaksi" x-model="npwpLawan" placeholder="01.234.567.8-901.000 / NITKU 16 digit" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Nama Lawan Transaksi</label>
-                            <input type="text" name="nama_lawan_transaksi" x-model="namaLawan" placeholder="Nama Perusahaan Klien / Vendor" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
+                            <label for="pti_nama_lawan_transaksi" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Nama Lawan Transaksi</label>
+                            <input id="pti_nama_lawan_transaksi" type="text" name="nama_lawan_transaksi" x-model="namaLawan" placeholder="Nama Perusahaan Klien / Vendor" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">DPP Jasa (IDR)</label>
-                            <input type="number" step="any" name="dpp_idr" x-model="dppIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <label for="pti_dpp_idr" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">DPP Jasa (IDR)</label>
+                            <input id="pti_dpp_idr" type="number" step="any" name="dpp_idr" x-model="dppIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">DPP Nilai Lain (IDR)</label>
-                            <input type="number" step="any" name="dpp_nilai_lain_idr" x-model="dppLainIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <label for="pti_dpp_nilai_lain_idr" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">DPP Nilai Lain (IDR)</label>
+                            <input id="pti_dpp_nilai_lain_idr" type="number" step="any" name="dpp_nilai_lain_idr" x-model="dppLainIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">PPN (IDR)</label>
-                            <input type="number" step="any" name="ppn_idr" x-model="ppnIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <label for="pti_ppn_idr" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">PPN (IDR)</label>
+                            <input id="pti_ppn_idr" type="number" step="any" name="ppn_idr" x-model="ppnIdr" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Ref / No. SPT Coretax</label>
-                            <input type="text" name="coretax_reference" placeholder="CTX-SPT-2026-12" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
+                            <label for="pti_coretax_reference" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Ref / No. SPT Coretax</label>
+                            <input id="pti_coretax_reference" type="text" name="coretax_reference" placeholder="CTX-SPT-2026-12" class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-mono text-xs">
                         </div>
                     </div>
 
@@ -359,8 +359,8 @@
                     </div>
 
                     <div>
-                        <label class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Catatan Pelaporan</label>
-                        <textarea name="notes" rows="2" placeholder="Catatan pemeriksaan / pembetulan SPT..." class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs"></textarea>
+                        <label for="pti_notes" class="block font-semibold mb-1.5 text-xs text-slate-800 dark:text-slate-200">Catatan Pelaporan</label>
+                        <textarea id="pti_notes" name="notes" rows="2" placeholder="Catatan pemeriksaan / pembetulan SPT..." class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-xs"></textarea>
                     </div>
 
                     <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">

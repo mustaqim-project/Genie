@@ -343,8 +343,8 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 <span class="px-2 py-0.5 rounded-full bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 font-mono text-[11px]" x-text="projectExpenses.length + ' pos'"></span>
                             </div>
                             <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                                <label class="inline-flex items-center gap-1 cursor-pointer text-slate-600 dark:text-slate-300">
-                                    <input type="checkbox" x-model="expenseFilterUnbilledOnly" class="rounded text-[#0284c7]">
+                                <label for="inv_filter_unbilled_only" class="inline-flex items-center gap-1 cursor-pointer text-slate-600 dark:text-slate-300">
+                                    <input id="inv_filter_unbilled_only" type="checkbox" x-model="expenseFilterUnbilledOnly" class="rounded text-[#0284c7]">
                                     <span>Belum ditagih saja</span>
                                 </label>
                                 <button type="button" @click="toggleAllVisibleExpenses()" class="px-2 py-1 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 font-semibold hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
@@ -365,9 +365,9 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
 
                         <div x-show="visibleExpenses.length > 0" class="max-h-56 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1C1C1E] divide-y divide-slate-100 dark:divide-white/5">
                             <template x-for="exp in visibleExpenses" :key="exp.uid">
-                                <label class="flex items-center justify-between gap-2.5 p-2.5 hover:bg-slate-50 dark:hover:bg-white/[0.03] cursor-pointer">
+                                <label :for="'inv_exp_' + exp.uid" class="flex items-center justify-between gap-2.5 p-2.5 hover:bg-slate-50 dark:hover:bg-white/[0.03] cursor-pointer">
                                     <div class="flex items-start gap-2 min-w-0 flex-1">
-                                        <input type="checkbox" :value="exp.uid" x-model="selectedExpenseUids" class="mt-0.5 rounded text-[#0284c7]">
+                                        <input :id="'inv_exp_' + exp.uid" type="checkbox" :value="exp.uid" x-model="selectedExpenseUids" class="mt-0.5 rounded text-[#0284c7]">
                                         <div class="min-w-0">
                                             <div class="font-semibold text-slate-800 dark:text-slate-100 truncate" x-text="exp.description"></div>
                                             <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px]">
@@ -476,34 +476,34 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
 
                             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                                 <div class="sm:col-span-5">
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Deskripsi Item <span class="text-rose-500">*</span></label>
-                                    <input type="text" :name="'items[' + idx + '][description]'" x-model="item.description" required placeholder="Contoh: Jasa Handling / Bea Masuk / Trucking" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs">
+                                    <label :for="'inv_item_desc_' + item.uid" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Deskripsi Item <span class="text-rose-500">*</span></label>
+                                    <input :id="'inv_item_desc_' + item.uid" type="text" :name="'items[' + idx + '][description]'" x-model="item.description" required placeholder="Contoh: Jasa Handling / Bea Masuk / Trucking" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs">
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Qty</label>
-                                    <input type="number" step="any" min="0.01" :name="'items[' + idx + '][qty]'" x-model.number="item.qty" class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-mono tabular-nums">
+                                    <label :for="'inv_item_qty_' + item.uid" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Qty</label>
+                                    <input :id="'inv_item_qty_' + item.uid" type="number" step="any" min="0.01" :name="'items[' + idx + '][qty]'" x-model.number="item.qty" class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-mono tabular-nums">
                                 </div>
                                 <div class="sm:col-span-2">
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Satuan</label>
-                                    <input type="text" :name="'items[' + idx + '][unit]'" x-model="item.unit" list="invoice-unit-options" maxlength="30" placeholder="Shipment" class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs">
+                                    <label :for="'inv_item_unit_' + item.uid" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Satuan</label>
+                                    <input :id="'inv_item_unit_' + item.uid" type="text" :name="'items[' + idx + '][unit]'" x-model="item.unit" list="invoice-unit-options" maxlength="30" placeholder="Shipment" class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs">
                                 </div>
                                 <div class="sm:col-span-3">
-                                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Harga Satuan (IDR) <span class="text-rose-500">*</span></label>
-                                    <input type="number" step="any" min="0" :name="'items[' + idx + '][unit_price_idr]'" x-model.number="item.unit_price_idr" required class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-mono tabular-nums">
+                                    <label :for="'inv_item_price_' + item.uid" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Harga Satuan (IDR) <span class="text-rose-500">*</span></label>
+                                    <input :id="'inv_item_price_' + item.uid" type="number" step="any" min="0" :name="'items[' + idx + '][unit_price_idr]'" x-model.number="item.unit_price_idr" required class="w-full px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-mono tabular-nums">
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
                                 <div class="sm:col-span-4">
-                                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Pendataan (Internal)</label>
-                                    <select :name="'items[' + idx + '][line_kind]'" x-model="item.line_kind" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-semibold">
+                                    <label :for="'inv_item_kind_' + item.uid" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Pendataan (Internal)</label>
+                                    <select :id="'inv_item_kind_' + item.uid" :name="'items[' + idx + '][line_kind]'" x-model="item.line_kind" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-semibold">
                                         <option value="JASA">JASA (Kena PPN)</option>
                                         <option value="REMBES">REMBES (Non-PPN)</option>
                                     </select>
                                 </div>
                                 <div class="sm:col-span-4">
-                                    <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">HPP Item (IDR Opsional)</label>
-                                    <input type="number" step="any" min="0" :name="'items[' + idx + '][hpp_idr]'" x-model.number="item.hpp_idr" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-mono tabular-nums">
+                                    <label :for="'inv_item_hpp_' + item.uid" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">HPP Item (IDR Opsional)</label>
+                                    <input :id="'inv_item_hpp_' + item.uid" type="number" step="any" min="0" :name="'items[' + idx + '][hpp_idr]'" x-model.number="item.hpp_idr" class="w-full px-2.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] dark:text-white text-xs font-mono tabular-nums">
                                 </div>
                                 <div class="sm:col-span-3 text-left sm:text-right">
                                     <span class="block text-[11px] text-slate-500 dark:text-slate-400">Subtotal Baris</span>

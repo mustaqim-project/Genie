@@ -8,7 +8,7 @@
             class="w-6 h-5 rounded-l-[5px] flex items-center justify-center transition-colors cursor-pointer"
             title="Tandai Sesuai / Setujui Bagian Ini"
             aria-label="Setujui {{ $label }}">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i>
     </button>
     <button type="button"
             @click="openCommentModal('{{ $key }}', '{{ $section }}', '{{ $side }}', '{{ $itemId ?? '' }}', '{{ addslashes($label) }}')"
@@ -18,9 +18,9 @@
             class="relative w-6 h-5 rounded-r-[5px] border-l border-slate-200 dark:border-white/15 flex items-center justify-center transition-colors cursor-pointer"
             title="Beri Catatan / Tandai Revisi"
             aria-label="Catatan {{ $label }}">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
         <template x-if="commentCountFor('{{ $key }}', '{{ $section }}', '{{ $side }}', '{{ $itemId ?? '' }}', '{{ addslashes($label) }}') > 0">
-            <span class="absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold leading-[14px] text-center tabular-nums"
+            <span class="absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-500 text-white text-[11px] font-bold leading-[14px] text-center tabular-nums"
                   x-text="commentCountFor('{{ $key }}', '{{ $section }}', '{{ $side }}', '{{ $itemId ?? '' }}', '{{ addslashes($label) }}')"></span>
         </template>
     </button>

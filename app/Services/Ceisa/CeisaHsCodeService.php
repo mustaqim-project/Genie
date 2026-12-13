@@ -111,10 +111,18 @@ class CeisaHsCodeService
                     ];
                 }
 
+                $hasLartas = (bool) ($dbHs->has_lartas || count($reqDocs) > 0);
+                $lartasVerified = $hasLartas || !empty($dbHs->lartas_desc);
+                $lartasLabel = $dbHs->lartas_desc
+                    ?? (count($reqDocs) > 0
+                        ? "Lartas ({$regulations->first()->required_doc})"
+                        : ($hasLartas ? 'Wajib Lartas (Cek Regulasi K/L)' : 'Belum Terverifikasi (Cek INSW INTR / CEISA)'));
+
                 return [
                     'success' => true,
                     'source' => $dbHs->source ?? 'DJBC_BTKI_2022',
                     'is_placeholder_rate' => $isOfficialPlaceholder,
+                    'lartas_verified' => $lartasVerified,
                     'code' => $dbHs->code,
                     'clean_code' => $cleanCode,
                     'desc' => $dbHs->description,
@@ -123,8 +131,8 @@ class CeisaHsCodeService
                     'pph' => (float) ($dbHs->duty_pph ?? 2.5),
                     'bk' => (float) ($dbHs->duty_bk ?? 0.0),
                     'satuan' => $dbHs->satuan ?? 'PCE',
-                    'has_lartas' => (bool) ($dbHs->has_lartas || count($reqDocs) > 0),
-                    'lartas' => $dbHs->lartas_desc ?? (count($reqDocs) > 0 ? "Lartas ({$regulations->first()->required_doc})" : 'Bebas Lartas (Non-Lartas)'),
+                    'has_lartas' => $hasLartas,
+                    'lartas' => $lartasLabel,
                     'legal' => $dbHs->btki ?? ("BTKI 2022 Pos {$dbHs->code}"),
                     'required_documents' => $reqDocs,
                 ];

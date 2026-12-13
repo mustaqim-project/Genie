@@ -427,7 +427,7 @@
                     </div>
                 </div>
 
-                <div id="lookup_result_box" class="hidden bg-white dark:bg-[#1C1C1E] p-5 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] space-y-3.5">
+                <div id="lookup_result_box" class="hidden pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3.5">
                     <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-2.5">
                         <div class="flex items-center space-x-2">
                             <span class="font-mono font-semibold text-[#0284c7] dark:text-[#0A84FF] text-base" id="lookup_res_code">8504.40.90</span>
@@ -678,8 +678,9 @@ ITEMS:
                     Buka Proyek Shipment &rarr;
                 </a>`;
             } else {
-                const targetUrl = direction === 'export' ? '{{ route('bc30.create') }}' : '{{ route('bc20.create') }}';
-                const label = direction === 'export' ? 'Buat Draft PEB (BC 3.0)' : 'Buat Draft PIB (BC 2.0)';
+                const isExportDirection = (direction === 'EKSPORT_BC30' || direction === 'export');
+                const targetUrl = isExportDirection ? '{{ route('bc30.create') }}' : '{{ route('bc20.create') }}';
+                const label = isExportDirection ? 'Buat Draft PEB (BC 3.0)' : 'Buat Draft PIB (BC 2.0)';
                 actionContainer.innerHTML = `
                     <a href="${targetUrl}" class="btn-apple-filled !h-9 !px-3.5 !text-xs shrink-0">
                         <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
@@ -785,7 +786,8 @@ ITEMS:
         if (!query) return;
 
         const originalBtnText = btn.innerHTML;
-        btn.innerHTML = '<span>⏳ Mencari...</span>';
+        btn.innerHTML = '<span><i data-lucide="loader-2" class="w-4 h-4 animate-spin inline-block mr-1" aria-hidden="true"></i>Mencari...</span>';
+        if (window.lucide) lucide.createIcons();
         btn.disabled = true;
 
         try {
@@ -1025,7 +1027,7 @@ ITEMS:
                 const btn = document.getElementById(`preset_btn_${p}`);
                 if (!btn) return;
                 if (p === prov) {
-                    btn.className = 'p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/40 text-left shadow-sm';
+                    btn.className = 'p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/40 text-left';
                 } else {
                     btn.className = 'p-3 rounded-2xl border border-slate-200 dark:border-white/10 text-left hover:border-slate-300 dark:hover:border-white/20';
                 }
@@ -1045,7 +1047,8 @@ ITEMS:
             const resBox = document.getElementById('test_conn_result');
 
             btn.disabled = true;
-            btn.innerHTML = '<span>⏳ Menguji koneksi...</span>';
+            btn.innerHTML = '<span><i data-lucide="loader-2" class="w-4 h-4 animate-spin inline-block mr-1" aria-hidden="true"></i>Menguji koneksi...</span>';
+            if (window.lucide) lucide.createIcons();
             resBox.className = 'p-3 rounded-2xl text-xs bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200';
             resBox.innerHTML = 'Menghubungi endpoint AI gateway...';
             resBox.classList.remove('hidden');

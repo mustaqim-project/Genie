@@ -353,7 +353,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+             class="fixed inset-0 bg-black/60 dark:bg-black/80"
              @click="showTrxModal = false"
              aria-hidden="true"></div>
 
@@ -397,23 +397,23 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Arus Kas Masuk / Keluar *</label>
+                    <div role="radiogroup" aria-labelledby="trx_type_label">
+                        <span id="trx_type_label" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Arus Kas Masuk / Keluar *</span>
                         <div class="grid grid-cols-2 gap-3">
-                            <label class="p-3 rounded-xl border border-slate-200 dark:border-white/15 flex items-center gap-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
-                                <input type="radio" name="type" value="IN" checked class="text-emerald-600 focus:ring-emerald-500">
+                            <label for="trx_type_in" class="p-3 rounded-xl border border-slate-200 dark:border-white/15 flex items-center gap-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                                <input id="trx_type_in" type="radio" name="type" value="IN" checked class="text-emerald-600 focus:ring-emerald-500">
                                 <span class="font-bold text-emerald-700 dark:text-emerald-400">Kas Masuk (+)</span>
                             </label>
-                            <label class="p-3 rounded-xl border border-slate-200 dark:border-white/15 flex items-center gap-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
-                                <input type="radio" name="type" value="OUT" class="text-rose-600 focus:ring-rose-500">
+                            <label for="trx_type_out" class="p-3 rounded-xl border border-slate-200 dark:border-white/15 flex items-center gap-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                                <input id="trx_type_out" type="radio" name="type" value="OUT" class="text-rose-600 focus:ring-rose-500">
                                 <span class="font-bold text-rose-700 dark:text-rose-400">Kas Keluar (-)</span>
                             </label>
                         </div>
                     </div>
 
                     <div>
-                        <label for="amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal (IDR) *</label>
-                        <input type="number" name="amount" id="amount" required min="1" step="any" placeholder="Contoh: 1500000"
+                        <label for="trx_amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal (IDR) *</label>
+                        <input type="number" name="amount" id="trx_amount" required min="1" step="any" placeholder="Contoh: 1500000"
                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-mono font-bold">
                     </div>
 
@@ -472,7 +472,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+             class="fixed inset-0 bg-black/60 dark:bg-black/80"
              @click="showTransferModal = false"
              aria-hidden="true"></div>
 
@@ -529,8 +529,8 @@
                     </div>
 
                     <div>
-                        <label for="amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal Pindah Buku (IDR) *</label>
-                        <input type="number" name="amount" id="amount" required min="1" step="any" placeholder="Contoh: 50000000"
+                        <label for="transfer_amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal Pindah Buku (IDR) *</label>
+                        <input type="number" name="amount" id="transfer_amount" required min="1" step="any" placeholder="Contoh: 50000000"
                                class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors font-mono font-bold">
                     </div>
 
@@ -577,7 +577,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+             class="fixed inset-0 bg-black/60 dark:bg-black/80"
              @click="showAccountModal = false"
              aria-hidden="true"></div>
 

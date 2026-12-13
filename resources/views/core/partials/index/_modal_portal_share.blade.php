@@ -82,3 +82,15 @@
         </div>
     </div>
 </div>
+<script>
+if (!window.__genieModalEscBound_portalShare) {
+    window.__genieModalEscBound_portalShare = true;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var m = document.getElementById('modal-portal-share');
+        if (m && !m.classList.contains('hidden')) {
+            if (typeof closePortalModal === 'function') { closePortalModal(); } else { m.classList.add('hidden'); }
+        }
+    });
+}
+</script>

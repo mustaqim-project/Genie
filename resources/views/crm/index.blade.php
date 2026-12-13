@@ -28,22 +28,22 @@
             @endcanany
 
             <x-action-menu label="Navigasi & Export" size="md">
-                <a href="{{ route('crm.quotations.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
-                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400"></i>
+                <a href="{{ route('crm.quotations.index') }}" role="menuitem" class="action-menu-item">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true"></i>
                     <span>Kelola Quotation</span>
                 </a>
-                <a href="{{ route('crm.sales-visits.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
+                <a href="{{ route('crm.sales-visits.index') }}" role="menuitem" class="action-menu-item">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                     <span>Kunjungan Sales</span>
                 </a>
-                <a href="{{ route('inbox.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
-                    <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                <a href="{{ route('inbox.index') }}" role="menuitem" class="action-menu-item">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
                     <span>Kotak Masuk Terpadu</span>
                 </a>
-                <div class="my-1 border-t border-black/[0.06] dark:border-white/[0.08]"></div>
+                <div class="action-menu-divider" role="separator"></div>
                 <a href="{{ route('crm.clients.export', ['search' => request('search'), 'client_status' => request('client_status'), 'client_type' => request('client_type')]) }}"
-                   class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
-                    <i data-lucide="download" class="w-3.5 h-3.5 text-slate-500"></i>
+                   role="menuitem" class="action-menu-item">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true"></i>
                     <span>Export CSV Klien</span>
                 </a>
             </x-action-menu>
@@ -276,38 +276,38 @@
                                     <x-action-menu size="sm" title="Aksi lainnya untuk {{ $client->name }}">
                                         @can('crm.manage')
                                         <button type="button" @click="openEditClient('{{ $client->id }}')"
-                                                class="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer">
-                                            <i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-500"></i>
+                                                role="menuitem" class="action-menu-item cursor-pointer">
+                                            <i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true"></i>
                                             <span>Edit Data Klien</span>
                                         </button>
                                         @endcan
                                         @if($client->email)
                                             <a href="{{ route('email-center.index', ['account' => 'document', 'compose' => 1, 'to' => $client->email, 'subject' => 'Korespondensi ' . $client->name]) }}"
-                                               class="flex items-center gap-2 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
-                                                <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
+                                               role="menuitem" class="action-menu-item">
+                                                <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                                                 <span>Kirim Email</span>
                                             </a>
                                         @endif
                                         <a href="{{ route('inbox.index') }}"
-                                           class="flex items-center gap-2 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
-                                            <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                                           role="menuitem" class="action-menu-item">
+                                            <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
                                             <span>Kotak Masuk Chat</span>
                                         </a>
                                         @can('crm.manage')
-                                        <div class="my-1 border-t border-black/[0.06] dark:border-white/[0.08]"></div>
+                                        <div class="action-menu-divider" role="separator"></div>
                                         <form action="{{ route('crm.clients.toggle-status', $client->id) }}" method="POST">
                                             @csrf
                                             @method('PATCH')
-                                            <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer">
-                                                <i data-lucide="{{ $client->is_active ? 'pause-circle' : 'play-circle' }}" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400"></i>
+                                            <button type="submit" role="menuitem" class="action-menu-item cursor-pointer">
+                                                <i data-lucide="{{ $client->is_active ? 'pause-circle' : 'play-circle' }}" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true"></i>
                                                 <span>{{ $client->is_active ? 'Nonaktifkan Klien' : 'Aktifkan Klien' }}</span>
                                             </button>
                                         </form>
                                         <form action="{{ route('crm.clients.destroy', $client->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Pindahkan klien {{ addslashes($client->name) }} ke Recycle Bin?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="w-full flex items-center gap-2 px-3 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer">
-                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            <button type="submit" role="menuitem" class="action-menu-item action-menu-item-danger cursor-pointer">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                                                 <span>Hapus ke Recycle Bin</span>
                                             </button>
                                         </form>
@@ -383,6 +383,7 @@
          class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
          role="dialog"
          aria-modal="true"
+         aria-labelledby="crm-create-client-title"
          x-cloak>
         <div x-show="showCreateClientModal"
              x-transition:enter="transition ease-out duration-200"
@@ -408,7 +409,7 @@
 
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Tambah Data Klien / Pemilik Barang</h3>
+                    <h3 id="crm-create-client-title" class="text-base font-bold text-slate-900 dark:text-white">Tambah Data Klien / Pemilik Barang</h3>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Pendaftaran importir/eksportir beserta unggah beberapa berkas legalitas sekaligus</p>
                 </div>
                 <button type="button" @click="showCreateClientModal = false" aria-label="Tutup modal tambah klien" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
@@ -440,6 +441,7 @@
          class="fixed inset-0 z-[210] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
          role="dialog"
          aria-modal="true"
+         aria-labelledby="crm-edit-client-title"
          x-cloak>
         <div class="fixed inset-0 bg-black/50 dark:bg-black/70" @click="showEditClientModal = false" aria-hidden="true"></div>
         <div class="app-modal-dialog app-modal-dialog-lg relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-2xl sm:rounded-2xl border border-black/[0.08] dark:border-white/[0.1] shadow-xl p-5 sm:p-6 text-xs max-h-[90vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
@@ -447,7 +449,7 @@
 
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Edit Profil &amp; Legalitas Klien</h3>
+                    <h3 id="crm-edit-client-title" class="text-base font-bold text-slate-900 dark:text-white">Edit Profil &amp; Legalitas Klien</h3>
                     <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5" x-text="(editClient.name || '') + (editClient.code ? ' • ' + editClient.code : '')"></p>
                 </div>
                 <button type="button" @click="showEditClientModal = false" aria-label="Tutup modal edit klien" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -480,6 +482,7 @@
          class="fixed inset-0 z-[210] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
          role="dialog"
          aria-modal="true"
+         aria-labelledby="crm-detail-client-title"
          x-cloak>
         <div class="fixed inset-0 bg-black/50 dark:bg-black/70" @click="showDetailClientModal = false" aria-hidden="true"></div>
         <div class="app-modal-dialog app-modal-dialog-lg relative z-10 bg-white dark:bg-[#1C1C1E] rounded-t-2xl sm:rounded-2xl border border-black/[0.08] dark:border-white/[0.1] shadow-xl p-5 sm:p-6 text-xs max-h-[90vh] overflow-y-auto space-y-4 pb-24 sm:pb-6">
@@ -487,7 +490,7 @@
 
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white" x-text="detailClient ? detailClient.name : 'Detail Klien'"></h3>
+                    <h3 id="crm-detail-client-title" class="text-base font-bold text-slate-900 dark:text-white" x-text="detailClient ? detailClient.name : 'Detail Klien'"></h3>
                     <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5" x-text="detailClient ? (detailClient.code + ' • ' + (detailClient.client_type_label || '')) : ''"></p>
                 </div>
                 <div class="flex items-center gap-2">

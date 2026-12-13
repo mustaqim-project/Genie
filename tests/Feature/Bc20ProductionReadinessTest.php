@@ -519,4 +519,74 @@ class Bc20ProductionReadinessTest extends TestCase
         $response->assertOk();
         \Illuminate\Support\Facades\Http::assertNothingSent();
     }
+
+    public function test_missing_lartas_does_not_default_to_bebas_lartas_and_config_ui_distinguishes_unverified(): void
+    {
+        // 1. normalizeCeisaTarifPayload tanpa field lartas -> has_lartas = null (bukan Bebas Lartas)
+        $noLartasPayload = \App\Services\Ceisa\CeisaBtkiTariffSyncService::normalizeCeisaTarifPayload([
+            'data' => [
+                'posTarif' => '01012100',
+                'uraian' => 'Kuda bibit murni',
+                'bm' => 0,
+                'ppn' => 11,
+                'pph' => 2.5,
+            ],
+        ], '01012100');
+        $this->assertNotNull($noLartasPayload);
+        $this->assertNull($noLartasPayload['has_lartas']);
+        $this->assertNull($noLartasPayload['lartas_desc']);
+
+        // 2. normalizeCeisaTarifPayload dengan flagLartas = 'T' -> false, 'Bebas Lartas (Non-Lartas)'
+        $explicitNonLartas = \App\Services\Ceisa\CeisaBtkiTariffSyncService::normalizeCeisaTarifPayload([
+            'data' => [
+                'posTarif' => '84306900',
+                'bm' => 0,
+                'lartas' => ['flagLartas' => 'T'],
+            ],
+        ], '84306900');
+        $this->assertFalse($explicitNonLartas['has_lartas']);
+        $this->assertSame('Bebas Lartas (Non-Lartas)', $explicitNonLartas['lartas_desc']);
+
+        // 3. Import CSV tanpa kolom Lartas tidak menandai Bebas Lartas
+        $perm = Permission::firstOrCreate(['code' => 'setting.manage'], ['name' => 'setting.manage', 'module' => 'config']);
+        $docPerm = Permission::firstOrCreate(['code' => 'document.view'], ['name' => 'document.view', 'module' => 'document']);
+        $role = Role::where('code', 'R-SUPER-ADMIN')->firstOrFail();
+        $role->permissions()->syncWithoutDetaching([$perm->id, $docPerm->id]);
+        $this->user->refresh();
+        $this->actingAs($this->user);
+        view()->share('errors', new \Illuminate\Support\ViewErrorBag());
+
+        $noLartasColCsv = UploadedFile::fake()->createWithContent(
+            'tariffs_no_lartas.csv',
+            "Pos Tarif / HS Code,Uraian Barang,Bea Masuk,PPN,PPh\n0101.21.00,Kuda bibit murni,0,11,2.5\n"
+        );
+        $this->post(route('config.import-hs-tariffs'), ['hs_file' => $noLartasColCsv])->assertRedirect();
+
+        $unverified = \App\Models\HsCode::where('code', '0101.21.00')->firstOrFail();
+        $this->assertFalse((bool) $unverified->has_lartas);
+        $this->assertNull($unverified->lartas_desc);
+
+        // 4. Import CSV dengan "Bebas Lartas" -> has_lartas = false & lartas_desc terisi
+        $explicitNonLartasCsv = UploadedFile::fake()->createWithContent(
+            'tariffs_explicit_non_lartas.csv',
+            "Pos Tarif / HS Code,Uraian Barang,Bea Masuk,PPN,PPh,Lartas\n0101.29.00,Kuda lainnya,5,11,2.5,Bebas Lartas\n"
+        );
+        $this->post(route('config.import-hs-tariffs'), ['hs_file' => $explicitNonLartasCsv])->assertRedirect();
+
+        $verifiedNonLartas = \App\Models\HsCode::where('code', '0101.29.00')->firstOrFail();
+        $this->assertFalse((bool) $verifiedNonLartas->has_lartas);
+        $this->assertSame('Bebas Lartas (Non-Lartas)', $verifiedNonLartas->lartas_desc);
+
+        // 5. CeisaHsCodeService menandai unverified dengan keterangan belum terverifikasi
+        $hsServiceRes = app(\App\Services\Ceisa\CeisaHsCodeService::class)->getTariffAndLartas('0101.21.00', false);
+        $this->assertFalse($hsServiceRes['lartas_verified']);
+        $this->assertStringContainsString('Belum Terverifikasi', $hsServiceRes['lartas']);
+
+        // 6. Halaman /config dengan filter unverified menampilkan BELUM VERIFIKASI
+        $this->get(route('config.index', ['lartas_filter' => 'unverified']))
+            ->assertOk()
+            ->assertSee('0101.21.00')
+            ->assertSee('BELUM VERIFIKASI')
+            ->assertDontSee('0101.29.00');
+    }
 }

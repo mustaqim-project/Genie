@@ -69,4 +69,14 @@
             </form>
         </div>
     </div>
+<script>
+if (!window.__genieModalEscBound_syncCeisa) {
+    window.__genieModalEscBound_syncCeisa = true;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var m = document.getElementById('modal-sync-ceisa');
+        if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
+    });
+}
+</script>
     @endcan

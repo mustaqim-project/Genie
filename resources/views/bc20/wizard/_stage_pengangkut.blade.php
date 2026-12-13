@@ -18,33 +18,33 @@
             <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">BC 1.1</span>
 
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Kode Tutup PU</label>
-                <select x-model="w.pengangkut.kode_tutup_pu" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc20_png_tutup_pu" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Kode Tutup PU</label>
+                <select id="bc20_png_tutup_pu" x-model="w.pengangkut.kode_tutup_pu" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     <option value="11">11 - BC 1.1</option>
                     <option value="12">12 - BC 1.2</option>
                     <option value="14">14 - BC 1.4</option>
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor BC 1.1</label>
-                <input type="text" x-model="w.pengangkut.nomor_bc11" placeholder="Nomor BC 1.1" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                <label for="bc20_png_nomor_bc11" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor BC 1.1</label>
+                <input id="bc20_png_nomor_bc11" type="text" x-model="w.pengangkut.nomor_bc11" placeholder="Nomor BC 1.1" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Tanggal Tutup PU</label>
-                <input type="date" x-model="w.pengangkut.tanggal_bc11" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc20_png_tgl_bc11" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Tanggal Tutup PU</label>
+                <input id="bc20_png_tgl_bc11" type="date" x-model="w.pengangkut.tanggal_bc11" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
             </div>
             <div class="grid grid-cols-3 gap-2">
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor Pos</label>
-                    <input type="text" x-model="w.pengangkut.pos_bc11" placeholder="0001" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    <label for="bc20_png_pos_bc11" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor Pos</label>
+                    <input id="bc20_png_pos_bc11" type="text" x-model="w.pengangkut.pos_bc11" placeholder="0001" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Subpos</label>
-                    <input type="text" x-model="w.pengangkut.subpos_bc11" placeholder="0000" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    <label for="bc20_png_subpos_bc11" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Subpos</label>
+                    <input id="bc20_png_subpos_bc11" type="text" x-model="w.pengangkut.subpos_bc11" placeholder="0000" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Subsubpos</label>
-                    <input type="text" x-model="w.pengangkut.subsubpos_bc11" placeholder="0000" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    <label for="bc20_png_subsubpos_bc11" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Subsubpos</label>
+                    <input id="bc20_png_subsubpos_bc11" type="text" x-model="w.pengangkut.subsubpos_bc11" placeholder="0000" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                 </div>
             </div>
         </div>
@@ -54,8 +54,8 @@
             <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">Pengangkutan</span>
 
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Cara Pengangkutan <span class="text-rose-500">*</span></label>
-                <select x-model="w.pengangkut.cara_angkut" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc20_png_cara_angkut" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Cara Pengangkutan <span class="text-rose-500">*</span></label>
+                <select id="bc20_png_cara_angkut" x-model="w.pengangkut.cara_angkut" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     <option value="1">1 - LAUT</option>
                     <option value="2">2 - KERETA API</option>
                     <option value="3">3 - DARAT</option>
@@ -65,21 +65,21 @@
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Sarana Pengangkut <span class="text-rose-500">*</span></label>
-                <input type="text" x-model="w.pengangkut.nama_sarana_pengangkut" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
+                <label for="bc20_png_sarana" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Sarana Pengangkut <span class="text-rose-500">*</span></label>
+                <input id="bc20_png_sarana" type="text" x-model="w.pengangkut.nama_sarana_pengangkut" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor Voy/Flight/No. Pol <span class="text-rose-500">*</span></label>
-                <input type="text" x-model="w.pengangkut.nomor_voyage" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
+                <label for="bc20_png_voyage" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor Voy/Flight/No. Pol <span class="text-rose-500">*</span></label>
+                <input id="bc20_png_voyage" type="text" x-model="w.pengangkut.nomor_voyage" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono uppercase">
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300">Bendera <span class="text-rose-500">*</span></label>
+                    <label for="bc20_png_bendera" class="block font-semibold text-slate-600 dark:text-slate-300">Bendera <span class="text-rose-500">*</span></label>
                     <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting"
                             class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-40"
                             x-text="carrierDetecting ? 'Mencari...' : 'Deteksi Auto'"></button>
                 </div>
-                <select x-model="w.pengangkut.bendera_kapal" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <select id="bc20_png_bendera" x-model="w.pengangkut.bendera_kapal" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     <option value="">-- Pilih Bendera Kapal --</option>
                     @foreach($refOptions['negara'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
@@ -94,12 +94,12 @@
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300">Perkiraan Tanggal Tiba</label>
+                    <label for="bc20_png_tgl_tiba" class="block font-semibold text-slate-600 dark:text-slate-300">Perkiraan Tanggal Tiba</label>
                     <button type="button" @click="detectCarrierLive()" :disabled="carrierDetecting"
                             class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer disabled:opacity-40"
                             x-text="carrierDetecting ? 'Mencari...' : 'Sync ETA Live'"></button>
                 </div>
-                <input type="date" x-ref="tanggalTibaInput" x-model="w.pengangkut.tanggal_tiba" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <input id="bc20_png_tgl_tiba" type="date" x-ref="tanggalTibaInput" x-model="w.pengangkut.tanggal_tiba" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
             </div>
 
             <!-- Live AIS / Radar Telemetry Card -->
@@ -169,8 +169,8 @@
             <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-bold text-slate-800 dark:text-white">Pelabuhan & Tempat Penimbunan</span>
 
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Pelabuhan Muat <span class="text-rose-500">*</span></label>
-                <select x-model="w.pengangkut.pelabuhan_muat" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc20_png_pol" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Pelabuhan Muat <span class="text-rose-500">*</span></label>
+                <select id="bc20_png_pol" x-model="w.pengangkut.pelabuhan_muat" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     <option value="">-- Pilih Pelabuhan Muat --</option>
                     @foreach($refOptions['pelabuhan'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
@@ -184,8 +184,8 @@
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Pelabuhan Transit</label>
-                <select x-model="w.pengangkut.pelabuhan_transit" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc20_png_pot" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Pelabuhan Transit</label>
+                <select id="bc20_png_pot" x-model="w.pengangkut.pelabuhan_transit" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     <option value="">-- Tanpa Transit --</option>
                     @foreach($refOptions['pelabuhan'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
@@ -199,8 +199,8 @@
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Pelabuhan Tujuan <span class="text-rose-500">*</span></label>
-                <select x-model="w.pengangkut.pelabuhan_bongkar" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc20_png_pod" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Pelabuhan Tujuan <span class="text-rose-500">*</span></label>
+                <select id="bc20_png_pod" x-model="w.pengangkut.pelabuhan_bongkar" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     @foreach($refOptions['pelabuhan'] as $code => $label)
                         <option value="{{ $code }}">{{ $label }}</option>
                     @endforeach
@@ -214,12 +214,12 @@
             </div>
             <div x-data="{ manualTps: false, tpsKeys: @js(array_keys($refOptions['tps'] ?? [])) }">
                 <div class="flex items-center justify-between mb-1">
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300">Tempat Penimbunan (TPS)</label>
+                    <label for="bc20_png_tps" class="block font-semibold text-slate-600 dark:text-slate-300">Tempat Penimbunan (TPS)</label>
                     <button type="button" @click="manualTps = !manualTps"
                             class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer"
                             x-text="manualTps ? 'Pilih Daftar' : 'Ketik Manual'"></button>
                 </div>
-                <select x-show="!manualTps"
+                <select id="bc20_png_tps" x-show="!manualTps"
                         :value="w.pengangkut.kode_tps || ''"
                         @change="if ($event.target.value === '__CUSTOM__') { manualTps = true; } else { w.pengangkut.kode_tps = $event.target.value; }"
                         class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">

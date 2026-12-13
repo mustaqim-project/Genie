@@ -583,7 +583,7 @@
 
                                     <div class="action-menu-divider"></div>
 
-                                    <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                    <div class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                                         Cetak Surat Jalan
                                     </div>
                                     <a href="{{ route('pdf.surat-jalan', $s->id) }}?template=fcl" target="_blank" rel="noopener noreferrer"
@@ -753,7 +753,7 @@
                                             @endif
                                             <!-- Ping pulse indicator -->
                                             <span class="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-                                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#0284c7] opacity-75"></span>
+                                                <span class="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-[#0284c7] opacity-75"></span>
                                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-[#0284c7]"></span>
                                             </span>
                                         </div>
@@ -998,7 +998,7 @@
                 <h3 class="text-[15px] font-bold text-black dark:text-white">Edit Cepat Tracking Dok</h3>
                 <p id="tracking-edit-subtitle" class="text-[11px] text-black/50 dark:text-white/50 font-mono"></p>
             </div>
-            <button type="button" onclick="document.getElementById('modal-tracking-edit').classList.add('hidden')" class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer">
+            <button type="button" onclick="document.getElementById('modal-tracking-edit').classList.add('hidden')" aria-label="Tutup modal" class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
@@ -1007,7 +1007,7 @@
             <input type="hidden" name="action" value="update_fields">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-semibold text-black/70 dark:text-white/70 mb-1">Jalur Pabean</label>
+                    <label for="te-jalur" class="block font-semibold text-black/70 dark:text-white/70 mb-1">Jalur Pabean</label>
                     <select name="customs_channel" id="te-jalur" class="w-full px-3 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                         <option value="">-- Belum Ada --</option>
                         <option value="HIJAU">HIJAU</option>
@@ -1016,36 +1016,36 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block font-semibold text-black/70 dark:text-white/70 mb-1">No. Tiket SPJM</label>
+                    <label for="te-spjm-ticket" class="block font-semibold text-black/70 dark:text-white/70 mb-1">No. Tiket SPJM</label>
                     <input type="text" name="spjm_ticket" id="te-spjm-ticket" placeholder="SPJM-2026-..." class="w-full px-3 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                 </div>
                 <div>
-                    <label class="block font-semibold text-black/70 dark:text-white/70 mb-1">Tgl Terima SPJM</label>
+                    <label for="te-spjm-tgl" class="block font-semibold text-black/70 dark:text-white/70 mb-1">Tgl Terima SPJM</label>
                     <input type="date" name="spjm_received_at" id="te-spjm-tgl" class="w-full px-3 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                 </div>
                 <div>
-                    <label class="block font-semibold text-black/70 dark:text-white/70 mb-1">Jadwal Behandle</label>
+                    <label for="te-insp-tgl" class="block font-semibold text-black/70 dark:text-white/70 mb-1">Jadwal Behandle</label>
                     <input type="date" name="inspection_scheduled_at" id="te-insp-tgl" class="w-full px-3 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                 </div>
                 <div>
-                    <label class="block font-semibold text-black/70 dark:text-white/70 mb-1">Segel Lama</label>
+                    <label for="te-old-seal" class="block font-semibold text-black/70 dark:text-white/70 mb-1">Segel Lama</label>
                     <input type="text" name="old_seal_number" id="te-old-seal" class="w-full px-3 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                 </div>
                 <div>
-                    <label class="block font-semibold text-black/70 dark:text-white/70 mb-1">No. Segel Baru (Pasca Periksa)</label>
+                    <label for="te-new-seal" class="block font-semibold text-black/70 dark:text-white/70 mb-1">No. Segel Baru (Pasca Periksa)</label>
                     <input type="text" name="new_seal_number" id="te-new-seal" placeholder="BC-SEAL-8821" class="w-full px-3 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                 </div>
                 <div>
-                    <label class="block font-semibold text-black/70 dark:text-white/70 mb-1">Vendor Trucking</label>
+                    <label for="te-trucking" class="block font-semibold text-black/70 dark:text-white/70 mb-1">Vendor Trucking</label>
                     <input type="text" name="trucking_vendor_name" id="te-trucking" placeholder="PT Armada Jaya" class="w-full px-3 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                 </div>
                 <div>
-                    <label class="block font-semibold text-black/70 dark:text-white/70 mb-1">Tanggal Delivery</label>
+                    <label for="te-delv" class="block font-semibold text-black/70 dark:text-white/70 mb-1">Tanggal Delivery</label>
                     <input type="date" name="delivery_date" id="te-delv" class="w-full px-3 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
                 </div>
             </div>
             <div>
-                <label class="block font-semibold text-black/70 dark:text-white/70 mb-1">Lokasi TPS / Behandle</label>
+                <label for="te-tps" class="block font-semibold text-black/70 dark:text-white/70 mb-1">Lokasi TPS / Behandle</label>
                 <input type="text" name="tps_location" id="te-tps" placeholder="TPS Koja / JICT..." class="w-full px-3 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E]">
             </div>
             <div class="pt-3 border-t border-black/5 dark:border-white/10 flex justify-end gap-2">
@@ -1439,14 +1439,14 @@
         if (!btnSea || !btnAir) return;
 
         if (isAir) {
-            btnAir.className = 'p-2.5 rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold shadow-xs';
+            btnAir.className = 'p-2.5 rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold';
             btnSea.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-colors cursor-pointer';
             lblVessel.textContent = 'Nama Maskapai / Pesawat Udara';
             lblVoyage.textContent = 'Nomor Penerbangan (Flight No)';
             inputVessel.placeholder = 'Contoh: GARUDA INDONESIA atau SINGAPORE AIRLINES';
             inputVoyage.placeholder = 'Contoh: GA-872 atau SQ-951';
         } else {
-            btnSea.className = 'p-2.5 rounded-xl border border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold shadow-xs';
+            btnSea.className = 'p-2.5 rounded-xl border border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold';
             btnAir.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-colors cursor-pointer';
             lblVessel.textContent = 'Nama Kapal / Sarana Pengangkut';
             lblVoyage.textContent = 'Nomor Voyage Kapal';
@@ -1784,11 +1784,11 @@
                 <h4 class="text-xs font-bold tracking-normal text-slate-700 dark:text-slate-200">Prasyarat &amp; Dokumen Wajib per Pos Tahapan</h4>
                 <form action="{{ route('core.tracking.prerequisites.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
                     @csrf
-                    <input type="text" name="stage_code" required placeholder="Kode Pos (cth: P01)" class="input-apple !h-8 !text-xs font-mono">
-                    <input type="text" name="stage_name" required placeholder="Nama Tahap *" class="input-apple !h-8 !text-xs">
-                    <input type="number" step="any" name="stage_number" required min="1" placeholder="Urutan" class="input-apple !h-8 !text-xs font-mono">
-                    <input type="text" name="required_fields_csv" placeholder="Field Wajib (koma)" class="input-apple !h-8 !text-xs">
-                    <input type="text" name="required_documents_csv" placeholder="Dokumen Wajib (koma)" class="input-apple !h-8 !text-xs">
+                    <input type="text" name="stage_code" required aria-label="Kode Pos" placeholder="Kode Pos (cth: P01)" class="input-apple !h-8 !text-xs font-mono">
+                    <input type="text" name="stage_name" required aria-label="Nama Tahap" placeholder="Nama Tahap *" class="input-apple !h-8 !text-xs">
+                    <input type="number" step="any" name="stage_number" required min="1" aria-label="Urutan Tahap" placeholder="Urutan" class="input-apple !h-8 !text-xs font-mono">
+                    <input type="text" name="required_fields_csv" aria-label="Field Wajib dipisahkan koma" placeholder="Field Wajib (koma)" class="input-apple !h-8 !text-xs">
+                    <input type="text" name="required_documents_csv" aria-label="Dokumen Wajib dipisahkan koma" placeholder="Dokumen Wajib (koma)" class="input-apple !h-8 !text-xs">
                     <button type="submit" class="btn-apple-filled !h-8 !text-xs">
                         <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
                         <span>Tambah Prasyarat</span>

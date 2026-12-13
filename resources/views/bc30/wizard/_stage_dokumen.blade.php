@@ -7,44 +7,35 @@
             <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Dokumen Pelengkap Pabean Ekspor (PEB)</span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 text-xs" x-data="{ docUtilOpen: false }">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
             <!-- Menu Utilitas Ekstraksi & Pengurutan -->
-            <div class="relative" @click.outside="docUtilOpen = false">
-                <button type="button" @click="docUtilOpen = !docUtilOpen"
-                        class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                        title="Opsi AI Vision OCR, Re-Sync ekstraksi, dan urutkan dokumen otomatis">
-                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"></i>
-                    <span>Opsi Ekstraksi</span>
-                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="docUtilOpen ? 'rotate-180' : ''"></i>
+            <x-action-menu label="Opsi Ekstraksi" size="sm" align="right" :width="240" title="Opsi AI Vision OCR, Re-Sync ekstraksi, dan urutkan dokumen otomatis">
+                <button type="button" @click="toggleAiExtraction()" role="menuitem"
+                        class="action-menu-item !justify-between"
+                        :title="aiConfigured ? 'Aktifkan AI/Vision OCR saat scan gambar atau layout invoice bervariasi' : 'API Key AI belum dikonfigurasi di Pengaturan'">
+                    <span class="inline-flex items-center gap-2">
+                        <i data-lucide="scan-eye" class="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" aria-hidden="true"></i>
+                        <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
+                    </span>
+                    <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold"
+                          :class="useAiExtraction ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300' : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400'"
+                          x-text="useAiExtraction ? 'Aktif' : 'Nonaktif'"></span>
                 </button>
-                <div x-show="docUtilOpen" x-transition.opacity style="display: none;"
-                     class="absolute right-0 mt-1.5 w-60 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.12] py-1 z-30">
-                    <button type="button" @click="toggleAiExtraction(); docUtilOpen = false"
-                            class="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center justify-between gap-2 cursor-pointer"
-                            :title="aiConfigured ? 'Aktifkan AI/Vision OCR saat scan gambar atau layout invoice bervariasi' : 'API Key AI belum dikonfigurasi di Pengaturan'">
-                        <span class="inline-flex items-center gap-2">
-                            <i data-lucide="scan-eye" class="w-3.5 h-3.5 text-purple-600 dark:text-purple-400"></i>
-                            <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
-                        </span>
-                        <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold"
-                              :class="useAiExtraction ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300' : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400'"
-                              x-text="useAiExtraction ? 'Aktif' : 'Nonaktif'"></span>
-                    </button>
-                    <button type="button" @click="resyncExtraction(); docUtilOpen = false"
-                            :disabled="resyncing || isReadOnly"
-                            class="w-full px-3 py-2 text-left text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/30 flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                            title="Baca ulang berkas PDF/Dokumen tersimpan dan sinkronkan otomatis ke seluruh tahapan Wizard PEB">
-                        <i data-lucide="scan-text" class="w-3.5 h-3.5" :class="resyncing ? 'animate-spin' : ''"></i>
-                        <span x-text="resyncing ? 'Membaca Dokumen...' : (useAiExtraction ? 'Re-Sync AI Vision' : 'Re-Sync Ekstraksi')"></span>
-                    </button>
-                    <button type="button" @click="sortDocumentsAuto(); docUtilOpen = false"
-                            class="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-2 cursor-pointer border-t border-black/[0.06] dark:border-white/[0.06]"
-                            title="Urutkan dokumen otomatis sesuai regulasi Ditjen Bea Cukai (380 -> 217 -> 705/740 -> 861 -> 430)">
-                        <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-[#0284c7]"></i>
-                        <span>Urutkan Otomatis</span>
-                    </button>
-                </div>
-            </div>
+                <button type="button" @click="resyncExtraction()" role="menuitem"
+                        :disabled="resyncing || isReadOnly"
+                        class="action-menu-item !text-emerald-700 dark:!text-emerald-300 disabled:opacity-50"
+                        title="Baca ulang berkas PDF/Dokumen tersimpan dan sinkronkan otomatis ke seluruh tahapan Wizard PEB">
+                    <i data-lucide="scan-text" class="w-3.5 h-3.5 shrink-0" :class="resyncing ? 'animate-spin' : ''" aria-hidden="true"></i>
+                    <span x-text="resyncing ? 'Membaca Dokumen...' : (useAiExtraction ? 'Re-Sync AI Vision' : 'Re-Sync Ekstraksi')"></span>
+                </button>
+                <div class="action-menu-divider"></div>
+                <button type="button" @click="sortDocumentsAuto()" role="menuitem"
+                        class="action-menu-item"
+                        title="Urutkan dokumen otomatis sesuai regulasi Ditjen Bea Cukai (380 -> 217 -> 705/740 -> 861 -> 430)">
+                    <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
+                    <span>Urutkan Otomatis</span>
+                </button>
+            </x-action-menu>
 
             <!-- Unggah PDF / Bundle Ekspor (Multi-File / ZIP) Cerdas -->
             <button type="button" @click="$refs.wizardBundleUploadInput.click()"
@@ -155,6 +146,7 @@
                                 <button type="button"
                                         @click="$refs['reuploadInput_' + idx].click()"
                                         :disabled="singleDocUploadingIndex === idx"
+                                        aria-label="Unggah ulang file dokumen"
                                         :title="doc.shipmentDocumentId ? 'Ganti / upload ulang file PDF untuk seri #' + doc.seriDokumen : 'Unggah file PDF fisik untuk seri #' + doc.seriDokumen"
                                         :class="doc.shipmentDocumentId ? 'text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30' : 'text-[#0284c7] hover:bg-[#0284c7]/10'"
                                         class="p-1.5 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1">
@@ -170,6 +162,7 @@
                                 <!-- Preview PDF -->
                                 <button type="button"
                                         @click="selectDocForPreview(doc)"
+                                        aria-label="Preview dokumen"
                                         :title="doc.shipmentDocumentId ? 'Preview langsung berkas di panel kiri' : 'Belum ada berkas fisik terlampir'"
                                         :class="doc.shipmentDocumentId ? 'text-[#0284c7] hover:bg-[#0284c7]/10' : 'text-slate-300 dark:text-slate-600 cursor-not-allowed'"
                                         class="p-1.5 rounded-lg transition-colors cursor-pointer">
@@ -177,13 +170,13 @@
                                 </button>
 
                                 <!-- Edit Dokumen -->
-                                <button type="button" @click="editDocModal(idx)" title="Edit dokumen"
+                                <button type="button" @click="editDocModal(idx)" title="Edit dokumen" aria-label="Edit dokumen"
                                         class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10 transition-colors cursor-pointer">
                                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                 </button>
 
                                 <!-- Hapus Dokumen -->
-                                <button type="button" @click="removeDoc(idx)" title="Hapus dokumen"
+                                <button type="button" @click="removeDoc(idx)" title="Hapus dokumen" aria-label="Hapus dokumen"
                                         class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
@@ -196,8 +189,14 @@
     </div>
 
     <!-- Modal Form Cerdas: Tambah / Edit Dokumen Manual Ekspor & Lampiran Berkas -->
-    <div x-show="docModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="docModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div x-show="docModalOpen"
+         x-cloak
+         @keydown.escape.window="docModalOpen = false"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="bc30-doc-modal-title"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="docModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
             <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
                 <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
@@ -208,7 +207,7 @@
                         <i data-lucide="file-plus" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
-                        <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate" x-text="editingDocIndex !== null ? 'Edit Dokumen Ekspor Seri #' + (editingDocIndex + 1) : 'Tambah Dokumen Pelengkap Ekspor'"></h3>
+                        <h3 id="bc30-doc-modal-title" class="font-bold text-sm text-slate-900 dark:text-white truncate" x-text="editingDocIndex !== null ? 'Edit Dokumen Ekspor Seri #' + (editingDocIndex + 1) : 'Tambah Dokumen Pelengkap Ekspor'"></h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Standar Pengisian Dokumen Pabean Ekspor CEISA 4.0</p>
                     </div>
                 </div>
@@ -302,10 +301,10 @@
 
                 <!-- Nama / Keterangan Khusus Dokumen (Opsional - Tercetak di PEB) -->
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label for="bc30_doc_nama" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Nama / Judul Spesifik Dokumen <span class="text-slate-400 font-normal">(Opsional — tercetak di PEB)</span>
                     </label>
-                    <input type="text"
+                    <input id="bc30_doc_nama" type="text"
                            x-model="docForm.namaDokumen"
                            :placeholder="String(docForm.kodeDokumen) === '999' ? 'Wajib isi nama dokumen (misal: Certificate of Weight / Surat Keterangan)' : 'Kosongkan untuk pakai nama standar, atau isi judul khusus (misal: COA Batch #2026)'"
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
@@ -314,7 +313,7 @@
                 <!-- Nomor Dokumen (Auto-Uppercase & Quick Fill) -->
                 <div>
                     <div class="flex items-center justify-between mb-1">
-                        <label class="font-semibold text-slate-700 dark:text-slate-300">Nomor Dokumen <span class="text-rose-500">*</span></label>
+                        <label for="bc30_doc_nomor" class="font-semibold text-slate-700 dark:text-slate-300">Nomor Dokumen <span class="text-rose-500">*</span></label>
                         <div class="flex items-center gap-1.5 text-[11px]">
                             @if(isset($shipment) && $shipment->nomor_bl_awb)
                             <button type="button" @click="docForm.nomorDokumen = '{{ addslashes($shipment->nomor_bl_awb) }}'" class="text-[#0284c7] font-semibold hover:underline cursor-pointer" title="Gunakan nomor B/L atau Booking pengapalan">
@@ -328,7 +327,7 @@
                             @endif
                         </div>
                     </div>
-                    <input type="text"
+                    <input id="bc30_doc_nomor" type="text"
                            x-model="docForm.nomorDokumen"
                            @input="docForm.nomorDokumen = $event.target.value.toUpperCase()"
                            placeholder="Masukkan nomor dokumen ekspor..."
@@ -338,7 +337,7 @@
                 <!-- Tanggal Dokumen dengan Quick Buttons -->
                 <div>
                     <div class="flex items-center justify-between mb-1">
-                        <label class="font-semibold text-slate-700 dark:text-slate-300">Tanggal Dokumen <span class="text-rose-500">*</span></label>
+                        <label for="bc30_doc_tanggal" class="font-semibold text-slate-700 dark:text-slate-300">Tanggal Dokumen <span class="text-rose-500">*</span></label>
                         <div class="flex gap-1.5 text-[11px]">
                             <button type="button" @click="setDocDateToday()" class="text-[#0284c7] hover:underline font-medium cursor-pointer">Hari Ini</button>
                             <span class="text-slate-300">|</span>
@@ -347,18 +346,18 @@
                             <button type="button" @click="setDocDateSevenDaysAgo()" class="text-[#0284c7] hover:underline font-medium cursor-pointer">7 Hari Lalu</button>
                         </div>
                     </div>
-                    <input type="date" x-model="docForm.tanggalDokumen" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
+                    <input id="bc30_doc_tanggal" type="date" x-model="docForm.tanggalDokumen" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs">
                 </div>
 
                 <!-- Lampirkan Berkas PDF/Gambar Langsung (Optimasi Baru!) -->
                 <div class="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-dashed border-slate-200 dark:border-white/15 space-y-2">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300">Lampirkan Berkas Fisik PDF (Opsional)</label>
+                    <label for="bc30_doc_file" class="block font-semibold text-slate-700 dark:text-slate-300">Lampirkan Berkas Fisik PDF (Opsional)</label>
                     <div class="flex items-center gap-2">
-                        <input type="file" x-ref="docModalFileInput" accept=".pdf,.png,.jpg,.jpeg,.webp" class="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7] hover:file:bg-[#0284c7]/20 cursor-pointer">
+                        <input id="bc30_doc_file" type="file" x-ref="docModalFileInput" accept=".pdf,.png,.jpg,.jpeg,.webp" class="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7] hover:file:bg-[#0284c7]/20 cursor-pointer">
                     </div>
                     <div class="flex items-center justify-between pt-1 text-[11px] text-slate-500">
                         <span>Atau pilih dari berkas tersimpan:</span>
-                        <select x-model="docForm.shipmentDocumentId" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-[11px] max-w-[200px]">
+                        <select x-model="docForm.shipmentDocumentId" aria-label="Pilih berkas tersimpan" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-[11px] max-w-[200px]">
                             <option value="">-- Tanpa Berkas Fisik --</option>
                             <template x-for="pf in previewFiles" :key="pf.id">
                                 <option :value="pf.id" x-text="pf.nama_file + ' (' + pf.jenis_dokumen + ')'"></option>

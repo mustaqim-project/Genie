@@ -811,13 +811,13 @@
 </div>
 
 <!-- Modal Buat Jurnal Manual Double-Entry (Independent Backdrop & Adaptive Bottom Sheet) -->
-<div id="modalManualEntry" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true">
-    <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" onclick="document.getElementById('modalManualEntry').classList.add('hidden')"></div>
+<div id="modalManualEntry" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="manual-entry-modal-title">
+    <div class="fixed inset-0 bg-black/60 dark:bg-black/75" onclick="document.getElementById('modalManualEntry').classList.add('hidden')" aria-hidden="true"></div>
     <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[92vh] rounded-t-[28px] sm:rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] flex flex-col overflow-hidden shadow-2xl text-xs">
         <div class="sm:hidden w-10 h-1 rounded-full bg-black/15 dark:bg-white/20 mx-auto my-2 shrink-0"></div>
         <div class="px-5 py-4 bg-[#F2F2F7]/50 dark:bg-white/[0.02] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-4 shrink-0">
             <div>
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-0">Buat Jurnal Manual (Double-Entry)</h3>
+                <h3 id="manual-entry-modal-title" class="text-sm font-bold text-slate-900 dark:text-white mb-0">Buat Jurnal Manual (Double-Entry)</h3>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Total Debit dan Total Kredit wajib seimbang sebelum diposting ke Buku Besar.</p>
             </div>
             <button type="button" onclick="document.getElementById('modalManualEntry').classList.add('hidden')" aria-label="Tutup modal jurnal manual" class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/[0.08] flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer">
@@ -829,12 +829,12 @@
             @csrf
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Jurnal *</label>
-                    <input type="date" name="entry_date" required value="{{ now()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                    <label for="manual_entry_date" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Jurnal *</label>
+                    <input id="manual_entry_date" type="date" name="entry_date" required value="{{ now()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                 </div>
                 <div class="sm:col-span-2">
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Memo / Keterangan Transaksi *</label>
-                    <input type="text" name="memo" required placeholder="Contoh: Penyesuaian beban administrasi bank bulan berjalan" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                    <label for="manual_entry_memo" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Memo / Keterangan Transaksi *</label>
+                    <input id="manual_entry_memo" type="text" name="memo" required placeholder="Contoh: Penyesuaian beban administrasi bank bulan berjalan" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                 </div>
             </div>
 
@@ -847,17 +847,17 @@
                 @for($lineIdx = 0; $lineIdx < 2; $lineIdx++)
                 <div class="grid grid-cols-12 gap-2 items-center manual-entry-line">
                     <div class="col-span-6">
-                        <select name="lines[{{ $lineIdx }}][account_id]" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                        <select name="lines[{{ $lineIdx }}][account_id]" aria-label="Akun COA baris jurnal" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                             @foreach($allCoas as $c)
                                 <option value="{{ $c->id }}">{{ $c->code }} - {{ $c->name }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-span-3">
-                        <input type="number" step="any" min="0" name="lines[{{ $lineIdx }}][debit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-right font-mono text-xs manual-debit">
+                        <input type="number" step="any" min="0" name="lines[{{ $lineIdx }}][debit]" aria-label="Nominal Debit (IDR)" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-right font-mono text-xs manual-debit">
                     </div>
                     <div class="col-span-3">
-                        <input type="number" step="any" min="0" name="lines[{{ $lineIdx }}][credit]" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-right font-mono text-xs manual-credit">
+                        <input type="number" step="any" min="0" name="lines[{{ $lineIdx }}][credit]" aria-label="Nominal Kredit (IDR)" value="0" oninput="updateManualEntryTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-right font-mono text-xs manual-credit">
                     </div>
                 </div>
                 @endfor

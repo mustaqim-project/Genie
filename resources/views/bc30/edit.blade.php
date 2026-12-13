@@ -1747,48 +1747,40 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </button>
 
             <!-- Menu Utilitas Sekunder -->
-            <div class="relative" x-data="{ toolOpen: false }">
-                <button type="button" @click="toolOpen = !toolOpen" @click.outside="toolOpen = false"
-                        class="h-9 px-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                        aria-label="Menu Utilitas Editor">
-                    <i data-lucide="more-horizontal" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Lainnya</span>
+            <x-action-menu label="Lainnya" size="md" align="right" :width="240" title="Menu Utilitas Editor">
+                <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc30->nomor_aju]) }}"
+                   target="_blank" rel="noopener noreferrer"
+                   role="menuitem"
+                   class="action-menu-item">
+                    <i data-lucide="compass" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
+                    <span>Tracking 11 Pos Operasional</span>
+                </a>
+                <button type="button" @click="togglePreview()" role="menuitem"
+                        class="action-menu-item !justify-between">
+                    <span class="inline-flex items-center gap-2">
+                        <i data-lucide="panel-left" class="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true"></i>
+                        <span x-text="showPreview ? 'Tutup Panel Preview Berkas' : 'Buka Panel Preview Berkas'"></span>
+                    </span>
+                    <span class="font-mono text-[11px] text-slate-400 tabular-nums" x-text="previewFiles.length"></span>
                 </button>
-                <div x-show="toolOpen" x-cloak
-                     class="absolute right-0 mt-1.5 w-60 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 shadow-lg py-1.5 z-40 text-xs">
-                    <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc30->nomor_aju]) }}"
-                       target="_blank" rel="noopener noreferrer"
-                       class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10">
-                        <i data-lucide="compass" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                        <span>Tracking 11 Pos Operasional</span>
-                    </a>
-                    <button type="button" @click="togglePreview(); toolOpen = false"
-                            class="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
-                        <span class="inline-flex items-center gap-2">
-                            <i data-lucide="panel-left" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
-                            <span x-text="showPreview ? 'Tutup Panel Preview Berkas' : 'Buka Panel Preview Berkas'"></span>
-                        </span>
-                        <span class="font-mono text-[11px] text-slate-400 tabular-nums" x-text="previewFiles.length"></span>
-                    </button>
-                    <template x-if="!isReadOnly">
-                        <div>
-                            <div class="my-1 border-t border-black/[0.06] dark:border-white/[0.08]"></div>
-                            <button type="button" @click="toggleAiExtraction(); toolOpen = false"
-                                    class="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
-                                <span class="inline-flex items-center gap-2">
-                                    <i data-lucide="scan-eye" class="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0"></i>
-                                    <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
-                                </span>
-                            </button>
-                            <button type="button" @click="resyncExtraction(); toolOpen = false" :disabled="resyncing"
-                                    class="w-full flex items-center gap-2 px-3.5 py-2 text-indigo-700 dark:text-indigo-300 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left disabled:opacity-50">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
-                                <span x-text="resyncing ? 'Menyinkronkan...' : 'Sinkron Ulang dari Berkas'"></span>
-                            </button>
-                        </div>
-                    </template>
-                </div>
-            </div>
+                <template x-if="!isReadOnly">
+                    <div>
+                        <div class="action-menu-divider"></div>
+                        <button type="button" @click="toggleAiExtraction()" role="menuitem"
+                                class="action-menu-item !justify-between">
+                            <span class="inline-flex items-center gap-2">
+                                <i data-lucide="scan-eye" class="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" aria-hidden="true"></i>
+                                <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
+                            </span>
+                        </button>
+                        <button type="button" @click="resyncExtraction()" :disabled="resyncing" role="menuitem"
+                                class="action-menu-item !text-indigo-700 dark:!text-indigo-300 disabled:opacity-50">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                            <span x-text="resyncing ? 'Menyinkronkan...' : 'Sinkron Ulang dari Berkas'"></span>
+                        </button>
+                    </div>
+                </template>
+            </x-action-menu>
         </div>
     </div>
 
@@ -2181,14 +2173,20 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     </form>
 
     <!-- Modal Form Barang Ekspor (Dilengkapi Lookup BTKI, Lartas, Dana Sawit, & Penautan Dokumen) -->
-    <div x-show="barangModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="barangModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div x-show="barangModalOpen"
+         x-cloak
+         @keydown.escape.window="barangModalOpen = false"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="bc30-barang-modal-title"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="barangModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
             <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
                 <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
             </div>
             <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
-                <h3 class="font-bold text-sm text-slate-900 dark:text-white" x-text="editingBarangIndex !== null ? 'Edit Komoditas Barang Ekspor' : 'Tambah Komoditas Barang Ekspor'"></h3>
+                <h3 id="bc30-barang-modal-title" class="font-bold text-sm text-slate-900 dark:text-white" x-text="editingBarangIndex !== null ? 'Edit Komoditas Barang Ekspor' : 'Tambah Komoditas Barang Ekspor'"></h3>
                 <button type="button" @click="barangModalOpen = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -2198,9 +2196,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             <div class="space-y-3 text-xs">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="relative" @click.outside="modalHsOpen = false">
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pos Tarif (HS 8-Digit) <span class="text-rose-500">*</span></label>
+                        <label for="bc30_brg_hs_code" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pos Tarif (HS 8-Digit) <span class="text-rose-500">*</span></label>
                         <div class="flex gap-1.5">
-                            <input type="text" x-model="barangForm.hs_code"
+                            <input id="bc30_brg_hs_code" type="text" x-model="barangForm.hs_code"
                                    @input.debounce.200ms="searchModalHs(false)"
                                    @focus="if(!modalHsResults.length && (barangForm.hs_code || barangForm.uraian)) searchModalHs(true)"
                                    placeholder="8-digit HS Code / cari"
@@ -2230,32 +2228,32 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <div x-show="barangForm.hs_info" class="text-[11px] text-[#0284c7] mt-1 font-medium" x-text="barangForm.hs_info"></div>
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tarif Bea Keluar (%)</label>
-                        <input type="number" step="any" x-model.number="barangForm.tarif_bk" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                        <label for="bc30_brg_tarif_bk" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tarif Bea Keluar (%)</label>
+                        <input id="bc30_brg_tarif_bk" type="number" step="any" x-model.number="barangForm.tarif_bk" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Dana Sawit (IDR)</label>
-                        <input type="number" step="any" x-model.number="barangForm.nilai_dana_sawit" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                        <label for="bc30_brg_dana_sawit" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Dana Sawit (IDR)</label>
+                        <input id="bc30_brg_dana_sawit" type="number" step="any" x-model.number="barangForm.nilai_dana_sawit" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Uraian Barang Ekspor <span class="text-rose-500">*</span></label>
-                    <input type="text" x-model="barangForm.uraian" placeholder="Uraian komoditas barang ekspor" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
+                    <label for="bc30_brg_uraian" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Uraian Barang Ekspor <span class="text-rose-500">*</span></label>
+                    <input id="bc30_brg_uraian" type="text" x-model="barangForm.uraian" placeholder="Uraian komoditas barang ekspor" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
                 </div>
 
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Merek</label>
-                        <input type="text" x-model="barangForm.merk" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase">
+                        <label for="bc30_brg_merk" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Merek</label>
+                        <input id="bc30_brg_merk" type="text" x-model="barangForm.merk" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Daerah Asal</label>
-                        <input type="text" x-model="barangForm.daerah_asal" placeholder="3171" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                        <label for="bc30_brg_daerah_asal" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Daerah Asal</label>
+                        <input id="bc30_brg_daerah_asal" type="text" x-model="barangForm.daerah_asal" placeholder="3171" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Status Lartas Ekspor</label>
-                        <select x-model="barangForm.pernyataan_lartas" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                        <label for="bc30_brg_lartas" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Status Lartas Ekspor</label>
+                        <select id="bc30_brg_lartas" x-model="barangForm.pernyataan_lartas" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                             <option value="T">T - Bebas Lartas</option>
                             <option value="Y">Y - Wajib Lartas Ekspor</option>
                         </select>
@@ -2264,15 +2262,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jumlah Satuan <span class="text-rose-500">*</span></label>
-                        <input type="number" step="any" x-model.number="barangForm.jumlah" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                        <label for="bc30_brg_jumlah" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jumlah Satuan <span class="text-rose-500">*</span></label>
+                        <input id="bc30_brg_jumlah" type="number" step="any" x-model.number="barangForm.jumlah" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Satuan (CEISA 4.0)</label>
+                        <label for="bc30_brg_satuan" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Satuan (CEISA 4.0)</label>
                         @php
                             $bc30SatuanLabels = $refOptions['satuan_labels'] ?? \App\Models\CeisaReference::satuanOptionsWithCipl();
                         @endphp
-                        <select x-model="barangForm.satuan" @change="barangForm.satuan_cipl = ''" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                        <select id="bc30_brg_satuan" x-model="barangForm.satuan" @change="barangForm.satuan_cipl = ''" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
                             @foreach($bc30SatuanLabels as $satCode => $satLabel)
                                 <option value="{{ $satCode }}">{{ $satLabel }}</option>
                             @endforeach
@@ -2287,23 +2285,23 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                            x-text="'Padanan CIPL: ' + getCiplUnitHint(barangForm)"></p>
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berat Netto (KG)</label>
-                        <input type="number" step="any" x-model.number="barangForm.netto" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                        <label for="bc30_brg_netto" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Berat Netto (KG)</label>
+                        <input id="bc30_brg_netto" type="number" step="any" x-model.number="barangForm.netto" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jumlah Kemasan</label>
-                        <input type="number" step="any" x-model.number="barangForm.jumlah_kemasan" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                        <label for="bc30_brg_jml_kemasan" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jumlah Kemasan</label>
+                        <input id="bc30_brg_jml_kemasan" type="number" step="any" x-model.number="barangForm.jumlah_kemasan" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Kemasan</label>
-                        <input type="text" x-model="barangForm.kemasan" placeholder="PK, BG, CT" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-mono font-bold">
+                        <label for="bc30_brg_kemasan" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Kemasan</label>
+                        <input id="bc30_brg_kemasan" type="text" x-model="barangForm.kemasan" placeholder="PK, BG, CT" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-mono font-bold">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nilai FOB Barang</label>
-                        <input type="number" step="any" x-model.number="barangForm.fob" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                        <label for="bc30_brg_fob" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nilai FOB Barang</label>
+                        <input id="bc30_brg_fob" type="number" step="any" x-model.number="barangForm.fob" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
                     </div>
                 </div>
 
@@ -2338,15 +2336,21 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
     </div>
 
     <!-- Modal Paste Excel / CSV Multi-Barang Ekspor -->
-    <div x-show="csvImportModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="csvImportModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div x-show="csvImportModalOpen"
+         x-cloak
+         @keydown.escape.window="csvImportModalOpen = false"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="bc30-csv-modal-title"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="csvImportModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl text-xs flex flex-col overflow-hidden">
             <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
                 <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
             </div>
             <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
                 <div class="min-w-0">
-                    <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">Import Massal Barang Ekspor (Paste Excel / CSV)</h4>
+                    <h4 id="bc30-csv-modal-title" class="font-bold text-sm text-slate-900 dark:text-white truncate">Import Massal Barang Ekspor (Paste Excel / CSV)</h4>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Tempel baris dari Excel (Tab) atau titik koma (;) dengan format: <code>HS_CODE;URAIAN;JUMLAH;SATUAN;NETTO;FOB;TARIF_BK</code></p>
                 </div>
                 <button type="button" @click="csvImportModalOpen = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">

@@ -150,7 +150,7 @@
         <div class="flex items-center justify-between gap-3 mb-2.5">
             <div class="flex items-center gap-2">
                 <i data-lucide="list-checks" class="w-4 h-4 text-black/55 dark:text-white/55 shrink-0"></i>
-                <h2 class="text-[15px] font-semibold text-black dark:text-white">Tugas Hari Ini</h2>
+                <h2 class="text-[15px] font-semibold text-black dark:text-white">To-Do List Kegiatan Hari Ini</h2>
             </div>
             <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0284c7] dark:text-[#0A84FF] hover:underline shrink-0">
                 <span>Buka Papan To-Do</span>

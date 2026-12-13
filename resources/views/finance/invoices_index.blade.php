@@ -337,24 +337,24 @@
                 @csrf
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Invoice</label>
-                        <input type="text" :value="mailTarget.no" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold cursor-not-allowed">
+                        <label for="ar_mail_invoice_no" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Invoice</label>
+                        <input id="ar_mail_invoice_no" type="text" :value="mailTarget.no" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold cursor-not-allowed">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Total Nominal</label>
-                        <input type="text" :value="mailTarget.total" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold font-mono cursor-not-allowed">
+                        <label for="ar_mail_total" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Total Nominal</label>
+                        <input id="ar_mail_total" type="text" :value="mailTarget.total" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold font-mono cursor-not-allowed">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Finance Klien Penerima <span class="text-rose-500">*</span></label>
-                    <input type="email" name="recipient_email" x-model="mailTarget.email" required placeholder="finance@klien.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <label for="ar_mail_recipient" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Finance Klien Penerima <span class="text-rose-500">*</span></label>
+                    <input id="ar_mail_recipient" type="email" name="recipient_email" x-model="mailTarget.email" required placeholder="finance@klien.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     <p class="text-[11px] text-slate-400 mt-1">Dapat disesuaikan ke alamat email departemen AP (Accounts Payable) klien.</p>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan Tagihan / Batas Jatuh Tempo (Opsional)</label>
-                    <textarea name="custom_notes" rows="3" placeholder="Informasi tambahan mengenai termin pembayaran atau instruksi transfer..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                    <label for="ar_mail_notes" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan Tagihan / Batas Jatuh Tempo (Opsional)</label>
+                    <textarea id="ar_mail_notes" name="custom_notes" rows="3" placeholder="Informasi tambahan mengenai termin pembayaran atau instruksi transfer..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
                 </div>
 
                 <!-- Info Rekening Bank Otomatis Disertakan -->

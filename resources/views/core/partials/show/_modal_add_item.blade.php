@@ -78,3 +78,13 @@
         </form>
     </div>
 </div>
+<script>
+if (!window.__genieModalEscBound_addItem) {
+    window.__genieModalEscBound_addItem = true;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var m = document.getElementById('modal-add-item');
+        if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
+    });
+}
+</script>

@@ -40,3 +40,13 @@
         </form>
     </div>
 </div>
+<script>
+if (!window.__genieModalEscBound_aiOcrScan) {
+    window.__genieModalEscBound_aiOcrScan = true;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var m = document.getElementById('modal-ai-ocr-scan');
+        if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
+    });
+}
+</script>

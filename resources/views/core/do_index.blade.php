@@ -260,6 +260,7 @@
                     <i data-lucide="search" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     <input type="text"
                            name="search"
+                           aria-label="Cari DO, nomor AJU, atau klien"
                            value="{{ request('search', request('q')) }}"
                            placeholder="Cari Global (Proyek, B/L, DO, Pelayaran, Klien)..."
                            class="w-full min-h-[44px] sm:min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
@@ -334,9 +335,9 @@
                                        class="block w-full min-w-0 h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                                 <div class="grid grid-cols-2 gap-1.5 min-w-0">
                                     <input type="date" name="eta_from" form="do-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
-                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                                     <input type="date" name="eta_to" form="do-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
-                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                                 </div>
                             </div>
                         </th>
@@ -475,7 +476,7 @@
                                     <span class="w-1.5 h-1.5 rounded-full {{ $doWorkMeta['dot_class'] }}"></span>
                                     <span>{{ $doWorkMeta['label'] }}</span>
                                 </span>
-                                <div class="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 mt-1">{{ $shp->status_tahap ?? 'DRAFT' }}</div>
+                                <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">{{ $shp->status_tahap ?? 'DRAFT' }}</div>
                             </td>
                             <td class="py-3.5 px-4 min-w-[200px]">
                                 <div class="flex flex-wrap items-center gap-2 font-mono">
@@ -494,11 +495,11 @@
                                     <span class="font-mono text-slate-700 dark:text-slate-300 tabular-nums">ETA: <span id="do_row_eta_{{ $shp->id }}">{{ $shp->eta_date?->format('d/m/Y H:i') ?? 'TBA' }}</span></span>
                                     @php $doEtaInfo = $shp->eta_status_info; @endphp
                                     @if(($doEtaInfo['alert_level'] ?? '') === 'HIGH')
-                                        <a href="{{ route('todos.index') }}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 text-[10.5px] font-bold hover:underline" title="Alert HIGH ETA <= H-1 (Otomatis masuk To-Do List)">
+                                        <a href="{{ route('todos.index') }}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 text-[11px] font-bold hover:underline" title="Alert HIGH ETA <= H-1 (Otomatis masuk To-Do List)">
                                             <span>HIGH &bull; {{ $doEtaInfo['h_label'] }} &bull; To-Do</span>
                                         </a>
                                     @elseif(($doEtaInfo['alert_level'] ?? '') === 'MEDIUM')
-                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-[10.5px] font-semibold" title="Alert MEDIUM ETA >= H-2">
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-[11px] font-semibold" title="Alert MEDIUM ETA >= H-2">
                                             MEDIUM &bull; {{ $doEtaInfo['h_label'] }}
                                         </span>
                                     @endif
@@ -507,7 +508,7 @@
                                             class="text-[12px] font-medium text-[#0284c7] dark:text-[#38bdf8] hover:underline whitespace-nowrap cursor-pointer">Edit ETA</button>
                                     <button type="button"
                                             onclick="quickSyncDoEta('{{ $shp->id }}', this)"
-                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200/80 dark:border-sky-800/50 text-[10.5px] font-semibold hover:bg-sky-100 whitespace-nowrap cursor-pointer"
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200/80 dark:border-sky-800/50 text-[11px] font-semibold hover:bg-sky-100 whitespace-nowrap cursor-pointer"
                                             title="Sinkronkan ETA langsung dari Sistem API ETA">
                                         <i data-lucide="radar" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
                                         <span>Sync API ETA</span>
@@ -564,13 +565,13 @@
                                         </span>
                                         @if(!$isClosedShipment)
                                             @if($shp->do_expired_at->isPast())
-                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200">EXPIRED</span>
+                                                <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200">EXPIRED</span>
                                             @elseif($isRedDoAlert)
-                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200">H-2 ({{ max(0, $doHoursLeft) }}j lagi)</span>
+                                                <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200">H-2 ({{ max(0, $doHoursLeft) }}j lagi)</span>
                                             @elseif($isYellowDoAlert)
-                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">ALERT ({{ max(3, $doDaysLeft) }}h lagi)</span>
+                                                <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">ALERT ({{ max(3, $doDaysLeft) }}h lagi)</span>
                                             @else
-                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">AMAN ({{ $doDaysLeft }}h lagi)</span>
+                                                <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">AMAN ({{ $doDaysLeft }}h lagi)</span>
                                             @endif
                                         @endif
                                         @if(auth()->user()?->hasAnyPermission(['do.process', 'do.manage', 'do.release']))
@@ -2169,11 +2170,11 @@ function openDoExtensionModalFromBtn(btn) {
                 const rightWrap = document.createElement('div');
                 rightWrap.className = 'flex items-center gap-2';
                 const badge = document.createElement('span');
-                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300';
+                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300';
                 badge.textContent = ext.status === 'EXTENDED' ? `EXTENDED (s/d ${ext.approved_display})` : ext.status;
                 const toggleEditBtn = document.createElement('button');
                 toggleEditBtn.type = 'button';
-                toggleEditBtn.className = 'px-2 py-0.5 rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] text-[10.5px] font-semibold cursor-pointer';
+                toggleEditBtn.className = 'px-2 py-0.5 rounded-lg border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] text-[11px] font-semibold cursor-pointer';
                 toggleEditBtn.textContent = 'Edit Data Extend';
                 rightWrap.appendChild(badge);
                 rightWrap.appendChild(toggleEditBtn);

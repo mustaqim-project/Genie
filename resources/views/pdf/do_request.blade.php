@@ -343,7 +343,7 @@
 
     @if(empty($isPdf))
     <!-- MODAL EDIT TEMPLATE & KALIMAT SURAT (ZERO HARDCODING) -->
-    <div x-show="showEditModal" x-cloak class="no-print modal-overlay" @keydown.escape.window="showEditModal = false">
+    <div x-show="showEditModal" x-cloak role="dialog" aria-modal="true" aria-label="Konfigurasi Template Surat DO" class="no-print modal-overlay" @keydown.escape.window="showEditModal = false">
         <div class="modal-box" @click.outside="showEditModal = false">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px;">
                 <div>

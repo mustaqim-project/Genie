@@ -341,7 +341,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+             class="fixed inset-0 bg-black/60 dark:bg-black/80"
              @click="showCreateModal = false"
              aria-hidden="true"></div>
 
@@ -455,7 +455,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+             class="fixed inset-0 bg-black/60 dark:bg-black/80"
              @click="showPayModal = false"
              aria-hidden="true"></div>
 
@@ -488,8 +488,8 @@
 
                 <div class="p-6 space-y-4 overflow-y-auto flex-1">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Referensi Tagihan</label>
-                        <input type="text" :value="payRefNo" disabled
+                        <label for="pay_bill_ref_no" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Referensi Tagihan</label>
+                        <input id="pay_bill_ref_no" type="text" :value="payRefNo" disabled
                                class="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-slate-600 dark:text-slate-300 font-mono text-xs cursor-not-allowed">
                     </div>
 

@@ -51,3 +51,13 @@
         </form>
     </div>
 </div>
+<script>
+if (!window.__genieModalEscBound_submitCeisa) {
+    window.__genieModalEscBound_submitCeisa = true;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var m = document.getElementById('modal-submit-ceisa');
+        if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
+    });
+}
+</script>

@@ -10,8 +10,8 @@
 
         <div class="grid grid-cols-2 gap-2">
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Valuta <span class="text-rose-500">*</span></label>
-                <select x-model="w.transaksi.kode_valuta" @change="fetchActiveKurs()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-bold">
+                <label for="bc20_trx_valuta" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Valuta <span class="text-rose-500">*</span></label>
+                <select id="bc20_trx_valuta" x-model="w.transaksi.kode_valuta" @change="fetchActiveKurs()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-bold">
                     @foreach($refOptions['valuta'] as $code => $label)
                         <option value="{{ $code }}">{{ $code }}</option>
                     @endforeach
@@ -25,7 +25,7 @@
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <label class="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
+                    <label for="bc20_trx_kurs" class="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
                         <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
                         <span>NDPBM (Kurs) <span class="text-rose-500">*</span></span>
                     </label>
@@ -35,7 +35,7 @@
                         <span x-text="kursLoading ? 'Memuat...' : '↻ Sync KMK'"></span>
                     </button>
                 </div>
-                <input type="number" step="any" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
+                <input id="bc20_trx_kurs" type="number" step="any" x-model.number="w.transaksi.ndbm_kurs" readonly tabindex="-1"
                        title="Terkunci - gunakan tombol Sync KMK atau ubah Valuta untuk sinkronisasi kurs resmi"
                        class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/90 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 font-mono tabular-nums cursor-not-allowed select-none">
                 <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate" x-show="kmkInfo?.nomor_kmk" x-text="(kmkInfo?.nomor_kmk || '') + (kmkInfo?.periode ? ' (' + kmkInfo.periode + ')' : '')"></div>
@@ -44,8 +44,8 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Transaksi <span class="text-rose-500">*</span></label>
-            <select x-model="w.transaksi.kode_jenis_nilai" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+            <label for="bc20_trx_jenis_nilai" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Transaksi <span class="text-rose-500">*</span></label>
+            <select id="bc20_trx_jenis_nilai" x-model="w.transaksi.kode_jenis_nilai" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                 @foreach($refOptions['jenis_transaksi'] as $code => $label)
                     <option value="{{ $code }}">{{ $label }}</option>
                 @endforeach
@@ -53,8 +53,8 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Incoterm <span class="text-rose-500">*</span></label>
-            <select x-model="w.transaksi.kode_incoterm" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-semibold">
+            <label for="bc20_trx_incoterm" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Incoterm <span class="text-rose-500">*</span></label>
+            <select id="bc20_trx_incoterm" x-model="w.transaksi.kode_incoterm" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-semibold">
                 @foreach($refOptions['incoterm'] as $inc)
                     <option value="{{ $inc }}">{{ $inc }}</option>
                 @endforeach
@@ -69,14 +69,14 @@
 
         <div>
             <div class="flex items-center justify-between mb-1">
-                <label class="block font-semibold text-slate-600 dark:text-slate-300">Harga Barang (<span x-text="w.transaksi.kode_valuta"></span>) <span class="text-rose-500">*</span></label>
+                <label for="bc20_trx_fob" class="block font-semibold text-slate-600 dark:text-slate-300">Harga Barang (<span x-text="w.transaksi.kode_valuta"></span>) <span class="text-rose-500">*</span></label>
                 <button type="button" x-show="totalBarangFob() > 0 && Math.abs(Number(w.transaksi.fob || 0) - totalBarangFob()) > 0.01"
                         @click="applyHeaderFobFromBarang()"
                         class="text-[11px] font-bold text-[#0284c7] hover:underline cursor-pointer">
                     Samakan Barang (<span x-text="formatDecimal(totalBarangFob())"></span>)
                 </button>
             </div>
-            <input type="number" step="any" x-model.number="w.transaksi.fob" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
+            <input id="bc20_trx_fob" type="number" step="any" x-model.number="w.transaksi.fob" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
         </div>
 
         <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/10">
@@ -92,18 +92,18 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="'Biaya penambahan - ' + w.transaksi.kode_valuta"></label>
-            <input type="number" step="any" x-model.number="w.transaksi.biaya_tambahan" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+            <label for="bc20_trx_biaya_tambah" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="'Biaya penambahan - ' + w.transaksi.kode_valuta"></label>
+            <input id="bc20_trx_biaya_tambah" type="number" step="any" x-model.number="w.transaksi.biaya_tambahan" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="'Biaya pengurang - ' + w.transaksi.kode_valuta"></label>
-            <input type="number" step="any" x-model.number="w.transaksi.biaya_pengurang" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+            <label for="bc20_trx_biaya_kurang" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="'Biaya pengurang - ' + w.transaksi.kode_valuta"></label>
+            <input id="bc20_trx_biaya_kurang" type="number" step="any" x-model.number="w.transaksi.biaya_pengurang" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="'Freight - ' + w.transaksi.kode_valuta"></label>
-            <input type="number" step="any" x-model.number="w.transaksi.freight" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+            <label for="bc20_trx_freight" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1" x-text="'Freight - ' + w.transaksi.kode_valuta"></label>
+            <input id="bc20_trx_freight" type="number" step="any" x-model.number="w.transaksi.freight" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
         </div>
 
         <div @click="$refs.freightUploadInput.click()"
@@ -125,15 +125,15 @@
 
         <div class="grid grid-cols-2 gap-2">
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Asuransi</label>
-                <select x-model="w.transaksi.kode_asuransi" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc20_trx_kode_asuransi" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Asuransi</label>
+                <select id="bc20_trx_kode_asuransi" x-model="w.transaksi.kode_asuransi" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     <option value="LN">LUAR NEGERI</option>
                     <option value="DN">DALAM NEGERI</option>
                 </select>
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300" x-text="'Asuransi - ' + w.transaksi.kode_valuta"></label>
+                    <label for="bc20_trx_asuransi" class="block font-semibold text-slate-600 dark:text-slate-300" x-text="'Asuransi - ' + w.transaksi.kode_valuta"></label>
                     <button type="button" x-show="w.transaksi.kode_asuransi === 'LN' && Number(w.transaksi.fob || 0) > 0"
                             @click="applyDefaultInsuranceHalfPercent()"
                             class="text-[11px] font-bold text-[#0284c7] hover:underline cursor-pointer"
@@ -141,13 +141,13 @@
                         Est. 0,5%
                     </button>
                 </div>
-                <input type="number" step="any" x-model.number="w.transaksi.asuransi" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+                <input id="bc20_trx_asuransi" type="number" step="any" x-model.number="w.transaksi.asuransi" @input="recalculatePungutan()" class="w-full px-2.5 py-2 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
             </div>
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Voluntary declaration</label>
-            <input type="number" step="any" x-model.number="w.transaksi.vd" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
+            <label for="bc20_trx_vd" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Voluntary declaration</label>
+            <input id="bc20_trx_vd" type="number" step="any" x-model.number="w.transaksi.vd" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono tabular-nums">
         </div>
     </div>
 
@@ -158,13 +158,13 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Kotor (KGM) <span class="text-rose-500">*</span></label>
-            <input type="number" step="any" x-model.number="w.transaksi.bruto" class="w-full px-3 py-3 rounded-xl border-l-4 border-l-emerald-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-lg font-bold tabular-nums">
+            <label for="bc20_trx_bruto" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Kotor (KGM) <span class="text-rose-500">*</span></label>
+            <input id="bc20_trx_bruto" type="number" step="any" x-model.number="w.transaksi.bruto" class="w-full px-3 py-3 rounded-xl border-l-4 border-l-emerald-500 border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono text-lg font-bold tabular-nums">
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Bersih (KGM) <span class="text-rose-500">*</span></label>
-            <input type="number" step="any" x-model.number="w.transaksi.netto" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
+            <label for="bc20_trx_netto" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Bersih (KGM) <span class="text-rose-500">*</span></label>
+            <input id="bc20_trx_netto" type="number" step="any" x-model.number="w.transaksi.netto" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold tabular-nums">
             <button type="button" @click="w.transaksi.netto = w.transaksi.bruto"
                     class="mt-2 text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer">
                 Samakan ke berat kotor

@@ -76,7 +76,9 @@ class CeisaConfigController extends Controller implements HasMiddleware
         if ($lartasFilter === 'lartas') {
             $hsQuery->where('has_lartas', true);
         } elseif ($lartasFilter === 'non_lartas') {
-            $hsQuery->where('has_lartas', false);
+            $hsQuery->where('has_lartas', false)->whereNotNull('lartas_desc');
+        } elseif ($lartasFilter === 'unverified') {
+            $hsQuery->where('has_lartas', false)->whereNull('lartas_desc');
         }
 
         $hsCodes = $hsQuery->orderBy('code')->paginate(12, ['*'], 'hs_page')->withQueryString();

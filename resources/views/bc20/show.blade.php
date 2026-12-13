@@ -789,8 +789,12 @@
 </div>
 
 <!-- Modal Upload Berkas Fisik Pelengkap (Arsip & Syarat DO) -->
-<div id="modal-upload-pelengkap-bc20" class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-    <div onclick="document.getElementById('modal-upload-pelengkap-bc20')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+<div id="modal-upload-pelengkap-bc20"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="bc20-upload-pelengkap-title"
+     class="hidden fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div onclick="document.getElementById('modal-upload-pelengkap-bc20')?.classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
     <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
         <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
             <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
@@ -801,7 +805,7 @@
                     <i data-lucide="upload-cloud" class="w-5 h-5"></i>
                 </div>
                 <div class="min-w-0">
-                    <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate">Unggah Berkas Fisik Pelengkap</h3>
+                    <h3 id="bc20-upload-pelengkap-title" class="font-bold text-sm text-slate-900 dark:text-white truncate">Unggah Berkas Fisik Pelengkap</h3>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Arsip digital kepabeanan &amp; kelengkapan tebus Delivery Order (DO)</p>
                 </div>
             </div>
@@ -861,6 +865,14 @@
 </div>
 
 <script>
+document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    const modal = document.getElementById('modal-upload-pelengkap-bc20');
+    if (modal && !modal.classList.contains('hidden')) {
+        modal.classList.add('hidden');
+    }
+});
+
 document.getElementById('form-upload-pelengkap-bc20')?.addEventListener('submit', async function(e) {
     e.preventDefault();
     const form = this;

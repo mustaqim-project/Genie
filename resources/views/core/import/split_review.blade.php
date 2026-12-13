@@ -214,7 +214,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
     @if($document->shipment_id)
     <!-- WIZARD "MULAI DARI TAHAP" (ENTRY STAGE WIZARD) -->
-    <div x-show="showJumpModal" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label="Alur Khusus dan Mulai Tahap">
+    <div x-show="showJumpModal" x-cloak @keydown.escape.window="showJumpModal = false" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label="Alur Khusus dan Mulai Tahap">
         <div @click="showJumpModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 app-modal-dialog app-modal-dialog-md bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 rounded-t-[28px] sm:rounded-[22px] p-5 sm:p-6 pb-24 sm:pb-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">

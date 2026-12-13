@@ -158,7 +158,7 @@
                 @if(!auth()->check() || auth()->user()->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']))
                 <a href="{{ route('hrm.portal') }}" class="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-semibold text-sky-600 dark:text-sky-400">
                     <i data-lucide="user-check" class="w-4 h-4"></i>
-                    <span>Absensi / ESS</span>
+                    <span>Absen</span>
                 </a>
                 @endif
                 <a href="{{ route('profile') }}" class="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-semibold text-black/80 dark:text-white/80">

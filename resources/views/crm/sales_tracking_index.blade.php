@@ -76,12 +76,12 @@
                 <span>Kirim Ping Lokasi Saya</span>
             </button>
             <x-action-menu label="Navigasi" size="md">
-                <a href="{{ route('crm.sales-visits.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
+                <a href="{{ route('crm.sales-visits.index') }}" role="menuitem" class="action-menu-item">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>
                     <span>Log Kunjungan Sales</span>
                 </a>
-                <a href="{{ route('crm.quotations.index') }}" class="flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
-                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400"></i>
+                <a href="{{ route('crm.quotations.index') }}" role="menuitem" class="action-menu-item">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true"></i>
                     <span>Penawaran Harga</span>
                 </a>
             </x-action-menu>
@@ -182,10 +182,11 @@
 
         <div class="lg:col-span-4 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-4 flex flex-col max-h-[520px]">
             <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-3">Status Tim Lapangan ({{ $date }})</h3>
-            <div class="space-y-2.5 overflow-y-auto pr-1 flex-1" id="liveSalesmenList">
+            <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08] overflow-y-auto pr-1 flex-1" id="liveSalesmenList">
                 @forelse($liveSalesmen as $sm)
-                <div class="p-3 rounded-[12px] bg-slate-50 dark:bg-white/[0.04] border border-black/5 dark:border-white/10 hover:border-[#0284c7]/40 transition cursor-pointer"
-                     onclick="focusSalesmanOnMap({{ $sm['latitude'] ?? 'null' }}, {{ $sm['longitude'] ?? 'null' }})">
+                <button type="button"
+                        class="w-full text-left py-3 px-2 rounded-lg hover:bg-slate-50 dark:hover:bg-white/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition cursor-pointer"
+                        onclick="focusSalesmanOnMap({{ $sm['latitude'] ?? 'null' }}, {{ $sm['longitude'] ?? 'null' }})">
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <div class="text-[13px] font-semibold text-slate-900 dark:text-white">{{ $sm['name'] }}</div>
@@ -215,7 +216,7 @@
                     @if($sm['is_mock_location'])
                         <div class="mt-1 text-[11px] font-semibold text-rose-500">PERINGATAN: Terindikasi Mock GPS</div>
                     @endif
-                </div>
+                </button>
                 @empty
                 <div class="text-center py-8 text-xs text-slate-400">Belum ada data salesman lapangan.</div>
                 @endforelse
@@ -461,11 +462,11 @@
     </div>
 
     <!-- Modal Set Target Salesman -->
-    <div x-show="showTargetModal" x-cloak role="dialog" aria-modal="true" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div x-show="showTargetModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="sales-target-modal-title" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
         <div @click="showTargetModal = false" class="fixed inset-0 bg-black/50 dark:bg-black/70" aria-hidden="true"></div>
         <div class="app-modal-dialog app-modal-dialog-md relative z-10 max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] p-5 sm:p-6 pb-24 sm:pb-6 shadow-xl">
             <div class="flex items-center justify-between pb-3 mb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Atur Target Bulanan Salesman</h3>
+                <h3 id="sales-target-modal-title" class="text-base font-bold text-slate-900 dark:text-white">Atur Target Bulanan Salesman</h3>
                 <button type="button" @click="showTargetModal = false" aria-label="Tutup modal target salesman" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>

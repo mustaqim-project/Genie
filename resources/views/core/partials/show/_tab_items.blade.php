@@ -11,7 +11,8 @@
                     @can('document.create')
                     <form action="{{ route('core.document.import-packing-list-excel', $shipment->id) }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center gap-1.5 bg-slate-50 dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/10 rounded-xl px-2.5 py-1">
                         @csrf
-                        <input type="file" name="excel_file" accept=".xlsx,.xls,.csv" required class="text-[11px] w-44 text-slate-600 dark:text-slate-300">
+                        <label for="items_excel_file" class="sr-only">Pilih file Excel Packing List</label>
+                        <input id="items_excel_file" type="file" name="excel_file" accept=".xlsx,.xls,.csv" required aria-label="Pilih file Excel Packing List" class="text-[11px] w-44 text-slate-600 dark:text-slate-300">
                         <button type="submit" class="btn-apple-tinted text-[11px] px-2.5 py-1 inline-flex items-center gap-1 cursor-pointer">
                             <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                             <span>Import PL Excel &amp; Cek HS</span>

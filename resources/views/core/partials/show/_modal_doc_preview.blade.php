@@ -16,6 +16,7 @@
          }
      }"
      x-on:open-doc-preview.window="open($event.detail.url, $event.detail.title, $event.detail.isImg)"
+     @keydown.escape.window="close()"
      x-show="previewModalOpen" 
      x-cloak 
      role="dialog"

@@ -1,6 +1,7 @@
     <!-- 5. MODAL DETEKSI & PENCOCOKAN HS CODE DENGAN PRODUK MENGGUNAKAN AI -->
     <div x-show="aiModalOpen" 
          x-cloak 
+         @keydown.escape.window="aiModalOpen = false"
          role="dialog"
          aria-modal="true"
          aria-label="Deteksi Pos Tarif HS Code dan Lartas AI"
@@ -26,15 +27,15 @@
             <div class="space-y-3">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Arah Layanan Pabean:</label>
-                        <select x-model="direction" class="w-full px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-slate-50 dark:bg-white/5 font-medium text-slate-800 dark:text-slate-200 focus:outline-none">
+                        <label for="ai_hs_direction" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Arah Layanan Pabean:</label>
+                        <select id="ai_hs_direction" x-model="direction" class="w-full px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-slate-50 dark:bg-white/5 font-medium text-slate-800 dark:text-slate-200 focus:outline-none">
                             <option value="import">Impor (BC 2.0 / PIB)</option>
                             <option value="export">Ekspor (BC 3.0 / PEB)</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Model AI Engine:</label>
-                        <select x-model="aiModel" class="w-full px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-slate-50 dark:bg-white/5 font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200 focus:outline-none">
+                        <label for="ai_hs_model" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Model AI Engine:</label>
+                        <select id="ai_hs_model" x-model="aiModel" class="w-full px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-slate-50 dark:bg-white/5 font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200 focus:outline-none">
                             <option value="cx/gpt-6-astra">cx/gpt-6-astra (Rekomendasi Utama)</option>
                             <option value="cx/gpt-6-astra-xhigh">cx/gpt-6-astra-xhigh (Ultra Precision)</option>
                             <option value="cx/gpt-5.6-terra">cx/gpt-5.6-terra (Customs Specialized)</option>
@@ -46,8 +47,9 @@
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Deskripsi / Uraian Produk Komoditas:</label>
-                    <textarea x-model="productText" 
+                    <label for="ai_hs_product_text" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Deskripsi / Uraian Produk Komoditas:</label>
+                    <textarea id="ai_hs_product_text"
+                              x-model="productText" 
                               rows="3" 
                               placeholder="Ketik nama produk, spesifikasi bahan baku, merek, atau deskripsi barang (contoh: Laptop Asus ROG Intel i7 RAM 16GB, Kopi Arabika Gayo, Kaos Polos Katun Combed 30s...)" 
                               class="w-full px-3.5 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-[#0284c7]"></textarea>
@@ -66,18 +68,14 @@
                     <button type="button" 
                             @click="detect()" 
                             :disabled="loading || !productText.trim()" 
-                            class="px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0062CC] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition-colors active:scale-[0.98] disabled:opacity-50 cursor-pointer">
-                        <template x-if="loading">
-                            <span class="inline-flex items-center gap-1.5">
-                                <svg class="animate-spin h-3.5 w-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                <span>Menganalisis BTKI &amp; Lartas...</span>
-                            </span>
-                        </template>
-                        <template x-if="!loading">
-                            <span class="inline-flex items-center gap-1.5">
-                                <span>Pindai &amp; Cocokkan Pos Tarif AI</span>
-                            </span>
-                        </template>
+                            class="px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0062CC] text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] disabled:opacity-50 cursor-pointer">
+                        <span x-show="loading" x-cloak class="inline-flex items-center gap-1.5">
+                            <i data-lucide="loader-2" class="w-4 h-4 animate-spin" aria-hidden="true"></i>
+                            <span>Menganalisis BTKI &amp; Lartas...</span>
+                        </span>
+                        <span x-show="!loading" class="inline-flex items-center gap-1.5">
+                            <span>Pindai &amp; Cocokkan Pos Tarif AI</span>
+                        </span>
                     </button>
                 </div>
             </div>

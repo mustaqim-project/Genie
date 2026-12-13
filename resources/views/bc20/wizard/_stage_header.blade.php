@@ -53,10 +53,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc20_hdr_kode_kantor" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Kantor Pabean <span class="text-rose-500">*</span>
             </label>
-            <select x-model="w.header.kode_kantor"
+            <select id="bc20_hdr_kode_kantor" x-model="w.header.kode_kantor"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($kantorList as $code => $name)
                     <option value="{{ $code }}">{{ $code }} - {{ strtoupper($name) }}</option>
@@ -65,10 +65,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc20_hdr_pib_jenis" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 PIB <span class="text-rose-500">*</span>
             </label>
-            <select x-model="w.header.kode_jenis_prosedur"
+            <select id="bc20_hdr_pib_jenis" x-model="w.header.kode_jenis_prosedur"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($refOptions['pib_jenis'] as $code => $label)
                     <option value="{{ $code }}">{{ $label }}</option>
@@ -77,10 +77,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc20_hdr_jenis_impor" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Jenis Impor <span class="text-rose-500">*</span>
             </label>
-            <select x-model="w.header.kode_jenis_impor"
+            <select id="bc20_hdr_jenis_impor" x-model="w.header.kode_jenis_impor"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($refOptions['jenis_impor'] as $code => $label)
                     <option value="{{ $code }}">{{ $label }}</option>
@@ -89,10 +89,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc20_hdr_cara_bayar" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Cara Bayar <span class="text-rose-500">*</span>
             </label>
-            <select x-model="w.header.kode_cara_bayar"
+            <select id="bc20_hdr_cara_bayar" x-model="w.header.kode_cara_bayar"
                     :disabled="isReadOnly"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($refOptions['cara_bayar'] as $code => $label)
@@ -102,10 +102,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc20_hdr_tutup_pu" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Jenis Dokumen Penutupan (Tutup PU)
             </label>
-            <select x-model="w.pengangkut.kode_tutup_pu"
+            <select id="bc20_hdr_tutup_pu" x-model="w.pengangkut.kode_tutup_pu"
                     @change="w.header.kode_tutup_pu = w.pengangkut.kode_tutup_pu"
                     :disabled="isReadOnly"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
@@ -116,10 +116,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc20_hdr_jenis_nilai" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Jenis Nilai Transaksi (Kolom 16 &amp; 36)
             </label>
-            <select x-model="w.transaksi.kode_jenis_nilai"
+            <select id="bc20_hdr_jenis_nilai" x-model="w.transaksi.kode_jenis_nilai"
                     @change="w.header.kode_jenis_nilai = w.transaksi.kode_jenis_nilai"
                     :disabled="isReadOnly"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
@@ -130,10 +130,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc20_hdr_flag_vd" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Voluntary Declaration (VD / Royalti / Assist)
             </label>
-            <select x-model="w.header.flag_vd"
+            <select id="bc20_hdr_flag_vd" x-model="w.header.flag_vd"
                     :disabled="isReadOnly"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 <option value="T">T - Tidak Ada Nilai Ditambahkan (Non-VD)</option>

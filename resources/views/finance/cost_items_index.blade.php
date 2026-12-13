@@ -190,8 +190,8 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-4 text-slate-700 dark:text-slate-300">
-                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="is_taxable_ppn" value="1" checked> Kena PPN Jasa</label>
-                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="is_reimbursable" value="1"> Sifat Talangan/Rembes</label>
+                    <label for="add_cost_ppn" class="inline-flex items-center gap-1.5"><input id="add_cost_ppn" type="checkbox" name="is_taxable_ppn" value="1" checked> Kena PPN Jasa</label>
+                    <label for="add_cost_reimbursable" class="inline-flex items-center gap-1.5"><input id="add_cost_reimbursable" type="checkbox" name="is_reimbursable" value="1"> Sifat Talangan/Rembes</label>
                 </div>
                 <div>
                     <label for="add_cost_desc" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Deskripsi</label>
@@ -254,8 +254,8 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-4 text-slate-700 dark:text-slate-300">
-                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="is_taxable_ppn" value="1" x-model="editItem.is_taxable_ppn"> Kena PPN Jasa</label>
-                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="is_reimbursable" value="1" x-model="editItem.is_reimbursable"> Sifat Talangan/Rembes</label>
+                    <label for="edit_cost_ppn" class="inline-flex items-center gap-1.5"><input id="edit_cost_ppn" type="checkbox" name="is_taxable_ppn" value="1" x-model="editItem.is_taxable_ppn"> Kena PPN Jasa</label>
+                    <label for="edit_cost_reimbursable" class="inline-flex items-center gap-1.5"><input id="edit_cost_reimbursable" type="checkbox" name="is_reimbursable" value="1" x-model="editItem.is_reimbursable"> Sifat Talangan/Rembes</label>
                 </div>
                 <div>
                     <label for="edit_cost_desc" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Deskripsi</label>

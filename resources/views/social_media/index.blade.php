@@ -332,8 +332,8 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <span class="text-xs font-semibold text-slate-800 dark:text-white">
                                     Target Saluran Penyiaran <span class="text-rose-500">*</span>
                                 </span>
-                                <button type="button" @click="toggleSelectAll()" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#0A84FF] hover:underline cursor-pointer">
-                                    <span x-text="selectedAccounts.length === allAccountIds.length ? 'Batal Pilih Semua' : 'Pilih Semua Saluran'"></span>
+                                <button type="button" @click="toggleSelectAll()" aria-label="Pilih atau batal pilih semua saluran" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#0A84FF] hover:underline cursor-pointer">
+                                    <span x-text="selectedAccounts.length === allAccountIds.length ? 'Batal Pilih Semua' : 'Pilih Semua Saluran'">Pilih Semua Saluran</span>
                                 </button>
                             </div>
 

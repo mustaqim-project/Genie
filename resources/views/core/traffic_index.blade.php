@@ -246,6 +246,7 @@
                     <i data-lucide="search" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     <input type="text"
                            name="search"
+                           aria-label="Cari traffic, nomor AJU, atau kontainer"
                            value="{{ request('search', request('q')) }}"
                            placeholder="Cari Global (Proyek, B/L, Nopol, Supir, No. HP)..."
                            class="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
@@ -319,9 +320,9 @@
                                        class="block w-full min-w-0 h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                                 <div class="grid grid-cols-2 gap-1.5 min-w-0">
                                     <input type="date" name="eta_from" form="traffic-filter-form" value="{{ request('eta_from') }}" title="ETA Dari" aria-label="ETA Dari"
-                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                                     <input type="date" name="eta_to" form="traffic-filter-form" value="{{ request('eta_to') }}" title="ETA Sampai" aria-label="ETA Sampai"
-                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[10.5px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                                           class="block w-full min-w-0 h-7 px-1.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[11px] font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                                 </div>
                             </div>
                         </th>
@@ -498,7 +499,7 @@
                                     <span class="w-1.5 h-1.5 rounded-full {{ $trafficWorkMeta['dot_class'] }}"></span>
                                     <span>{{ $trafficWorkMeta['label'] }}</span>
                                 </span>
-                                <div class="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 mt-1">{{ $shp->status_tahap ?? 'DRAFT' }}</div>
+                                <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">{{ $shp->status_tahap ?? 'DRAFT' }}</div>
                             </td>
                             @php
                                 $rawDriverPhone = trim((string) ($shp->driver_phone ?? ''));
@@ -585,7 +586,7 @@
                                             <span>{{ $etaInfo['detail'] }}</span>
                                         </span>
                                         @if(($etaInfo['alert_level'] ?? '') === 'HIGH')
-                                            <a href="{{ route('todos.index') }}" class="inline-flex items-center px-1.5 py-0.5 rounded bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38bdf8] text-[10.5px] font-semibold hover:underline">
+                                            <a href="{{ route('todos.index') }}" class="inline-flex items-center px-1.5 py-0.5 rounded bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38bdf8] text-[11px] font-semibold hover:underline">
                                                 To-Do List
                                             </a>
                                         @endif
@@ -690,7 +691,7 @@
                                             default => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300',
                                         };
                                     @endphp
-                                    <div class="text-[10px] font-mono px-2 py-0.5 rounded border {{ $erCls }} inline-block">
+                                    <div class="text-[11px] font-mono px-2 py-0.5 rounded border {{ $erCls }} inline-block">
                                         {{ $er->request_no }} ({{ $er->category }}) Rp {{ number_format((float) $er->amount_idr, 0, ',', '.') }} &bull; <strong>{{ $er->status }}</strong>
                                     </div>
                                 @endforeach
@@ -791,7 +792,7 @@
 
                                         <div class="action-menu-divider"></div>
 
-                                        <div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                        <div class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                                             Cetak Surat Jalan
                                         </div>
                                         <a href="{{ route('pdf.surat-jalan', $shp->id) }}?template=fcl" target="_blank" rel="noopener noreferrer"
@@ -1428,14 +1429,14 @@ function switchTrkMode(isAir) {
     const inputVoyage = document.getElementById('trk_input_voyage');
 
     if (isAir) {
-        btnAir.className = 'p-2.5 rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold shadow-xs';
+        btnAir.className = 'p-2.5 rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold';
         btnSea.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-colors cursor-pointer';
         lblVessel.textContent = 'Nama Maskapai / Pesawat Udara';
         lblVoyage.textContent = 'Nomor Penerbangan (Flight No)';
         inputVessel.placeholder = 'Contoh: GARUDA INDONESIA atau SINGAPORE AIRLINES';
         inputVoyage.placeholder = 'Contoh: GA-872 atau SQ-951';
     } else {
-        btnSea.className = 'p-2.5 rounded-xl border border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold shadow-xs';
+        btnSea.className = 'p-2.5 rounded-xl border border-[#0284c7] bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center gap-2 transition-colors cursor-pointer font-bold';
         btnAir.className = 'p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black/60 dark:text-white/60 flex items-center justify-center gap-2 transition-colors cursor-pointer';
         lblVessel.textContent = 'Nama Kapal / Sarana Pengangkut';
         lblVoyage.textContent = 'Nomor Voyage Kapal';
@@ -2015,7 +2016,7 @@ function openTrafficExpenseModal(payload) {
                 const right = document.createElement('div');
                 right.className = 'flex items-center gap-1.5';
                 const badge = document.createElement('span');
-                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ' +
+                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ' +
                     (item.status === 'PAID'
                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
                         : (item.status === 'APPROVED'
@@ -2031,7 +2032,7 @@ function openTrafficExpenseModal(payload) {
                     aAtt.href = item.attachment_url;
                     aAtt.target = '_blank';
                     aAtt.rel = 'noopener noreferrer';
-                    aAtt.className = 'px-2 py-0.5 rounded bg-sky-100 text-[#0284c7] font-mono text-[10px] hover:underline';
+                    aAtt.className = 'px-2 py-0.5 rounded bg-sky-100 text-[#0284c7] font-mono text-[11px] hover:underline';
                     aAtt.textContent = 'Lampiran ↓';
                     right.appendChild(aAtt);
                 }
@@ -2040,7 +2041,7 @@ function openTrafficExpenseModal(payload) {
                     aProof.href = item.proof_url;
                     aProof.target = '_blank';
                     aProof.rel = 'noopener noreferrer';
-                    aProof.className = 'px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-mono text-[10px] hover:underline';
+                    aProof.className = 'px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-mono text-[11px] hover:underline';
                     aProof.textContent = 'Bukti Bayar ↓';
                     right.appendChild(aProof);
                 }
@@ -2149,8 +2150,8 @@ function openCustomsStatusModal(actionUrl, projectNo, currentChannel) {
                         <div class="space-y-1 min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span id="tpg-stage-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">-</span>
-                                <span id="tpg-flow-badge" class="px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold bg-slate-200/80 text-slate-700 dark:bg-white/10 dark:text-slate-300">-</span>
-                                <span id="tpg-seal-badge" class="hidden px-2 py-0.5 rounded-full text-[10.5px] font-mono font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"></span>
+                                <span id="tpg-flow-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-slate-200/80 text-slate-700 dark:bg-white/10 dark:text-slate-300">-</span>
+                                <span id="tpg-seal-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"></span>
                             </div>
                             <div class="pt-1">
                                 <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Keterangan / Catatan Lapangan</div>
@@ -2192,7 +2193,7 @@ function openCustomsStatusModal(actionUrl, projectNo, currentChannel) {
                             <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
                             <span id="tpg-filename" class="font-mono truncate max-w-[260px]">-</span>
                         </span>
-                        <span id="tpg-swipe-tip" class="hidden ml-auto text-[10.5px] text-sky-600 dark:text-sky-400 font-medium">
+                        <span id="tpg-swipe-tip" class="hidden ml-auto text-[11px] text-sky-600 dark:text-sky-400 font-medium">
                             Geser foto atau gunakan panah &larr; / &rarr;
                         </span>
                     </div>
@@ -2416,7 +2417,7 @@ function renderTrafficPhotoSlide() {
 
                 if (p.is_pdf) {
                     const box = document.createElement('div');
-                    box.className = 'w-full h-full bg-slate-800 text-white flex flex-col items-center justify-center text-[10px] font-mono font-bold';
+                    box.className = 'w-full h-full bg-slate-800 text-white flex flex-col items-center justify-center text-[11px] font-mono font-bold';
                     box.textContent = 'PDF';
                     btn.appendChild(box);
                 } else {
@@ -2429,7 +2430,7 @@ function renderTrafficPhotoSlide() {
                 }
 
                 const num = document.createElement('span');
-                num.className = 'absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/70 text-white font-mono text-[9px] font-bold leading-tight';
+                num.className = 'absolute bottom-1 right-1 px-1 py-0.2 rounded bg-black/70 text-white font-mono text-[11px] font-bold leading-tight';
                 num.textContent = String(i + 1);
                 btn.appendChild(num);
 

@@ -453,14 +453,25 @@ class CeisaBtkiTariffSyncService
         }
 
         $lartasRaw = $d['lartas'] ?? null;
-        $hasLartas = false;
-        $lartasDesc = 'Bebas Lartas (Non-Lartas)';
-        if (is_array($lartasRaw)) {
-            $hasLartas = (bool) ($lartasRaw['flagLartas'] ?? $lartasRaw['hasLartas'] ?? !empty($lartasRaw['keterangan']));
-            $lartasDesc = (string) ($lartasRaw['keterangan'] ?? $lartasRaw['deskripsi'] ?? ($hasLartas ? 'Wajib Lartas CEISA 4.0' : 'Bebas Lartas (Non-Lartas)'));
-        } elseif (!empty($lartasRaw)) {
-            $hasLartas = !preg_match('/^(?:TIDAK|NON|BEBAS|NO|FALSE|0)$/i', trim((string) $lartasRaw));
-            $lartasDesc = $hasLartas ? (string) $lartasRaw : 'Bebas Lartas (Non-Lartas)';
+        $hasLartas = null;
+        $lartasDesc = null;
+        if (is_array($lartasRaw) && !empty($lartasRaw)) {
+            $flagRaw = $lartasRaw['flagLartas'] ?? $lartasRaw['hasLartas'] ?? null;
+            if ($flagRaw !== null) {
+                $hasLartas = is_bool($flagRaw)
+                    ? $flagRaw
+                    : !preg_match('/^(?:TIDAK|NON|BEBAS(?:\s+LARTAS)?|NON[- ]?LARTAS|NO|FALSE|0|T|N|-)$/i', trim((string) $flagRaw));
+            } elseif (!empty($lartasRaw['keterangan']) || !empty($lartasRaw['deskripsi'])) {
+                $ket = trim((string) ($lartasRaw['keterangan'] ?? $lartasRaw['deskripsi'] ?? ''));
+                $hasLartas = !preg_match('/^(?:TIDAK|NON|BEBAS(?:\s+LARTAS)?|NON[- ]?LARTAS|NO|FALSE|0|T|N|-)$/i', $ket);
+            }
+            if ($hasLartas !== null) {
+                $lartasDesc = (string) ($lartasRaw['keterangan'] ?? $lartasRaw['deskripsi'] ?? ($hasLartas ? 'Wajib Lartas CEISA 4.0' : 'Bebas Lartas (Non-Lartas)'));
+            }
+        } elseif (!is_array($lartasRaw) && $lartasRaw !== null && trim((string) $lartasRaw) !== '') {
+            $lartasStr = trim((string) $lartasRaw);
+            $hasLartas = !preg_match('/^(?:TIDAK|NON|BEBAS(?:\s+LARTAS)?|NON[- ]?LARTAS|NO|FALSE|0|T|N|-)$/i', $lartasStr);
+            $lartasDesc = $hasLartas ? $lartasStr : 'Bebas Lartas (Non-Lartas)';
         }
 
         $uraian = trim((string) ($d['uraian'] ?? $d['uraianBarang'] ?? $d['uraian_barang'] ?? $d['uraian Barang'] ?? $d['description'] ?? ''));
@@ -513,8 +524,8 @@ class CeisaBtkiTariffSyncService
                     'duty_pph' => $normalized['duty_pph'],
                     'duty_bk' => $normalized['duty_bk'],
                     'satuan' => $normalized['satuan'] ?? ($existing?->satuan ?: 'PCE'),
-                    'has_lartas' => $normalized['has_lartas'],
-                    'lartas_desc' => $normalized['lartas_desc'],
+                    'has_lartas' => $normalized['has_lartas'] !== null ? $normalized['has_lartas'] : ($existing?->has_lartas ?? false),
+                    'lartas_desc' => $normalized['has_lartas'] !== null ? $normalized['lartas_desc'] : $existing?->lartas_desc,
                     'btki' => $existing?->btki ?: "CEISA 4.0 Open API Live Pos {$cleanCode}",
                     'source' => 'CEISA_OPENAPI',
                     'valid_from' => now()->toDateString(),
@@ -566,7 +577,12 @@ class CeisaBtkiTariffSyncService
                 ->filter(fn ($c) => strlen($c) >= 8);
 
             $missingTariffCodes = HsCode::query()
-                ->whereNull('duty_bm')
+                ->where(function ($q) {
+                    $q->whereNull('duty_bm')
+                        ->orWhere(function ($q2) {
+                            $q2->where('has_lartas', false)->whereNull('lartas_desc');
+                        });
+                })
                 ->limit(max(1, $limit))
                 ->pluck('code')
                 ->map(fn ($c) => preg_replace('/[^0-9]/', '', (string) $c))
@@ -757,7 +773,7 @@ class CeisaBtkiTariffSyncService
                         $updates['satuan'] = $satuan;
                     }
                     if ($lartasVal !== '') {
-                        $isLartas = !preg_match('/^(?:TIDAK|NON|BEBAS|NO|FALSE|0|-)$/i', $lartasVal);
+                        $isLartas = !preg_match('/^(?:TIDAK|NON|BEBAS(?:\s+LARTAS)?|NON[- ]?LARTAS|NO|FALSE|0|T|N|-)$/i', $lartasVal);
                         $updates['has_lartas'] = $isLartas;
                         $updates['lartas_desc'] = $isLartas ? $lartasVal : 'Bebas Lartas (Non-Lartas)';
                     }
@@ -770,7 +786,8 @@ class CeisaBtkiTariffSyncService
                         $updated++;
                     }
                 } else {
-                    $isLartas = $lartasVal !== '' && !preg_match('/^(?:TIDAK|NON|BEBAS|NO|FALSE|0|-)$/i', $lartasVal);
+                    $hasLartasCol = $lartasVal !== '';
+                    $isLartas = $hasLartasCol && !preg_match('/^(?:TIDAK|NON|BEBAS(?:\s+LARTAS)?|NON[- ]?LARTAS|NO|FALSE|0|T|N|-)$/i', $lartasVal);
                     $btkiCtx = "BTKI 2022 Pos {$cleanCode}" . ($currentHeading !== '' ? " | {$currentHeading}" : '');
                     $created = HsCode::create([
                         'code' => $formattedCode,
@@ -781,7 +798,7 @@ class CeisaBtkiTariffSyncService
                         'duty_bk' => $bk ?? 0.0,
                         'satuan' => $satuan !== '' ? $satuan : 'PCE',
                         'has_lartas' => $isLartas,
-                        'lartas_desc' => $lartasVal !== '' ? ($isLartas ? $lartasVal : 'Bebas Lartas (Non-Lartas)') : null,
+                        'lartas_desc' => $hasLartasCol ? ($isLartas ? $lartasVal : 'Bebas Lartas (Non-Lartas)') : null,
                         'btki' => $btkiCtx,
                         'source' => $rowHasTariff ? 'INSW_CEISA_IMPORT' : 'DJBC_BTKI_2022_OFFICIAL',
                         'valid_from' => '2022-04-01',
@@ -822,6 +839,8 @@ class CeisaBtkiTariffSyncService
         return [
             'total_hs_codes' => HsCode::count(),
             'total_lartas_codes' => HsCode::where('has_lartas', true)->count(),
+            'total_verified_non_lartas_codes' => HsCode::where('has_lartas', false)->whereNotNull('lartas_desc')->count(),
+            'total_unverified_codes' => HsCode::where('has_lartas', false)->whereNull('lartas_desc')->count(),
             'total_regulations' => HsRegulation::count(),
             'latest_synced' => HsCode::latest('updated_at')->value('updated_at'),
             'sources' => HsCode::select('source', DB::raw('count(*) as total'))

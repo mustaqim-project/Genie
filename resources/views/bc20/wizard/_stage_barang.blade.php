@@ -89,32 +89,23 @@
 
         <div class="flex flex-wrap items-center gap-2">
             <!-- Utilitas Barang Dropdown -->
-            <div class="relative" x-data="{ brgUtilOpen: false }">
-                <button type="button" @click="brgUtilOpen = !brgUtilOpen" @click.outside="brgUtilOpen = false"
-                        class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-500"></i>
-                    <span>Utilitas</span>
-                    <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+            <x-action-menu label="Utilitas" size="sm" align="right" :width="256" title="Utilitas Barang">
+                <button type="button" @click="autoRecommendAllHs()" :disabled="autoRecommendLoading" role="menuitem"
+                        class="action-menu-item !text-amber-800 dark:!text-amber-300 disabled:opacity-50">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true"></i>
+                    <span x-text="autoRecommendLoading ? 'Menganalisis Pos Tarif...' : 'Rekomendasi HS Cerdas (AI / BTKI)'"></span>
                 </button>
-                <div x-show="brgUtilOpen" x-cloak
-                     class="absolute right-0 mt-1.5 w-64 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 shadow-lg py-1.5 z-30 text-xs">
-                    <button type="button" @click="autoRecommendAllHs(); brgUtilOpen = false" :disabled="autoRecommendLoading"
-                            class="w-full flex items-center gap-2 px-3.5 py-2 text-amber-800 dark:text-amber-300 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left disabled:opacity-50">
-                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"></i>
-                        <span x-text="autoRecommendLoading ? 'Menganalisis Pos Tarif...' : 'Rekomendasi HS Cerdas (AI / BTKI)'"></span>
-                    </button>
-                    <button type="button" @click="csvImportModalOpen = true; brgUtilOpen = false"
-                            class="w-full flex items-center gap-2 px-3.5 py-2 text-indigo-700 dark:text-indigo-300 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
-                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span>Paste Excel / CSV</span>
-                    </button>
-                    <button type="button" @click="syncAllHsRates(); brgUtilOpen = false" :disabled="syncingRates"
-                            class="w-full flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left disabled:opacity-50">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600 shrink-0" :class="syncingRates ? 'animate-spin' : ''"></i>
-                        <span x-text="syncingRates ? 'Menyinkronkan...' : 'Sync Tarif BTKI'"></span>
-                    </button>
-                </div>
-            </div>
+                <button type="button" @click="csvImportModalOpen = true" role="menuitem"
+                        class="action-menu-item !text-indigo-700 dark:!text-indigo-300">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>Paste Excel / CSV</span>
+                </button>
+                <button type="button" @click="syncAllHsRates()" :disabled="syncingRates" role="menuitem"
+                        class="action-menu-item disabled:opacity-50">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600 shrink-0" :class="syncingRates ? 'animate-spin' : ''" aria-hidden="true"></i>
+                    <span x-text="syncingRates ? 'Menyinkronkan...' : 'Sync Tarif BTKI'"></span>
+                </button>
+            </x-action-menu>
 
             <button type="button" @click="syncKolom33FromFormE(true)"
                     class="px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
@@ -341,11 +332,12 @@
          class="fixed z-[200] w-[340px] max-w-[92vw] rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] shadow-2xl overflow-hidden text-xs">
         <div class="px-3 py-2 bg-slate-50 dark:bg-white/[0.04] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
             <span class="font-bold text-slate-800 dark:text-white" x-text="'Edit HS Seri #' + ((inlineHsIndex ?? 0) + 1)"></span>
-            <button type="button" @click="closeInlineHsEditor()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold cursor-pointer">✕</button>
+            <button type="button" @click="closeInlineHsEditor()" aria-label="Tutup" class="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold cursor-pointer">✕</button>
         </div>
         <div class="p-2.5 space-y-2">
             <div class="flex gap-1.5">
                 <input type="text" x-model="inlineHsQuery"
+                       aria-label="Cari kode HS atau nama barang inline"
                        @input.debounce.200ms="fetchInlineHsList(false)"
                        @keydown.enter.prevent="commitInlineHsManual()"
                        @keydown.escape="closeInlineHsEditor()"
@@ -384,8 +376,14 @@
     <!-- ============================================================== -->
     <!-- MODAL REKOMENDASI HS CODE CERDAS INTERAKTIF (AI & BTKI 2022)   -->
     <!-- ============================================================== -->
-    <div x-show="recommendModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="recommendModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div x-show="recommendModalOpen"
+         x-cloak
+         @keydown.escape.window="recommendModalOpen = false"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="bc20-recommend-modal-title"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="recommendModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/15 shadow-2xl flex flex-col overflow-hidden">
             <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
                 <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
@@ -396,7 +394,7 @@
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
-                        <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">Rekomendasi Pos Tarif (HS Code BTKI 2022)</h4>
+                        <h4 id="bc20-recommend-modal-title" class="font-bold text-sm text-slate-900 dark:text-white truncate">Rekomendasi Pos Tarif (HS Code BTKI 2022)</h4>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Pencocokan Semantik AI &amp; Database Master DJBC (11.574 Pos Tarif Resmi)</p>
                     </div>
                 </div>
@@ -414,6 +412,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <input type="text" x-model="recommendSearchQuery" @keydown.enter="fetchHsRecommendations()"
+                           aria-label="Kata kunci produk untuk rekomendasi HS Code"
                            placeholder="Ketik nama produk atau istilah teknis..."
                            class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white text-xs font-semibold uppercase">
                     <button type="button" @click="fetchHsRecommendations()" :disabled="recommendLoading"
@@ -508,14 +507,20 @@
     <!-- ============================================================== -->
     <!-- MODAL EDIT / TAMBAH BARANG MANUAL                               -->
     <!-- ============================================================== -->
-    <div x-show="barangModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="barangModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div x-show="barangModalOpen"
+         x-cloak
+         @keydown.escape.window="barangModalOpen = false"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="bc20-barang-modal-title"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="barangModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
             <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
                 <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
             </div>
             <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
-                <h4 class="font-bold text-sm text-slate-900 dark:text-white" x-text="editingBarangIndex === null ? 'Tambah Item Barang Baru' : 'Edit Rincian Barang Seri #' + (editingBarangIndex + 1)"></h4>
+                <h4 id="bc20-barang-modal-title" class="font-bold text-sm text-slate-900 dark:text-white" x-text="editingBarangIndex === null ? 'Tambah Item Barang Baru' : 'Edit Rincian Barang Seri #' + (editingBarangIndex + 1)"></h4>
                 <button type="button" @click="barangModalOpen = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
@@ -524,9 +529,9 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div class="relative" @click.outside="modalHsOpen = false">
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">HS Code (BTKI) *</label>
+                    <label for="bc20_brg_hs_code" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">HS Code (BTKI) *</label>
                     <div class="flex gap-1.5">
-                        <input type="text" x-model="barangForm.hs_code"
+                        <input id="bc20_brg_hs_code" type="text" x-model="barangForm.hs_code"
                                @input.debounce.200ms="searchModalHs(false)"
                                @focus="if(!modalHsResults.length && (barangForm.hs_code || barangForm.uraian)) searchModalHs(true)"
                                placeholder="Ketik HS / cari..."
@@ -567,25 +572,25 @@
                     <p x-show="barangForm.hs_info" class="text-[11px] text-[#0284c7] mt-1 line-clamp-1" x-text="barangForm.hs_info"></p>
                 </div>
                 <div class="sm:col-span-2">
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Uraian Barang *</label>
-                    <input type="text" x-model="barangForm.uraian" placeholder="Contoh: PCE EARLY STRENGTH TYPE" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase">
+                    <label for="bc20_brg_uraian" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Uraian Barang *</label>
+                    <input id="bc20_brg_uraian" type="text" x-model="barangForm.uraian" placeholder="Contoh: PCE EARLY STRENGTH TYPE" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Merek</label>
-                    <input type="text" x-model="barangForm.merk" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                    <label for="bc20_brg_merk" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Merek</label>
+                    <input id="bc20_brg_merk" type="text" x-model="barangForm.merk" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Tipe</label>
-                    <input type="text" x-model="barangForm.tipe" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                    <label for="bc20_brg_tipe" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Tipe</label>
+                    <input id="bc20_brg_tipe" type="text" x-model="barangForm.tipe" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Status Lartas &amp; Negara Asal</label>
+                    <label for="bc20_brg_lartas" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Status Lartas &amp; Negara Asal</label>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <select x-model="barangForm.pernyataan_lartas" @change="refreshAutoKolom33(barangForm)" class="px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                        <select id="bc20_brg_lartas" x-model="barangForm.pernyataan_lartas" @change="refreshAutoKolom33(barangForm)" class="px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                             <option value="NON">NON</option>
                             <option value="LARTAS">LARTAS</option>
                         </select>
-                        <select x-model="barangForm.negara_asal" class="px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                        <select x-model="barangForm.negara_asal" aria-label="Negara Asal Barang" class="px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                             @foreach($refOptions['negara'] as $code => $label)
                                 <option value="{{ $code }}">{{ $code }}</option>
                             @endforeach
@@ -602,15 +607,15 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jumlah Satuan</label>
-                    <input type="number" step="any" x-model.number="barangForm.jumlah" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    <label for="bc20_brg_jumlah" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jumlah Satuan</label>
+                    <input id="bc20_brg_jumlah" type="number" step="any" x-model.number="barangForm.jumlah" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Satuan (CEISA 4.0)</label>
+                    <label for="bc20_brg_satuan" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Satuan (CEISA 4.0)</label>
                     @php
                         $satuanLabels = $refOptions['satuan_labels'] ?? \App\Models\CeisaReference::satuanOptionsWithCipl();
                     @endphp
-                    <select x-model="barangForm.satuan" @change="barangForm.satuan_cipl = ''" class="w-full px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    <select id="bc20_brg_satuan" x-model="barangForm.satuan" @change="barangForm.satuan_cipl = ''" class="w-full px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                         @foreach($satuanLabels as $satCode => $satLabel)
                             <option value="{{ $satCode }}">{{ $satLabel }}</option>
                         @endforeach
@@ -625,12 +630,12 @@
                        x-text="'Padanan CIPL: ' + getCiplUnitHint(barangForm)"></p>
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jml Kemasan</label>
-                    <input type="number" step="any" x-model.number="barangForm.jumlah_kemasan" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    <label for="bc20_brg_jml_kemasan" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jml Kemasan</label>
+                    <input id="bc20_brg_jml_kemasan" type="number" step="any" x-model.number="barangForm.jumlah_kemasan" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Kemasan</label>
-                    <select x-model="barangForm.kemasan" class="w-full px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    <label for="bc20_brg_kemasan" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Kemasan</label>
+                    <select id="bc20_brg_kemasan" x-model="barangForm.kemasan" class="w-full px-2 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                         @foreach($refOptions['kemasan'] as $code => $label)
                             <option value="{{ $code }}">{{ $label }}</option>
                         @endforeach
@@ -643,24 +648,24 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Netto (KG)</label>
-                    <input type="number" step="any" x-model.number="barangForm.netto" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                    <label for="bc20_brg_netto" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Netto (KG)</label>
+                    <input id="bc20_brg_netto" type="number" step="any" x-model.number="barangForm.netto" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nilai CIF/FOB *</label>
-                    <input type="number" step="any" x-model.number="barangForm.fob" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                    <label for="bc20_brg_fob" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nilai CIF/FOB *</label>
+                    <input id="bc20_brg_fob" type="number" step="any" x-model.number="barangForm.fob" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] space-y-2">
                     <div class="flex items-center justify-between">
-                        <label class="block font-bold text-slate-700 dark:text-slate-200">BM (%)</label>
+                        <label for="bc20_brg_tarif_bm" class="block font-bold text-slate-700 dark:text-slate-200">BM (%)</label>
                         <button type="button" @click="lookupHsForModal()" class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer">Auto BTKI</button>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <input type="number" step="any" x-model.number="barangForm.tarif_bm" @input="recalculatePungutan(false)" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono">
-                        <select x-model="barangForm.kode_fasilitas_bm" @change="onBmFacilityChange(barangForm); recalculatePungutan(false)" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-[11px]">
+                        <input id="bc20_brg_tarif_bm" type="number" step="any" x-model.number="barangForm.tarif_bm" @input="recalculatePungutan(false)" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono">
+                        <select x-model="barangForm.kode_fasilitas_bm" aria-label="Fasilitas Tarif BM" @change="onBmFacilityChange(barangForm); recalculatePungutan(false)" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-[11px]">
                             @foreach($refOptions['fasilitas_tarif'] as $fCode => $fLabel)
                                 <option value="{{ $fCode }}">{{ $fLabel }}</option>
                             @endforeach
@@ -668,10 +673,10 @@
                     </div>
                 </div>
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] space-y-2">
-                    <label class="block font-bold text-slate-700 dark:text-slate-200">PPN (%)</label>
+                    <label for="bc20_brg_tarif_ppn" class="block font-bold text-slate-700 dark:text-slate-200">PPN (%)</label>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <input type="number" step="any" x-model.number="barangForm.tarif_ppn" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono">
-                        <select x-model="barangForm.kode_fasilitas_ppn" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-[11px]">
+                        <input id="bc20_brg_tarif_ppn" type="number" step="any" x-model.number="barangForm.tarif_ppn" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono">
+                        <select x-model="barangForm.kode_fasilitas_ppn" aria-label="Fasilitas Tarif PPN" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-[11px]">
                             @foreach($refOptions['fasilitas_tarif'] as $fCode => $fLabel)
                                 <option value="{{ $fCode }}">{{ $fLabel }}</option>
                             @endforeach
@@ -679,10 +684,10 @@
                     </div>
                 </div>
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] space-y-2">
-                    <label class="block font-bold text-slate-700 dark:text-slate-200">PPh 22 (%)</label>
+                    <label for="bc20_brg_tarif_pph" class="block font-bold text-slate-700 dark:text-slate-200">PPh 22 (%)</label>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <input type="number" step="any" x-model.number="barangForm.tarif_pph" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono">
-                        <select x-model="barangForm.kode_fasilitas_pph" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-[11px]">
+                        <input id="bc20_brg_tarif_pph" type="number" step="any" x-model.number="barangForm.tarif_pph" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white font-mono">
+                        <select x-model="barangForm.kode_fasilitas_pph" aria-label="Fasilitas Tarif PPh 22" class="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] dark:text-white text-[11px]">
                             @foreach($refOptions['fasilitas_tarif'] as $fCode => $fLabel)
                                 <option value="{{ $fCode }}">{{ $fLabel }}</option>
                             @endforeach
@@ -745,15 +750,21 @@
     <!-- ============================================================== -->
     <!-- MODAL PASTE EXCEL / CSV MULTI-BARANG                           -->
     <!-- ============================================================== -->
-    <div x-show="csvImportModalOpen" x-cloak class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div @click="csvImportModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+    <div x-show="csvImportModalOpen"
+         x-cloak
+         @keydown.escape.window="csvImportModalOpen = false"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="bc20-csv-modal-title"
+         class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div @click="csvImportModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl text-xs flex flex-col overflow-hidden">
             <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
                 <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
             </div>
             <div class="px-5 sm:px-6 py-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
                 <div class="min-w-0">
-                    <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate">Import Massal Barang (Paste Excel / CSV)</h4>
+                    <h4 id="bc20-csv-modal-title" class="font-bold text-sm text-slate-900 dark:text-white truncate">Import Massal Barang (Paste Excel / CSV)</h4>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Tempel baris dari Excel (Tab) atau CSV dengan format: <code class="font-mono">HS_CODE;URAIAN;JUMLAH;SATUAN;NETTO;FOB</code></p>
                 </div>
                 <button type="button" @click="csvImportModalOpen = false" aria-label="Tutup" class="w-10 h-10 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center shrink-0 cursor-pointer">

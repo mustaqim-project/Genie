@@ -438,6 +438,7 @@ if (!window.createProjectModalManagerRegistered) {
      role="dialog"
      aria-modal="true"
      aria-label="{{ $title }}"
+     @keydown.escape.window="if (!showQuickClientModal) document.getElementById('{{ $modalId }}')?.classList.add('hidden')"
      x-data="createProjectModalManager({ defaultType: '{{ $defaultType }}', lockType: {{ $lockType ? 'true' : 'false' }}, defaultAfterAction: '{{ $defaultAfterAction }}', pfx: '{{ $pfx }}', aiAvailable: {{ !empty($aiAvailability['available']) ? 'true' : 'false' }}, aiAutoDefault: {{ !empty($aiAvailability['available']) && !empty($aiAvailability['auto_enable']) ? 'true' : 'false' }}, aiModelName: '{{ e($aiAvailability['default_model'] ?? '') }}' })">
     <div onclick="document.getElementById('{{ $modalId }}').classList.add('hidden')" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
     <div class="relative z-10 app-modal-dialog app-modal-dialog-xl rounded-t-[28px] sm:rounded-[22px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 text-[13px]">
@@ -496,7 +497,7 @@ if (!window.createProjectModalManagerRegistered) {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#0284c7]/5 dark:bg-[#0284c7]/10 p-3.5 rounded-[14px] border border-[#0284c7]/20">
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <label class="block font-semibold text-black dark:text-white text-[12px]">Klien / Pemilik Barang (Importir/Eksportir)</label>
+                            <label for="{{ $pfx }}smart-client-select" class="block font-semibold text-black dark:text-white text-[12px]">Klien / Pemilik Barang (Importir/Eksportir)</label>
                             <button type="button" @click="openQuickClient()" class="text-[11px] font-semibold text-[#0284c7] hover:underline flex items-center gap-0.5 cursor-pointer">
                                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                                 <span>Klien Baru</span>
@@ -514,8 +515,8 @@ if (!window.createProjectModalManagerRegistered) {
                         </div>
                     </div>
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Tipe Kepabeanan <span class="text-rose-500">*</span></label>
                         @if($lockType && in_array($defaultType, ['IMPORT', 'EXPORT']))
+                            <span class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Tipe Kepabeanan <span class="text-rose-500">*</span></span>
                             <div class="flex items-center gap-2 px-3 py-2 rounded-[10px] border border-[#0284c7]/30 bg-white dark:bg-[#2C2C2E] text-[13px] font-bold text-slate-800 dark:text-white">
                                 <span class="w-2 h-2 rounded-full {{ $defaultType === 'IMPORT' ? 'bg-[#0284c7]' : 'bg-indigo-600' }}"></span>
                                 <span>{{ $defaultType === 'IMPORT' ? 'IMPOR (BC 2.0 / PIB)' : 'EKSPOR (BC 3.0 / PEB)' }}</span>
@@ -523,7 +524,8 @@ if (!window.createProjectModalManagerRegistered) {
                             </div>
                             <input type="hidden" name="type" value="{{ $defaultType }}">
                         @else
-                            <select name="type" x-model="detected.type" :required="tab === 'ai'"
+                            <label for="{{ $pfx }}smart-type-select" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Tipe Kepabeanan <span class="text-rose-500">*</span></label>
+                            <select id="{{ $pfx }}smart-type-select" name="type" x-model="detected.type" :required="tab === 'ai'"
                                     @change="if (['IMPORT','EXPORT'].includes(detected.type) && !scanned && !scanning && (bundleFileNames.length > 0 || fileNames.coo || fileNames.insurance || fileNames.lartas)) { scanFiles(); }"
                                     class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                                 <option value="">-- Wajib Pilih: Impor atau Ekspor --</option>
@@ -567,7 +569,7 @@ if (!window.createProjectModalManagerRegistered) {
                             <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[8px] bg-white dark:bg-[#1C1C1E] border border-black/5 dark:border-white/10 text-[11px]">
                                 <div class="min-w-0 flex items-center gap-1.5" :title="bf.zip_path || bf.filename">
                                     <i data-lucide="file-check" class="w-3.5 h-3.5 text-[#34C759] shrink-0"></i>
-                                    <span x-show="bf.folder_path" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[10px] font-mono text-slate-600 dark:text-slate-300 truncate max-w-[110px] shrink-0" x-text="bf.folder_path"></span>
+                                    <span x-show="bf.folder_path" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate max-w-[110px] shrink-0" x-text="bf.folder_path"></span>
                                     <span class="truncate font-medium text-black dark:text-white" x-text="bf.filename"></span>
                                     <span x-show="bf.is_image_only" class="text-[11px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 font-semibold shrink-0">Scan/Img</span>
                                 </div>
@@ -658,7 +660,7 @@ if (!window.createProjectModalManagerRegistered) {
                         <div>
                             <div class="font-semibold text-black dark:text-white text-[13px] flex flex-wrap items-center gap-2">
                                 <span>Document Parser &amp; BTKI Classifier</span>
-                                <select x-model="aiMode" @change="useAi = (aiMode !== '0')" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] border border-black/10 dark:border-white/10 text-black dark:text-white cursor-pointer">
+                                <select x-model="aiMode" @change="useAi = (aiMode !== '0')" aria-label="Mode Document Parser dan Classifier" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] border border-black/10 dark:border-white/10 text-black dark:text-white cursor-pointer">
                                     <option value="0">Tanpa AI (100% Rule Engine + OCR Lokal)</option>
                                     <option value="auto">AI Otomatis (Aktif Jika Tersedia + Fallback Aman)</option>
                                     @if(!empty($aiAvailability['available']))
@@ -794,35 +796,35 @@ if (!window.createProjectModalManagerRegistered) {
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Nomor B/L</label>
-                            <input type="text" x-model="detected.bl_number" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
+                            <label for="{{ $pfx }}ai-bl-number" class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Nomor B/L</label>
+                            <input id="{{ $pfx }}ai-bl-number" type="text" x-model="detected.bl_number" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
                         </div>
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Nama Kapal (Vessel)</label>
-                            <input type="text" x-model="detected.vessel_name" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
+                            <label for="{{ $pfx }}ai-vessel-name" class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Nama Kapal (Vessel)</label>
+                            <input id="{{ $pfx }}ai-vessel-name" type="text" x-model="detected.vessel_name" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
                         </div>
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Voyage No.</label>
-                            <input type="text" x-model="detected.voyage_number" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
+                            <label for="{{ $pfx }}ai-voyage-number" class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Voyage No.</label>
+                            <input id="{{ $pfx }}ai-voyage-number" type="text" x-model="detected.voyage_number" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Kontainer</label>
-                            <input type="text" x-model="detected.nomor_kontainer" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
+                            <label for="{{ $pfx }}ai-nomor-kontainer" class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Kontainer</label>
+                            <input id="{{ $pfx }}ai-nomor-kontainer" type="text" x-model="detected.nomor_kontainer" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
                         </div>
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Kemasan</label>
-                            <input type="number" step="any" min="0" x-model="detected.total_kemasan" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
+                            <label for="{{ $pfx }}ai-total-kemasan" class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Kemasan</label>
+                            <input id="{{ $pfx }}ai-total-kemasan" type="number" step="any" min="0" x-model="detected.total_kemasan" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
                         </div>
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Bruto (Kg)</label>
-                            <input type="number" min="0" step="any" x-model="detected.total_bruto" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
+                            <label for="{{ $pfx }}ai-total-bruto" class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Bruto (Kg)</label>
+                            <input id="{{ $pfx }}ai-total-bruto" type="number" min="0" step="any" x-model="detected.total_bruto" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
                         </div>
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Nilai Valuta (CIF)</label>
-                            <input type="number" min="0" step="any" x-model="detected.total_cif" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
+                            <label for="{{ $pfx }}ai-total-cif" class="block font-semibold text-black dark:text-white mb-0.5 text-[11px]">Nilai Valuta (CIF)</label>
+                            <input id="{{ $pfx }}ai-total-cif" type="number" min="0" step="any" x-model="detected.total_cif" class="w-full px-2.5 py-1.5 rounded-[8px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[12px]">
                         </div>
                     </div>
 
@@ -875,7 +877,7 @@ if (!window.createProjectModalManagerRegistered) {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-black/[0.02] dark:bg-white/[0.02] p-3 rounded-[14px] border border-black/5 dark:border-white/5">
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <label class="block font-semibold text-black dark:text-white text-[12px]">Pilih Klien / Pemilik Barang</label>
+                            <label for="{{ $pfx }}manual-client-select" class="block font-semibold text-black dark:text-white text-[12px]">Pilih Klien / Pemilik Barang</label>
                             <button type="button" @click="openQuickClient()" class="text-[11px] font-semibold text-[#0284c7] hover:underline flex items-center gap-0.5 cursor-pointer">
                                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                                 <span>Klien Baru</span>
@@ -889,8 +891,8 @@ if (!window.createProjectModalManagerRegistered) {
                         </select>
                     </div>
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Tipe Kepabeanan <span class="text-rose-500">*</span></label>
                         @if($lockType && in_array($defaultType, ['IMPORT', 'EXPORT']))
+                            <span class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Tipe Kepabeanan <span class="text-rose-500">*</span></span>
                             <div class="flex items-center gap-2 px-3 py-2 rounded-[10px] border border-[#0284c7]/30 bg-white dark:bg-[#1C1C1E] text-[13px] font-bold text-slate-800 dark:text-white">
                                 <span class="w-2 h-2 rounded-full {{ $defaultType === 'IMPORT' ? 'bg-[#0284c7]' : 'bg-indigo-600' }}"></span>
                                 <span>{{ $defaultType === 'IMPORT' ? 'IMPOR (BC 2.0 / PIB)' : 'EKSPOR (BC 3.0 / PEB)' }}</span>
@@ -898,7 +900,8 @@ if (!window.createProjectModalManagerRegistered) {
                             </div>
                             <input type="hidden" name="type_manual" value="{{ $defaultType }}">
                         @else
-                            <select name="type_manual" x-model="detected.type" :required="tab === 'manual'" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                            <label for="{{ $pfx }}manual-type-select" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Tipe Kepabeanan <span class="text-rose-500">*</span></label>
+                            <select id="{{ $pfx }}manual-type-select" name="type_manual" x-model="detected.type" :required="tab === 'manual'" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                                 <option value="">-- Wajib Pilih: Impor atau Ekspor --</option>
                                 <option value="IMPORT">IMPOR (BC 2.0 / PIB)</option>
                                 <option value="EXPORT">EKSPOR (BC 3.0 / PEB)</option>
@@ -909,8 +912,8 @@ if (!window.createProjectModalManagerRegistered) {
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-2">
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Vendor Pihak Pelayaran (Shipping Line)</label>
-                        <select name="shipping_vendor_id_manual" x-model="detected.shipping_vendor_id" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}manual-shipping-vendor" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Vendor Pihak Pelayaran (Shipping Line)</label>
+                        <select id="{{ $pfx }}manual-shipping-vendor" name="shipping_vendor_id_manual" x-model="detected.shipping_vendor_id" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                             <option value="">-- Pilih Pelayaran --</option>
                             @foreach($vendors as $v)
                                 <option value="{{ $v->id }}">{{ $v->name }} (PIC: {{ $v->pic_name ?? 'Import Desk' }})</option>
@@ -918,68 +921,68 @@ if (!window.createProjectModalManagerRegistered) {
                         </select>
                     </div>
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nomor B/L atau AWB</label>
-                        <input type="text" x-model="detected.bl_number" placeholder="Contoh: WHLU-9281928" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}manual-bl-number" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nomor B/L atau AWB</label>
+                        <input id="{{ $pfx }}manual-bl-number" type="text" x-model="detected.bl_number" placeholder="Contoh: WHLU-9281928" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nama Kapal (Vessel)</label>
-                        <input type="text" x-model="detected.vessel_name" placeholder="MV WAN HAI 315" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}manual-vessel-name" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nama Kapal (Vessel)</label>
+                        <input id="{{ $pfx }}manual-vessel-name" type="text" x-model="detected.vessel_name" placeholder="MV WAN HAI 315" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Voyage Number</label>
-                        <input type="text" x-model="detected.voyage_number" placeholder="V.042N" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}manual-voyage-number" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Voyage Number</label>
+                        <input id="{{ $pfx }}manual-voyage-number" type="text" x-model="detected.voyage_number" placeholder="V.042N" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Estimasi Tiba (ETA)</label>
-                        <input type="date" x-model="detected.eta" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}manual-eta" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Estimasi Tiba (ETA)</label>
+                        <input id="{{ $pfx }}manual-eta" type="date" x-model="detected.eta" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Pelabuhan Muat (POL)</label>
-                        <input type="text" x-model="detected.port_of_loading" placeholder="CNSHA (Shanghai Port)" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}manual-pol" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Pelabuhan Muat (POL)</label>
+                        <input id="{{ $pfx }}manual-pol" type="text" x-model="detected.port_of_loading" placeholder="CNSHA (Shanghai Port)" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Pelabuhan Bongkar (POD)</label>
-                        <input type="text" x-model="detected.port_of_discharge" placeholder="IDTPP (Tanjung Priok, Jakarta)" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Jumlah Kontainer</label>
-                        <input type="number" step="any" min="0" x-model="detected.total_kontainer" placeholder="1" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nomor Kontainer</label>
-                        <input type="text" x-model="detected.nomor_kontainer" placeholder="WHLU2918231 / 40HC" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Jumlah Kemasan</label>
-                        <input type="number" step="any" min="0" x-model="detected.total_kemasan" placeholder="600" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Jenis Kemasan</label>
-                        <input type="text" x-model="detected.jenis_kemasan" placeholder="CTN / PKGS / BAG" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}manual-pod" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Pelabuhan Bongkar (POD)</label>
+                        <input id="{{ $pfx }}manual-pod" type="text" x-model="detected.port_of_discharge" placeholder="IDTPP (Tanjung Priok, Jakarta)" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Berat Bruto (Kg)</label>
-                        <input type="number" min="0" step="any" x-model="detected.total_bruto" placeholder="18500" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}manual-total-kontainer" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Jumlah Kontainer</label>
+                        <input id="{{ $pfx }}manual-total-kontainer" type="number" step="any" min="0" x-model="detected.total_kontainer" placeholder="1" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nilai CIF / Nilai Barang</label>
-                        <input type="number" min="0" step="any" x-model="detected.total_cif" placeholder="45000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}manual-nomor-kontainer" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nomor Kontainer</label>
+                        <input id="{{ $pfx }}manual-nomor-kontainer" type="text" x-model="detected.nomor_kontainer" placeholder="WHLU2918231 / 40HC" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                     </div>
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Mata Uang (Valuta)</label>
-                        <select x-model="detected.currency" @change="syncManualKurs(false)" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}manual-total-kemasan" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Jumlah Kemasan</label>
+                        <input id="{{ $pfx }}manual-total-kemasan" type="number" step="any" min="0" x-model="detected.total_kemasan" placeholder="600" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    </div>
+                    <div>
+                        <label for="{{ $pfx }}manual-jenis-kemasan" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Jenis Kemasan</label>
+                        <input id="{{ $pfx }}manual-jenis-kemasan" type="text" x-model="detected.jenis_kemasan" placeholder="CTN / PKGS / BAG" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label for="{{ $pfx }}manual-total-bruto" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Berat Bruto (Kg)</label>
+                        <input id="{{ $pfx }}manual-total-bruto" type="number" min="0" step="any" x-model="detected.total_bruto" placeholder="18500" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    </div>
+                    <div>
+                        <label for="{{ $pfx }}manual-total-cif" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nilai CIF / Nilai Barang</label>
+                        <input id="{{ $pfx }}manual-total-cif" type="number" min="0" step="any" x-model="detected.total_cif" placeholder="45000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    </div>
+                    <div>
+                        <label for="{{ $pfx }}manual-currency" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Mata Uang (Valuta)</label>
+                        <select id="{{ $pfx }}manual-currency" x-model="detected.currency" @change="syncManualKurs(false)" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                             <option value="USD">USD - US Dollar</option>
                             <option value="CNY">CNY - Chinese Yuan</option>
                             <option value="EUR">EUR - Euro</option>
@@ -990,21 +993,21 @@ if (!window.createProjectModalManagerRegistered) {
                     </div>
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <label class="inline-flex items-center gap-1 font-semibold text-black dark:text-white text-[12px]">
+                            <label for="{{ $pfx }}manual-ndbm-kurs" class="inline-flex items-center gap-1 font-semibold text-black dark:text-white text-[12px]">
                                 <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
                                 <span>Kurs NDBM Pajak (Rp)</span>
                             </label>
                             <button type="button" @click="syncManualKurs(true)" class="text-[11px] font-bold text-[#0284c7] hover:underline cursor-pointer">↻ Sync KMK</button>
                         </div>
-                        <input type="number" min="0" step="any" x-model="detected.ndbm_kurs" readonly tabindex="-1" placeholder="15850"
+                        <input id="{{ $pfx }}manual-ndbm-kurs" type="number" min="0" step="any" x-model="detected.ndbm_kurs" readonly tabindex="-1" placeholder="15850"
                                title="Terkunci - gunakan tombol Sync KMK atau ubah Mata Uang untuk sinkronisasi kurs resmi"
                                class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-slate-100/90 dark:bg-white/[0.04] text-black/80 dark:text-white/80 font-mono text-[13px] cursor-not-allowed select-none focus:outline-none">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Ringkasan Komoditas / Uraian Barang</label>
-                    <input type="text" x-model="detected.commodity_summary" placeholder="Contoh: SPARE PARTS MOTOR CYCLE DAN AKSESORIS KENDARAAN" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
+                    <label for="{{ $pfx }}manual-commodity-summary" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Ringkasan Komoditas / Uraian Barang</label>
+                    <input id="{{ $pfx }}manual-commodity-summary" type="text" x-model="detected.commodity_summary" placeholder="Contoh: SPARE PARTS MOTOR CYCLE DAN AKSESORIS KENDARAAN" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-black dark:text-white text-[13px] focus:outline-none focus:border-[#0284c7]">
                 </div>
             </div>
 
@@ -1074,25 +1077,25 @@ if (!window.createProjectModalManagerRegistered) {
 
                 <div class="space-y-3">
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Nama Perusahaan / Importir <span class="text-rose-500">*</span></label>
-                        <input type="text" x-model="quickClient.name" placeholder="PT. JINDI MATERIAL INDONESIA" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}qc-name" class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Nama Perusahaan / Importir <span class="text-rose-500">*</span></label>
+                        <input id="{{ $pfx }}qc-name" type="text" x-model="quickClient.name" placeholder="PT. JINDI MATERIAL INDONESIA" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">NPWP (15/16 Digit)</label>
-                            <input type="text" x-model="quickClient.npwp" placeholder="75.296.714.1-041.000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono focus:outline-none focus:border-[#0284c7]">
+                            <label for="{{ $pfx }}qc-npwp" class="block font-semibold text-black dark:text-white mb-1 text-[11px]">NPWP (15/16 Digit)</label>
+                            <input id="{{ $pfx }}qc-npwp" type="text" x-model="quickClient.npwp" placeholder="75.296.714.1-041.000" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono focus:outline-none focus:border-[#0284c7]">
                         </div>
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">NIB (Nomor Induk Berusaha)</label>
-                            <input type="text" x-model="quickClient.nib" placeholder="9120001234567" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono focus:outline-none focus:border-[#0284c7]">
+                            <label for="{{ $pfx }}qc-nib" class="block font-semibold text-black dark:text-white mb-1 text-[11px]">NIB (Nomor Induk Berusaha)</label>
+                            <input id="{{ $pfx }}qc-nib" type="text" x-model="quickClient.nib" placeholder="9120001234567" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono focus:outline-none focus:border-[#0284c7]">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Tipe Kepabeanan</label>
-                            <select x-model="quickClient.client_type" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                            <label for="{{ $pfx }}qc-client-type" class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Tipe Kepabeanan</label>
+                            <select id="{{ $pfx }}qc-client-type" x-model="quickClient.client_type" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
                                 <option value="IMPORTIR_UMUM">Importir Umum (BC 2.0)</option>
                                 <option value="IMPORTIR_PRODUSEN">Importir Produsen (BC 2.0)</option>
                                 <option value="EKSPORTIR">Eksportir (BC 3.0)</option>
@@ -1101,50 +1104,50 @@ if (!window.createProjectModalManagerRegistered) {
                             </select>
                         </div>
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Nama PIC / Direktur</label>
-                            <input type="text" x-model="quickClient.pic_name" placeholder="Bpk. Hendra" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                            <label for="{{ $pfx }}qc-pic-name" class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Nama PIC / Direktur</label>
+                            <input id="{{ $pfx }}qc-pic-name" type="text" x-model="quickClient.pic_name" placeholder="Bpk. Hendra" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">No. WhatsApp / HP</label>
-                            <input type="text" x-model="quickClient.phone" placeholder="081290008888" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                            <label for="{{ $pfx }}qc-phone" class="block font-semibold text-black dark:text-white mb-1 text-[11px]">No. WhatsApp / HP</label>
+                            <input id="{{ $pfx }}qc-phone" type="text" x-model="quickClient.phone" placeholder="081290008888" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
                         </div>
                         <div>
-                            <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Email Perusahaan</label>
-                            <input type="email" x-model="quickClient.email" placeholder="import@perusahaan.co.id" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                            <label for="{{ $pfx }}qc-email" class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Email Perusahaan</label>
+                            <input id="{{ $pfx }}qc-email" type="email" x-model="quickClient.email" placeholder="import@perusahaan.co.id" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
                         </div>
                     </div>
 
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Alamat Perusahaan</label>
-                        <input type="text" x-model="quickClient.address" placeholder="Alamat lengkap perusahaan" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}qc-address" class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Alamat Perusahaan</label>
+                        <input id="{{ $pfx }}qc-address" type="text" x-model="quickClient.address" placeholder="Alamat lengkap perusahaan" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
                     </div>
 
                     <div>
-                        <label class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Masa Berlaku Surat Kuasa PPJK (Min. 30 Hari)</label>
-                        <input type="date" x-model="quickClient.surat_kuasa_expired_at" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
+                        <label for="{{ $pfx }}qc-sk-expired" class="block font-semibold text-black dark:text-white mb-1 text-[11px]">Masa Berlaku Surat Kuasa PPJK (Min. 30 Hari)</label>
+                        <input id="{{ $pfx }}qc-sk-expired" type="date" x-model="quickClient.surat_kuasa_expired_at" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white focus:outline-none focus:border-[#0284c7]">
                     </div>
 
                     <details class="rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/5 dark:border-white/10 p-2.5 text-[11px]">
                         <summary class="font-semibold text-[#0284c7] cursor-pointer">Upload Berkas Legalitas (NIB, NPWP, KTP, Surat Kuasa - Opsional / Bisa Paralel)</summary>
                         <div class="grid grid-cols-2 gap-2 mt-2">
                             <div>
-                                <label class="block text-[10px] text-slate-500 mb-0.5">Scan NIB</label>
-                                <input type="file" x-ref="qcNibFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[10px]">
+                                <label for="{{ $pfx }}qc-nib-file" class="block text-[11px] text-slate-500 mb-0.5">Scan NIB</label>
+                                <input id="{{ $pfx }}qc-nib-file" type="file" x-ref="qcNibFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px]">
                             </div>
                             <div>
-                                <label class="block text-[10px] text-slate-500 mb-0.5">Scan NPWP</label>
-                                <input type="file" x-ref="qcNpwpFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[10px]">
+                                <label for="{{ $pfx }}qc-npwp-file" class="block text-[11px] text-slate-500 mb-0.5">Scan NPWP</label>
+                                <input id="{{ $pfx }}qc-npwp-file" type="file" x-ref="qcNpwpFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px]">
                             </div>
                             <div>
-                                <label class="block text-[10px] text-slate-500 mb-0.5">Scan KTP PIC/Direktur</label>
-                                <input type="file" x-ref="qcKtpFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[10px]">
+                                <label for="{{ $pfx }}qc-ktp-file" class="block text-[11px] text-slate-500 mb-0.5">Scan KTP PIC/Direktur</label>
+                                <input id="{{ $pfx }}qc-ktp-file" type="file" x-ref="qcKtpFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px]">
                             </div>
                             <div>
-                                <label class="block text-[10px] text-slate-500 mb-0.5">Surat Kuasa PPJK</label>
-                                <input type="file" x-ref="qcSkFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[10px]">
+                                <label for="{{ $pfx }}qc-sk-file" class="block text-[11px] text-slate-500 mb-0.5">Surat Kuasa PPJK</label>
+                                <input id="{{ $pfx }}qc-sk-file" type="file" x-ref="qcSkFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px]">
                             </div>
                         </div>
                     </details>

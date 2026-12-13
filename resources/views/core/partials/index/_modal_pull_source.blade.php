@@ -78,3 +78,13 @@
             </form>
         </div>
     </div>
+<script>
+if (!window.__genieModalEscBound_pullSource) {
+    window.__genieModalEscBound_pullSource = true;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var m = document.getElementById('modal-pull-system-source');
+        if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
+    });
+}
+</script>

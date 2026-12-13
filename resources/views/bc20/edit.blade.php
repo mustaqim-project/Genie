@@ -2711,48 +2711,40 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </button>
 
             <!-- Menu Utilitas Sekunder -->
-            <div class="relative" x-data="{ toolOpen: false }">
-                <button type="button" @click="toolOpen = !toolOpen" @click.outside="toolOpen = false"
-                        class="h-9 px-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                        aria-label="Menu Utilitas Editor">
-                    <i data-lucide="more-horizontal" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Lainnya</span>
+            <x-action-menu label="Lainnya" size="md" align="right" :width="240" title="Menu Utilitas Editor">
+                <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc20->nomor_aju]) }}"
+                   target="_blank" rel="noopener noreferrer"
+                   role="menuitem"
+                   class="action-menu-item">
+                    <i data-lucide="compass" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
+                    <span>Tracking 11 Pos Operasional</span>
+                </a>
+                <button type="button" @click="togglePreview()" role="menuitem"
+                        class="action-menu-item !justify-between">
+                    <span class="inline-flex items-center gap-2">
+                        <i data-lucide="panel-left" class="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true"></i>
+                        <span x-text="showPreview ? 'Tutup Panel Preview Berkas' : 'Buka Panel Preview Berkas'"></span>
+                    </span>
+                    <span class="font-mono text-[11px] text-slate-400 tabular-nums" x-text="previewFiles.length"></span>
                 </button>
-                <div x-show="toolOpen" x-cloak
-                     class="absolute right-0 mt-1.5 w-60 rounded-xl bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/10 shadow-lg py-1.5 z-40 text-xs">
-                    <a href="{{ route('core.tracking.index', ['mode' => 'tracking_dok', 'search' => $shipment?->project_no ?? $bc20->nomor_aju]) }}"
-                       target="_blank" rel="noopener noreferrer"
-                       class="flex items-center gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10">
-                        <i data-lucide="compass" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
-                        <span>Tracking 11 Pos Operasional</span>
-                    </a>
-                    <button type="button" @click="togglePreview(); toolOpen = false"
-                            class="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
-                        <span class="inline-flex items-center gap-2">
-                            <i data-lucide="panel-left" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
-                            <span x-text="showPreview ? 'Tutup Panel Preview Berkas' : 'Buka Panel Preview Berkas'"></span>
-                        </span>
-                        <span class="font-mono text-[11px] text-slate-400 tabular-nums" x-text="previewFiles.length"></span>
-                    </button>
-                    <template x-if="!isReadOnly">
-                        <div>
-                            <div class="my-1 border-t border-black/[0.06] dark:border-white/[0.08]"></div>
-                            <button type="button" @click="toggleAiExtraction(); toolOpen = false"
-                                    class="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left">
-                                <span class="inline-flex items-center gap-2">
-                                    <i data-lucide="scan-eye" class="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0"></i>
-                                    <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
-                                </span>
-                            </button>
-                            <button type="button" @click="resyncFromDocuments(); toolOpen = false" :disabled="resyncing"
-                                    class="w-full flex items-center gap-2 px-3.5 py-2 text-indigo-700 dark:text-indigo-300 hover:bg-slate-50 dark:hover:bg-white/10 cursor-pointer text-left disabled:opacity-50">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
-                                <span x-text="resyncing ? 'Menyinkronkan...' : 'Sinkron Ulang dari Berkas'"></span>
-                            </button>
-                        </div>
-                    </template>
-                </div>
-            </div>
+                <template x-if="!isReadOnly">
+                    <div>
+                        <div class="action-menu-divider"></div>
+                        <button type="button" @click="toggleAiExtraction()" role="menuitem"
+                                class="action-menu-item !justify-between">
+                            <span class="inline-flex items-center gap-2">
+                                <i data-lucide="scan-eye" class="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" aria-hidden="true"></i>
+                                <span x-text="useAiExtraction ? 'AI Vision: ON' : 'AI Vision: OFF'"></span>
+                            </span>
+                        </button>
+                        <button type="button" @click="resyncFromDocuments()" :disabled="resyncing" role="menuitem"
+                                class="action-menu-item !text-indigo-700 dark:!text-indigo-300 disabled:opacity-50">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                            <span x-text="resyncing ? 'Menyinkronkan...' : 'Sinkron Ulang dari Berkas'"></span>
+                        </button>
+                    </div>
+                </template>
+            </x-action-menu>
         </div>
     </div>
 

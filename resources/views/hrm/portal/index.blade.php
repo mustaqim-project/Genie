@@ -1126,8 +1126,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <template x-if="cameraActive && cameraMode === 'attendance'">
                                     <button type="button" @click="snapAttendancePhoto()"
                                             :disabled="attendanceVerifying"
+                                            aria-label="Ambil dan verifikasi foto wajah"
                                             class="min-h-[38px] px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold transition cursor-pointer">
-                                        <span x-text="attendanceVerifying ? 'Memproses...' : 'Ambil & Verifikasi Wajah'"></span>
+                                        <span x-text="attendanceVerifying ? 'Memproses...' : 'Ambil & Verifikasi Wajah'">Ambil &amp; Verifikasi Wajah</span>
                                     </button>
                                 </template>
                                 <template x-if="attendancePhoto">
@@ -1740,8 +1741,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             <template x-if="cameraActive && cameraMode === 'register'">
                                 <button type="button" @click="snapRegisterPhoto()"
                                         :disabled="registerExtracting"
+                                        aria-label="Ambil foto wajah untuk registrasi biometrik"
                                         class="min-h-[38px] px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-bold transition cursor-pointer">
-                                    <span x-text="registerExtracting ? 'Memindai...' : 'Ambil Foto Wajah'"></span>
+                                    <span x-text="registerExtracting ? 'Memindai...' : 'Ambil Foto Wajah'">Ambil Foto Wajah</span>
                                 </button>
                             </template>
                             <template x-if="registerPhoto">

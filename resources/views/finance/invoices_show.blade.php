@@ -272,13 +272,14 @@ window.invoiceShowApp = function invoiceShowApp() {
                                                     <button type="button"
                                                             @click="openEditItem(@js($editUrl), @js($line->description), @js($isRembesLine ? 'REMBES' : 'JASA'), {{ $qtyVal }}, @js($line->unit ?? ''), {{ $unitVal }}, {{ (float) ($line->hpp_idr ?? 0) }})"
                                                             class="text-sky-600 hover:text-sky-800 cursor-pointer"
+                                                            aria-label="Edit item {{ $line->description }}"
                                                             title="Edit Item">
-                                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                        <i data-lucide="pencil" class="w-3.5 h-3.5" aria-hidden="true"></i>
                                                     </button>
                                                     <form action="{{ route('finance.invoices.items.destroy', [$invoice->id, $line->id]) }}" method="POST" class="inline" onsubmit="return confirmSweetAlert(event, 'Hapus item ini?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                                         @csrf
                                                         @method('DELETE')
-                                                        <button type="submit" class="text-rose-500 hover:text-rose-700 cursor-pointer" title="Hapus Item"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                                        <button type="submit" class="text-rose-500 hover:text-rose-700 cursor-pointer" aria-label="Hapus item {{ $line->description }}" title="Hapus Item"><i data-lucide="trash-2" class="w-3.5 h-3.5" aria-hidden="true"></i></button>
                                                     </form>
                                                 @endif
                                             </div>
@@ -577,7 +578,7 @@ window.invoiceShowApp = function invoiceShowApp() {
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md"
+             class="fixed inset-0 bg-black/60 dark:bg-black/80"
              @click="showPayModal = false"
              aria-hidden="true"></div>
 
@@ -614,14 +615,14 @@ window.invoiceShowApp = function invoiceShowApp() {
                 <div class="p-6 space-y-4 overflow-y-auto flex-1">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Invoice</label>
-                            <input type="text" value="{{ $invoice->invoice_number ?? $invoice->invoice_no }}" disabled
+                            <label for="pay_invoice_number" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Invoice</label>
+                            <input id="pay_invoice_number" type="text" value="{{ $invoice->invoice_number ?? $invoice->invoice_no }}" disabled
                                    class="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-slate-600 dark:text-slate-300 font-mono text-xs cursor-not-allowed">
                         </div>
 
                         <div>
-                            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Sisa Tagihan (IDR)</label>
-                            <input type="text" value="Rp {{ number_format($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr, 0, ',', '.') }}" disabled
+                            <label for="pay_sisa_tagihan" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Sisa Tagihan (IDR)</label>
+                            <input id="pay_sisa_tagihan" type="text" value="Rp {{ number_format($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr, 0, ',', '.') }}" disabled
                                    class="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-slate-900 dark:text-white font-mono font-bold text-xs cursor-not-allowed tabular-nums">
                         </div>
                     </div>
@@ -640,8 +641,8 @@ window.invoiceShowApp = function invoiceShowApp() {
                     </div>
 
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Bukti Pembayaran (PDF/Gambar Opsional)</label>
-                        <input type="file" name="payment_proof" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px] py-1">
+                        <label for="pay_payment_proof" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Bukti Pembayaran (PDF/Gambar Opsional)</label>
+                        <input id="pay_payment_proof" type="file" name="payment_proof" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px] py-1">
                     </div>
 
                     <div>
@@ -745,24 +746,24 @@ window.invoiceShowApp = function invoiceShowApp() {
                 @csrf
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Invoice</label>
-                        <input type="text" value="{{ $invoice->invoice_number ?? $invoice->invoice_no }}" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold cursor-not-allowed">
+                        <label for="mail_invoice_number" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Invoice</label>
+                        <input id="mail_invoice_number" type="text" value="{{ $invoice->invoice_number ?? $invoice->invoice_no }}" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold cursor-not-allowed">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Total Tagihan</label>
-                        <input type="text" value="Rp {{ number_format($invoice->total_tagihan ?? $invoice->total_amount ?? 0, 0, ',', '.') }}" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold font-mono cursor-not-allowed">
+                        <label for="mail_total_tagihan" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Total Tagihan</label>
+                        <input id="mail_total_tagihan" type="text" value="Rp {{ number_format($invoice->total_tagihan ?? $invoice->total_amount ?? 0, 0, ',', '.') }}" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold font-mono cursor-not-allowed">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Finance Klien Penerima <span class="text-rose-500">*</span></label>
-                    <input type="email" name="recipient_email" value="{{ $invoice->client?->email }}" required placeholder="finance@klien.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <label for="mail_recipient_email" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Finance Klien Penerima <span class="text-rose-500">*</span></label>
+                    <input id="mail_recipient_email" type="email" name="recipient_email" value="{{ $invoice->client?->email }}" required placeholder="finance@klien.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     <p class="text-[11px] text-slate-400 mt-1">Dapat disesuaikan ke alamat email departemen AP (Accounts Payable) klien.</p>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan Tagihan / Batas Jatuh Tempo (Opsional)</label>
-                    <textarea name="custom_notes" rows="3" placeholder="Informasi tambahan mengenai termin pembayaran atau instruksi transfer..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                    <label for="mail_custom_notes" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan Tagihan / Batas Jatuh Tempo (Opsional)</label>
+                    <textarea id="mail_custom_notes" name="custom_notes" rows="3" placeholder="Informasi tambahan mengenai termin pembayaran atau instruksi transfer..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
                 </div>
 
                 <!-- Info Rekening Bank Otomatis Disertakan -->
@@ -794,11 +795,11 @@ window.invoiceShowApp = function invoiceShowApp() {
     </div>
 
     <!-- Modal Tambah Item Invoice (Manual / Pilih dari Pengeluaran Project) -->
-    <div x-show="showAddItemModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showAddItemModal = false"></div>
+    <div x-show="showAddItemModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="add-item-modal-title" class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75" @click="showAddItemModal = false" aria-hidden="true"></div>
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-3xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tambah Item Tagihan</h3>
+                <h3 id="add-item-modal-title" class="text-sm font-bold text-slate-900 dark:text-white">Tambah Item Tagihan</h3>
                 <button type="button" @click="showAddItemModal = false" aria-label="Tutup modal tambah item" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
 
@@ -817,8 +818,8 @@ window.invoiceShowApp = function invoiceShowApp() {
                 @csrf
                 @if(isset($masterCostItems) && $masterCostItems->isNotEmpty())
                 <div>
-                    <label class="block font-semibold mb-1">Ambil Cepat dari Master Biaya (Opsional)</label>
-                    <select x-model="selectedMasterId" @change="fillFromMaster()" class="input-apple !h-9 !text-xs w-full">
+                    <label for="add_item_master_id" class="block font-semibold mb-1">Ambil Cepat dari Master Biaya (Opsional)</label>
+                    <select id="add_item_master_id" x-model="selectedMasterId" @change="fillFromMaster()" class="input-apple !h-9 !text-xs w-full">
                         <option value="">-- Pilih Komponen Master Biaya --</option>
                         @foreach($masterCostItems as $mc)
                             <option value="{{ $mc->id }}">{{ $mc->name }} - Rp {{ number_format($mc->default_price_idr ?? 0, 0, ',', '.') }}</option>
@@ -827,32 +828,32 @@ window.invoiceShowApp = function invoiceShowApp() {
                 </div>
                 @endif
                 <div>
-                    <label class="block font-semibold mb-1">Deskripsi Item *</label>
-                    <input type="text" name="description" x-model="manualDesc" required class="input-apple !h-9 !text-xs w-full" placeholder="Contoh: Jasa Handling Tambahan / Sewa Gudang">
+                    <label for="add_item_description" class="block font-semibold mb-1">Deskripsi Item *</label>
+                    <input id="add_item_description" type="text" name="description" x-model="manualDesc" required class="input-apple !h-9 !text-xs w-full" placeholder="Contoh: Jasa Handling Tambahan / Sewa Gudang">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold mb-1">Qty</label>
-                        <input type="number" step="any" name="qty" x-model.number="manualQty" min="0.01" class="input-apple !h-9 !text-xs w-full font-mono">
+                        <label for="add_item_qty" class="block font-semibold mb-1">Qty</label>
+                        <input id="add_item_qty" type="number" step="any" name="qty" x-model.number="manualQty" min="0.01" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold mb-1">Satuan</label>
-                        <input type="text" name="unit" x-model="manualUnit" list="invoice-unit-options" maxlength="30" class="input-apple !h-9 !text-xs w-full" placeholder="Shipment / Kontainer / Dokumen">
+                        <label for="add_item_unit" class="block font-semibold mb-1">Satuan</label>
+                        <input id="add_item_unit" type="text" name="unit" x-model="manualUnit" list="invoice-unit-options" maxlength="30" class="input-apple !h-9 !text-xs w-full" placeholder="Shipment / Kontainer / Dokumen">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold mb-1">Harga Satuan (IDR) *</label>
-                        <input type="number" step="any" name="unit_price_idr" x-model.number="manualPrice" required min="0" class="input-apple !h-9 !text-xs w-full font-mono">
+                        <label for="add_item_unit_price" class="block font-semibold mb-1">Harga Satuan (IDR) *</label>
+                        <input id="add_item_unit_price" type="number" step="any" name="unit_price_idr" x-model.number="manualPrice" required min="0" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold mb-1">HPP Item (IDR)</label>
-                        <input type="number" step="any" name="hpp_idr" x-model.number="manualHpp" min="0" class="input-apple !h-9 !text-xs w-full font-mono">
+                        <label for="add_item_hpp" class="block font-semibold mb-1">HPP Item (IDR)</label>
+                        <input id="add_item_hpp" type="number" step="any" name="hpp_idr" x-model.number="manualHpp" min="0" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">Klasifikasi Pendataan (Internal)</label>
-                    <select name="line_kind" x-model="manualKind" class="input-apple !h-9 !text-xs w-full">
+                    <label for="add_item_line_kind" class="block font-semibold mb-1">Klasifikasi Pendataan (Internal)</label>
+                    <select id="add_item_line_kind" name="line_kind" x-model="manualKind" class="input-apple !h-9 !text-xs w-full">
                         @if(!$invoice->isRembes())
                             <option value="JASA">Jasa (Kena PPN)</option>
                         @endif
@@ -877,9 +878,9 @@ window.invoiceShowApp = function invoiceShowApp() {
                 </div>
                 <div class="max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/10 divide-y divide-slate-100 dark:divide-white/5">
                     <template x-for="exp in projectExpenses" :key="exp.uid">
-                        <label class="flex items-center justify-between gap-2 p-2.5 hover:bg-slate-50 dark:hover:bg-white/[0.03] cursor-pointer">
+                        <label :for="'add_exp_' + exp.uid" class="flex items-center justify-between gap-2 p-2.5 hover:bg-slate-50 dark:hover:bg-white/[0.03] cursor-pointer">
                             <div class="flex items-start gap-2 min-w-0">
-                                <input type="checkbox" :value="exp.uid" x-model="selectedExpenseUids" class="mt-0.5 rounded text-[#0284c7]">
+                                <input :id="'add_exp_' + exp.uid" type="checkbox" :value="exp.uid" x-model="selectedExpenseUids" class="mt-0.5 rounded text-[#0284c7]">
                                 <div class="min-w-0">
                                     <div class="font-semibold text-slate-800 dark:text-slate-100" x-text="exp.description"></div>
                                     <div class="flex items-center gap-1.5 text-[11px] mt-0.5">
@@ -920,43 +921,43 @@ window.invoiceShowApp = function invoiceShowApp() {
     </div>
 
     <!-- Modal Edit Item Invoice -->
-    <div x-show="showEditItemModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showEditItemModal = false"></div>
+    <div x-show="showEditItemModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="edit-item-modal-title" class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75" @click="showEditItemModal = false" aria-hidden="true"></div>
         <div class="relative z-10 w-full sm:max-w-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 space-y-4 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Item Invoice</h3>
+                <h3 id="edit-item-modal-title" class="text-sm font-bold text-slate-900 dark:text-white">Edit Item Invoice</h3>
                 <button type="button" @click="showEditItemModal = false" aria-label="Tutup modal edit item" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <form :action="editLineUrl" method="POST" class="space-y-3">
                 @csrf
                 @method('PUT')
                 <div>
-                    <label class="block font-semibold mb-1">Deskripsi Item *</label>
-                    <input type="text" name="description" x-model="editDesc" required class="input-apple !h-9 !text-xs w-full">
+                    <label for="edit_item_description" class="block font-semibold mb-1">Deskripsi Item *</label>
+                    <input id="edit_item_description" type="text" name="description" x-model="editDesc" required class="input-apple !h-9 !text-xs w-full">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold mb-1">Qty</label>
-                        <input type="number" step="any" name="qty" x-model.number="editQty" min="0.01" required class="input-apple !h-9 !text-xs w-full font-mono">
+                        <label for="edit_item_qty" class="block font-semibold mb-1">Qty</label>
+                        <input id="edit_item_qty" type="number" step="any" name="qty" x-model.number="editQty" min="0.01" required class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold mb-1">Satuan</label>
-                        <input type="text" name="unit" x-model="editUnit" list="invoice-unit-options" maxlength="30" class="input-apple !h-9 !text-xs w-full" placeholder="Shipment / Kontainer / Dokumen">
+                        <label for="edit_item_unit" class="block font-semibold mb-1">Satuan</label>
+                        <input id="edit_item_unit" type="text" name="unit" x-model="editUnit" list="invoice-unit-options" maxlength="30" class="input-apple !h-9 !text-xs w-full" placeholder="Shipment / Kontainer / Dokumen">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold mb-1">Harga Satuan (IDR) *</label>
-                        <input type="number" step="any" name="unit_price_idr" x-model.number="editPrice" min="0" required class="input-apple !h-9 !text-xs w-full font-mono">
+                        <label for="edit_item_unit_price" class="block font-semibold mb-1">Harga Satuan (IDR) *</label>
+                        <input id="edit_item_unit_price" type="number" step="any" name="unit_price_idr" x-model.number="editPrice" min="0" required class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold mb-1">HPP Item (IDR)</label>
-                        <input type="number" step="any" name="hpp_idr" x-model.number="editHpp" min="0" class="input-apple !h-9 !text-xs w-full font-mono">
+                        <label for="edit_item_hpp" class="block font-semibold mb-1">HPP Item (IDR)</label>
+                        <input id="edit_item_hpp" type="number" step="any" name="hpp_idr" x-model.number="editHpp" min="0" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">Klasifikasi Pendataan (Internal)</label>
-                    <select name="line_kind" x-model="editKind" class="input-apple !h-9 !text-xs w-full">
+                    <label for="edit_item_line_kind" class="block font-semibold mb-1">Klasifikasi Pendataan (Internal)</label>
+                    <select id="edit_item_line_kind" name="line_kind" x-model="editKind" class="input-apple !h-9 !text-xs w-full">
                         @if(!$invoice->isRembes())
                             <option value="JASA">Jasa (Kena PPN)</option>
                         @endif
@@ -973,26 +974,26 @@ window.invoiceShowApp = function invoiceShowApp() {
     </div>
 
     <!-- Modal Revisi Invoice (setelah ada pembayaran) -->
-    <div x-show="showReviseModal" x-cloak class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md" @click="showReviseModal = false"></div>
+    <div x-show="showReviseModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="revise-invoice-modal-title" class="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-6">
+        <div class="fixed inset-0 bg-black/60 dark:bg-black/75" @click="showReviseModal = false" aria-hidden="true"></div>
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-2xl max-h-[96vh] sm:max-h-[90vh] overflow-y-auto bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl p-5 sm:p-6 pb-24 sm:pb-6 space-y-4 text-xs">
             <div class="flex items-center justify-between pb-2 border-b border-black/5 dark:border-white/10">
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Revisi Invoice (Koreksi Pasca Bayar)</h3>
+                <h3 id="revise-invoice-modal-title" class="text-sm font-bold text-slate-900 dark:text-white">Revisi Invoice (Koreksi Pasca Bayar)</h3>
                 <button type="button" @click="showReviseModal = false" aria-label="Tutup modal revisi invoice" class="btn-apple-gray !p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <form action="{{ route('finance.invoices.revise', $invoice->id) }}" method="POST" class="space-y-3">
                 @csrf
                 <div>
-                    <label class="block font-semibold mb-1">Alasan Revisi *</label>
-                    <textarea name="revision_reason" required rows="2" class="input-apple !py-1.5 !text-xs w-full" placeholder="Jelaskan alasan koreksi nilai atau item..."></textarea>
+                    <label for="revise_reason" class="block font-semibold mb-1">Alasan Revisi *</label>
+                    <textarea id="revise_reason" name="revision_reason" required rows="2" class="input-apple !py-1.5 !text-xs w-full" placeholder="Jelaskan alasan koreksi nilai atau item..."></textarea>
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">Nominal Penyesuaian (+ tambah / - kurang IDR)</label>
-                    <input type="number" step="any" name="adjustment_amount_idr" value="0" class="input-apple !h-9 !text-xs w-full font-mono">
+                    <label for="revise_adjustment_amount" class="block font-semibold mb-1">Nominal Penyesuaian (+ tambah / - kurang IDR)</label>
+                    <input id="revise_adjustment_amount" type="number" step="any" name="adjustment_amount_idr" value="0" class="input-apple !h-9 !text-xs w-full font-mono">
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">Keterangan Penyesuaian</label>
-                    <input type="text" name="description" class="input-apple !h-9 !text-xs w-full" placeholder="Contoh: Koreksi biaya demurrage">
+                    <label for="revise_description" class="block font-semibold mb-1">Keterangan Penyesuaian</label>
+                    <input id="revise_description" type="text" name="description" class="input-apple !h-9 !text-xs w-full" placeholder="Contoh: Koreksi biaya demurrage">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="showReviseModal = false" class="btn-apple-gray !h-8 !px-3">Batal</button>
@@ -1047,8 +1048,10 @@ window.invoiceShowApp = function invoiceShowApp() {
                             </div>
                             <div class="divide-y divide-slate-100 dark:divide-white/5">
                                 @foreach($grp['items'] as $attItem)
-                                    <label class="flex items-start gap-3 px-4 py-3 hover:bg-sky-50/40 dark:hover:bg-white/[0.03] cursor-pointer">
-                                        <input type="checkbox"
+                                    @php $attInputId = 'bundle_att_' . $loop->parent->index . '_' . $loop->index; @endphp
+                                    <label for="{{ $attInputId }}" class="flex items-start gap-3 px-4 py-3 hover:bg-sky-50/40 dark:hover:bg-white/[0.03] cursor-pointer">
+                                        <input id="{{ $attInputId }}"
+                                               type="checkbox"
                                                name="attachments[]"
                                                value="{{ $attItem['key'] }}"
                                                x-model="selectedAttachments"

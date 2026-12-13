@@ -66,7 +66,8 @@
                                 <form action="{{ route('core.document.upload-document', $shipment->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
                                     @csrf
                                     <input type="hidden" name="document_type" value="{{ $doc->jenis_dokumen }}">
-                                    <input type="file" name="document_file" required class="text-[11px] text-slate-500 dark:text-slate-400 w-full file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-black/5 dark:file:bg-white/10 file:text-slate-700 dark:file:text-slate-200 hover:file:bg-black/10">
+                                    <label for="doc_file_{{ $doc->id }}" class="sr-only">Unggah berkas {{ $doc->title_label }}</label>
+                                    <input id="doc_file_{{ $doc->id }}" type="file" name="document_file" required aria-label="Unggah berkas {{ $doc->title_label }}" class="text-[11px] text-slate-500 dark:text-slate-400 w-full file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-black/5 dark:file:bg-white/10 file:text-slate-700 dark:file:text-slate-200 hover:file:bg-black/10">
                                     <button type="submit" class="btn-apple-filled px-2.5 py-1 text-[11px] shrink-0">
                                         Upload
                                     </button>

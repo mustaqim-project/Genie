@@ -82,6 +82,7 @@
     @can('document.create')
     <div x-data="{ quickClientOpen: false }"
          x-on:open-quick-client-modal.window="quickClientOpen = true"
+         @keydown.escape.window="quickClientOpen = false"
          x-show="quickClientOpen"
          x-cloak
          role="dialog"

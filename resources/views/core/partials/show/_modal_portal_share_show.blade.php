@@ -103,3 +103,15 @@
         </div>
     </div>
 </div>
+<script>
+if (!window.__genieModalEscBound_portalShareShow) {
+    window.__genieModalEscBound_portalShareShow = true;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var m = document.getElementById('modal-portal-share-show');
+        if (m && !m.classList.contains('hidden')) {
+            if (typeof closePortalModalShow === 'function') { closePortalModalShow(); } else { m.classList.add('hidden'); }
+        }
+    });
+}
+</script>

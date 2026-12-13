@@ -575,10 +575,12 @@
     <!-- 4. MODAL DETEKSI HS CODE EKSPOR & LARTAS AI -->
     <div x-show="aiModalOpen"
          x-cloak
+         @keydown.escape.window="aiModalOpen = false"
          class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog"
-         aria-modal="true">
-        <div @click="aiModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75 backdrop-blur-md"></div>
+         aria-modal="true"
+         aria-labelledby="bc30-ai-detector-title">
+        <div @click="aiModalOpen = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 w-full sm:max-w-[94vw] lg:max-w-4xl max-h-[96vh] sm:max-h-[90vh] bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[24px] border border-black/10 dark:border-white/10 shadow-2xl text-xs flex flex-col overflow-hidden">
             <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
                 <span class="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-white/20"></span>
@@ -589,7 +591,7 @@
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">AI HS Code &amp; Lartas Product Detector (BTKI 2022)</h3>
+                        <h3 id="bc30-ai-detector-title" class="text-sm font-bold text-slate-900 dark:text-white truncate">AI HS Code &amp; Lartas Product Detector (BTKI 2022)</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Deteksi 8-digit pos tarif ekspor, tarif Bea Keluar (BK), dan persyaratan perizinan K/L.</p>
                     </div>
                 </div>

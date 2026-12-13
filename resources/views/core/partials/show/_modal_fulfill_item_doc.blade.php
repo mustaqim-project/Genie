@@ -65,3 +65,13 @@
         </form>
     </div>
 </div>
+<script>
+if (!window.__genieModalEscBound_fulfillItemDoc) {
+    window.__genieModalEscBound_fulfillItemDoc = true;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var m = document.getElementById('modal-fulfill-item-doc');
+        if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
+    });
+}
+</script>

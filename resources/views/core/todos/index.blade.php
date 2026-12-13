@@ -232,6 +232,19 @@
 </div>
 
 <script>
+if (!window.__genieTodoModalEscBound) {
+    window.__genieTodoModalEscBound = true;
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        ['modalNewTodo', 'modalDelegateTodo'].forEach(function (id) {
+            var m = document.getElementById(id);
+            if (m && !m.classList.contains('hidden')) {
+                m.classList.add('hidden');
+            }
+        });
+    });
+}
+
 function openDelegateTodoModal(actionUrl, title, currentAssigneeId) {
     var form = document.getElementById('formDelegateTodo');
     var modal = document.getElementById('modalDelegateTodo');

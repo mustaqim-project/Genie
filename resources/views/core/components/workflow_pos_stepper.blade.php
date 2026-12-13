@@ -81,6 +81,19 @@ window.openRollbackModalForStage = function(stageCode) {
         modal.classList.remove('hidden');
     }
 };
+
+if (!window.__workflowPosStepperEscapeBound) {
+    window.__workflowPosStepperEscapeBound = true;
+    document.addEventListener('keydown', function(event) {
+        if (event.key !== 'Escape') return;
+        ['modal-view-previous-process', 'modal-rollback-stage', 'modal-send-document-draft'].forEach(function(id) {
+            const modalEl = document.getElementById(id);
+            if (modalEl && !modalEl.classList.contains('hidden')) {
+                modalEl.classList.add('hidden');
+            }
+        });
+    });
+}
 </script>
 
 <div class="space-y-4 mb-6">
@@ -439,7 +452,7 @@ window.openRollbackModalForStage = function(stageCode) {
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">Inspeksi data Pos 1 sampai tahap saat ini secara transparan &amp; read-only</p>
                 </div>
             </div>
-            <button type="button" onclick="document.getElementById('modal-view-previous-process')?.classList.add('hidden')" aria-label="Tutup rincian riwayat proses" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-lg cursor-pointer">
+            <button type="button" onclick="document.getElementById('modal-view-previous-process')?.classList.add('hidden')" aria-label="Tutup rincian riwayat proses" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-lg min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center cursor-pointer">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
@@ -610,7 +623,7 @@ window.openRollbackModalForStage = function(stageCode) {
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">Pilih tahapan alur pengapalan yang ingin dibuka kembali</p>
                 </div>
             </div>
-            <button type="button" onclick="document.getElementById('modal-rollback-stage')?.classList.add('hidden')" aria-label="Tutup modal rollback" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-lg cursor-pointer">
+            <button type="button" onclick="document.getElementById('modal-rollback-stage')?.classList.add('hidden')" aria-label="Tutup modal rollback" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1.5 rounded-lg min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center cursor-pointer">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
@@ -625,7 +638,7 @@ window.openRollbackModalForStage = function(stageCode) {
         <form action="{{ route('core.document.rollback-stage', $shipment->id) }}" method="POST" class="space-y-4">
             @csrf
             <div>
-                <label class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Pos / Tahapan Target Pembukaan Kembali *</label>
+                <label for="rollback_target_stage" class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Pos / Tahapan Target Pembukaan Kembali *</label>
                 <select name="target_stage" id="rollback_target_stage" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-semibold focus:ring-2 focus:ring-[#0284c7]">
                     <option value="DOC_COLLECTING" {{ $isBillingLocked ? 'disabled' : '' }} {{ $currentIdx > 0 && !$isBillingLocked ? 'selected' : '' }}>Pos 1: Dokumen (Pengumpulan & Kelengkapan Berkas) {{ $isBillingLocked ? '[Terkunci - Billing Terbit]' : '' }}</option>
                     <option value="HS_DETECTED" {{ $isBillingLocked ? 'disabled' : '' }} {{ $currentIdx > 1 && !$isBillingLocked ? 'selected' : '' }}>Pos 2: HS & Lartas (Pencocokan Pos Tarif BTKI) {{ $isBillingLocked ? '[Terkunci - Billing Terbit]' : '' }}</option>
@@ -669,8 +682,8 @@ window.openRollbackModalForStage = function(stageCode) {
             @endif
 
             <div>
-                <label class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Alasan Pembukaan Kembali (Catatan Audit Trail)</label>
-                <textarea name="alasan" rows="3" placeholder="Contoh: Revisi rincian nilai invoice / perubahan pos tarif HS Code dari supplier..." 
+                <label for="rollback_alasan" class="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Alasan Pembukaan Kembali (Catatan Audit Trail)</label>
+                <textarea id="rollback_alasan" name="alasan" rows="3" placeholder="Contoh: Revisi rincian nilai invoice / perubahan pos tarif HS Code dari supplier..." 
                           class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7] text-xs"></textarea>
             </div>
 
@@ -704,7 +717,7 @@ window.openRollbackModalForStage = function(stageCode) {
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Dikirim atas nama resmi Divisi Dokumen &amp; Kepabeanan</p>
                 </div>
             </div>
-            <button type="button" onclick="document.getElementById('modal-send-document-draft')?.classList.add('hidden')" aria-label="Tutup modal kirim draft" class="btn-apple-gray !p-1.5 rounded-full cursor-pointer">
+            <button type="button" onclick="document.getElementById('modal-send-document-draft')?.classList.add('hidden')" aria-label="Tutup modal kirim draft" class="btn-apple-gray !p-1.5 rounded-full min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center cursor-pointer">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
@@ -729,24 +742,24 @@ window.openRollbackModalForStage = function(stageCode) {
             @csrf
             <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Pengajuan</label>
-                    <input type="text" value="{{ $shipment->nomor_aju ?: $shipment->project_no }}" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold cursor-not-allowed">
+                    <label for="draft_nomor_aju" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Pengajuan</label>
+                    <input id="draft_nomor_aju" type="text" value="{{ $shipment->nomor_aju ?: $shipment->project_no }}" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold cursor-not-allowed">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Dokumen</label>
-                    <input type="text" value="{{ $shipment->type === 'EXPORT' ? 'BC 3.0 (PEB Ekspor)' : 'BC 2.0 (PIB Impor)' }}" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-indigo-700 dark:text-indigo-300 text-xs font-bold cursor-not-allowed">
+                    <label for="draft_jenis_dokumen" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Jenis Dokumen</label>
+                    <input id="draft_jenis_dokumen" type="text" value="{{ $shipment->type === 'EXPORT' ? 'BC 3.0 (PEB Ekspor)' : 'BC 2.0 (PIB Impor)' }}" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-indigo-700 dark:text-indigo-300 text-xs font-bold cursor-not-allowed">
                 </div>
             </div>
 
             <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Klien Penerima <span class="text-rose-500">*</span></label>
-                <input type="email" name="recipient_email" value="{{ $shipment->client?->email }}" required placeholder="import.dept@klien.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <label for="draft_recipient_email" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Email Klien Penerima <span class="text-rose-500">*</span></label>
+                <input id="draft_recipient_email" type="email" name="recipient_email" value="{{ $shipment->client?->email }}" required placeholder="import.dept@klien.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                 <p class="text-[11px] text-slate-400 mt-1">Dapat diubah ke email tim kepabeanan/logistik internal pihak klien.</p>
             </div>
 
             <div>
-                <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan Tambahan untuk Klien (Opsional)</label>
-                <textarea name="custom_notes" rows="3" placeholder="Contoh: Mohon review draft PIB terlampir, konfirmasi nilai CIF & pos tarif HS Code sebelum kami kirim final ke sistem CEISA..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                <label for="draft_custom_notes" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan Tambahan untuk Klien (Opsional)</label>
+                <textarea id="draft_custom_notes" name="custom_notes" rows="3" placeholder="Contoh: Mohon review draft PIB terlampir, konfirmasi nilai CIF & pos tarif HS Code sebelum kami kirim final ke sistem CEISA..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
             </div>
 
             <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
