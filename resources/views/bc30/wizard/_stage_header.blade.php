@@ -44,10 +44,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc30_hdr_pelabuhan_ekspor" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Pelabuhan Muat Ekspor (Singgah/Akhir) <span class="text-rose-500">*</span>
             </label>
-            <input type="text" list="bc30-pelabuhan-list" x-model="w.header.pelabuhan_ekspor"
+            <input id="bc30_hdr_pelabuhan_ekspor" type="text" list="bc30-pelabuhan-list" x-model="w.header.pelabuhan_ekspor"
                    @input="w.header.pelabuhan_ekspor = ($event.target.value || '').toUpperCase().slice(0, 5)"
                    :disabled="isReadOnly"
                    placeholder="Contoh: IDTPP"
@@ -55,10 +55,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc30_hdr_pelabuhan_bongkar" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Pelabuhan Tujuan LN <span class="text-rose-500">*</span>
             </label>
-            <input type="text" list="bc30-pelabuhan-list" x-model="w.header.pelabuhan_bongkar"
+            <input id="bc30_hdr_pelabuhan_bongkar" type="text" list="bc30-pelabuhan-list" x-model="w.header.pelabuhan_bongkar"
                    @input="w.header.pelabuhan_bongkar = ($event.target.value || '').toUpperCase().slice(0, 5)"
                    :disabled="isReadOnly"
                    placeholder="Contoh: SGSIN, USLAX"
@@ -66,10 +66,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc30_hdr_kode_kantor" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Kantor Pabean Pemuatan <span class="text-rose-500">*</span>
             </label>
-            <select x-model="w.header.kode_kantor"
+            <select id="bc30_hdr_kode_kantor" x-model="w.header.kode_kantor"
                     :disabled="isReadOnly"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($kantorList as $code => $name)
@@ -79,10 +79,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc30_hdr_jenis_ekspor" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Jenis Ekspor <span class="text-rose-500">*</span>
             </label>
-            <select x-model="w.header.kode_jenis_ekspor"
+            <select id="bc30_hdr_jenis_ekspor" x-model="w.header.kode_jenis_ekspor"
                     :disabled="isReadOnly"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($refOptions['jenis_ekspor'] as $code => $label)
@@ -92,10 +92,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc30_hdr_kategori_ekspor" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Kategori Ekspor <span class="text-rose-500">*</span>
             </label>
-            <select x-model="w.header.kode_kategori_ekspor"
+            <select id="bc30_hdr_kategori_ekspor" x-model="w.header.kode_kategori_ekspor"
                     :disabled="isReadOnly"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($refOptions['kategori_ekspor'] as $code => $label)
@@ -105,10 +105,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc30_hdr_cara_dagang" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Cara Dagang <span class="text-rose-500">*</span>
             </label>
-            <select x-model="w.header.kode_cara_dagang"
+            <select id="bc30_hdr_cara_dagang" x-model="w.header.kode_cara_dagang"
                     :disabled="isReadOnly"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($refOptions['cara_dagang'] as $code => $label)
@@ -118,10 +118,10 @@
         </div>
 
         <div>
-            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="bc30_hdr_cara_bayar" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Cara Pembayaran <span class="text-rose-500">*</span>
             </label>
-            <select x-model="w.header.kode_cara_bayar"
+            <select id="bc30_hdr_cara_bayar" x-model="w.header.kode_cara_bayar"
                     :disabled="isReadOnly"
                     class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white focus:ring-2 focus:ring-[#0284c7]">
                 @foreach($refOptions['cara_bayar'] as $code => $label)
@@ -134,22 +134,22 @@
     <!-- Flags Khusus Ekspor CEISA 4.0 -->
     <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Komoditas Curah</label>
-            <select x-model="w.header.flag_curah" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+            <label for="bc30_hdr_flag_curah" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Komoditas Curah</label>
+            <select id="bc30_hdr_flag_curah" x-model="w.header.flag_curah" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                 <option value="2">2 - Non Curah</option>
                 <option value="1">1 - Curah (Bulk)</option>
             </select>
         </div>
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Komoditas Migas</label>
-            <select x-model="w.header.flag_migas" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+            <label for="bc30_hdr_flag_migas" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Komoditas Migas</label>
+            <select id="bc30_hdr_flag_migas" x-model="w.header.flag_migas" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                 <option value="2">2 - Non Migas</option>
                 <option value="1">1 - Minyak &amp; Gas</option>
             </select>
         </div>
         <div>
-            <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Barang Kiriman</label>
-            <select x-model="w.header.flag_barkir" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+            <label for="bc30_hdr_flag_barkir" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Barang Kiriman</label>
+            <select id="bc30_hdr_flag_barkir" x-model="w.header.flag_barkir" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                 <option value="T">T - Tidak (Ekspor Reguler)</option>
                 <option value="Y">Y - Ya (Barang Kiriman)</option>
             </select>

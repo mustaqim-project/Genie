@@ -61,12 +61,12 @@
 
             <div class="grid grid-cols-2 gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Kotor (Bruto KG) <span class="text-rose-500">*</span></label>
-                    <input type="number" step="any" x-model.number="w.kemasan.bruto" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                    <label for="bc30_kms_bruto" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Kotor (Bruto KG) <span class="text-rose-500">*</span></label>
+                    <input id="bc30_kms_bruto" type="number" step="any" x-model.number="w.kemasan.bruto" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Bersih (Netto KG) <span class="text-rose-500">*</span></label>
-                    <input type="number" step="any" x-model.number="w.kemasan.netto" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                    <label for="bc30_kms_netto" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Berat Bersih (Netto KG) <span class="text-rose-500">*</span></label>
+                    <input id="bc30_kms_netto" type="number" step="any" x-model.number="w.kemasan.netto" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
                 </div>
             </div>
             <div x-show="Number(w.kemasan.bruto || 0) > 0 && Number(w.kemasan.netto || 0) > Number(w.kemasan.bruto || 0)" x-cloak
@@ -167,8 +167,8 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Gudang / Tempat Periksa</label>
-                <select x-model="w.kesiapan.kode_jenis_gudang" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc30_pkb_jenis_gudang" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Gudang / Tempat Periksa</label>
+                <select id="bc30_pkb_jenis_gudang" x-model="w.kesiapan.kode_jenis_gudang" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     <option value="1">1 - Gudang Eksportir / Kawasan</option>
                     <option value="2">2 - Gudang Pabrik / Stuffing Dalam</option>
                     <option value="3">3 - Tempat Penimbunan Sementara (TPS)</option>
@@ -176,24 +176,24 @@
                 </select>
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama PIC Lapangan <span class="text-rose-500">*</span></label>
-                <input type="text" x-model="w.kesiapan.pic_pembuat" :disabled="isReadOnly" placeholder="Nama penanggung jawab stuffing" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
+                <label for="bc30_pkb_pic" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama PIC Lapangan <span class="text-rose-500">*</span></label>
+                <input id="bc30_pkb_pic" type="text" x-model="w.kesiapan.pic_pembuat" :disabled="isReadOnly" placeholder="Nama penanggung jawab stuffing" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">No. Telepon / HP PIC <span class="text-rose-500">*</span></label>
-                <input type="text" x-model="w.kesiapan.telepon_pembuat" :disabled="isReadOnly" placeholder="0812xxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                <label for="bc30_pkb_telepon" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">No. Telepon / HP PIC <span class="text-rose-500">*</span></label>
+                <input id="bc30_pkb_telepon" type="text" x-model="w.kesiapan.telepon_pembuat" :disabled="isReadOnly" placeholder="0812xxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Lokasi Siap Periksa <span class="text-rose-500">*</span></label>
-                <input type="text" x-model="w.kesiapan.lokasi_siap_periksa" :disabled="isReadOnly" placeholder="Contoh: JICT CY / GUDANG CIKARANG" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
+                <label for="bc30_pkb_lokasi" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Lokasi Siap Periksa <span class="text-rose-500">*</span></label>
+                <input id="bc30_pkb_lokasi" type="text" x-model="w.kesiapan.lokasi_siap_periksa" :disabled="isReadOnly" placeholder="Contoh: JICT CY / GUDANG CIKARANG" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Tanggal Kesiapan (PKB) <span class="text-rose-500">*</span></label>
-                <input type="date" x-model="w.kesiapan.tanggal_periksa" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                <label for="bc30_pkb_tanggal" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Tanggal Kesiapan (PKB) <span class="text-rose-500">*</span></label>
+                <input id="bc30_pkb_tanggal" type="date" x-model="w.kesiapan.tanggal_periksa" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Lengkap Kesiapan Barang</label>
-                <input type="text" x-model="w.kesiapan.alamat_kesiapan" :disabled="isReadOnly" placeholder="Alamat gudang stuffing/pemeriksaan" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc30_pkb_alamat" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Lengkap Kesiapan Barang</label>
+                <input id="bc30_pkb_alamat" type="text" x-model="w.kesiapan.alamat_kesiapan" :disabled="isReadOnly" placeholder="Alamat gudang stuffing/pemeriksaan" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
             </div>
         </div>
     </div>

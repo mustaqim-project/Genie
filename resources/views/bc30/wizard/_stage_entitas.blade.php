@@ -13,8 +13,8 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Identitas</label>
-                <select x-model="w.entitas.eksportir_jenis_identitas" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-semibold">
+                <label for="bc30_ent_eks_jenis" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Identitas</label>
+                <select id="bc30_ent_eks_jenis" x-model="w.entitas.eksportir_jenis_identitas" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-semibold">
                     <option value="6">NPWP 16 Digit</option>
                     <option value="5">NPWP 15 Digit</option>
                     <option value="0">KTP / NIK</option>
@@ -23,18 +23,18 @@
             </div>
 
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor NPWP / NIK <span class="text-rose-500">*</span></label>
-                <input type="text" x-model="w.entitas.eksportir_npwp" :disabled="isReadOnly" placeholder="16 Digit NPWP" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
+                <label for="bc30_ent_eks_npwp" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nomor NPWP / NIK <span class="text-rose-500">*</span></label>
+                <input id="bc30_ent_eks_npwp" type="text" x-model="w.entitas.eksportir_npwp" :disabled="isReadOnly" placeholder="16 Digit NPWP" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono font-bold">
             </div>
 
             <div class="sm:col-span-2">
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Eksportir <span class="text-rose-500">*</span></label>
-                <input type="text" x-model="w.entitas.eksportir_nama" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-semibold uppercase">
+                <label for="bc30_ent_eks_nama" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Eksportir <span class="text-rose-500">*</span></label>
+                <input id="bc30_ent_eks_nama" type="text" x-model="w.entitas.eksportir_nama" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-semibold uppercase">
             </div>
 
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Status Eksportir</label>
-                <select x-model="w.entitas.eksportir_status" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc30_ent_eks_status" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Status Eksportir</label>
+                <select id="bc30_ent_eks_status" x-model="w.entitas.eksportir_status" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
                     <option value="PRODUSEN">PRODUSEN</option>
                     <option value="NON_PRODUSEN">NON PRODUSEN / TRADER</option>
                     <option value="LAINNYA">LAINNYA</option>
@@ -42,13 +42,13 @@
             </div>
 
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">NIB</label>
-                <input type="text" x-model="w.entitas.eksportir_nib" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                <label for="bc30_ent_eks_nib" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">NIB</label>
+                <input id="bc30_ent_eks_nib" type="text" x-model="w.entitas.eksportir_nib" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
             </div>
 
             <div class="sm:col-span-2">
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Eksportir</label>
-                <input type="text" x-model="w.entitas.eksportir_alamat" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc30_ent_eks_alamat" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Eksportir</label>
+                <input id="bc30_ent_eks_alamat" type="text" x-model="w.entitas.eksportir_alamat" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
             </div>
         </div>
     </div>
@@ -69,16 +69,16 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">NPWP Pemilik Barang</label>
-                <input type="text" x-model="w.entitas.pemilik_npwp" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                <label for="bc30_ent_pem_npwp" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">NPWP Pemilik Barang</label>
+                <input id="bc30_ent_pem_npwp" type="text" x-model="w.entitas.pemilik_npwp" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Pemilik Barang</label>
-                <input type="text" x-model="w.entitas.pemilik_nama" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
+                <label for="bc30_ent_pem_nama" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Pemilik Barang</label>
+                <input id="bc30_ent_pem_nama" type="text" x-model="w.entitas.pemilik_nama" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Pemilik Barang</label>
-                <input type="text" x-model="w.entitas.pemilik_alamat" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc30_ent_pem_alamat" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Pemilik Barang</label>
+                <input id="bc30_ent_pem_alamat" type="text" x-model="w.entitas.pemilik_alamat" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
             </div>
         </div>
     </div>
@@ -97,16 +97,16 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Pembeli <span class="text-rose-500">*</span></label>
-                <input type="text" x-model="w.entitas.buyer_nama" :disabled="isReadOnly" placeholder="Contoh: PACIFIC DISTRIBUTORS INC" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
+                <label for="bc30_ent_buy_nama" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Pembeli <span class="text-rose-500">*</span></label>
+                <input id="bc30_ent_buy_nama" type="text" x-model="w.entitas.buyer_nama" :disabled="isReadOnly" placeholder="Contoh: PACIFIC DISTRIBUTORS INC" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Negara Pembeli <span class="text-rose-500">*</span></label>
-                <input type="text" x-model="w.entitas.buyer_negara" :disabled="isReadOnly" placeholder="Kode ISO 2 Huruf: US, CN, SG, JP" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-mono font-bold">
+                <label for="bc30_ent_buy_negara" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Negara Pembeli <span class="text-rose-500">*</span></label>
+                <input id="bc30_ent_buy_negara" type="text" x-model="w.entitas.buyer_negara" :disabled="isReadOnly" placeholder="Kode ISO 2 Huruf: US, CN, SG, JP" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-mono font-bold">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Pembeli</label>
-                <input type="text" x-model="w.entitas.buyer_alamat" :disabled="isReadOnly" placeholder="Alamat lengkap di negara tujuan" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc30_ent_buy_alamat" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat Pembeli</label>
+                <input id="bc30_ent_buy_alamat" type="text" x-model="w.entitas.buyer_alamat" :disabled="isReadOnly" placeholder="Alamat lengkap di negara tujuan" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
             </div>
         </div>
     </div>
@@ -123,16 +123,16 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">NPWP PPJK</label>
-                <input type="text" x-model="w.entitas.ppjk_npwp" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
+                <label for="bc30_ent_ppjk_npwp" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">NPWP PPJK</label>
+                <input id="bc30_ent_ppjk_npwp" type="text" x-model="w.entitas.ppjk_npwp" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white font-mono">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama PPJK</label>
-                <input type="text" x-model="w.entitas.ppjk_nama" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
+                <label for="bc30_ent_ppjk_nama" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama PPJK</label>
+                <input id="bc30_ent_ppjk_nama" type="text" x-model="w.entitas.ppjk_nama" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white uppercase font-semibold">
             </div>
             <div>
-                <label class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat PPJK</label>
-                <input type="text" x-model="w.entitas.ppjk_alamat" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
+                <label for="bc30_ent_ppjk_alamat" class="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Alamat PPJK</label>
+                <input id="bc30_ent_ppjk_alamat" type="text" x-model="w.entitas.ppjk_alamat" :disabled="isReadOnly" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] dark:text-white">
             </div>
         </div>
     </div>
