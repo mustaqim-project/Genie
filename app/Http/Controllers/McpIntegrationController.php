@@ -36,7 +36,8 @@ class McpIntegrationController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        $toolsResponse = $this->agentController->getToolsPayload();
+        $currentUser = auth()->user();
+        $toolsResponse = $this->agentController->getToolsPayload(null, $currentUser);
         $tools = $toolsResponse['tools'] ?? [];
         $serverInfo = $toolsResponse['server'] ?? [
             'name' => 'GENIE Customs AI & BTKI MCP Server',
@@ -53,7 +54,6 @@ class McpIntegrationController extends Controller implements HasMiddleware
         $apiBaseUrl = url('/api/mcp');
 
         // Daftar Token Akses MCP (hanya pemilik atau SuperAdmin/Setting Manager)
-        $currentUser = auth()->user();
         $canSeeAllMcp = $currentUser && ($currentUser->isSuperAdmin() || $currentUser->hasPermission('setting.manage'));
 
         $tokensQuery = McpCredential::with('user')->latest();
@@ -144,7 +144,7 @@ COMMODITY & PACKING LIST:
             'finance:read', 'finance:create', 'finance:pay', 'finance:write', 'finance:approve', 'finance:delete', 'finance:*',
             'accounting:read', 'accounting:*', 'tax:read', 'tax:*',
             'crm:read', 'crm:communicate', 'crm:write', 'crm:delete', 'crm:*',
-            'hrm:read', 'hrm:write', 'hrm:approve', 'hrm:*',
+            'hrm:read', 'hrm:payroll', 'hrm:write', 'hrm:approve', 'hrm:*',
             'asset:read', 'asset:write', 'asset:*',
             'project:read', 'project:write', 'project:*',
             'calendar:read', 'calendar:write', 'calendar:*',
@@ -194,6 +194,7 @@ COMMODITY & PACKING LIST:
                 'crm:write' => ['crm.manage'],
                 'crm:delete' => ['crm.manage', 'crm.deal'],
                 'hrm:read' => ['hrm.view'],
+                'hrm:payroll' => ['hrm.payroll', 'hrm.manage'],
                 'hrm:write' => ['hrm.manage'],
                 'hrm:approve' => ['hrm.manage'],
                 'asset:read' => ['hrm.view', 'accounting.view'],

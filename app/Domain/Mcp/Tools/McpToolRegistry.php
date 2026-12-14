@@ -98,15 +98,25 @@ class McpToolRegistry
         $this->tools[$tool->getName()] = $tool;
     }
 
+    public function resolveCanonicalName(string $name): string
+    {
+        return $this->aliases[$name] ?? $name;
+    }
+
+    public function isAlias(string $name): bool
+    {
+        return isset($this->aliases[$name]);
+    }
+
     public function hasTool(string $name): bool
     {
-        $resolved = $this->aliases[$name] ?? $name;
+        $resolved = $this->resolveCanonicalName($name);
         return isset($this->tools[$resolved]);
     }
 
     public function getTool(string $name): McpToolInterface
     {
-        $resolved = $this->aliases[$name] ?? $name;
+        $resolved = $this->resolveCanonicalName($name);
         if (!isset($this->tools[$resolved])) {
             throw new InvalidArgumentException("Tool MCP '{$name}' tidak ditemukan dalam katalog sistem GENIE.");
         }

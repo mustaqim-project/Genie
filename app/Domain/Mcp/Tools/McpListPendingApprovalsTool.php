@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Mcp\Tools;
 
+use App\Domain\Mcp\Support\McpAuthorizationAndRpcService;
 use App\Models\CashAdvance;
 use App\Models\ClientInvoice;
 use App\Models\LeaveRequest;
@@ -49,9 +50,11 @@ class McpListPendingApprovalsTool implements McpToolInterface
         $pending = [];
         $actor = auth()->user();
         $isSuper = $actor && $actor->isSuperAdmin();
+        $credential = McpAuthorizationAndRpcService::getActiveCredential();
 
         // 1. Customs Ready for Submission
-        if (($type === 'ALL' || $type === 'CUSTOMS') && ($isSuper || ($actor && $actor->hasAnyPermission(['document.approve', 'ceisa.submit'])))) {
+        $customsScopeOk = $credential === null || $credential->hasAnyScope(['approval:read', 'governance:approve', 'customs:approve', 'customs:*', '*']);
+        if (($type === 'ALL' || $type === 'CUSTOMS') && $customsScopeOk && ($isSuper || ($actor && $actor->hasAnyPermission(['document.approve', 'ceisa.submit'])))) {
             $shipments = Shipment::with('client')
                 ->where('status_tahap', 'DOCUMENT_RECEIVED')
                 ->latest()
@@ -72,7 +75,8 @@ class McpListPendingApprovalsTool implements McpToolInterface
         }
 
         // 2. Vendor Bills Pending Approval
-        if (($type === 'ALL' || $type === 'BILLS') && ($isSuper || ($actor && $actor->hasPermission('finance.ap_approve')))) {
+        $financeScopeOk = $credential === null || $credential->hasAnyScope(['approval:read', 'governance:approve', 'finance:approve', 'finance:*', '*']);
+        if (($type === 'ALL' || $type === 'BILLS') && $financeScopeOk && ($isSuper || ($actor && $actor->hasPermission('finance.ap_approve')))) {
             $bills = VendorBill::with('shipment')
                 ->where('status', 'PENDING')
                 ->latest()
@@ -93,7 +97,8 @@ class McpListPendingApprovalsTool implements McpToolInterface
         }
 
         // 3. AI Action Queue
-        if (($type === 'ALL' || $type === 'AI_ACTIONS') && ($isSuper || ($actor && $actor->hasPermission('ai.approve')))) {
+        $aiScopeOk = $credential === null || $credential->hasAnyScope(['approval:read', 'governance:approve', 'ai:approve', '*']);
+        if (($type === 'ALL' || $type === 'AI_ACTIONS') && $aiScopeOk && ($isSuper || ($actor && $actor->hasPermission('ai.approve')))) {
             try {
                 $actions = DB::table('ai_action_queue')
                     ->where('status', 'PROPOSED')

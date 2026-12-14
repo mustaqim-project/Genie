@@ -139,12 +139,12 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
             ].join('\n');
         },
 
-        selectedScopes: ['*'],
+        selectedScopes: ['customs:read'],
         scopePresets: {
             admin: ['*'],
-            ops: ['customs:read', 'customs:create', 'customs:write', 'shipment:read', 'shipment:create', 'shipment:update', 'do:manage', 'traffic:read', 'traffic:update', 'crm:read', 'crm:communicate'],
-            finance: ['finance:read', 'finance:create', 'finance:approve', 'accounting:read', 'tax:read', 'approval:read'],
-            readonly: ['customs:read', 'shipment:read', 'traffic:read', 'finance:read', 'accounting:read', 'tax:read', 'crm:read', 'hrm:read', 'approval:read']
+            ops: ['customs:read', 'customs:create', 'customs:write', 'shipment:read', 'shipment:create', 'shipment:update', 'do:read', 'do:manage', 'traffic:read', 'traffic:update', 'crm:read', 'crm:communicate'],
+            finance: ['finance:read', 'finance:create', 'finance:approve', 'accounting:read', 'tax:read'],
+            readonly: ['customs:read', 'shipment:read', 'do:read', 'traffic:read', 'finance:read', 'accounting:read', 'tax:read', 'crm:read', 'hrm:read', 'approval:read']
         },
 
         setScopePreset(preset) {
@@ -169,9 +169,6 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
                 this.selectedScopes = this.selectedScopes.filter(s => s !== scope);
             } else {
                 this.selectedScopes.push(scope);
-            }
-            if (this.selectedScopes.length === 0) {
-                this.selectedScopes = ['customs:read'];
             }
         },
 
@@ -1318,6 +1315,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="customs:delete"
+                                           :checked="isScopeChecked('customs:delete')" @change="toggleScope('customs:delete')"
+                                           class="rounded text-rose-600 focus:ring-rose-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong class="text-rose-600 dark:text-rose-400">customs:delete</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Hapus Draft PIB/PEB yang Belum Billing</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
                                     <input type="checkbox" name="scope_roles[]" value="customs:approve" 
                                            :checked="isScopeChecked('customs:approve')" @change="toggleScope('customs:approve')"
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
@@ -1381,6 +1387,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             </span>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="do:read"
+                                           :checked="isScopeChecked('do:read')" @change="toggleScope('do:read')"
+                                           class="rounded text-amber-600 focus:ring-amber-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>do:read</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Cek Status &amp; Masa Berlaku DO (Read-Only)</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
                                     <input type="checkbox" name="scope_roles[]" value="do:manage" 
                                            :checked="isScopeChecked('do:manage')" @change="toggleScope('do:manage')"
                                            class="rounded text-amber-600 focus:ring-amber-500 mt-0.5">
@@ -1432,6 +1447,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>finance:create</strong>
                                         <span class="block text-[11px] text-slate-500 dark:text-slate-400">Buat Invoice Klien &amp; Tagihan Vendor AP</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="finance:pay"
+                                           :checked="isScopeChecked('finance:pay')" @change="toggleScope('finance:pay')"
+                                           class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>finance:pay</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Catat Pelunasan Invoice &amp; Pembayaran Vendor Bill</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1503,7 +1527,16 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-teal-600 focus:ring-teal-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>hrm:read</strong>
-                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Presensi GPS Lapangan & Rekap Payroll</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Presensi GPS Lapangan &amp; Analitik SDM (Tanpa Payroll)</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="hrm:payroll"
+                                           :checked="isScopeChecked('hrm:payroll')" @change="toggleScope('hrm:payroll')"
+                                           class="rounded text-teal-600 focus:ring-teal-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>hrm:payroll</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Lihat Rekap Payroll &amp; Gaji Karyawan</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
@@ -1512,12 +1545,96 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-purple-600 focus:ring-purple-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-purple-700 dark:text-purple-400">hrm:approve</strong>
-                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Approval Cuti & Kasbon Karyawan</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Approval Cuti &amp; Kasbon Karyawan</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 7. Master Data, Project, Kalender, Aset & Pengaturan -->
+                        <div class="space-y-1.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
+                            <span class="text-[11px] font-bold tracking-normal text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                                Master Data, Project, Kalender, Aset &amp; Pengaturan
+                            </span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="master:read"
+                                           :checked="isScopeChecked('master:read')" @change="toggleScope('master:read')"
+                                           class="rounded text-slate-600 focus:ring-slate-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>master:read</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Baca Master Data (Klien, Vendor, COA, Bank, Tarif)</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="master:write"
+                                           :checked="isScopeChecked('master:write')" @change="toggleScope('master:write')"
+                                           class="rounded text-slate-600 focus:ring-slate-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>master:write</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Buat/Ubah/Hapus Master Data Dinamis</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="project:read"
+                                           :checked="isScopeChecked('project:read')" @change="toggleScope('project:read')"
+                                           class="rounded text-slate-600 focus:ring-slate-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>project:read</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Lihat Proyek Internal &amp; To-Do List</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="project:write"
+                                           :checked="isScopeChecked('project:write')" @change="toggleScope('project:write')"
+                                           class="rounded text-slate-600 focus:ring-slate-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>project:write</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Kelola Proyek &amp; Status Tugas To-Do</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="calendar:read"
+                                           :checked="isScopeChecked('calendar:read')" @change="toggleScope('calendar:read')"
+                                           class="rounded text-slate-600 focus:ring-slate-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>calendar:read</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Lihat Agenda &amp; Kalender Operasional</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="asset:read"
+                                           :checked="isScopeChecked('asset:read')" @change="toggleScope('asset:read')"
+                                           class="rounded text-slate-600 focus:ring-slate-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>asset:read</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Lihat Daftar &amp; Ringkasan Aset Perusahaan</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="settings:read"
+                                           :checked="isScopeChecked('settings:read')" @change="toggleScope('settings:read')"
+                                           class="rounded text-slate-600 focus:ring-slate-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>settings:read</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Baca Parameter Pengaturan &amp; Status AI</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="settings:write"
+                                           :checked="isScopeChecked('settings:write')" @change="toggleScope('settings:write')"
+                                           class="rounded text-slate-600 focus:ring-slate-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>settings:write</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Ubah Parameter Konfigurasi Sistem (Allowlist)</span>
                                     </span>
                                 </label>
                             </div>
                         </div>
                     </div>
+                    <p x-show="selectedScopes.length === 0" x-cloak class="text-[11px] text-rose-600 dark:text-rose-400 font-medium mt-1.5">
+                        Pilih minimal 1 izin hak akses agar token dapat dibuat.
+                    </p>
                 </div>
 
                 <!-- Footer Buttons -->
@@ -1527,7 +1644,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             class="btn-apple-gray px-4 py-2 text-xs">
                         Batal
                     </button>
-                    <button type="submit" 
+                    <button type="submit"
+                            :disabled="selectedScopes.length === 0"
+                            class="btn-apple-filled px-5 py-2 text-xs disabled:opacity-50" 
                             class="btn-apple-filled px-5 py-2.5 text-xs">
                         Generate Token Akses &rarr;
                     </button>

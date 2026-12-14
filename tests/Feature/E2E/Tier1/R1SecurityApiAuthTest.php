@@ -23,12 +23,11 @@ class R1SecurityApiAuthTest extends E2ETestCase
     public function test_t1_r1_1_01_list_mcp_tools_manifest_with_valid_bearer_token(): void
     {
         $this->seedRolesAndPermissions();
-        $docUser = $this->createUserWithRole('R-DOC');
-        $token = $this->createMcpToken($docUser, ['customs:read']);
+        $adminUser = $this->createUserWithRole('R-ADM');
+        $fullToken = $this->createMcpToken($adminUser, ['*']);
 
-        $response = $this->withToken($token)->getJson('/api/mcp/tools');
-
-        $response->assertStatus(200)
+        $fullResponse = $this->withToken($fullToken)->getJson('/api/mcp/tools');
+        $fullResponse->assertStatus(200)
             ->assertJsonStructure([
                 'tools' => [
                     '*' => ['name', 'description', 'category', 'inputSchema'],
@@ -38,17 +37,28 @@ class R1SecurityApiAuthTest extends E2ETestCase
             ->assertJsonPath('server.total_tools', 41)
             ->assertJsonPath('server.status', 'ONLINE');
 
-        $tools = $response->json('tools');
-        $this->assertCount(51, $tools); // 41 registered tools + 10 aliases
-        $toolNames = array_column($tools, 'name');
+        $this->assertCount(51, $fullResponse->json('tools')); // 41 registered tools + 10 aliases
+
+        // Token terbatas (R-DOC + customs:read) hanya menampilkan tool yang dapat diakses oleh role & scope-nya
+        $docUser = $this->createUserWithRole('R-DOC');
+        $token = $this->createMcpToken($docUser, ['customs:read']);
+
+        $response = $this->withToken($token)->getJson('/api/mcp/tools');
+        $response->assertStatus(200)
+            ->assertJsonPath('server.filtered_by_access', true)
+            ->assertJsonPath('server.status', 'ONLINE');
+
+        $toolNames = array_column($response->json('tools'), 'name');
         $this->assertContains('customs_check_hs_code', $toolNames);
         $this->assertContains('customs_manage_bc20', $toolNames);
         $this->assertContains('customs_match_product_hs', $toolNames);
-        $this->assertContains('mcp_approve_action', $toolNames);
-        $this->assertContains('master_data_manage', $toolNames);
-        $this->assertContains('mcp_delete_record', $toolNames);
-        $this->assertContains('sales_tracking_manage', $toolNames);
-        $this->assertContains('system_settings_manage', $toolNames);
+        $this->assertNotContains('mcp_approve_action', $toolNames);
+        $this->assertNotContains('master_data_manage', $toolNames);
+        $this->assertNotContains('mcp_delete_record', $toolNames);
+        $this->assertNotContains('sales_tracking_manage', $toolNames);
+        $this->assertNotContains('system_settings_manage', $toolNames);
+        $this->assertNotContains('finance_get_summary', $toolNames);
+        $this->assertNotContains('hrm_get_payroll_summary', $toolNames);
     }
 
     public function test_t1_r1_1_02_execute_readonly_mcp_tool_via_json_rpc_and_audit_log(): void

@@ -27,26 +27,171 @@ class McpAuthorizationAndRpcService
         '2024-11-05',
     ];
 
+    protected static ?McpCredential $activeCredential = null;
+
     public function __construct(
         protected McpToolRegistry $toolRegistry
     ) {
     }
 
+    public static function getActiveCredential(): ?McpCredential
+    {
+        return static::$activeCredential;
+    }
+
     /**
      * @return array<string, mixed>
      */
-    public function getToolsPayload(): array
+    public function getToolsPayload(?McpCredential $credential = null, ?User $user = null): array
     {
+        $allFormatted = $this->toolRegistry->getFormattedTools();
+        $enforceFilter = $credential !== null || $user !== null;
+
+        $visibleTools = $enforceFilter
+            ? array_values(array_filter(
+                $allFormatted,
+                fn (array $tool): bool => $this->isToolVisibleToActor($credential, $user, (string) ($tool['name'] ?? ''))
+            ))
+            : $allFormatted;
+
+        $canonicalCount = 0;
+        foreach ($visibleTools as $t) {
+            if (!$this->toolRegistry->isAlias((string) ($t['name'] ?? ''))) {
+                $canonicalCount++;
+            }
+        }
+
         return [
-            'tools' => $this->toolRegistry->getFormattedTools(),
+            'tools' => $visibleTools,
             'server' => [
                 'name' => 'GENIE AI Agent & Enterprise ERP MCP Server',
                 'version' => '3.1.0',
                 'ceisa_openapi_version' => 'v2.0',
                 'status' => 'ONLINE',
-                'total_tools' => count($this->toolRegistry->getAllTools()),
+                'total_tools' => $canonicalCount,
+                'filtered_by_access' => $enforceFilter,
             ],
         ];
+    }
+
+    public function canExecuteToolAction(?McpCredential $credential, ?User $user, string $toolName, array $args = []): bool
+    {
+        if ($credential !== null) {
+            $requiredScopes = $this->getRequiredScopesForTool($toolName, $args);
+            if (!$credential->hasAnyScope($requiredScopes)) {
+                return false;
+            }
+        }
+
+        try {
+            $requiredPermissions = $this->getRequiredPermissionsForTool($toolName, $args);
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
+
+        if (!empty($requiredPermissions) && $user && !$user->isSuperAdmin()) {
+            if (!$user->hasAnyPermission($requiredPermissions)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function isToolVisibleToActor(?McpCredential $credential, ?User $user, string $toolName): bool
+    {
+        $canonical = $this->toolRegistry->resolveCanonicalName($toolName);
+
+        $actionCandidates = match ($canonical) {
+            'customs_manage_bc20', 'customs_manage_bc30' => [
+                ['action' => 'list'],
+                ['action' => 'create'],
+                ['action' => 'update'],
+                ['action' => 'match_hs_codes', 'apply' => true],
+                ['action' => 'validate'],
+                ['action' => 'sync_status'],
+                ['action' => 'reopen_draft'],
+                ['action' => 'clone_draft'],
+                ['action' => 'delete_draft'],
+            ],
+            'customs_check_ceisa_status' => [
+                [],
+                ['sync_live' => true],
+            ],
+            'customs_match_product_hs' => [
+                ['apply' => false],
+                ['apply' => true],
+            ],
+            'do_manage_workflow' => [
+                ['action' => 'check_status'],
+                ['action' => 'request_do'],
+                ['action' => 'release_do'],
+            ],
+            'finance_manage_invoice', 'finance_manage_vendor_bill' => [
+                ['action' => 'list'],
+                ['action' => 'create'],
+                ['action' => 'mark_paid'],
+            ],
+            'hrm_enterprise_manage' => [
+                ['action' => 'workforce_analytics'],
+                ['action' => 'monthly_recap'],
+                ['action' => 'update'],
+            ],
+            'sales_tracking_manage' => [
+                ['action' => 'live_status'],
+                ['action' => 'log_visit'],
+            ],
+            'core_risk_and_pull' => [
+                ['action' => 'system_sources'],
+                ['action' => 'advance_stage'],
+            ],
+            'asset_manage' => [
+                ['action' => 'list'],
+                ['action' => 'create'],
+            ],
+            'project_todo_manage' => [
+                ['action' => 'list_projects'],
+                ['action' => 'list_todos'],
+                ['action' => 'create_project'],
+                ['action' => 'update_todo_status'],
+            ],
+            'calendar_manage' => [
+                ['action' => 'list_events'],
+                ['action' => 'create_event'],
+            ],
+            'system_settings_manage' => [
+                ['action' => 'ai_status'],
+                ['action' => 'get_all'],
+                ['action' => 'update_setting'],
+            ],
+            'mcp_approve_action' => [
+                ['target_type' => 'CUSTOMS_DECLARATION'],
+                ['target_type' => 'VENDOR_BILL'],
+                ['target_type' => 'CLIENT_INVOICE'],
+                ['target_type' => 'CASH_ADVANCE'],
+                ['target_type' => 'LEAVE_REQUEST'],
+                ['target_type' => 'AI_ACTION_QUEUE'],
+            ],
+            'mcp_delete_record' => [
+                ['entity_type' => 'SHIPMENT'],
+                ['entity_type' => 'INVOICE'],
+                ['entity_type' => 'VENDOR_BILL'],
+                ['entity_type' => 'CLIENT'],
+            ],
+            'master_data_manage' => array_merge(
+                array_map(fn (string $e): array => ['action' => 'list', 'entity' => $e], DynamicMasterService::SUPPORTED_ENTITIES),
+                array_map(fn (string $e): array => ['action' => 'create', 'entity' => $e], DynamicMasterService::SUPPORTED_ENTITIES)
+            ),
+            default => [[]],
+        };
+
+        foreach ($actionCandidates as $candidateArgs) {
+            if ($this->canExecuteToolAction($credential, $user, $canonical, $candidateArgs)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -118,9 +263,9 @@ class McpAuthorizationAndRpcService
             },
             'finance_record_cash_mutation', 'cashbank_record_mutation' => ['finance:create', 'finance:write', 'finance:*', '*'],
 
-            // Akuntansi & Pajak
-            'accounting_get_profit_loss' => ['accounting:read', 'accounting:*', 'finance:read', 'finance:*', '*'],
-            'tax_get_summary' => ['tax:read', 'tax:*', 'finance:read', 'finance:*', '*'],
+            // Akuntansi & Pajak (terpisah ketat dari finance:read agar tidak bocor lintas modul)
+            'accounting_get_profit_loss' => ['accounting:read', 'accounting:*', '*'],
+            'tax_get_summary' => ['tax:read', 'tax:*', '*'],
 
             // CRM & Notifikasi
             'crm_search_clients' => ['crm:read', 'crm:*', '*'],
@@ -128,7 +273,7 @@ class McpAuthorizationAndRpcService
 
             // HRM & Kepegawaian
             'hrm_get_attendance_summary' => ['hrm:read', 'hrm:*', '*'],
-            'hrm_get_payroll_summary' => ['hrm:read', 'hrm:*', '*'],
+            'hrm_get_payroll_summary' => ['hrm:payroll', 'hrm:approve', 'hrm:*', '*'],
             'hrm_enterprise_manage' => match ($action) {
                 'workforce_analytics', 'list', 'summary', 'get_summary', 'monthly_recap', '' => ['hrm:read', 'hrm:*', '*'],
                 default => ['hrm:write', 'hrm:approve', 'hrm:*', '*'],
@@ -143,10 +288,10 @@ class McpAuthorizationAndRpcService
                 'system_sources', 'risk_overview', 'assess_risk', 'pull_preview', 'audit_summary', '' => ['shipment:read', 'shipment:*', '*'],
                 default => ['shipment:update', 'shipment:write', 'shipment:*', '*'],
             },
-            'accounting_reports' => ['accounting:read', 'accounting:*', 'finance:read', 'finance:*', '*'],
+            'accounting_reports' => ['accounting:read', 'accounting:*', '*'],
             'asset_manage' => match ($action) {
-                'list', 'summary', 'detail', '' => ['asset:read', 'asset:*', 'hrm:*', '*'],
-                default => ['asset:write', 'asset:*', 'hrm:*', '*'],
+                'list', 'summary', 'detail', '' => ['asset:read', 'asset:*', '*'],
+                default => ['asset:write', 'asset:*', '*'],
             },
             'project_todo_manage' => match ($action) {
                 'list', 'list_projects', 'list_todos', 'summary', '' => ['project:read', 'project:*', '*'],
@@ -161,8 +306,8 @@ class McpAuthorizationAndRpcService
                 default => ['settings:write', 'settings:*', '*'],
             },
             'master_data_manage' => match ($action !== '' ? $action : 'list') {
-                'list' => ['master:read', 'master:*', 'settings:read', '*'],
-                default => ['master:write', 'master:*', 'settings:write', '*'],
+                'list' => ['master:read', 'master:*', '*'],
+                default => ['master:write', 'master:*', '*'],
             },
 
             // Persetujuan / Governance Actions
@@ -243,10 +388,12 @@ class McpAuthorizationAndRpcService
                 default => ['finance.bill', 'finance.manage'],
             },
             'finance_record_cash_mutation', 'cashbank_record_mutation' => ['finance.manage', 'accounting.manage'],
-            'accounting_get_profit_loss', 'accounting_reports', 'tax_get_summary' => ['accounting.view', 'finance.view'],
+            'accounting_get_profit_loss', 'accounting_reports' => ['accounting.view'],
+            'tax_get_summary' => ['accounting.view', 'finance.view'],
             'crm_search_clients' => ['crm.view'],
             'crm_send_whatsapp' => ['crm.manage'],
-            'hrm_get_attendance_summary', 'hrm_get_payroll_summary' => ['hrm.view'],
+            'hrm_get_attendance_summary' => ['hrm.view'],
+            'hrm_get_payroll_summary' => ['hrm.payroll', 'hrm.manage'],
             'hrm_enterprise_manage' => match ($action) {
                 'workforce_analytics', 'list', 'summary', 'get_summary', 'monthly_recap', '' => ['hrm.view'],
                 default => ['hrm.manage'],
@@ -416,7 +563,7 @@ class McpAuthorizationAndRpcService
         }
 
         if ($method === 'tools/list') {
-            $toolsData = $this->getToolsPayload();
+            $toolsData = $this->getToolsPayload($credential, $user);
             return [
                 'status' => 200,
                 'body' => [
@@ -556,6 +703,7 @@ class McpAuthorizationAndRpcService
                 }
             }
 
+            static::$activeCredential = $credential;
             try {
                 $tool = $this->toolRegistry->getTool((string) $toolName);
                 $toolResult = $tool->execute($argsArray);
@@ -577,6 +725,8 @@ class McpAuthorizationAndRpcService
                     'success' => false,
                     'error' => "Eksekusi tool '{$toolName}' gagal: " . $e->getMessage(),
                 ];
+            } finally {
+                static::$activeCredential = null;
             }
 
             $hasToolError = isset($toolResult['error']) || (($toolResult['success'] ?? true) === false);

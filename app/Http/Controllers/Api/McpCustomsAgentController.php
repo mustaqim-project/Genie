@@ -7,6 +7,7 @@ use App\Domain\Mcp\Tools\McpToolRegistry;
 use App\Http\Controllers\Controller;
 use App\Models\McpCredential;
 use App\Models\Shipment;
+use App\Models\User;
 use App\Services\Ai\OpenAiCustomsService;
 use App\Services\Ceisa\CeisaHsCodeService;
 use App\Services\Security\DocumentUploadGuard;
@@ -40,18 +41,18 @@ class McpCustomsAgentController extends Controller
     }
 
     /**
-     * Payload Internal Daftar Tools MCP (digunakan oleh Controller Web Hub & API)
+     * Payload Internal Daftar Tools MCP (difilter ketat sesuai Scope Token MCP & RBAC Pemilik Token).
      *
      * @return array<string, mixed>
      */
-    public function getToolsPayload(): array
+    public function getToolsPayload(?McpCredential $credential = null, ?User $user = null): array
     {
-        return $this->mcpRpcService->getToolsPayload();
+        return $this->mcpRpcService->getToolsPayload($credential, $user);
     }
 
     /**
      * MCP Tools Definition Specification
-     * Format Model Context Protocol (MCP) untuk AI Agent (Claude, Antigravity, AutoGen, Cursor, dll)
+     * Hanya menampilkan tools yang boleh diakses oleh token & peran pemiliknya.
      */
     public function tools(Request $request): JsonResponse
     {
@@ -60,7 +61,7 @@ class McpCustomsAgentController extends Controller
             return $auth;
         }
 
-        return response()->json($this->getToolsPayload());
+        return response()->json($this->getToolsPayload($auth, $auth->user));
     }
 
     /**
