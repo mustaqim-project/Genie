@@ -92,13 +92,20 @@
                     Catat nomor seri faktur pajak (NSFP/Coretax), status pelaporan SPT Masa PPN per project/shipment, dan unggah arsip e-Faktur dari Coretax DJP.
                 </p>
             </div>
-            @if($canManageTax)
-                <button type="button" @click="showCreateTaxModal = true"
-                        class="btn-apple-filled !h-9 !px-4 !text-xs shrink-0 whitespace-nowrap cursor-pointer">
-                    <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
-                    <span>Catat Faktur Pajak &amp; Upload Coretax</span>
-                </button>
-            @endif
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <a href="{{ route('finance.tax.export-coretax-xml', ['source' => 'project_faktur', 'year' => $year ?? now()->year, 'month' => $month ?? now()->month]) }}"
+                   class="btn-apple-tinted !h-9 !px-3.5 !text-xs shrink-0 whitespace-nowrap">
+                    <i data-lucide="file-code-2" class="w-4 h-4 shrink-0"></i>
+                    <span>Export XML Coretax</span>
+                </a>
+                @if($canManageTax)
+                    <button type="button" @click="showCreateTaxModal = true"
+                            class="btn-apple-filled !h-9 !px-4 !text-xs shrink-0 whitespace-nowrap cursor-pointer">
+                        <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+                        <span>Catat Faktur Pajak &amp; Upload Coretax</span>
+                    </button>
+                @endif
+            </div>
         </div>
 
         <div class="table-responsive">
@@ -191,6 +198,14 @@
                             </td>
                             <td class="py-3 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1.5">
+                                    @if($pti->tax_direction === 'KELUARAN')
+                                        <a href="{{ route('finance.tax.export-coretax-xml', ['project_tax_id' => $pti->id]) }}"
+                                           title="Export XML Coretax untuk Faktur ini"
+                                           class="btn-apple-gray !min-h-[30px] !px-2.5 !text-[11px]">
+                                            <i data-lucide="file-code-2" class="w-3 h-3 shrink-0"></i>
+                                            <span>XML</span>
+                                        </a>
+                                    @endif
                                     @if($canManageTax)
                                         <button type="button"
                                                 @click="openUploadModal('{{ $pti->id }}', '{{ addslashes(($pti->shipment?->project_no ?? 'Project') . ' • ' . ($pti->nomor_faktur_pajak ?: 'Draft Faktur')) }}')"

@@ -10,6 +10,7 @@ use App\Models\Shipment;
 use App\Models\TaxRule;
 use App\Models\VendorBill;
 use App\Services\Finance\CoretaxEfakturParserService;
+use App\Services\Finance\CoretaxXmlExportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -26,8 +27,8 @@ class TaxController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view|accounting.view', only: ['index', 'show', 'exportEfaktur', 'downloadCoretaxEfaktur']),
-            new Middleware('permission:finance.manage|accounting.manage', except: ['index', 'show', 'exportEfaktur', 'downloadCoretaxEfaktur']),
+            new Middleware('permission:finance.view|accounting.view', only: ['index', 'show', 'exportEfaktur', 'exportCoretaxXml', 'downloadCoretaxEfaktur']),
+            new Middleware('permission:finance.manage|accounting.manage', except: ['index', 'show', 'exportEfaktur', 'exportCoretaxXml', 'downloadCoretaxEfaktur']),
         ];
     }
 
@@ -282,6 +283,108 @@ class TaxController extends Controller implements HasMiddleware
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Export Faktur Pajak Keluaran ke format XML resmi Coretax DJP (skema TaxInvoiceBulk / TaxInvoice.xsd).
+     * Hak Akses: finance.view | accounting.view
+     */
+    public function exportCoretaxXml(Request $request, CoretaxXmlExportService $exporter)
+    {
+        if (!Gate::any(['finance.view', 'accounting.view'])) {
+            abort(403);
+        }
+
+        $year = (int) ($request->year ?? now()->year);
+        $month = max(1, min(12, (int) ($request->month ?? now()->month)));
+        $source = strtolower(trim((string) $request->input('source', 'invoices')));
+        $vatRate = in_array((int) $request->input('vat_rate', 12), [11, 12], true)
+            ? (int) $request->input('vat_rate', 12)
+            : 12;
+        $trxCode = trim((string) $request->input('trx_code', '04')) ?: '04';
+        $serviceCode = trim((string) $request->input('service_code', '000000')) ?: '000000';
+        $unitCode = trim((string) $request->input('unit_code', 'UM.0033')) ?: 'UM.0033';
+
+        $options = [
+            'vat_rate' => $vatRate,
+            'trx_code' => $trxCode,
+            'service_code' => $serviceCode,
+            'unit_code' => $unitCode,
+        ];
+
+        $invoiceId = trim((string) $request->input('invoice_id', ''));
+        $projectTaxId = trim((string) $request->input('project_tax_id', ''));
+
+        if ($projectTaxId !== '' || $source === 'project_faktur') {
+            $query = ProjectTaxInvoice::with(['shipment.client', 'clientInvoice.client'])
+                ->where('tax_direction', ProjectTaxInvoice::DIRECTION_KELUARAN);
+
+            if ($projectTaxId !== '') {
+                $query->where('id', $projectTaxId);
+            } else {
+                $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
+                $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+                $ym = sprintf('%04d-%02d', $year, $month);
+                $mm = sprintf('%02d', $month);
+                $query->where(function ($q) use ($startDate, $endDate, $ym, $mm, $year) {
+                    $q->whereBetween('tanggal_faktur', [$startDate->toDateString(), $endDate->toDateString()])
+                        ->orWhere('masa_pajak', $ym)
+                        ->orWhere(function ($q2) use ($year, $mm) {
+                            $q2->where('tahun_pajak', $year)->where('masa_pajak', $mm);
+                        });
+                });
+            }
+
+            $items = $query->latest('tanggal_faktur')->get();
+            $result = $exporter->buildFromProjectTaxInvoices($items, $options);
+            $fileSlug = $projectTaxId !== ''
+                ? 'coretax_efaktur_' . preg_replace('/[^A-Za-z0-9_-]/', '_', (string) ($items->first()?->clientInvoice?->invoice_no ?? $projectTaxId))
+                : "coretax_efaktur_project_{$year}_" . str_pad((string) $month, 2, '0', STR_PAD_LEFT);
+        } else {
+            $query = ClientInvoice::with(['client', 'shipment.ceisaDocument'])
+                ->whereNotIn('status', [ClientInvoice::STATUS_DRAFT, ClientInvoice::STATUS_VOID, 'CANCELLED'])
+                ->where('ppn_jasa_idr', '>', 0);
+
+            if ($invoiceId !== '') {
+                $query->where('id', $invoiceId);
+            } else {
+                $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
+                $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+                $query->whereBetween('tanggal', [$startDate, $endDate]);
+            }
+
+            $invoices = $query->latest('tanggal')->get();
+            $result = $exporter->buildFromClientInvoices($invoices, $options);
+            $fileSlug = $invoiceId !== ''
+                ? 'coretax_efaktur_' . preg_replace('/[^A-Za-z0-9_-]/', '_', (string) ($invoices->first()?->invoice_no ?? $invoiceId))
+                : "coretax_efaktur_keluaran_{$year}_" . str_pad((string) $month, 2, '0', STR_PAD_LEFT);
+        }
+
+        if (($result['invoice_count'] ?? 0) === 0) {
+            return back()->with('warning', 'Tidak ada faktur keluaran kena PPN yang siap diekspor ke XML Coretax pada periode atau filter yang dipilih.');
+        }
+
+        try {
+            AuditLog::record('EXPORT_CORETAX_XML', 'TaxReport', $fileSlug, null, [
+                'source' => $source,
+                'invoice_count' => $result['invoice_count'],
+                'total_dpp' => $result['total_dpp'],
+                'total_other_tax_base' => $result['total_other_tax_base'],
+                'total_vat' => $result['total_vat'],
+                'vat_rate' => $vatRate,
+                'trx_code' => $trxCode,
+            ]);
+        } catch (\Throwable $e) {
+            // Non-blocking audit log
+        }
+
+        return response($result['xml'], 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileSlug}.xml\"",
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
+        ]);
     }
 
     public function storeRule(Request $request)

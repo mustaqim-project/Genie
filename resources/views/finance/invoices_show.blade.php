@@ -570,9 +570,18 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <i data-lucide="file-check-2" class="w-4 h-4 text-[#0284c7]"></i>
                         <span>Faktur Pajak &amp; Coretax</span>
                     </h3>
-                    @can('finance.tax')
-                    <a href="{{ route('finance.tax.index', ['tab' => 'pelaporan_project']) }}" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline">Buka Pajak</a>
-                    @endcan
+                    <div class="flex items-center gap-2">
+                        @if(auth()->user()?->hasAnyPermission(['finance.view', 'accounting.view']) && !in_array($invoice->status, [\App\Models\ClientInvoice::STATUS_DRAFT, \App\Models\ClientInvoice::STATUS_VOID], true) && (float) $invoice->ppn_jasa_idr > 0)
+                            <a href="{{ route('finance.tax.export-coretax-xml', ['invoice_id' => $invoice->id]) }}"
+                               class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200 dark:border-sky-800/50 text-[11px] font-semibold">
+                                <i data-lucide="file-code-2" class="w-3 h-3 shrink-0"></i>
+                                <span>XML Coretax</span>
+                            </a>
+                        @endif
+                        @canany(['finance.view', 'accounting.view'])
+                        <a href="{{ route('finance.tax.index', ['tab' => 'pelaporan_project']) }}" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline">Buka Pajak</a>
+                        @endcanany
+                    </div>
                 </div>
                 <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                     @forelse(($invoice->taxInvoices ?? collect()) as $invTax)

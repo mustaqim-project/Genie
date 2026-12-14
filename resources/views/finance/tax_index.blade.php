@@ -4,8 +4,8 @@
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
-     x-data="{ activeTab: @js(request('tab', 'pelaporan_project')), editTaxRule: null, editExRate: null }"
-     @keydown.escape.window="editTaxRule = null; editExRate = null">
+     x-data="{ activeTab: @js(request('tab', 'pelaporan_project')), editTaxRule: null, editExRate: null, showCoretaxExportModal: false }"
+     @keydown.escape.window="editTaxRule = null; editExRate = null; showCoretaxExportModal = false">
 
     <x-module-header
         title="Pajak &amp; Kurs KMK"
@@ -33,10 +33,14 @@
                     @endfor
                 </select>
             </form>
-            <a href="{{ route('finance.tax.export', ['year' => $year, 'month' => $month]) }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
-                <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
-                <span>Export e-Faktur (CSV)</span>
+            <a href="{{ route('finance.tax.export', ['year' => $year, 'month' => $month]) }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
+                <span>Export CSV</span>
             </a>
+            <button type="button" @click="showCoretaxExportModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
+                <i data-lucide="file-code-2" class="w-4 h-4 shrink-0"></i>
+                <span>Export XML Coretax</span>
+            </button>
         </x-slot>
     </x-module-header>
 
@@ -165,7 +169,14 @@
                 <h3 class="text-xs font-bold text-slate-900 dark:text-white">Daftar Faktur Pajak Keluaran (Kode 04 - DPP Nilai Lain)</h3>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Pemberitahuan PPN Jasa Pengurusan Transportasi &amp; PPJK atas dasar PMK No. 71/PMK.03/2022</p>
             </div>
-            <span class="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 tabular-nums">Total PPN: Rp {{ number_format($totalPpnKeluaran, 0, ',', '.') }}</span>
+            <div class="flex items-center gap-3">
+                <span class="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 tabular-nums">Total PPN: Rp {{ number_format($totalPpnKeluaran, 0, ',', '.') }}</span>
+                <a href="{{ route('finance.tax.export-coretax-xml', ['year' => $year, 'month' => $month, 'source' => 'invoices']) }}"
+                   class="btn-apple-tinted !min-h-[30px] !px-3 !text-[11px] shrink-0">
+                    <i data-lucide="file-code-2" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Unduh XML Coretax</span>
+                </a>
+            </div>
         </div>
         <div class="table-responsive">
             <table class="w-full text-left text-xs">
@@ -538,6 +549,104 @@
             </div>
         </div>
     </template>
+
+    <!-- Modal Export XML Coretax DJP (TaxInvoiceBulk) -->
+    <div x-show="showCoretaxExportModal" x-cloak role="dialog" aria-modal="true" aria-labelledby="coretax-xml-modal-title"
+         class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div @click="showCoretaxExportModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
+        <div class="relative z-10 w-full max-w-lg rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 p-5 shadow-2xl space-y-4 text-xs">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0284c7] flex items-center justify-center shrink-0">
+                        <i data-lucide="file-code-2" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 id="coretax-xml-modal-title" class="text-sm font-bold text-slate-900 dark:text-white">Export XML Coretax DJP</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Skema resmi <code class="font-mono">TaxInvoiceBulk</code> siap diunggah ke menu Impor Data Coretax.</p>
+                    </div>
+                </div>
+                <button type="button" @click="showCoretaxExportModal = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer" aria-label="Tutup">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form method="GET" action="{{ route('finance.tax.export-coretax-xml') }}" class="space-y-3" @submit="showCoretaxExportModal = false">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="cx_month" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Masa Pajak (Bulan)</label>
+                        <select id="cx_month" name="month" class="input-apple !h-9 !text-xs w-full">
+                            @for($m = 1; $m <= 12; $m++)
+                                <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
+                                    {{ \Carbon\Carbon::create(2026, $m, 1)->translatedFormat('F') }}
+                                </option>
+                            @endfor
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cx_year" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tahun Pajak</label>
+                        <select id="cx_year" name="year" class="input-apple !h-9 !text-xs w-full">
+                            @for($y = now()->year - 1; $y <= now()->year + 1; $y++)
+                                <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="cx_source" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Sumber Data Faktur Keluaran</label>
+                    <select id="cx_source" name="source" class="input-apple !h-9 !text-xs w-full">
+                        <option value="invoices">Invoice Klien Terbit (Jasa Kena PPN, Exclude Draft/Void/Talangan)</option>
+                        <option value="project_faktur">Daftar Pelaporan Faktur Pajak Project (Arah KELUARAN)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="cx_trx" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Transaksi</label>
+                        <select id="cx_trx" name="trx_code" class="input-apple !h-9 !text-xs w-full font-mono">
+                            <option value="04" selected>04 - DPP Nilai Lain (PMK 71/2022)</option>
+                            <option value="05">05 - Besaran Tertentu (PMK 11/2025)</option>
+                            <option value="01">01 - Penyerahan Normal</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cx_rate" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tarif Referensi Coretax</label>
+                        <select id="cx_rate" name="vat_rate" class="input-apple !h-9 !text-xs w-full font-mono">
+                            <option value="12" selected>12% (PMK 11/2025 - Efektif 1.1%)</option>
+                            <option value="11">11% (Legacy / Non-PMK 131)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="cx_scode" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Jasa Coretax</label>
+                        <input id="cx_scode" type="text" name="service_code" value="000000" class="input-apple !h-9 !text-xs w-full font-mono">
+                    </div>
+                    <div>
+                        <label for="cx_unit" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Kode Satuan (Unit)</label>
+                        <input id="cx_unit" type="text" name="unit_code" value="UM.0033" class="input-apple !h-9 !text-xs w-full font-mono">
+                    </div>
+                </div>
+
+                <div class="rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08] p-3 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
+                    <div class="font-semibold text-slate-800 dark:text-white">Catatan Otomatisasi XML:</div>
+                    <ul class="list-disc pl-4 space-y-0.5">
+                        <li>NPWP 15 digit dinormalisasi otomatis menjadi 16 digit + IDTKU 22 digit.</li>
+                        <li>Nilai <code class="font-mono">OtherTaxBase</code> disesuaikan otomatis agar <code class="font-mono">OtherTaxBase × VATRate = PPN 1.1%</code> lolos validasi Coretax.</li>
+                    </ul>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" @click="showCoretaxExportModal = false" class="btn-apple-gray cursor-pointer">Batal</button>
+                    <button type="submit" class="btn-apple-filled cursor-pointer">
+                        <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Unduh File XML Coretax</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
 </div>
 @endsection

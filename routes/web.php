@@ -741,6 +741,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('finance/tax')->name('finance.tax.')->group(function () {
         Route::get('/', [\App\Http\Controllers\TaxController::class, 'index'])->name('index');
         Route::get('/export-efaktur', [\App\Http\Controllers\TaxController::class, 'exportEfaktur'])->name('export');
+        Route::get('/export-coretax-xml', [\App\Http\Controllers\TaxController::class, 'exportCoretaxXml'])->name('export-coretax-xml');
         Route::post('/project-faktur', [\App\Http\Controllers\TaxController::class, 'storeProjectTaxInvoice'])->name('project-faktur.store');
         Route::put('/project-faktur/{id}', [\App\Http\Controllers\TaxController::class, 'updateProjectTaxInvoice'])->name('project-faktur.update');
         Route::post('/project-faktur/{id}/upload-efaktur', [\App\Http\Controllers\TaxController::class, 'uploadCoretaxEfaktur'])->name('project-faktur.upload');

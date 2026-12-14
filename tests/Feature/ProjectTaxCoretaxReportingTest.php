@@ -300,4 +300,140 @@ XML;
         $this->assertStringContainsString('-PLUS-LAMPIRAN.pdf', $disposition);
         $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
     }
+
+    public function test_export_coretax_xml_from_client_invoices_matches_djp_tax_invoice_bulk_schema(): void
+    {
+        \App\Models\SystemSetting::set('company_npwp', '01.234.567.8-901.000', 'company', 'NPWP Perusahaan Test');
+
+        // Buat invoice multi-komponen + talangan pabean (talangan harus dikecualikan dari XML)
+        $multiInvoice = ClientInvoice::create([
+            'invoice_no' => 'INV-TAX-2026-0099',
+            'invoice_type' => ClientInvoice::TYPE_GABUNGAN,
+            'shipment_id' => $this->shipment->id,
+            'client_id' => $this->client->id,
+            'tanggal' => now()->toDateString(),
+            'jatuh_tempo' => now()->addDays(14)->toDateString(),
+            'jasa_ppjk_idr' => 6000000,
+            'biaya_trucking_idr' => 4000000,
+            'biaya_pelayaran_idr' => 0,
+            'talangan_pabean_idr' => 25000000,
+            'subtotal_idr' => 35000000,
+            'ppn_jasa_idr' => 110000,
+            'ppn_rate_pct' => 1.1,
+            'total_tagihan_idr' => 35110000,
+            'sisa_tagihan_idr' => 35110000,
+            'status' => 'UNPAID',
+        ]);
+
+        // Invoice DRAFT harus diabaikan pada export Coretax XML
+        $draftInvoice = ClientInvoice::create([
+            'invoice_no' => 'INV-TAX-2026-DRAFT',
+            'invoice_type' => ClientInvoice::TYPE_JASA,
+            'shipment_id' => $this->shipment->id,
+            'client_id' => $this->client->id,
+            'tanggal' => now()->toDateString(),
+            'jatuh_tempo' => now()->addDays(14)->toDateString(),
+            'jasa_ppjk_idr' => 5000000,
+            'subtotal_idr' => 5000000,
+            'ppn_jasa_idr' => 55000,
+            'ppn_rate_pct' => 1.1,
+            'total_tagihan_idr' => 5055000,
+            'sisa_tagihan_idr' => 5055000,
+            'status' => ClientInvoice::STATUS_DRAFT,
+        ]);
+
+        // 1. Export bulanan menghasilkan XML TaxInvoiceBulk yang valid dan memuat kedua invoice terbit (bukan draft)
+        $response = $this->actingAs($this->admin)
+            ->get(route('finance.tax.export-coretax-xml', [
+                'year' => (int) now()->year,
+                'month' => (int) now()->month,
+                'source' => 'invoices',
+                'vat_rate' => 12,
+                'trx_code' => '04',
+            ]))
+            ->assertOk();
+
+        $this->assertStringContainsString('application/xml', (string) $response->headers->get('content-type'));
+        $xmlContent = $response->getContent();
+
+        $dom = new \DOMDocument();
+        $this->assertTrue($dom->loadXML($xmlContent, LIBXML_NONET));
+        $this->assertSame('TaxInvoiceBulk', $dom->documentElement->nodeName);
+
+        $xpath = new \DOMXPath($dom);
+        // 15-digit NPWP dinormalisasi menjadi 16-digit TIN + 22-digit SellerIDTKU
+        $this->assertSame('0012345678901000', $xpath->evaluate('string(/TaxInvoiceBulk/TIN)'));
+        $expectedCount = ClientInvoice::whereNotIn('status', [ClientInvoice::STATUS_DRAFT, ClientInvoice::STATUS_VOID, 'CANCELLED'])
+            ->where('ppn_jasa_idr', '>', 0)
+            ->whereBetween('tanggal', [now()->startOfMonth()->startOfDay(), now()->endOfMonth()->endOfDay()])
+            ->count();
+        $this->assertGreaterThanOrEqual(2, $expectedCount);
+        $this->assertSame($expectedCount, (int) $xpath->evaluate('count(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice)'));
+        $this->assertSame(1, (int) $xpath->evaluate('count(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0001"])'));
+        $this->assertSame(1, (int) $xpath->evaluate('count(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0099"])'));
+        $this->assertStringNotContainsString($draftInvoice->invoice_no, $xmlContent);
+        $this->assertStringNotContainsString('25000000', $xmlContent);
+
+        // Cek detail invoice multi-komponen
+        $this->assertSame('0012345678901000000000', $xpath->evaluate('string(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0099"]/SellerIDTKU)'));
+        $this->assertSame('0123456789012345', $xpath->evaluate('string(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0099"]/BuyerTin)'));
+        $this->assertSame('TIN', $xpath->evaluate('string(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0099"]/BuyerDocument)'));
+        $this->assertSame('0123456789012345000000', $xpath->evaluate('string(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0099"]/BuyerIDTKU)'));
+        $this->assertSame('Jakarta Utara', $xpath->evaluate('string(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0099"]/BuyerAdress)'));
+        $this->assertSame(2, (int) $xpath->evaluate('count(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0099"]/ListOfGoodService/GoodService)'));
+        $this->assertSame('12', $xpath->evaluate('string(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0099"]/ListOfGoodService/GoodService[1]/VATRate)'));
+        $this->assertSame('66000', $xpath->evaluate('string(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0099"]/ListOfGoodService/GoodService[1]/VAT)'));
+        $this->assertSame('550000', $xpath->evaluate('string(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[RefDesc="INV-TAX-2026-0099"]/ListOfGoodService/GoodService[1]/OtherTaxBase)'));
+
+        // 2. Single-invoice export dari halaman detail invoice
+        $singleResponse = $this->actingAs($this->admin)
+            ->get(route('finance.tax.export-coretax-xml', ['invoice_id' => $multiInvoice->id]))
+            ->assertOk();
+        $singleDom = new \DOMDocument();
+        $this->assertTrue($singleDom->loadXML($singleResponse->getContent(), LIBXML_NONET));
+        $singleXpath = new \DOMXPath($singleDom);
+        $this->assertSame(1, (int) $singleXpath->evaluate('count(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice)'));
+
+        // 3. Export dari sumber ProjectTaxInvoice (KELUARAN)
+        $pti = ProjectTaxInvoice::create([
+            'shipment_id' => $this->shipment->id,
+            'client_invoice_id' => $multiInvoice->id,
+            'tax_direction' => ProjectTaxInvoice::DIRECTION_KELUARAN,
+            'faktur_kode_transaksi' => '04',
+            'tanggal_faktur' => now()->toDateString(),
+            'masa_pajak' => now()->format('Y-m'),
+            'tahun_pajak' => (int) now()->year,
+            'npwp_lawan_transaksi' => '0123456789012345',
+            'nama_lawan_transaksi' => 'PT Impor Coretax Sejahtera',
+            'dpp_idr' => 10000000,
+            'dpp_nilai_lain_idr' => 1000000,
+            'ppn_idr' => 110000,
+            'reporting_status' => ProjectTaxInvoice::STATUS_READY_UPLOAD,
+        ]);
+
+        $ptiResponse = $this->actingAs($this->admin)
+            ->get(route('finance.tax.export-coretax-xml', [
+                'source' => 'project_faktur',
+                'year' => (int) now()->year,
+                'month' => (int) now()->month,
+            ]))
+            ->assertOk();
+        $ptiDom = new \DOMDocument();
+        $this->assertTrue($ptiDom->loadXML($ptiResponse->getContent(), LIBXML_NONET));
+        $ptiXpath = new \DOMXPath($ptiDom);
+        $this->assertSame(1, (int) $ptiXpath->evaluate('count(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice)'));
+        $this->assertSame('110000', $ptiXpath->evaluate('string(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[1]/ListOfGoodService/GoodService[1]/VAT)'));
+        $this->assertSame('916666.67', $ptiXpath->evaluate('string(/TaxInvoiceBulk/ListOfTaxInvoice/TaxInvoice[1]/ListOfGoodService/GoodService[1]/OtherTaxBase)'));
+
+        // 4. Verifikasi UI menampilkan tombol Export XML Coretax
+        $this->actingAs($this->admin)
+            ->get(route('finance.tax.index'))
+            ->assertOk()
+            ->assertSee('Export XML Coretax');
+
+        $this->actingAs($this->admin)
+            ->get(route('finance.invoices.show', $multiInvoice->id))
+            ->assertOk()
+            ->assertSee('XML Coretax');
+    }
 }
