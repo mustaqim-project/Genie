@@ -1567,11 +1567,15 @@ class CeisaDocumentSyncService
      */
     protected function enrichBillingFromCeisaApi(string $nomorAju, array $parsed): array
     {
-        if (!empty($parsed['kode_billing']) || $this->clientService->isMockMode()) {
+        if (!empty($parsed['kode_billing'])) {
             return $parsed;
         }
 
         if (empty($parsed['has_billing_response']) && empty($parsed['billing_pdf_path'])) {
+            return $parsed;
+        }
+
+        if ((bool) config('ceisa.api.mock_mode', false)) {
             return $parsed;
         }
 
