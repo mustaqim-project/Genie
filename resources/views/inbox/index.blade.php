@@ -4,11 +4,11 @@
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{
-    channelFilter: '{{ $channelFilter }}',
-    statusFilter: '{{ $statusFilter }}',
+    channelFilter: @js($channelFilter),
+    statusFilter: @js($statusFilter),
     selectedType: 'wa',
-    selectedWaId: '{{ $waConversations->first()?->id ?? '' }}',
-    selectedSocialId: '{{ $socialInteractions->first()?->id ?? '' }}'
+    selectedWaId: @js((string) ($waConversations->first()?->id ?? '')),
+    selectedSocialId: @js((string) ($socialInteractions->first()?->id ?? ''))
 }">
 
     <!-- 1. HEADER -->

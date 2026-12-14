@@ -7,6 +7,7 @@ use App\Models\BankStatementLine;
 use App\Models\CashBankAccount;
 use App\Models\CashBankTransaction;
 use App\Services\Finance\BankReconciliationService;
+use App\Services\Security\CsvSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -101,16 +102,17 @@ class BankReconciliationController extends Controller implements HasMiddleware
     {
         $batch = BankReconciliationBatch::with(['account', 'lines.matchedTransaction'])->findOrFail($batchId);
 
+        $filename = CsvSanitizer::sanitizeFilename('RECON-' . $batch->bank_code . '-' . $batch->date_from->format('Ymd') . '.csv', 'RECON.csv');
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="RECON-' . $batch->bank_code . '-' . $batch->date_from->format('Ymd') . '.csv"',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ];
 
         return response()->stream(function () use ($batch) {
             $out = fopen('php://output', 'w');
             fputcsv($out, ['Bank', 'Tanggal', 'Arah', 'Nominal (IDR)', 'Keterangan Bank', 'Status Match', 'Referensi Sistem']);
             foreach ($batch->lines as $line) {
-                fputcsv($out, [
+                fputcsv($out, CsvSanitizer::escapeRow([
                     $line->bank_code,
                     $line->trx_date->format('Y-m-d'),
                     $line->direction,
@@ -118,7 +120,7 @@ class BankReconciliationController extends Controller implements HasMiddleware
                     $line->description,
                     $line->match_status,
                     $line->matched_ref_label ?? '-',
-                ]);
+                ]));
             }
             fclose($out);
         }, 200, $headers);

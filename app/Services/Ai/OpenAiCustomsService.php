@@ -150,35 +150,7 @@ class OpenAiCustomsService
 
     public static function isSafeExternalEndpoint(string $url): bool
     {
-        $parts = parse_url(trim($url));
-        if (!$parts || empty($parts['scheme']) || empty($parts['host'])) {
-            return false;
-        }
-        $scheme = strtolower($parts['scheme']);
-        if (!in_array($scheme, ['https', 'http'], true)) {
-            return false;
-        }
-        if (app()->isProduction() && $scheme !== 'https') {
-            return false;
-        }
-        $host = strtolower(trim($parts['host'], '[]'));
-        if (in_array($host, ['localhost', '127.0.0.1', '::1', '0.0.0.0', '169.254.169.254', 'metadata.google.internal'], true)
-            || str_ends_with($host, '.local')
-            || str_ends_with($host, '.internal')) {
-            return false;
-        }
-        if (filter_var($host, FILTER_VALIDATE_IP)) {
-            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
-        }
-        $resolvedIps = @gethostbynamel($host);
-        if (is_array($resolvedIps)) {
-            foreach ($resolvedIps as $ip) {
-                if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return \App\Services\Security\SsrfGuard::isSafeExternalEndpoint($url);
     }
 
     public function testConnectionDirect(?string $testEndpoint = null, ?string $testApiKey = null, ?string $testModel = null): array
@@ -231,7 +203,6 @@ class OpenAiCustomsService
                     'HTTP-Referer' => (string) config('app.url', 'http://localhost'),
                     'X-Title' => 'GENIE Customs AI',
                 ])
-                ->withOptions(['allow_redirects' => false])
                 ->timeout(15)
                 ->post($url, $payload);
 
@@ -429,6 +400,13 @@ class OpenAiCustomsService
             return [
                 'success' => false,
                 'error' => 'Endpoint atau API key AI belum dikonfigurasi (fail-closed).',
+            ];
+        }
+
+        if (!self::isSafeExternalEndpoint($this->endpoint)) {
+            return [
+                'success' => false,
+                'error' => 'Endpoint AI ditolak oleh proteksi SSRF.',
             ];
         }
 

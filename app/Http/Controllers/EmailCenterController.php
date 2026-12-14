@@ -202,7 +202,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             'linked_module' => 'nullable|string|max:50',
             'linkable_type' => 'nullable|string|max:190',
             'linkable_id' => 'nullable|string|max:64',
-            'attachments.*' => 'nullable|file|max:20480',
+            'attachments.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,gif,doc,docx,xls,xlsx,csv,txt,zip,rar,ppt,pptx|max:20480',
         ]);
 
         $account = EmailAccount::findOrFail($validated['account_id']);
@@ -265,7 +265,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             'body_html' => 'nullable|string',
             'body_text' => 'nullable|string',
             'template_id' => 'nullable|uuid|exists:document_templates,id',
-            'attachments.*' => 'nullable|file|max:20480',
+            'attachments.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,gif,doc,docx,xls,xlsx,csv,txt,zip,rar,ppt,pptx|max:20480',
         ]);
 
         $updated = $this->centerService->updateDraft($request->user(), $draft, $validated, $request->file('attachments', []));
@@ -320,7 +320,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             'subject' => 'nullable|string|max:500',
             'body_html' => 'required|string',
             'forward_attachments' => 'nullable|boolean',
-            'attachments.*' => 'nullable|file|max:20480',
+            'attachments.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,gif,doc,docx,xls,xlsx,csv,txt,zip,rar,ppt,pptx|max:20480',
         ]);
 
         try {
@@ -669,6 +669,15 @@ class EmailCenterController extends Controller implements HasMiddleware
             'imap_timeout' => 'nullable|integer|min:5|max:60',
         ]);
 
+        foreach (['smtp_host', 'imap_host'] as $hostField) {
+            $hostVal = trim((string) ($validated[$hostField] ?? ''));
+            if ($hostVal !== '' && !\App\Services\Security\SsrfGuard::isSafeExternalHost($hostVal)) {
+                return back()->withInput()->withErrors([
+                    $hostField => "Host [{$hostVal}] ditolak oleh proteksi SSRF.",
+                ]);
+            }
+        }
+
         $data = [
             'email_address' => $validated['email_address'],
             'display_name' => $validated['display_name'],
@@ -736,6 +745,20 @@ class EmailCenterController extends Controller implements HasMiddleware
     public function testAccountSmtp(Request $request, string $id)
     {
         $account = EmailAccount::findOrFail($id);
+        $overrideHost = trim((string) $request->input('smtp_host', ''));
+        if ($overrideHost !== '') {
+            if (!\App\Services\Security\SsrfGuard::isSafeExternalHost($overrideHost)) {
+                return response()->json(['success' => false, 'message' => 'Host SMTP ditolak oleh proteksi SSRF.'], 422);
+            }
+            if (
+                !empty($account->smtp_host)
+                && strcasecmp($overrideHost, trim((string) $account->smtp_host)) !== 0
+                && !$request->filled('smtp_password')
+            ) {
+                return response()->json(['success' => false, 'message' => 'Password SMTP baru wajib disertakan saat menguji host SMTP berbeda.'], 422);
+            }
+        }
+
         $override = array_filter([
             'is_custom_smtp' => $request->has('is_custom_smtp') ? $request->boolean('is_custom_smtp') : null,
             'smtp_host' => $request->input('smtp_host'),
@@ -756,6 +779,20 @@ class EmailCenterController extends Controller implements HasMiddleware
     public function testAccountImap(Request $request, string $id)
     {
         $account = EmailAccount::findOrFail($id);
+        $overrideHost = trim((string) $request->input('imap_host', ''));
+        if ($overrideHost !== '') {
+            if (!\App\Services\Security\SsrfGuard::isSafeExternalHost($overrideHost)) {
+                return response()->json(['success' => false, 'message' => 'Host IMAP ditolak oleh proteksi SSRF.'], 422);
+            }
+            if (
+                !empty($account->imap_host)
+                && strcasecmp($overrideHost, trim((string) $account->imap_host)) !== 0
+                && !$request->filled('imap_password')
+            ) {
+                return response()->json(['success' => false, 'message' => 'Password IMAP baru wajib disertakan saat menguji host IMAP berbeda.'], 422);
+            }
+        }
+
         $override = array_filter([
             'imap_host' => $request->input('imap_host'),
             'imap_port' => $request->input('imap_port'),
@@ -807,6 +844,15 @@ class EmailCenterController extends Controller implements HasMiddleware
             'signature_html' => 'nullable|string|max:5000',
             'is_active' => 'nullable|boolean',
         ]);
+
+        foreach (['smtp_host', 'imap_host'] as $hostField) {
+            $hostVal = trim((string) ($validated[$hostField] ?? ''));
+            if ($hostVal !== '' && !\App\Services\Security\SsrfGuard::isSafeExternalHost($hostVal)) {
+                return back()->withInput()->withErrors([
+                    $hostField => "Host [{$hostVal}] ditolak oleh proteksi SSRF.",
+                ]);
+            }
+        }
 
         $account = EmailAccount::create([
             'code' => strtolower(trim($validated['code'])),

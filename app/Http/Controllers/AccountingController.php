@@ -7,6 +7,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Shipment;
 use App\Services\Accounting\AccountingService;
+use App\Services\Security\CsvSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -31,14 +32,16 @@ class AccountingController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        $activeTab = $request->query('tab', 'pnl'); // pnl, balance_sheet, trial_balance, aging, gl, job_costing
+        $rawTab = (string) $request->query('tab', 'pnl');
+        $allowedTabs = ['pnl', 'balance_sheet', 'trial_balance', 'aging', 'gl', 'job_costing', 'cash_flow', 'faktur_pajak'];
+        $activeTab = in_array($rawTab, $allowedTabs, true) ? $rawTab : 'pnl';
 
         $dateFrom = $request->filled('date_from') ? Carbon::parse($request->date_from)->startOfDay() : now()->startOfYear();
         $dateTo = $request->filled('date_to') ? Carbon::parse($request->date_to)->endOfDay() : now()->endOfDay();
 
         $enterpriseFinance = app(\App\Services\Accounting\EnterpriseFinanceService::class);
         $periodAggs = $enterpriseFinance->getAccountAggregates($dateFrom, $dateTo);
-        $cumulativeAggs = $enterpriseFinance->getAccountAggregates();
+        $cumulativeAggs = $enterpriseFinance->getAccountAggregates(null, null, $dateTo->copy()->addDay());
 
         // =========================================================================
         // 1. LAPORAN LABA RUGI (PROFIT & LOSS STATEMENT / P&L) - SINGLE QUERY AGG
@@ -198,7 +201,7 @@ class AccountingController extends Controller implements HasMiddleware
             ->take(20)
             ->get()
             ->map(function ($shipment) use ($taxByShipment) {
-                $activeInvs = $shipment->invoices->whereNotIn('status', ['VOID', 'CANCELLED']);
+                $activeInvs = $shipment->invoices->whereNotIn('status', ['DRAFT', 'VOID', 'CANCELLED']);
                 // Pendapatan Resmi Forwarding (DPP Jasa + Trucking + Handling Pelayaran; Credit Note mengurangi)
                 $revForwarding = (float) $activeInvs->sum(function ($inv) {
                     $sign = strtoupper((string) ($inv->note_type ?? 'INVOICE')) === 'CREDIT_NOTE' ? -1 : 1;
@@ -328,7 +331,7 @@ class AccountingController extends Controller implements HasMiddleware
                 ->chunk(500, function ($entries) use ($file) {
                     foreach ($entries as $e) {
                         foreach ($e->lines as $l) {
-                            fputcsv($file, [
+                            fputcsv($file, CsvSanitizer::escapeRow([
                                 $e->id,
                                 $e->entry_date ? $e->entry_date->format('Y-m-d') : '',
                                 $e->source_type,
@@ -337,7 +340,7 @@ class AccountingController extends Controller implements HasMiddleware
                                 $l->account?->name ?? '-',
                                 number_format((float) $l->debit, 2, '.', ''),
                                 number_format((float) $l->credit, 2, '.', ''),
-                            ]);
+                            ]));
                         }
                     }
                 });
@@ -371,7 +374,7 @@ class AccountingController extends Controller implements HasMiddleware
             ]);
 
             foreach ($trialBalance['rows'] as $r) {
-                fputcsv($file, [
+                fputcsv($file, CsvSanitizer::escapeRow([
                     $r['code'],
                     $r['name'],
                     $r['type'],
@@ -381,7 +384,7 @@ class AccountingController extends Controller implements HasMiddleware
                     number_format($r['period_credit'], 2, '.', ''),
                     number_format($r['ending_debit'], 2, '.', ''),
                     number_format($r['ending_credit'], 2, '.', ''),
-                ]);
+                ]));
             }
 
             fclose($file);
@@ -406,19 +409,19 @@ class AccountingController extends Controller implements HasMiddleware
             fputcsv($file, ['AKTIVITAS', 'KETERANGAN', 'NOMINAL_IDR']);
 
             foreach ($cashFlow['operating_rows'] as $row) {
-                fputcsv($file, ['OPERASI', $row['label'], number_format($row['amount'], 2, '.', '')]);
+                fputcsv($file, CsvSanitizer::escapeRow(['OPERASI', $row['label'], number_format($row['amount'], 2, '.', '')]));
             }
-            fputcsv($file, ['OPERASI', 'Arus Kas Bersih Aktivitas Operasi', number_format($cashFlow['net_operating'], 2, '.', '')]);
+            fputcsv($file, CsvSanitizer::escapeRow(['OPERASI', 'Arus Kas Bersih Aktivitas Operasi', number_format($cashFlow['net_operating'], 2, '.', '')]));
 
             foreach ($cashFlow['investing_rows'] as $row) {
-                fputcsv($file, ['INVESTASI', $row['label'], number_format($row['amount'], 2, '.', '')]);
+                fputcsv($file, CsvSanitizer::escapeRow(['INVESTASI', $row['label'], number_format($row['amount'], 2, '.', '')]));
             }
-            fputcsv($file, ['INVESTASI', 'Arus Kas Bersih Aktivitas Investasi', number_format($cashFlow['net_investing'], 2, '.', '')]);
+            fputcsv($file, CsvSanitizer::escapeRow(['INVESTASI', 'Arus Kas Bersih Aktivitas Investasi', number_format($cashFlow['net_investing'], 2, '.', '')]));
 
             foreach ($cashFlow['financing_rows'] as $row) {
-                fputcsv($file, ['PENDANAAN', $row['label'], number_format($row['amount'], 2, '.', '')]);
+                fputcsv($file, CsvSanitizer::escapeRow(['PENDANAAN', $row['label'], number_format($row['amount'], 2, '.', '')]));
             }
-            fputcsv($file, ['PENDANAAN', 'Arus Kas Bersih Aktivitas Pendanaan', number_format($cashFlow['net_financing'], 2, '.', '')]);
+            fputcsv($file, CsvSanitizer::escapeRow(['PENDANAAN', 'Arus Kas Bersih Aktivitas Pendanaan', number_format($cashFlow['net_financing'], 2, '.', '')]));
 
             fputcsv($file, ['RINGKASAN', 'Kenaikan / (Penurunan) Bersih Kas', number_format($cashFlow['net_change'], 2, '.', '')]);
             fputcsv($file, ['RINGKASAN', 'Saldo Kas Awal Periode', number_format($cashFlow['opening_cash'], 2, '.', '')]);

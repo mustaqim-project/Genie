@@ -23,9 +23,10 @@ class QuotationController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:crm.view|crm.quotation.create|crm.quotation.edit', only: ['index', 'show']),
             new Middleware('permission:crm.quotation.create|crm.manage|crm.deal', only: ['store']),
-            new Middleware('permission:crm.quotation.edit|crm.manage|crm.deal', only: ['update', 'updateStatus', 'convertToSalesOrder', 'convertToProject', 'convertToInvoice']),
+            new Middleware('permission:crm.quotation.edit|crm.manage|crm.deal', only: ['update', 'updateStatus', 'convertToProject']),
+            new Middleware('permission:crm.deal', only: ['convertToSalesOrder', 'convertToInvoice']),
             new Middleware('permission:crm.quotation.delete|crm.manage|crm.deal', only: ['destroy']),
-            new Middleware('permission:crm.manage|crm.deal|approval.manage', only: ['approveDiscount']),
+            new Middleware('permission:crm.manage|approval.manage', only: ['approveDiscount']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;

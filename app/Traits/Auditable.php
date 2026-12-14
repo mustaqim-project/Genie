@@ -59,8 +59,17 @@ trait Auditable
     public function getAuditableAttributes(): array
     {
         $redactAndKeep = ['base_salary'];
+        $sensitiveFields = [
+            'password', 'remember_token', 'token', 'token_hash', 'access_token', 'refresh_token',
+            'secret', 'client_secret', 'app_secret', 'api_key', 'private_key',
+            'two_factor_secret', 'two_factor_recovery_codes', 'smtp_password', 'imap_password',
+            'encrypted_password', 'password_encrypted', 'face_data', 'face_descriptor',
+            'biometric_data', 'portal_token', 'nik', 'nik_ktp', 'npwp', 'tax_id_npwp',
+            'bank_account_number', 'bank_account_holder', 'no_rekening',
+            'bpjs_tk_number', 'bpjs_kes_number', 'emergency_contact_phone', 'identity_no',
+        ];
         $hidden = array_diff(
-            array_merge($this->getHidden(), ['password', 'remember_token', 'token', 'token_hash', 'access_token', 'refresh_token', 'secret', 'client_secret', 'face_data', 'portal_token']),
+            array_merge($this->getHidden(), $sensitiveFields),
             $redactAndKeep
         );
         $attributes = $this->getAttributes();
@@ -78,7 +87,25 @@ trait Auditable
 
     public function isAuditableAttribute(string $key): bool
     {
-        $sensitive = ['password', 'remember_token', 'token', 'token_hash', 'access_token', 'refresh_token', 'secret', 'client_secret', 'face_data', 'portal_token', 'updated_at'];
+        $sensitive = [
+            'password', 'remember_token', 'token', 'token_hash', 'access_token', 'refresh_token',
+            'secret', 'client_secret', 'app_secret', 'api_key', 'private_key',
+            'two_factor_secret', 'two_factor_recovery_codes', 'smtp_password', 'imap_password',
+            'encrypted_password', 'password_encrypted', 'face_data', 'face_descriptor',
+            'biometric_data', 'portal_token', 'nik', 'nik_ktp', 'npwp', 'tax_id_npwp',
+            'bank_account_number', 'bank_account_holder', 'no_rekening',
+            'bpjs_tk_number', 'bpjs_kes_number', 'emergency_contact_phone', 'identity_no',
+            'updated_at',
+        ];
+
+        if ($key === 'base_salary') {
+            return true;
+        }
+
+        if (in_array($key, $this->getHidden(), true)) {
+            return false;
+        }
+
         return !in_array($key, $sensitive, true);
     }
 
@@ -88,14 +115,14 @@ trait Auditable
             return null;
         }
 
-        if ($key === 'base_salary') {
+        if ($key === 'base_salary' || preg_match('/password|secret|token|api_key|private_key|recovery_codes|face_descriptor|biometric/i', $key) === 1) {
             return '[REDACTED]';
         }
 
         if (
             $this instanceof \App\Models\SystemSetting
             && $key === 'value'
-            && preg_match('/secret|password|token|api_key|key/i', (string) ($this->key ?? ''))
+            && preg_match('/secret|password|token|api_key|key|whatsapp_meta_config/i', (string) ($this->key ?? ''))
         ) {
             return '[REDACTED]';
         }

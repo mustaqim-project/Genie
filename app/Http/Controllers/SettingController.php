@@ -458,6 +458,15 @@ class SettingController extends Controller implements HasMiddleware
             'company_id_perusahaan' => 'required|string|max:20',
         ]);
 
+        foreach (['ceisa_base_url', 'ceisa_auth_url', 'ceisa_refresh_token_url'] as $urlField) {
+            $urlVal = trim((string) ($validated[$urlField] ?? ''));
+            if ($urlVal !== '' && !\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($urlVal)) {
+                return back()->withInput()->withErrors([
+                    $urlField => 'URL endpoint CEISA tidak valid atau ditolak oleh proteksi SSRF.',
+                ]);
+            }
+        }
+
         $mockMode = $validated['ceisa_mode'] === 'sandbox' ? '1' : '0';
 
         \App\Models\SystemSetting::set('ceisa_env', $validated['ceisa_mode'], 'ceisa', 'Lingkungan CEISA 4.0');
@@ -551,7 +560,7 @@ class SettingController extends Controller implements HasMiddleware
 
         // Parameter keamanan & endpoint integrasi kritikal hanya boleh diubah SuperAdmin
         if (
-            ($group === 'security' || in_array($key, ['ceisa_base_url', 'ceisa_auth_url', 'ceisa_api_key', 'ceisa_password', 'ceisa_webhook_secret', 'ai_endpoint', 'ai_api_key', 'session_weekly_monday_reset', 'session_lifetime_minutes'], true))
+            ($group === 'security' || in_array($key, ['ceisa_base_url', 'ceisa_auth_url', 'ceisa_refresh_token_url', 'ceisa_manifest_url', 'ceisa_tps_url', 'ceisa_api_key', 'ceisa_password', 'ceisa_webhook_secret', 'ai_endpoint', 'ai_api_key', 'whatsapp_meta_config', 'radar_ais_api_url', 'radar_flight_api_url', 'session_weekly_monday_reset', 'session_lifetime_minutes'], true))
             && !$actor->isSuperAdmin()
         ) {
             abort(403, 'Forbidden: Parameter keamanan & kredensial integrasi hanya boleh diubah oleh SuperAdmin / Pimpinan.');
@@ -565,9 +574,14 @@ class SettingController extends Controller implements HasMiddleware
             }
         }
 
-        if (in_array($key, ['ceisa_base_url', 'ceisa_auth_url', 'ai_endpoint', 'radar_ais_api_url', 'radar_flight_api_url'], true)) {
-            if (!is_string($val) || !OpenAiCustomsService::isSafeExternalEndpoint($val)) {
+        if (in_array($key, ['ceisa_base_url', 'ceisa_auth_url', 'ceisa_refresh_token_url', 'ceisa_manifest_url', 'ceisa_tps_url', 'ai_endpoint', 'radar_ais_api_url', 'radar_flight_api_url'], true)) {
+            if (!is_string($val) || !\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($val)) {
                 return back()->withErrors(['value' => 'URL endpoint tidak valid atau ditolak oleh proteksi SSRF.']);
+            }
+        }
+        if ($key === 'whatsapp_meta_config' && is_array($val) && !empty($val['base_url'])) {
+            if (!is_string($val['base_url']) || !\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($val['base_url'])) {
+                return back()->withErrors(['value' => 'URL base_url Meta WABA ditolak oleh proteksi SSRF.']);
             }
         }
 
@@ -684,6 +698,10 @@ class SettingController extends Controller implements HasMiddleware
                 if (!is_array($row)) {
                     continue;
                 }
+                $smtpHost = trim((string) ($row['smtp_host'] ?? ''));
+                if ($smtpHost !== '' && !\App\Services\Security\SsrfGuard::isSafeExternalHost($smtpHost)) {
+                    return back()->withInput()->withErrors(['email_accounts' => "Host SMTP [{$smtpHost}] ditolak oleh proteksi SSRF."]);
+                }
                 $row['smtp_custom'] = !empty($row['smtp_custom']);
                 $accountService->syncFromMomConfig((string) $code, $row);
             }
@@ -704,6 +722,10 @@ class SettingController extends Controller implements HasMiddleware
                 ]);
                 if (!$hasAny) {
                     continue;
+                }
+                $smtpHost = trim((string) ($validated["{$prefix}smtp_host"] ?? ''));
+                if ($smtpHost !== '' && !\App\Services\Security\SsrfGuard::isSafeExternalHost($smtpHost)) {
+                    return back()->withInput()->withErrors(["{$prefix}smtp_host" => "Host SMTP [{$smtpHost}] ditolak oleh proteksi SSRF."]);
                 }
                 $accountService->syncFromMomConfig($div, [
                     'from_address' => $validated["{$prefix}from_address"] ?? null,
@@ -768,6 +790,19 @@ class SettingController extends Controller implements HasMiddleware
             'from_address' => $request->from_address,
             'from_name' => $request->from_name,
         ];
+        if (!empty($runtimeConfig['is_custom_smtp']) && !empty($runtimeConfig['smtp_host'])) {
+            if (!\App\Services\Security\SsrfGuard::isSafeExternalHost((string) $runtimeConfig['smtp_host'])) {
+                return response()->json(['success' => false, 'message' => 'Host SMTP ditolak oleh proteksi SSRF.'], 422);
+            }
+            $storedCfg = \App\Services\DivisionMailService::getDivisionConfig((string) $request->division);
+            if (
+                !empty($storedCfg['smtp_host'])
+                && strcasecmp(trim((string) $runtimeConfig['smtp_host']), trim((string) $storedCfg['smtp_host'])) !== 0
+                && !$request->filled('smtp_password')
+            ) {
+                return response()->json(['success' => false, 'message' => 'Password SMTP wajib disertakan saat menguji host SMTP berbeda.'], 422);
+            }
+        }
         if ($request->filled('smtp_password')) {
             $runtimeConfig['smtp_password'] = $request->smtp_password;
         }
@@ -814,6 +849,15 @@ class SettingController extends Controller implements HasMiddleware
             'radar_opensky_username' => 'nullable|string|max:150',
             'radar_opensky_password' => 'nullable|string|max:150',
         ]);
+
+        foreach (['radar_ais_api_url', 'radar_flight_api_url'] as $radarField) {
+            $radarUrl = trim((string) ($validated[$radarField] ?? ''));
+            if ($radarUrl !== '' && !\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($radarUrl)) {
+                return back()->withInput()->withErrors([
+                    $radarField => 'URL Radar API tidak valid atau ditolak oleh proteksi SSRF.',
+                ]);
+            }
+        }
 
         $boolKeys = [
             'core_auto_dedup_items',

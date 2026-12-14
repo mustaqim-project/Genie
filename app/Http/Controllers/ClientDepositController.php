@@ -209,8 +209,8 @@ class ClientDepositController extends Controller implements HasMiddleware
                     if ((string) $inv->client_id !== (string) $deposit->client_id) {
                         throw new \DomainException("Pemotongan deposit ditolak: Invoice {$inv->invoice_no} bukan milik klien pemilik deposit ({$deposit->deposit_no}).");
                     }
-                    if (in_array($inv->status, ['PAID', 'VOID', 'CANCELLED'], true)) {
-                        throw new \DomainException("Pemotongan deposit ditolak: Invoice {$inv->invoice_no} sudah berstatus {$inv->status}.");
+                    if (in_array($inv->status, [ClientInvoice::STATUS_DRAFT, 'PAID', 'VOID', 'CANCELLED'], true)) {
+                        throw new \DomainException("Pemotongan deposit ditolak: Invoice {$inv->invoice_no} berstatus {$inv->status}.");
                     }
 
                     $invRemaining = $inv->sisa_tagihan_idr !== null

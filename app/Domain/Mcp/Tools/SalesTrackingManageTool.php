@@ -79,16 +79,24 @@ class SalesTrackingManageTool implements McpToolInterface
         if ($action === 'targets_summary') {
             $year = (int) ($arguments['year'] ?? now()->year);
             $month = (int) ($arguments['month'] ?? now()->month);
-            return ['success' => true, 'year' => $year, 'month' => $month, 'targets' => $service->getTargetsAndAchievements($year, $month)->toArray()];
+            $targets = $service->getTargetsAndAchievements($year, $month);
+            if ($user && !$isSalesManager) {
+                $targets = $targets->where('user_id', $user->id)->values();
+            }
+            return ['success' => true, 'year' => $year, 'month' => $month, 'targets' => $targets->toArray()];
         }
 
         if ($action === 'activity_report') {
             $start = (string) ($arguments['start_date'] ?? now()->startOfMonth()->toDateString());
             $end = (string) ($arguments['end_date'] ?? now()->toDateString());
-            return ['success' => true, 'start_date' => $start, 'end_date' => $end, 'report' => $service->getFieldActivityReport($start, $end, $arguments['sales_user_id'] ?? null)->toArray()];
+            $salesUserId = ($user && !$isSalesManager) ? $user->id : ($arguments['sales_user_id'] ?? null);
+            return ['success' => true, 'start_date' => $start, 'end_date' => $end, 'report' => $service->getFieldActivityReport($start, $end, $salesUserId)->toArray()];
         }
 
         if ($action === 'set_target') {
+            if (!$isSalesManager) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Hanya Manager/CRM Admin yang dapat menetapkan target sales.');
+            }
             $userId = (string) ($arguments['sales_user_id'] ?? '');
             if ($userId === '') {
                 return ['success' => false, 'message' => 'sales_user_id wajib diisi untuk set_target.'];

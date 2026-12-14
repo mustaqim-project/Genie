@@ -1234,9 +1234,11 @@ function emailCenterApp() {
             const ta = document.getElementById('wysiwyg_textarea_' + scope);
             if (!ed || !ta) return;
             const val = scope === 'compose' ? (this.compose.body_html || '') : (ta.value || '');
-            const stripped = val.replace(/<\s*script[\s\S]*?<\/\s*script\s*>/gi, '');
-            const hasHtmlTag = /<[a-z][\s\S]*>/i.test(stripped);
-            ed.innerHTML = hasHtmlTag ? stripped : stripped.replace(/\n/g, '<br>');
+            const hasHtmlTag = /<[a-z][\s\S]*>/i.test(val);
+            const html = hasHtmlTag
+                ? window.__sanitizeEmailHtml(val)
+                : String(val).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])).replace(/\n/g, '<br>');
+            ed.innerHTML = html;
         },
         activeAccountLabel() {
             const meta = (window.__emailAccountsMeta || {})[this.compose.account_id];
@@ -1353,15 +1355,12 @@ function emailCenterApp() {
         },
         composePreviewSrcdoc() {
             const esc = (v) => String(v || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
-            const stripDanger = (html) => String(html || '')
-                .replace(/<\s*(script|iframe|object|embed|style)\b[\s\S]*?<\/\s*\1\s*>/gi, '')
-                .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
             const hdr = this.compose.email_header && this.compose.email_header.trim() !== ''
                 ? `<div style="border-bottom:2px solid #0284c7;background:#f8fafc;padding:10px 14px;font-weight:600;color:#0f172a;white-space:pre-line;">${esc(this.compose.email_header)}</div>`
                 : '';
             const rawBody = this.compose.body_html || '';
             const cleanBody = /<[a-z][\s\S]*>/i.test(rawBody)
-                ? stripDanger(rawBody)
+                ? window.__sanitizeEmailHtml(rawBody)
                 : (rawBody ? esc(rawBody).replace(/\n/g, '<br>') : '<span style="color:#94a3b8;">(Tulis isi pesan email...)</span>');
             const ftr = this.compose.email_footer && this.compose.email_footer.trim() !== ''
                 ? `<div style="border-top:1px solid #e2e8f0;background:#f8fafc;padding:10px 14px;font-size:11px;color:#64748b;white-space:pre-line;">${esc(this.compose.email_footer)}</div>`
@@ -1371,14 +1370,49 @@ function emailCenterApp() {
     };
 }
 
+window.__sanitizeEmailHtml = function (rawHtml) {
+    try {
+        const doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
+        const blocked = new Set(['script', 'iframe', 'object', 'embed', 'style', 'link', 'meta', 'base', 'form', 'svg', 'math', 'template']);
+        const walk = (node) => {
+            Array.from(node.childNodes).forEach((child) => {
+                if (child.nodeType === 1) {
+                    const tag = child.tagName.toLowerCase();
+                    if (blocked.has(tag)) {
+                        child.remove();
+                        return;
+                    }
+                    Array.from(child.attributes).forEach((attr) => {
+                        const name = attr.name.toLowerCase();
+                        const val = String(attr.value || '').trim();
+                        if (name.startsWith('on') || name === 'srcdoc') {
+                            child.removeAttribute(attr.name);
+                        } else if ((name === 'href' || name === 'src' || name === 'action' || name === 'formaction')
+                            && (/^(?:javascript|vbscript|data\s*:\s*text\/html)/i.test(val))) {
+                            child.removeAttribute(attr.name);
+                        }
+                    });
+                    walk(child);
+                }
+            });
+        };
+        walk(doc.body);
+        return doc.body.innerHTML;
+    } catch (e) {
+        return String(rawHtml || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+    }
+};
+
 window.__printEmailMessage = function (btn) {
     try {
         const payload = JSON.parse(btn.getAttribute('data-print-email') || '{}');
         const esc = (v) => String(v || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
-        const w = window.open('', '_blank', 'width=860,height=680');
+        const safeBodyHtml = window.__sanitizeEmailHtml(payload.html || '');
+        const w = window.open('', '_blank', 'noopener,noreferrer,width=860,height=680');
         if (!w) return;
+        try { w.opener = null; } catch (e) {}
         w.document.open();
-        w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>${esc(payload.subject)}</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a;padding:24px;line-height:1.55;font-size:13px;}h1{font-size:18px;margin:0 0 10px;} .meta{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;} .meta div{margin:2px 0;} img{max-width:100%;height:auto;}</style></head><body><h1>${esc(payload.subject)}</h1><div class="meta"><div><strong>Dari:</strong> ${esc(payload.from)}</div><div><strong>Kepada:</strong> ${esc(payload.to)}</div><div><strong>Tanggal:</strong> ${esc(payload.date)}</div></div><div>${payload.html || ''}</div></body></html>`);
+        w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>${esc(payload.subject)}</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a;padding:24px;line-height:1.55;font-size:13px;}h1{font-size:18px;margin:0 0 10px;} .meta{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;} .meta div{margin:2px 0;} img{max-width:100%;height:auto;}</style></head><body><h1>${esc(payload.subject)}</h1><div class="meta"><div><strong>Dari:</strong> ${esc(payload.from)}</div><div><strong>Kepada:</strong> ${esc(payload.to)}</div><div><strong>Tanggal:</strong> ${esc(payload.date)}</div></div><div>${safeBodyHtml}</div></body></html>`);
         w.document.close();
         setTimeout(() => { w.focus(); w.print(); }, 200);
     } catch (e) {

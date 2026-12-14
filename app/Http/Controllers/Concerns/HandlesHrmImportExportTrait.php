@@ -11,6 +11,7 @@ use App\Models\Payslip;
 use App\Models\PayslipLine;
 use App\Services\Accounting\AccountingService;
 use App\Services\Hrm\TaxTerCalculatorService;
+use App\Services\Security\CsvSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +43,7 @@ trait HandlesHrmImportExportTrait
 
             Employee::with('latestContract')->orderBy('full_name')->chunk(250, function ($employees) use ($file) {
                 foreach ($employees as $emp) {
-                    fputcsv($file, [
+                    fputcsv($file, CsvSanitizer::escapeRow([
                         $emp->nik,
                         $emp->full_name,
                         $emp->position,
@@ -57,7 +58,7 @@ trait HandlesHrmImportExportTrait
                         $emp->bpjs_kes_number ?? '',
                         $emp->tax_ptkp_status ?? 'TK/0',
                         $emp->status,
-                    ]);
+                    ]));
                 }
             });
             fclose($file);
@@ -263,7 +264,7 @@ trait HandlesHrmImportExportTrait
 
             $query->chunk(500, function ($logs) use ($file) {
                 foreach ($logs as $log) {
-                    fputcsv($file, [
+                    fputcsv($file, CsvSanitizer::escapeRow([
                         $log->at?->format('H:i:s'),
                         $log->at?->format('Y-m-d'),
                         $log->employee?->nik,
@@ -275,7 +276,7 @@ trait HandlesHrmImportExportTrait
                         $log->distance_m ?? 0,
                         $log->accuracy_m ?? '-',
                         $log->valid ? 'SAH' : 'TIDAK VALID',
-                    ]);
+                    ]));
                 }
             });
             fclose($file);
@@ -306,7 +307,7 @@ trait HandlesHrmImportExportTrait
             ]);
 
             foreach ($rows as $r) {
-                fputcsv($file, [
+                fputcsv($file, CsvSanitizer::escapeRow([
                     $r['nik'],
                     $r['full_name'],
                     $r['team'],
@@ -317,7 +318,7 @@ trait HandlesHrmImportExportTrait
                     $r['field_days'],
                     $r['overtime_hours'],
                     $r['leave_days'],
-                ]);
+                ]));
             }
             fclose($file);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
@@ -433,7 +434,7 @@ trait HandlesHrmImportExportTrait
     public function exportPayrollExcel(PayrollRun $payrollRun)
     {
         $payrollRun->load('payslips.employee');
-        $filename = 'payroll_summary_' . $payrollRun->period . '.csv';
+        $filename = CsvSanitizer::sanitizeFilename('payroll_summary_' . $payrollRun->period . '.csv', 'payroll_summary.csv');
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -448,7 +449,7 @@ trait HandlesHrmImportExportTrait
             fputcsv($file, ['NIK', 'NAMA_KARYAWAN', 'JABATAN', 'BANK', 'NO_REKENING', 'TOTAL_KOTOR', 'TOTAL_POTONGAN', 'GAJI_BERSIH_THP']);
 
             foreach ($payrollRun->payslips as $slip) {
-                fputcsv($file, [
+                fputcsv($file, CsvSanitizer::escapeRow([
                     $slip->employee?->nik,
                     $slip->employee?->full_name,
                     $slip->employee?->position,
@@ -457,7 +458,7 @@ trait HandlesHrmImportExportTrait
                     (float) $slip->gross,
                     (float) $slip->deductions,
                     (float) $slip->net,
-                ]);
+                ]));
             }
             fclose($file);
         };
@@ -471,7 +472,7 @@ trait HandlesHrmImportExportTrait
     public function exportPayrollBankCsv(PayrollRun $payrollRun)
     {
         $payrollRun->load('payslips.employee');
-        $filename = 'bca_payroll_disburse_' . $payrollRun->period . '.csv';
+        $filename = CsvSanitizer::sanitizeFilename('bca_payroll_disburse_' . $payrollRun->period . '.csv', 'bca_payroll_disburse.csv');
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -487,13 +488,13 @@ trait HandlesHrmImportExportTrait
             foreach ($payrollRun->payslips as $slip) {
                 $acc = $slip->employee?->bank_account_number ?: '0000000000';
                 $name = $slip->employee?->bank_account_holder ?: $slip->employee?->full_name;
-                fputcsv($file, [
+                fputcsv($file, CsvSanitizer::escapeRow([
                     $acc,
                     $name,
                     number_format((float) $slip->net, 2, '.', ''),
                     'GAJI ' . $payrollRun->period,
                     'GENIE LOGISTICS',
-                ]);
+                ]));
             }
             fclose($file);
         };

@@ -52,11 +52,24 @@ class ProjectAndTodoManageTool implements McpToolInterface
     {
         $action = (string) ($arguments['action'] ?? 'list_projects');
 
+        $user = auth()->user();
+        $canManageProjects = $user && ($user->isSuperAdmin() || $user->hasAnyPermission(['project.manage', 'setting.manage']));
+
         if ($action === 'list_projects') {
-            return ['success' => true, 'projects' => Project::withCount('tasks')->latest()->take(30)->get()->toArray()];
+            $q = Project::withCount('tasks')->latest();
+            if ($user && !$canManageProjects && !$user->hasPermission('project.view')) {
+                $q->where(function ($sub) use ($user): void {
+                    $sub->where('manager_user_id', $user->id)
+                        ->orWhere('created_by', $user->id);
+                });
+            }
+            return ['success' => true, 'projects' => $q->take(30)->get()->toArray()];
         }
 
         if ($action === 'create_project') {
+            if ($user && !$canManageProjects && !$user->hasPermission('project.create')) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Anda tidak memiliki izin membuat proyek.');
+            }
             $project = Project::create([
                 'code' => 'PRJ-' . date('Ym') . '-' . strtoupper(substr(uniqid(), -4)),
                 'name' => (string) ($arguments['name'] ?? 'Proyek Baru'),
@@ -75,12 +88,23 @@ class ProjectAndTodoManageTool implements McpToolInterface
 
         if ($action === 'add_task') {
             $project = Project::findOrFail((string) ($arguments['project_id'] ?? ''));
+            if (
+                $user
+                && !$canManageProjects
+                && (string) $project->manager_user_id !== (string) $user->id
+                && (string) $project->created_by !== (string) $user->id
+            ) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Anda tidak memiliki hak menambah tugas pada proyek ini.');
+            }
+            $assignedTo = ($canManageProjects && !empty($arguments['assigned_to_user_id']))
+                ? (string) $arguments['assigned_to_user_id']
+                : auth()->id();
             $todo = Todo::create([
                 'title' => (string) ($arguments['title'] ?? 'Tugas Proyek'),
                 'priority' => (string) ($arguments['priority'] ?? 'MEDIUM'),
                 'status' => 'TODO',
                 'due_date' => $arguments['due_date'] ?? $project->due_date,
-                'assigned_to_user_id' => $arguments['assigned_to_user_id'] ?? auth()->id(),
+                'assigned_to_user_id' => $assignedTo,
                 'created_by_user_id' => auth()->id(),
                 'project_id' => $project->id,
                 'category' => $project->category,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AssetAssignment;
 use App\Models\Employee;
+use App\Services\Security\CsvSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -203,7 +204,7 @@ class AssetManagementController extends Controller implements HasMiddleware
 
             Asset::with('currentAssignment.employee')->orderBy('code')->chunk(250, function ($rows) use ($handle) {
                 foreach ($rows as $a) {
-                    fputcsv($handle, [
+                    fputcsv($handle, CsvSanitizer::escapeRow([
                         $a->code,
                         $a->name,
                         $a->category,
@@ -217,7 +218,7 @@ class AssetManagementController extends Controller implements HasMiddleware
                         number_format((float) $a->book_value, 2, '.', ''),
                         $a->purchase_date ? $a->purchase_date->format('Y-m-d') : '-',
                         $a->maintenance_due_date ? $a->maintenance_due_date->format('Y-m-d') : '-',
-                    ]);
+                    ]));
                 }
             });
 

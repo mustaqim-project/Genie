@@ -164,14 +164,12 @@ class VendorBillController extends Controller implements HasMiddleware
             'invoice_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
         ]);
 
-        $dupQuery = VendorBill::where('vendor_type', $request->vendor_type)
-            ->where('ref_no', trim((string) $request->ref_no))
-            ->where('status', '!=', 'REJECTED');
-        if ($request->filled('shipment_id')) {
-            $dupQuery->where('shipment_id', $request->shipment_id);
-        }
-        if ($dupQuery->exists()) {
-            $msg = "Duplikasi Tagihan Vendor: Nomor referensi {$request->ref_no} ({$request->vendor_type}) sudah tercatat di sistem.";
+        $amount = (float) $request->amount;
+        $threshold = (float) \App\Models\SystemSetting::get('finance_vendor_bill_approval_limit_idr', self::APPROVAL_THRESHOLD);
+        $needsApproval = $amount > $threshold;
+
+        if (!$needsApproval && \App\Models\AccountingPeriod::isDateLocked(now()->toDateString())) {
+            $msg = 'Pencatatan tagihan vendor auto-approved ditolak: Periode akuntansi hari ini telah DIKUNCI.';
             return $request->expectsJson()
                 ? response()->json(['message' => $msg], 422)
                 : back()->withInput()->with('error', $msg);
@@ -181,48 +179,62 @@ class VendorBillController extends Controller implements HasMiddleware
             ? $request->file('invoice_file')->store('vendor_bill_invoices', 'private')
             : null;
 
-        $amount = (float) $request->amount;
-        $threshold = (float) \App\Models\SystemSetting::get('finance_vendor_bill_approval_limit_idr', self::APPROVAL_THRESHOLD);
-        $needsApproval = $amount > $threshold;
-        $status = $needsApproval ? 'PENDING' : 'APPROVED';
-        $approvedById = $needsApproval ? null : auth()->id();
+        try {
+            $bill = DB::transaction(function () use ($request, $amount, $needsApproval, $threshold, $invoiceFilePath) {
+                $dupQuery = VendorBill::where('vendor_type', $request->vendor_type)
+                    ->where('ref_no', trim((string) $request->ref_no))
+                    ->where('status', '!=', 'REJECTED');
+                if ($request->filled('shipment_id')) {
+                    $dupQuery->where('shipment_id', $request->shipment_id);
+                }
+                if ($dupQuery->lockForUpdate()->exists()) {
+                    throw new \DomainException("Duplikasi Tagihan Vendor: Nomor referensi {$request->ref_no} ({$request->vendor_type}) sudah tercatat di sistem.");
+                }
 
-        $bill = VendorBill::create([
-            'vendor_type' => $request->vendor_type,
-            'shipment_id' => $request->shipment_id,
-            'created_by_user_id' => auth()->id(),
-            'ref_no' => trim((string) $request->ref_no),
-            'invoice_file_path' => $invoiceFilePath,
-            'amount' => $amount,
-            'paid_amount_idr' => 0,
-            'due_date' => $request->due_date,
-            'status' => $status,
-            'approved_by_id' => $approvedById,
-        ]);
+                $status = $needsApproval ? 'PENDING' : 'APPROVED';
+                $approvedById = $needsApproval ? null : auth()->id();
 
-        if ($needsApproval) {
-            Approval::create([
-                'object_type' => VendorBill::class,
-                'object_id' => $bill->id,
-                'module' => 'FINANCE_AP',
-                'requester_id' => auth()->id(),
-                'shipment_id' => $bill->shipment_id,
-                'amount' => $amount,
-                'priority' => $amount > 50000000 ? 'HIGH' : 'NORMAL',
-                'step' => 1,
-                'approver_role' => 'R-OWN',
-                'status' => 'PENDING',
-                'reason' => 'Tagihan melebihi limit otorisasi AP Rp ' . number_format($threshold, 0, ',', '.'),
-            ]);
+                $bill = VendorBill::create([
+                    'vendor_type' => $request->vendor_type,
+                    'shipment_id' => $request->shipment_id,
+                    'created_by_user_id' => auth()->id(),
+                    'ref_no' => trim((string) $request->ref_no),
+                    'invoice_file_path' => $invoiceFilePath,
+                    'amount' => $amount,
+                    'paid_amount_idr' => 0,
+                    'due_date' => $request->due_date,
+                    'status' => $status,
+                    'approved_by_id' => $approvedById,
+                ]);
 
-            return back()->with('success', "Tagihan vendor {$bill->ref_no} sebesar Rp " . number_format($amount, 0, ',', '.') . " berhasil diajukan dan membutuhkan persetujuan Pimpinan (R-OWN).");
+                if ($needsApproval) {
+                    Approval::create([
+                        'object_type' => VendorBill::class,
+                        'object_id' => $bill->id,
+                        'module' => 'FINANCE_AP',
+                        'requester_id' => auth()->id(),
+                        'shipment_id' => $bill->shipment_id,
+                        'amount' => $amount,
+                        'priority' => $amount > 50000000 ? 'HIGH' : 'NORMAL',
+                        'step' => 1,
+                        'approver_role' => 'R-OWN',
+                        'status' => 'PENDING',
+                        'reason' => 'Tagihan melebihi limit otorisasi AP Rp ' . number_format($threshold, 0, ',', '.'),
+                    ]);
+                } else {
+                    app(\App\Services\Accounting\AccountingService::class)->recordVendorBillApproved($bill, auth()->id());
+                }
+
+                return $bill;
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->withInput()->with('error', $e->getMessage());
         }
 
-        // Auto-journal untuk tagihan yang langsung approved (di bawah limit)
-        try {
-            app(\App\Services\Accounting\AccountingService::class)->recordVendorBillApproved($bill, auth()->id());
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Gagal auto-journal vendor bill: " . $e->getMessage());
+        if ($needsApproval) {
+            return back()->with('success', "Tagihan vendor {$bill->ref_no} sebesar Rp " . number_format($amount, 0, ',', '.') . " berhasil diajukan dan membutuhkan persetujuan Pimpinan (R-OWN).");
         }
 
         return back()->with('success', "Tagihan vendor {$bill->ref_no} sebesar Rp " . number_format($amount, 0, ',', '.') . " berhasil dicatat dan siap diproses pembayaran.");

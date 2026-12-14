@@ -67,67 +67,80 @@ class AccountingGovernanceController extends Controller implements HasMiddleware
             return back()->with('error', "Penyusutan ditolak: Periode akuntansi {$periodYm} telah DIKUNCI.");
         }
 
-        $assets = Asset::where('category', '!=', 'LAND')
-            ->where('purchase_value', '>', 0)
-            ->get();
-
         $posted = 0;
-        DB::transaction(function () use ($assets, $periodYm, $entryDate, $request, &$posted) {
-            foreach ($assets as $asset) {
-                if (AssetDepreciationLog::where('asset_id', $asset->id)->where('period_ym', $periodYm)->exists()) {
-                    continue;
+        try {
+            DB::transaction(function () use ($periodYm, $entryDate, $request, &$posted) {
+                if (\App\Models\AccountingPeriod::isDateLocked($entryDate)) {
+                    throw new \DomainException("Penyusutan ditolak: Periode akuntansi {$periodYm} telah DIKUNCI.");
                 }
 
-                $cost = (float) $asset->purchase_value + (float) ($asset->valuation_adjustment_idr ?? 0);
-                $salvage = (float) ($asset->salvage_value ?? 0);
-                $lifeYears = max(1, (int) ($asset->useful_life_years ?? 5));
-                $totalMonths = $lifeYears * 12;
-                $priorAccum = (float) AssetDepreciationLog::where('asset_id', $asset->id)->sum('depreciation_amount_idr');
-                $bookBefore = max($salvage, $cost - $priorAccum);
+                $assets = Asset::where('category', '!=', 'LAND')
+                    ->where('purchase_value', '>', 0)
+                    ->whereNotIn('status', ['DISPOSED', 'SOLD', 'RETIRED'])
+                    ->lockForUpdate()
+                    ->get();
 
-                if ($bookBefore <= $salvage) {
-                    continue;
+                foreach ($assets as $asset) {
+                    if ($asset->purchase_date && $asset->purchase_date->toDateString() > $entryDate) {
+                        continue;
+                    }
+                    if (AssetDepreciationLog::where('asset_id', $asset->id)->where('period_ym', $periodYm)->exists()) {
+                        continue;
+                    }
+
+                    $cost = (float) $asset->purchase_value + (float) ($asset->valuation_adjustment_idr ?? 0);
+                    $salvage = (float) ($asset->salvage_value ?? 0);
+                    $lifeYears = max(1, (int) ($asset->useful_life_years ?? 5));
+                    $totalMonths = $lifeYears * 12;
+                    $priorAccum = (float) AssetDepreciationLog::where('asset_id', $asset->id)->sum('depreciation_amount_idr');
+                    $bookBefore = max($salvage, $cost - $priorAccum);
+
+                    if ($bookBefore <= $salvage) {
+                        continue;
+                    }
+
+                    $method = strtoupper((string) ($asset->depreciation_method ?? 'STRAIGHT_LINE'));
+                    if ($method === 'DECLINING_BALANCE') {
+                        $monthlyRate = (2.0 / $lifeYears) / 12.0;
+                        $monthlyDep = round($bookBefore * $monthlyRate, 2);
+                    } else {
+                        $monthlyDep = round(max(0, ($cost - $salvage) / $totalMonths), 2);
+                    }
+
+                    $monthlyDep = min($monthlyDep, max(0.0, $bookBefore - $salvage));
+                    if ($monthlyDep <= 0) {
+                        continue;
+                    }
+
+                    $newAccum = $priorAccum + $monthlyDep;
+                    $bookAfter = max($salvage, $cost - $newAccum);
+
+                    $log = AssetDepreciationLog::create([
+                        'asset_id' => $asset->id,
+                        'period_ym' => $periodYm,
+                        'method' => $method,
+                        'depreciation_amount_idr' => $monthlyDep,
+                        'accumulated_depreciation_idr' => $newAccum,
+                        'book_value_after_idr' => $bookAfter,
+                        'created_by_user_id' => $request->user()?->id,
+                    ]);
+
+                    $journal = app(\App\Services\Accounting\AccountingService::class)->recordAssetDepreciation(
+                        $log,
+                        $asset,
+                        $entryDate,
+                        $request->user()?->id
+                    );
+                    if ($journal) {
+                        $log->update(['journal_entry_id' => $journal->id]);
+                    }
+
+                    $posted++;
                 }
-
-                $method = strtoupper((string) ($asset->depreciation_method ?? 'STRAIGHT_LINE'));
-                if ($method === 'DECLINING_BALANCE') {
-                    $monthlyRate = (2.0 / $lifeYears) / 12.0;
-                    $monthlyDep = round($bookBefore * $monthlyRate, 2);
-                } else {
-                    $monthlyDep = round(max(0, ($cost - $salvage) / $totalMonths), 2);
-                }
-
-                $monthlyDep = min($monthlyDep, max(0.0, $bookBefore - $salvage));
-                if ($monthlyDep <= 0) {
-                    continue;
-                }
-
-                $newAccum = $priorAccum + $monthlyDep;
-                $bookAfter = max($salvage, $cost - $newAccum);
-
-                $log = AssetDepreciationLog::create([
-                    'asset_id' => $asset->id,
-                    'period_ym' => $periodYm,
-                    'method' => $method,
-                    'depreciation_amount_idr' => $monthlyDep,
-                    'accumulated_depreciation_idr' => $newAccum,
-                    'book_value_after_idr' => $bookAfter,
-                    'created_by_user_id' => $request->user()?->id,
-                ]);
-
-                $journal = app(\App\Services\Accounting\AccountingService::class)->recordAssetDepreciation(
-                    $log,
-                    $asset,
-                    $entryDate,
-                    $request->user()?->id
-                );
-                if ($journal) {
-                    $log->update(['journal_entry_id' => $journal->id]);
-                }
-
-                $posted++;
-            }
-        });
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Penyusutan berkala periode {$periodYm} selesai dijalankan & dijurnal untuk {$posted} aset perusahaan.");
     }

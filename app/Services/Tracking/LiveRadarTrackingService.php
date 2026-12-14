@@ -1300,10 +1300,16 @@ class LiveRadarTrackingService
             return null;
         }
 
+        if (!\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($aisUrl)) {
+            Log::warning('Maritime AIS API URL blocked by SSRF guard.');
+            return null;
+        }
+
         try {
             $timeout = max(2, (int) config('services.radar.timeout', 6));
             $params = [];
-            $request = Http::timeout($timeout)->withHeaders(['Accept' => 'application/json']);
+            $request = Http::timeout($timeout)
+                ->withHeaders(['Accept' => 'application/json']);
 
             if ($provider === 'datalastic') {
                 $params['api-key'] = $aisKey;
@@ -1519,6 +1525,11 @@ class LiveRadarTrackingService
             return null;
         }
 
+        if (!\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($url)) {
+            Log::warning('Flight Status API URL blocked by SSRF guard.');
+            return null;
+        }
+
         $cleanIata = strtoupper(str_replace([' ', '-'], '', $flightIataRaw ?: $callsign));
         if ($cleanIata === '') {
             return null;
@@ -1531,7 +1542,8 @@ class LiveRadarTrackingService
                 ? ['access_key' => $key, 'flight_iata' => $cleanIata]
                 : ['api_key' => $key, 'flight_iata' => $cleanIata];
 
-            $response = Http::timeout($timeout)->get($url, $params);
+            $response = Http::timeout($timeout)
+                ->get($url, $params);
             if (!$response->successful()) {
                 return null;
             }

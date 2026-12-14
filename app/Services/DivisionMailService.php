@@ -112,6 +112,9 @@ class DivisionMailService
         }
 
         if (!empty($cfg['is_custom_smtp']) && !empty($cfg['smtp_host']) && !empty($cfg['smtp_username'])) {
+            if (!\App\Services\Security\SsrfGuard::isSafeExternalHost((string) $cfg['smtp_host'])) {
+                throw new \RuntimeException('Host SMTP ditolak oleh proteksi SSRF.');
+            }
             $encryption = $cfg['smtp_encryption'] ?? 'tls';
             if ($encryption === 'none' || $encryption === 'null' || empty($encryption)) {
                 $encryption = null;

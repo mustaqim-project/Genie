@@ -187,6 +187,13 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         $validated['client_id'] = $resolvedClientId;
 
         $invDate = $validated['tanggal'] ?? now()->toDateString();
+        if ($enforceDocBlocking && AccountingPeriod::isDateLocked($invDate)) {
+            $msg = "Penerbitan Invoice ditolak: Tanggal [{$invDate}] berada pada periode akuntansi yang telah DIKUNCI.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->withInput()->with('error', $msg);
+        }
+
         $ppnRatePct = \App\Models\TaxRule::activeRate('PPN_JASA', $invDate, (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1));
         $pphType = $validated['pph_type'] ?? 'NONE';
         $pphRatePct = match ($pphType) {
@@ -238,9 +245,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         $dppJasa = $invoiceType === ClientInvoice::TYPE_REMBES ? 0.0 : ($pelayaran + $jasaPpjk + $trucking);
         $ppnJasa = $invoiceType === ClientInvoice::TYPE_REMBES
             ? 0.0
-            : ((isset($validated['ppn_jasa_idr']) && $validated['ppn_jasa_idr'] !== null && $validated['ppn_jasa_idr'] !== '')
-                ? (float) $validated['ppn_jasa_idr']
-                : round($dppJasa * ($ppnRatePct / 100), 2));
+            : round($dppJasa * ($ppnRatePct / 100), 2);
         $pphAmount = $dppJasa > 0 && $pphRatePct > 0 ? round($dppJasa * ($pphRatePct / 100), 2) : 0.0;
         $totalTagihan = $subtotal + $ppnJasa;
 
@@ -320,14 +325,10 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         }
     }
 
-    protected function dispatchInvoiceIssuedEffects(ClientInvoice $invoice): void
+    protected function dispatchInvoiceIssuedEffects(ClientInvoice $invoice, bool $postJournal = true): void
     {
-        if ((float) $invoice->total_tagihan_idr > 0) {
-            try {
-                app(AccountingService::class)->recordClientInvoiceIssued($invoice, auth()->id());
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning("Gagal auto-journal invoice manual: " . $e->getMessage());
-            }
+        if ($postJournal && !$invoice->isDraft() && (float) $invoice->total_tagihan_idr > 0) {
+            app(AccountingService::class)->recordClientInvoiceIssued($invoice, auth()->id());
         }
 
         try {
@@ -443,56 +444,66 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             $proofPath = $request->file('proof_file')->store('invoices/proofs', 'private');
         }
 
-        $invoice = DB::transaction(function () use ($prepared, $proofPath, $isDraft) {
-            $v = $prepared['validated'];
-            $invoice = ClientInvoice::create([
-                'invoice_no' => ClientInvoice::generateInvoiceNo(),
-                'invoice_type' => $prepared['invoiceType'],
-                'shipment_id' => $v['shipment_id'] ?? null,
-                'client_id' => $v['client_id'],
-                'tanggal' => $v['tanggal'],
-                'jatuh_tempo' => $v['jatuh_tempo'],
-                'talangan_pabean_idr' => $prepared['talangan'],
-                'biaya_pelayaran_idr' => $prepared['pelayaran'],
-                'jasa_ppjk_idr' => $prepared['jasaPpjk'],
-                'biaya_trucking_idr' => $prepared['trucking'],
-                'subtotal_idr' => $prepared['subtotal'],
-                'hpp_idr' => $prepared['hppTotal'],
-                'ppn_jasa_idr' => $prepared['ppnJasa'],
-                'ppn_rate_pct' => $prepared['invoiceType'] === ClientInvoice::TYPE_REMBES ? 0 : $prepared['ppnRatePct'],
-                'pph_type' => $prepared['pphType'] !== 'NONE' ? $prepared['pphType'] : null,
-                'pph_rate_pct' => $prepared['pphRatePct'],
-                'pph_amount_idr' => $prepared['pphAmount'],
-                'total_tagihan_idr' => $prepared['totalTagihan'],
-                'deposit_deducted_idr' => 0,
-                'sisa_tagihan_idr' => $prepared['totalTagihan'],
-                'paid_amount_idr' => 0,
-                'status' => $isDraft ? ClientInvoice::STATUS_DRAFT : ClientInvoice::STATUS_UNPAID,
-                'catatan_pembayaran' => $v['catatan'] ?? null,
-                'proof_file_path' => $proofPath,
-                'created_by_user_id' => auth()->id(),
-            ]);
+        try {
+            $invoice = DB::transaction(function () use ($prepared, $proofPath, $isDraft) {
+                $v = $prepared['validated'];
+                $invoice = ClientInvoice::create([
+                    'invoice_no' => ClientInvoice::generateInvoiceNo(),
+                    'invoice_type' => $prepared['invoiceType'],
+                    'shipment_id' => $v['shipment_id'] ?? null,
+                    'client_id' => $v['client_id'],
+                    'tanggal' => $v['tanggal'],
+                    'jatuh_tempo' => $v['jatuh_tempo'],
+                    'talangan_pabean_idr' => $prepared['talangan'],
+                    'biaya_pelayaran_idr' => $prepared['pelayaran'],
+                    'jasa_ppjk_idr' => $prepared['jasaPpjk'],
+                    'biaya_trucking_idr' => $prepared['trucking'],
+                    'subtotal_idr' => $prepared['subtotal'],
+                    'hpp_idr' => $prepared['hppTotal'],
+                    'ppn_jasa_idr' => $prepared['ppnJasa'],
+                    'ppn_rate_pct' => $prepared['invoiceType'] === ClientInvoice::TYPE_REMBES ? 0 : $prepared['ppnRatePct'],
+                    'pph_type' => $prepared['pphType'] !== 'NONE' ? $prepared['pphType'] : null,
+                    'pph_rate_pct' => $prepared['pphRatePct'],
+                    'pph_amount_idr' => $prepared['pphAmount'],
+                    'total_tagihan_idr' => $prepared['totalTagihan'],
+                    'deposit_deducted_idr' => 0,
+                    'sisa_tagihan_idr' => $prepared['totalTagihan'],
+                    'paid_amount_idr' => 0,
+                    'status' => $isDraft ? ClientInvoice::STATUS_DRAFT : ClientInvoice::STATUS_UNPAID,
+                    'catatan_pembayaran' => $v['catatan'] ?? null,
+                    'proof_file_path' => $proofPath,
+                    'created_by_user_id' => auth()->id(),
+                ]);
 
-            $this->syncInvoiceLines(
-                $invoice,
-                $prepared['invoiceType'],
-                $prepared['rawItems'],
-                $prepared['talangan'],
-                $prepared['pelayaran'],
-                $prepared['jasaPpjk'],
-                $prepared['trucking'],
-                $prepared['hppTotal']
-            );
+                $this->syncInvoiceLines(
+                    $invoice,
+                    $prepared['invoiceType'],
+                    $prepared['rawItems'],
+                    $prepared['talangan'],
+                    $prepared['pelayaran'],
+                    $prepared['jasaPpjk'],
+                    $prepared['trucking'],
+                    $prepared['hppTotal']
+                );
 
-            return $invoice;
-        });
+                if (!$isDraft && (float) $invoice->total_tagihan_idr > 0) {
+                    app(AccountingService::class)->recordClientInvoiceIssued($invoice, auth()->id());
+                }
+
+                return $invoice;
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->withInput()->with('error', $e->getMessage());
+        }
 
         if ($isDraft) {
             return redirect()->route('finance.invoices.edit', $invoice->id)
                 ->with('success', "Draft Invoice {$invoice->invoice_no} berhasil disimpan. Anda dapat melanjutkan edit atau menerbitkan invoice kapan saja.");
         }
 
-        $this->dispatchInvoiceIssuedEffects($invoice);
+        $this->dispatchInvoiceIssuedEffects($invoice, false);
 
         return redirect()->route('finance.invoices.show', $invoice->id)
             ->with('success', "Invoice Penagihan Klien {$invoice->invoice_no} berhasil diterbitkan.");
@@ -526,48 +537,58 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             $proofPath = $request->file('proof_file')->store('invoices/proofs', 'private');
         }
 
-        DB::transaction(function () use ($invoice, $prepared, $proofPath, $isIssuing) {
-            $v = $prepared['validated'];
-            $invoice->update([
-                'invoice_type' => $prepared['invoiceType'],
-                'shipment_id' => $v['shipment_id'] ?? null,
-                'client_id' => $v['client_id'],
-                'tanggal' => $v['tanggal'],
-                'jatuh_tempo' => $v['jatuh_tempo'],
-                'talangan_pabean_idr' => $prepared['talangan'],
-                'biaya_pelayaran_idr' => $prepared['pelayaran'],
-                'jasa_ppjk_idr' => $prepared['jasaPpjk'],
-                'biaya_trucking_idr' => $prepared['trucking'],
-                'subtotal_idr' => $prepared['subtotal'],
-                'hpp_idr' => $prepared['hppTotal'],
-                'ppn_jasa_idr' => $prepared['ppnJasa'],
-                'ppn_rate_pct' => $prepared['invoiceType'] === ClientInvoice::TYPE_REMBES ? 0 : $prepared['ppnRatePct'],
-                'pph_type' => $prepared['pphType'] !== 'NONE' ? $prepared['pphType'] : null,
-                'pph_rate_pct' => $prepared['pphRatePct'],
-                'pph_amount_idr' => $prepared['pphAmount'],
-                'total_tagihan_idr' => $prepared['totalTagihan'],
-                'sisa_tagihan_idr' => $prepared['totalTagihan'],
-                'status' => $isIssuing ? ClientInvoice::STATUS_UNPAID : ClientInvoice::STATUS_DRAFT,
-                'catatan_pembayaran' => $v['catatan'] ?? null,
-                'proof_file_path' => $proofPath,
-            ]);
+        try {
+            DB::transaction(function () use ($invoice, $prepared, $proofPath, $isIssuing) {
+                $v = $prepared['validated'];
+                $invoice->update([
+                    'invoice_type' => $prepared['invoiceType'],
+                    'shipment_id' => $v['shipment_id'] ?? null,
+                    'client_id' => $v['client_id'],
+                    'tanggal' => $v['tanggal'],
+                    'jatuh_tempo' => $v['jatuh_tempo'],
+                    'talangan_pabean_idr' => $prepared['talangan'],
+                    'biaya_pelayaran_idr' => $prepared['pelayaran'],
+                    'jasa_ppjk_idr' => $prepared['jasaPpjk'],
+                    'biaya_trucking_idr' => $prepared['trucking'],
+                    'subtotal_idr' => $prepared['subtotal'],
+                    'hpp_idr' => $prepared['hppTotal'],
+                    'ppn_jasa_idr' => $prepared['ppnJasa'],
+                    'ppn_rate_pct' => $prepared['invoiceType'] === ClientInvoice::TYPE_REMBES ? 0 : $prepared['ppnRatePct'],
+                    'pph_type' => $prepared['pphType'] !== 'NONE' ? $prepared['pphType'] : null,
+                    'pph_rate_pct' => $prepared['pphRatePct'],
+                    'pph_amount_idr' => $prepared['pphAmount'],
+                    'total_tagihan_idr' => $prepared['totalTagihan'],
+                    'sisa_tagihan_idr' => $prepared['totalTagihan'],
+                    'status' => $isIssuing ? ClientInvoice::STATUS_UNPAID : ClientInvoice::STATUS_DRAFT,
+                    'catatan_pembayaran' => $v['catatan'] ?? null,
+                    'proof_file_path' => $proofPath,
+                ]);
 
-            $this->syncInvoiceLines(
-                $invoice,
-                $prepared['invoiceType'],
-                $prepared['rawItems'],
-                $prepared['talangan'],
-                $prepared['pelayaran'],
-                $prepared['jasaPpjk'],
-                $prepared['trucking'],
-                $prepared['hppTotal']
-            );
-        });
+                $this->syncInvoiceLines(
+                    $invoice,
+                    $prepared['invoiceType'],
+                    $prepared['rawItems'],
+                    $prepared['talangan'],
+                    $prepared['pelayaran'],
+                    $prepared['jasaPpjk'],
+                    $prepared['trucking'],
+                    $prepared['hppTotal']
+                );
+
+                if ($isIssuing && (float) $invoice->total_tagihan_idr > 0) {
+                    app(AccountingService::class)->recordClientInvoiceIssued($invoice, auth()->id());
+                }
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->withInput()->with('error', $e->getMessage());
+        }
 
         $invoice->refresh();
 
         if ($isIssuing) {
-            $this->dispatchInvoiceIssuedEffects($invoice);
+            $this->dispatchInvoiceIssuedEffects($invoice, false);
             return redirect()->route('finance.invoices.show', $invoice->id)
                 ->with('success', "Invoice {$invoice->invoice_no} berhasil diterbitkan dari Draft.");
         }
@@ -597,14 +618,32 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 ->with('error', 'Tambahkan minimal satu item tagihan sebelum menerbitkan invoice.');
         }
 
-        DB::transaction(function () use ($invoice) {
-            $invoice->update([
-                'status' => ClientInvoice::STATUS_UNPAID,
-                'sisa_tagihan_idr' => (float) $invoice->total_tagihan_idr,
-            ]);
-        });
+        $invDate = $invoice->tanggal ? $invoice->tanggal->format('Y-m-d') : now()->toDateString();
+        if (AccountingPeriod::isDateLocked($invDate)) {
+            return back()->with('error', "Penerbitan invoice ditolak: Tanggal [{$invDate}] berada pada periode akuntansi yang telah DIKUNCI.");
+        }
 
-        $this->dispatchInvoiceIssuedEffects($invoice->fresh());
+        try {
+            $published = DB::transaction(function () use ($invoice) {
+                $locked = ClientInvoice::with('lines')->lockForUpdate()->findOrFail($invoice->id);
+                if (!$locked->isDraft()) {
+                    throw new \DomainException("Invoice {$locked->invoice_no} sudah berstatus {$locked->status}.");
+                }
+                $locked->update([
+                    'status' => ClientInvoice::STATUS_UNPAID,
+                    'sisa_tagihan_idr' => (float) $locked->total_tagihan_idr,
+                ]);
+                if ((float) $locked->total_tagihan_idr > 0) {
+                    app(AccountingService::class)->recordClientInvoiceIssued($locked, auth()->id());
+                }
+
+                return $locked;
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $this->dispatchInvoiceIssuedEffects($published->fresh(), false);
 
         return redirect()->route('finance.invoices.show', $invoice->id)
             ->with('success', "Invoice {$invoice->invoice_no} berhasil diterbitkan.");
@@ -792,8 +831,14 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     public function addItem(Request $request, string $id)
     {
         $invoice = ClientInvoice::with('lines')->findOrFail($id);
+        Gate::authorize('update', $invoice);
         if (!$invoice->isEditableBeforePayment()) {
             $msg = 'Invoice ini sudah memiliki pembayaran/potongan deposit sehingga item tidak dapat diubah langsung. Gunakan mekanisme Revisi Invoice.';
+            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+        $invDate = $invoice->tanggal ? $invoice->tanggal->format('Y-m-d') : now()->toDateString();
+        if (!$invoice->isDraft() && AccountingPeriod::isDateLocked($invDate)) {
+            $msg = "Perubahan item ditolak: Tanggal invoice [{$invDate}] berada pada periode akuntansi yang telah DIKUNCI.";
             return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
         }
 
@@ -810,25 +855,35 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 'items.*.cost_item_id' => 'nullable|uuid|exists:cost_items,id',
             ]);
 
-            foreach ($validatedBulk['items'] as $row) {
-                $qty = (float) ($row['qty'] ?? 1);
-                $unit = (float) $row['unit_price_idr'];
-                $kind = $invoice->isRembes() ? 'REMBES' : ($row['line_kind'] ?? 'JASA');
+            try {
+                DB::transaction(function () use ($id, $validatedBulk) {
+                    $locked = ClientInvoice::lockForUpdate()->findOrFail($id);
+                    if (!$locked->isEditableBeforePayment()) {
+                        throw new \DomainException('Invoice sudah memiliki pembayaran sehingga item tidak dapat diubah.');
+                    }
+                    foreach ($validatedBulk['items'] as $row) {
+                        $qty = (float) ($row['qty'] ?? 1);
+                        $unit = (float) $row['unit_price_idr'];
+                        $kind = $locked->isRembes() ? 'REMBES' : ($row['line_kind'] ?? 'JASA');
 
-                ClientInvoiceLine::create([
-                    'invoice_id' => $invoice->id,
-                    'description' => $row['description'],
-                    'line_kind' => $kind,
-                    'qty' => $qty,
-                    'unit' => trim((string) ($row['unit'] ?? '')) ?: null,
-                    'unit_price_idr' => $unit,
-                    'hpp_idr' => (float) ($row['hpp_idr'] ?? 0),
-                    'amount' => round($qty * $unit, 2),
-                    'cost_item_id' => $row['cost_item_id'] ?? null,
-                ]);
+                        ClientInvoiceLine::create([
+                            'invoice_id' => $locked->id,
+                            'description' => $row['description'],
+                            'line_kind' => $kind,
+                            'qty' => $qty,
+                            'unit' => trim((string) ($row['unit'] ?? '')) ?: null,
+                            'unit_price_idr' => $unit,
+                            'hpp_idr' => (float) ($row['hpp_idr'] ?? 0),
+                            'amount' => round($qty * $unit, 2),
+                            'cost_item_id' => $row['cost_item_id'] ?? null,
+                        ]);
+                    }
+                    $this->recalculateInvoiceTotals($locked->fresh('lines.costItem'));
+                });
+            } catch (\DomainException $e) {
+                return $request->expectsJson() ? response()->json(['message' => $e->getMessage()], 422) : back()->with('error', $e->getMessage());
             }
 
-            $this->recalculateInvoiceTotals($invoice->fresh('lines.costItem'));
             $addedCount = count($validatedBulk['items']);
 
             return back()->with('success', "{$addedCount} item tagihan berhasil ditambahkan ke invoice dan total dikalkulasi ulang.");
@@ -844,23 +899,33 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'cost_item_id' => 'nullable|uuid|exists:cost_items,id',
         ]);
 
-        $qty = (float) ($validated['qty'] ?? 1);
-        $unit = (float) $validated['unit_price_idr'];
-        $kind = $invoice->isRembes() ? 'REMBES' : ($validated['line_kind'] ?? 'JASA');
+        try {
+            DB::transaction(function () use ($id, $validated) {
+                $locked = ClientInvoice::lockForUpdate()->findOrFail($id);
+                if (!$locked->isEditableBeforePayment()) {
+                    throw new \DomainException('Invoice sudah memiliki pembayaran sehingga item tidak dapat diubah.');
+                }
+                $qty = (float) ($validated['qty'] ?? 1);
+                $unit = (float) $validated['unit_price_idr'];
+                $kind = $locked->isRembes() ? 'REMBES' : ($validated['line_kind'] ?? 'JASA');
 
-        ClientInvoiceLine::create([
-            'invoice_id' => $invoice->id,
-            'description' => $validated['description'],
-            'line_kind' => $kind,
-            'qty' => $qty,
-            'unit' => trim((string) ($validated['unit'] ?? '')) ?: null,
-            'unit_price_idr' => $unit,
-            'hpp_idr' => (float) ($validated['hpp_idr'] ?? 0),
-            'amount' => round($qty * $unit, 2),
-            'cost_item_id' => $validated['cost_item_id'] ?? null,
-        ]);
+                ClientInvoiceLine::create([
+                    'invoice_id' => $locked->id,
+                    'description' => $validated['description'],
+                    'line_kind' => $kind,
+                    'qty' => $qty,
+                    'unit' => trim((string) ($validated['unit'] ?? '')) ?: null,
+                    'unit_price_idr' => $unit,
+                    'hpp_idr' => (float) ($validated['hpp_idr'] ?? 0),
+                    'amount' => round($qty * $unit, 2),
+                    'cost_item_id' => $validated['cost_item_id'] ?? null,
+                ]);
 
-        $this->recalculateInvoiceTotals($invoice->fresh('lines.costItem'));
+                $this->recalculateInvoiceTotals($locked->fresh('lines.costItem'));
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson() ? response()->json(['message' => $e->getMessage()], 422) : back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', 'Item invoice berhasil ditambahkan dan total telah dikalkulasi ulang.');
     }
@@ -871,8 +936,14 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     public function updateItem(Request $request, string $id, string $lineId)
     {
         $invoice = ClientInvoice::findOrFail($id);
+        Gate::authorize('update', $invoice);
         if (!$invoice->isEditableBeforePayment()) {
             $msg = 'Invoice sudah memiliki pembayaran sehingga item tidak boleh diubah langsung. Gunakan Revisi Invoice.';
+            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+        $invDate = $invoice->tanggal ? $invoice->tanggal->format('Y-m-d') : now()->toDateString();
+        if (!$invoice->isDraft() && AccountingPeriod::isDateLocked($invDate)) {
+            $msg = "Perubahan item ditolak: Tanggal invoice [{$invDate}] berada pada periode akuntansi yang telah DIKUNCI.";
             return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
         }
 
@@ -886,21 +957,32 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'hpp_idr' => 'nullable|numeric|min:0',
         ]);
 
-        $qty = (float) ($validated['qty'] ?? 1);
-        $unit = (float) $validated['unit_price_idr'];
-        $kind = $invoice->isRembes() ? 'REMBES' : ($validated['line_kind'] ?? $line->line_kind ?? 'JASA');
+        try {
+            DB::transaction(function () use ($id, $lineId, $validated) {
+                $locked = ClientInvoice::lockForUpdate()->findOrFail($id);
+                if (!$locked->isEditableBeforePayment()) {
+                    throw new \DomainException('Invoice sudah memiliki pembayaran sehingga item tidak boleh diubah.');
+                }
+                $line = ClientInvoiceLine::where('invoice_id', $locked->id)->findOrFail($lineId);
+                $qty = (float) ($validated['qty'] ?? 1);
+                $unit = (float) $validated['unit_price_idr'];
+                $kind = $locked->isRembes() ? 'REMBES' : ($validated['line_kind'] ?? $line->line_kind ?? 'JASA');
 
-        $line->update([
-            'description' => $validated['description'],
-            'line_kind' => $kind,
-            'qty' => $qty,
-            'unit' => array_key_exists('unit', $validated) ? (trim((string) $validated['unit']) ?: null) : $line->unit,
-            'unit_price_idr' => $unit,
-            'hpp_idr' => (float) ($validated['hpp_idr'] ?? $line->hpp_idr ?? 0),
-            'amount' => round($qty * $unit, 2),
-        ]);
+                $line->update([
+                    'description' => $validated['description'],
+                    'line_kind' => $kind,
+                    'qty' => $qty,
+                    'unit' => array_key_exists('unit', $validated) ? (trim((string) $validated['unit']) ?: null) : $line->unit,
+                    'unit_price_idr' => $unit,
+                    'hpp_idr' => (float) ($validated['hpp_idr'] ?? $line->hpp_idr ?? 0),
+                    'amount' => round($qty * $unit, 2),
+                ]);
 
-        $this->recalculateInvoiceTotals($invoice->fresh('lines.costItem'));
+                $this->recalculateInvoiceTotals($locked->fresh('lines.costItem'));
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson() ? response()->json(['message' => $e->getMessage()], 422) : back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', 'Item invoice berhasil diperbarui.');
     }
@@ -911,13 +993,29 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     public function deleteItem(Request $request, string $id, string $lineId)
     {
         $invoice = ClientInvoice::findOrFail($id);
+        Gate::authorize('update', $invoice);
         if (!$invoice->isEditableBeforePayment()) {
             $msg = 'Invoice sudah memiliki pembayaran sehingga item tidak dapat dihapus. Gunakan Revisi Invoice.';
             return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
         }
+        $invDate = $invoice->tanggal ? $invoice->tanggal->format('Y-m-d') : now()->toDateString();
+        if (!$invoice->isDraft() && AccountingPeriod::isDateLocked($invDate)) {
+            $msg = "Penghapusan item ditolak: Tanggal invoice [{$invDate}] berada pada periode akuntansi yang telah DIKUNCI.";
+            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
 
-        ClientInvoiceLine::where('invoice_id', $invoice->id)->where('id', $lineId)->delete();
-        $this->recalculateInvoiceTotals($invoice->fresh('lines.costItem'));
+        try {
+            DB::transaction(function () use ($id, $lineId) {
+                $locked = ClientInvoice::lockForUpdate()->findOrFail($id);
+                if (!$locked->isEditableBeforePayment()) {
+                    throw new \DomainException('Invoice sudah memiliki pembayaran sehingga item tidak dapat dihapus.');
+                }
+                ClientInvoiceLine::where('invoice_id', $locked->id)->where('id', $lineId)->delete();
+                $this->recalculateInvoiceTotals($locked->fresh('lines.costItem'));
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson() ? response()->json(['message' => $e->getMessage()], 422) : back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', 'Item invoice berhasil dihapus dan total disesuaikan.');
     }
@@ -927,7 +1025,8 @@ class ClientInvoiceController extends Controller implements HasMiddleware
      */
     public function revise(Request $request, string $id)
     {
-        $orig = ClientInvoice::with('lines')->findOrFail($id);
+        $origCheck = ClientInvoice::findOrFail($id);
+        Gate::authorize('update', $origCheck);
 
         $validated = $request->validate([
             'revision_reason' => 'required|string|max:500',
@@ -936,19 +1035,23 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         ]);
 
         try {
-            $revInvoice = DB::transaction(function () use ($orig, $validated) {
+            $revInvoice = DB::transaction(function () use ($id, $validated) {
+            $orig = ClientInvoice::with('lines')->lockForUpdate()->findOrFail($id);
             $revDate = now()->toDateString();
             if (AccountingPeriod::isDateLocked($revDate)) {
                 throw new \DomainException("Revisi invoice ditolak: Tanggal [{$revDate}] berada pada periode akuntansi terkunci.");
             }
-            if (in_array($orig->status, ['VOID', 'CANCELLED'], true)) {
-                throw new \DomainException("Invoice {$orig->invoice_no} sudah berstatus {$orig->status} dan tidak dapat direvisi.");
+            if (in_array($orig->status, ['DRAFT', 'VOID', 'CANCELLED'], true)) {
+                throw new \DomainException("Invoice {$orig->invoice_no} berstatus {$orig->status} dan tidak dapat direvisi.");
             }
 
             $nextRev = (int) ($orig->revision_number ?? 0) + 1;
             $baseNo = preg_replace('/-REV\d+$/', '', (string) $orig->invoice_no);
             $revNo = $baseNo . '-REV' . $nextRev;
             $adj = (float) ($validated['adjustment_amount_idr'] ?? 0);
+            if ($adj < 0 && ((float) $orig->subtotal_idr + $adj) < 0) {
+                throw new \DomainException('Nominal penyesuaian negatif melebihi subtotal invoice asli.');
+            }
             $alreadyPaid = (float) ($orig->paid_amount_idr ?? 0) + (float) ($orig->deposit_deducted_idr ?? 0);
 
             // Reverse original INVOICE GL journal if it exists
@@ -1271,20 +1374,31 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'reason' => 'required|string|max:500',
         ]);
 
-        $orig = ClientInvoice::findOrFail($id);
-        if (in_array($orig->status, ['DRAFT', 'VOID', 'CANCELLED'], true)) {
-            return back()->with('error', "Tidak dapat menerbitkan Nota pada invoice berstatus {$orig->status}.");
-        }
         if (AccountingPeriod::isDateLocked(now()->toDateString())) {
             return back()->with('error', 'Penerbitan Credit/Debit Note ditolak: Periode akuntansi hari ini telah DIKUNCI.');
         }
 
-        $note = DB::transaction(function () use ($orig, $validated) {
-            $prefix = $validated['note_type'] === 'CREDIT_NOTE' ? 'CN-' : 'DN-';
-            $amt = (float) $validated['amount_idr'];
-            $ppnRate = $orig->isRembes() ? 0.0 : (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
-            $ppn = round($amt * ($ppnRate / 100), 2);
-            $total = $amt + $ppn;
+        try {
+            $note = DB::transaction(function () use ($id, $validated) {
+                $orig = ClientInvoice::lockForUpdate()->findOrFail($id);
+                if (in_array($orig->status, ['DRAFT', 'VOID', 'CANCELLED'], true)) {
+                    throw new \DomainException("Tidak dapat menerbitkan Nota pada invoice berstatus {$orig->status}.");
+                }
+
+                $prefix = $validated['note_type'] === 'CREDIT_NOTE' ? 'CN-' : 'DN-';
+                $amt = (float) $validated['amount_idr'];
+                $ppnRate = $orig->isRembes() ? 0.0 : (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
+                $ppn = round($amt * ($ppnRate / 100), 2);
+                $total = $amt + $ppn;
+
+                if ($validated['note_type'] === 'CREDIT_NOTE') {
+                    $maxCredit = $orig->sisa_tagihan_idr !== null
+                        ? (float) $orig->sisa_tagihan_idr
+                        : (float) $orig->total_tagihan_idr;
+                    if ($total > $maxCredit + 0.01) {
+                        throw new \DomainException('Nominal Credit Note (termasuk PPN) melebihi sisa tagihan invoice induk.');
+                    }
+                }
 
             $note = ClientInvoice::create([
                 'invoice_no' => $prefix . date('Ym') . '-' . strtoupper(substr(uniqid(), -5)),
@@ -1337,7 +1451,12 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             }
 
             return $note;
-        });
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('finance.invoices.show', $note->id)
             ->with('success', "{$validated['note_type']} {$note->invoice_no} berhasil diterbitkan.");
@@ -1357,25 +1476,37 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'reason' => 'required|string|max:500',
         ]);
 
-        $invoice = ClientInvoice::findOrFail($id);
-        if ($invoice->hasAnyPayment()) {
-            return back()->with('error', 'Invoice yang sudah menerima pembayaran tidak dapat di-VOID langsung. Gunakan mekanisme Revisi atau Credit Note.');
-        }
         if (AccountingPeriod::isDateLocked(now()->toDateString())) {
             return back()->with('error', 'Pembatalan invoice ditolak: Periode akuntansi saat ini telah DIKUNCI.');
         }
 
-        DB::transaction(function () use ($invoice, $validated) {
-            $entry = \App\Models\JournalEntry::where('source_type', 'INVOICE')->where('source_id', $invoice->id)->first();
-            if ($entry) {
-                app(AccountingService::class)->reverseEntry($entry, 'VOID Invoice: ' . $validated['reason'], now()->toDateString(), auth()->id());
-            }
-            $invoice->update([
-                'status' => 'VOID',
-                'sisa_tagihan_idr' => 0,
-                'revision_reason' => $validated['reason'],
-            ]);
-        });
+        try {
+            $invoice = DB::transaction(function () use ($id, $validated) {
+                $locked = ClientInvoice::lockForUpdate()->findOrFail($id);
+                if (in_array($locked->status, ['VOID', 'CANCELLED'], true)) {
+                    throw new \DomainException("Invoice {$locked->invoice_no} sudah berstatus {$locked->status}.");
+                }
+                if ($locked->hasAnyPayment()) {
+                    throw new \DomainException('Invoice yang sudah menerima pembayaran tidak dapat di-VOID langsung. Gunakan mekanisme Revisi atau Credit Note.');
+                }
+
+                $entry = \App\Models\JournalEntry::where('source_type', 'INVOICE')->where('source_id', $locked->id)->first();
+                if ($entry) {
+                    app(AccountingService::class)->reverseEntry($entry, 'VOID Invoice: ' . $validated['reason'], now()->toDateString(), auth()->id());
+                }
+                $locked->update([
+                    'status' => 'VOID',
+                    'sisa_tagihan_idr' => 0,
+                    'revision_reason' => $validated['reason'],
+                ]);
+
+                return $locked;
+            });
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Invoice {$invoice->invoice_no} berhasil dibatalkan (VOID) dan jurnal pembalik diterbitkan.");
     }

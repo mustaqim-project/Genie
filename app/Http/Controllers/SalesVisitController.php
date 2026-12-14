@@ -106,19 +106,39 @@ class SalesVisitController extends Controller implements HasMiddleware
             return back()->with('error', "Anda berada {$distanceMeters} meter di luar radius kantor klien (>200m). Wajib menyertakan alasan tertulis check-in di luar radius.");
         }
 
-        // Simpan foto bukti kunjungan
+        // Simpan foto bukti kunjungan dengan validasi magic bytes gambar (JPEG/PNG/WEBP, maks 5MB)
         $photoPath = null;
-        if (!empty($validated['photo']) && str_starts_with($validated['photo'], 'data:image')) {
-            try {
-                $image = preg_replace('/^data:image\/\w+;base64,/', '', $validated['photo']);
-                $image = str_replace(' ', '+', $image);
-                $filename = 'visit_' . auth()->id() . '_' . time() . '.jpg';
-                $destPath = 'visits/' . $filename;
-                Storage::disk('private')->put($destPath, base64_decode($image));
-                $photoPath = $destPath;
-            } catch (\Exception $e) {
-                $photoPath = null;
+        if (!empty($validated['photo']) && str_starts_with($validated['photo'], 'data:')) {
+            $binary = null;
+            $ext = null;
+            if (preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/is', $validated['photo'], $matches)) {
+                $decoded = base64_decode(str_replace(' ', '+', $matches[2]), true);
+                if ($decoded !== false && strlen($decoded) > 0 && strlen($decoded) <= 5 * 1024 * 1024) {
+                    $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                    $detected = strtolower((string) $finfo->buffer($decoded));
+                    $extMap = [
+                        'image/jpeg' => 'jpg',
+                        'image/png' => 'png',
+                        'image/webp' => 'webp',
+                    ];
+                    if (isset($extMap[$detected])) {
+                        $binary = $decoded;
+                        $ext = $extMap[$detected];
+                    }
+                }
             }
+
+            if ($binary === null || $ext === null) {
+                $msg = 'Format foto bukti kunjungan harus berupa gambar JPEG, PNG, atau WEBP yang valid (maks 5MB).';
+                return $request->expectsJson()
+                    ? response()->json(['message' => $msg], 422)
+                    : back()->withInput()->withErrors(['photo' => $msg]);
+            }
+
+            $filename = 'visit_' . auth()->id() . '_' . \Illuminate\Support\Str::random(12) . '.' . $ext;
+            $destPath = 'visits/' . $filename;
+            Storage::disk('private')->put($destPath, $binary);
+            $photoPath = $destPath;
         }
 
         $visit = SalesVisit::create([
@@ -234,9 +254,20 @@ class SalesVisitController extends Controller implements HasMiddleware
 
         $disk = Storage::disk($diskName);
         $fullPath = $disk->path($relativePath);
+        $detectedMime = strtolower((string) ($disk->mimeType($relativePath) ?: ''));
+        $allowedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+        if (!in_array($detectedMime, $allowedImageMimes, true)) {
+            return response()->download($fullPath, basename($relativePath), [
+                'Content-Type' => 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+            ]);
+        }
 
         return response()->file($fullPath, [
-            'Content-Type' => $disk->mimeType($relativePath) ?: 'image/jpeg',
+            'Content-Type' => $detectedMime,
+            'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store, max-age=0',
         ]);
     }

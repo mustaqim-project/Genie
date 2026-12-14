@@ -16,6 +16,7 @@ use App\Models\SocialMediaPost;
 use App\Models\WhatsappBroadcastCampaign;
 use App\Models\WhatsappBroadcastRecipient;
 use App\Models\WhatsappSetting;
+use App\Services\Security\CsvSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -513,7 +514,7 @@ class CrmController extends Controller implements HasMiddleware
 
             $query->chunk(250, function ($clients) use ($handle) {
                 foreach ($clients as $c) {
-                    fputcsv($handle, [
+                    fputcsv($handle, CsvSanitizer::escapeRow([
                         $c->code,
                         $c->client_type_label,
                         $c->name,
@@ -530,7 +531,7 @@ class CrmController extends Controller implements HasMiddleware
                         $c->shipments_count ?? 0,
                         $c->quotations_count ?? 0,
                         number_format((float) ($c->clv_idr ?? 0), 2, '.', ''),
-                    ]);
+                    ]));
                 }
             });
 

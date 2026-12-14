@@ -97,7 +97,20 @@ class MetaWabaService
             ];
         }
 
+        if (!preg_match('/^[0-9]+$/', $phoneId)) {
+            return [
+                'success' => false,
+                'error' => 'Phone Number ID Meta WABA tidak valid.',
+            ];
+        }
+
         $url = "{$this->baseUrl}/{$phoneId}/messages";
+        if (!\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($url)) {
+            return [
+                'success' => false,
+                'error' => 'Endpoint Meta WABA ditolak oleh proteksi SSRF.',
+            ];
+        }
 
         $payload = [
             'messaging_product' => 'whatsapp',
@@ -116,7 +129,7 @@ class MetaWabaService
                 ->post($url, $payload);
 
             if ($response->successful()) {
-                Log::info("Meta WABA Text Message Berhasil Terkirim ke +{$phone}: " . $response->body());
+                Log::info('Meta WABA Text Message berhasil terkirim.', ['message_id' => $response->json('messages.0.id')]);
                 return [
                     'success' => true,
                     'message_id' => $response->json('messages.0.id'),
@@ -160,7 +173,20 @@ class MetaWabaService
             ];
         }
 
+        if (!preg_match('/^[0-9]+$/', $phoneId)) {
+            return [
+                'success' => false,
+                'error' => 'Phone Number ID Meta WABA tidak valid.',
+            ];
+        }
+
         $url = "{$this->baseUrl}/{$phoneId}/messages";
+        if (!\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($url)) {
+            return [
+                'success' => false,
+                'error' => 'Endpoint Meta WABA ditolak oleh proteksi SSRF.',
+            ];
+        }
 
         $bodyParams = [];
         foreach ($parameters as $param) {
@@ -262,8 +288,9 @@ class MetaWabaService
         $messageData = $entry['messages'][0];
         $from = (string) ($messageData['from'] ?? '');
         $text = (string) ($messageData['text']['body'] ?? '');
+        $maskedFrom = strlen($from) > 4 ? str_repeat('*', strlen($from) - 4) . substr($from, -4) : '****';
 
-        Log::info("Inbound WhatsApp Message dari {$from}: {$text}");
+        Log::info("Inbound WhatsApp Message diterima dari {$maskedFrom} (panjang=" . strlen($text) . ').');
 
         // Cari atau buat kontak
         $contact = CrmContact::firstOrCreate(

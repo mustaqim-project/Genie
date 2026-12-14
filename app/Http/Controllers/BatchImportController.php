@@ -192,23 +192,33 @@ class BatchImportController extends Controller implements HasMiddleware
             abort(404, 'Berkas fisik dokumen import tidak ditemukan di penyimpanan server.');
         }
 
-        $ext = strtolower(pathinfo($document->file?->original_name ?? $fullPath, PATHINFO_EXTENSION));
-        $resolvedMime = match ($ext) {
+        $rawName = $document->file?->original_name ?? basename($fullPath);
+        $safeName = preg_replace('/[\r\n"\\\\]+/', '_', basename((string) $rawName)) ?: 'document';
+        $ext = strtolower(pathinfo($safeName, PATHINFO_EXTENSION));
+        $safeInline = [
             'pdf' => 'application/pdf',
             'png' => 'image/png',
-            'jpg', 'jpeg' => 'image/jpeg',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
             'webp' => 'image/webp',
             'gif' => 'image/gif',
-            'txt', 'csv' => 'text/plain; charset=UTF-8',
-            default => ($mime ?: (@mime_content_type($fullPath) ?: 'application/octet-stream')),
-        };
+            'txt' => 'text/plain; charset=UTF-8',
+            'csv' => 'text/plain; charset=UTF-8',
+        ];
 
-        $safeName = addslashes($document->file?->original_name ?? basename($fullPath));
+        if (!isset($safeInline[$ext])) {
+            return response()->download($fullPath, $safeName, [
+                'Content-Type' => 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+            ]);
+        }
 
         return response()->file($fullPath, [
-            'Content-Type' => $resolvedMime,
+            'Content-Type' => $safeInline[$ext],
             'Content-Disposition' => 'inline; filename="' . $safeName . '"',
-            'Content-Security-Policy' => "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://*.test:*",
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "frame-ancestors 'self'",
             'Cache-Control' => 'private, no-store, max-age=0',
         ]);
     }

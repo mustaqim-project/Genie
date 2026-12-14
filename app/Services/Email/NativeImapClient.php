@@ -90,6 +90,10 @@ class NativeImapClient
             throw new \InvalidArgumentException('Host, username, atau password IMAP belum lengkap.');
         }
 
+        if (!\App\Services\Security\SsrfGuard::isSafeExternalHost($host)) {
+            throw new \InvalidArgumentException('Host IMAP ditolak oleh proteksi SSRF.');
+        }
+
         $transport = $enc === 'ssl' ? 'ssl://' : 'tcp://';
         $ctx = stream_context_create([
             'ssl' => [

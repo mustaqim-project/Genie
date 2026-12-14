@@ -19,7 +19,7 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
      @keydown.escape.window="showCreateEmployeeModal = false; showEditEmployeeModal = false; showCreateLocationModal = false; showCreateShiftModal = false; showCreateScheduleModal = false; showCreateAssetModal = false; showAssignAssetModal = false; showCashAdvanceModal = false; showPhotoModal = false; showImportEmployeeModal = false; showImportAttendanceModal = false"
      x-data="{
-        activeTab: '{{ request('tab', $activeTab ?? 'employees') }}',
+        activeTab: @js((string) request('tab', $activeTab ?? 'employees')),
         setTab(tab) {
             this.activeTab = tab;
             const url = new URL(window.location.href);
@@ -1457,7 +1457,7 @@
                     @canany(['asset.edit', 'hrm.manage'])
                     <div class="flex items-center justify-end gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
                         @if($asset->status === 'AVAILABLE')
-                            <button type="button" @click="selectedAssetId = '{{ $asset->id }}'; selectedAssetName = '{{ $asset->name }}'; showAssignAssetModal = true"
+                            <button type="button" @click="selectedAssetId = @js($asset->id); selectedAssetName = @js($asset->name); showAssignAssetModal = true"
                                     class="btn-apple-filled !h-9 !px-3.5 !text-xs cursor-pointer">
                                 Serahkan ke Staf
                             </button>

@@ -768,9 +768,16 @@ class StaffPortalController extends Controller implements HasMiddleware
     public function showPayslip(Payslip $payslip)
     {
         $employee = $this->getActiveEmployee();
+        $user = auth()->user();
 
-        // Keamanan: Karyawan hanya boleh melihat slip miliknya sendiri kecuali memiliki hak HR
-        if ($payslip->employee_id !== $employee->id && !auth()->user()->hasPermission('hrm.view')) {
+        $canViewOthers = $user && (
+            $user->isSuperAdmin()
+            || $user->hasAnyPermission(['hrm.manage', 'hrm.payroll.approve', 'hrm.payroll.disburse'])
+            || $user->hasRole(['R-HR', 'R-OWN'])
+        );
+
+        // Keamanan: Karyawan hanya boleh melihat slip miliknya sendiri kecuali memiliki hak HR/Payroll
+        if ($payslip->employee_id !== $employee->id && !$canViewOthers) {
             abort(403, 'Anda tidak memiliki hak untuk melihat slip gaji karyawan lain.');
         }
 

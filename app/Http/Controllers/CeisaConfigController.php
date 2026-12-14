@@ -126,11 +126,11 @@ class CeisaConfigController extends Controller implements HasMiddleware
     {
         try {
             $this->authService->clearToken();
-            $token = $this->authService->getAccessToken();
+            $this->authService->getAccessToken();
 
-            return back()->with('success', 'Koneksi ke Otorisasi OAuth CEISA 4.0 BERHASIL! Token: ' . substr($token, 0, 25) . '...');
+            return back()->with('success', 'Koneksi ke Otorisasi OAuth CEISA 4.0 BERHASIL! Token akses telah diverifikasi.');
         } catch (\Throwable $e) {
-            return back()->with('error', 'Koneksi GAGAL: ' . $e->getMessage());
+            return back()->with('error', 'Koneksi OAuth CEISA 4.0 GAGAL. Periksa kredensial dan status endpoint CEISA.');
         }
     }
 
@@ -410,6 +410,15 @@ class CeisaConfigController extends Controller implements HasMiddleware
             'company_kode_kantor' => 'required|string|max:20',
             'company_id_perusahaan' => 'required|string|max:20',
         ]);
+
+        foreach (['ceisa_base_url', 'ceisa_auth_url', 'ceisa_refresh_token_url'] as $urlField) {
+            $urlVal = trim((string) ($validated[$urlField] ?? ''));
+            if ($urlVal !== '' && !\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($urlVal)) {
+                return back()->withInput()->withErrors([
+                    $urlField => 'URL endpoint CEISA tidak valid atau ditolak oleh proteksi SSRF.',
+                ]);
+            }
+        }
 
         $mockMode = $validated['ceisa_mode'] === 'sandbox' ? '1' : '0';
 

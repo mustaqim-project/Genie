@@ -258,7 +258,7 @@ class HrmController extends Controller implements HasMiddleware
                 $user = User::create([
                     'name' => $validated['full_name'],
                     'email' => $validated['email'],
-                    'password' => Hash::make($request->input('password', 'password123')),
+                    'password' => Hash::make($request->filled('password') ? (string) $request->input('password') : \Illuminate\Support\Str::random(20)),
                     'job_title' => $validated['position'],
                     'department' => $validated['team'],
                     'is_active' => true,
@@ -1022,6 +1022,8 @@ class HrmController extends Controller implements HasMiddleware
             'proposed_clock_out' => 'nullable|date_format:H:i',
             'reason' => 'required|string|max:500',
         ]);
+
+        $this->authorizeEmployeeAction($validated['employee_id']);
 
         AttendanceCorrection::create([
             'employee_id' => $validated['employee_id'],

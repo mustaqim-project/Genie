@@ -120,7 +120,9 @@ class ClientInvoice extends Model
 
     public function isEditableBeforePayment(): bool
     {
-        return !$this->hasAnyPayment() && $this->status !== 'VOID';
+        return !$this->hasAnyPayment()
+            && !in_array(strtoupper((string) $this->status), ['VOID', 'CANCELLED'], true)
+            && strtoupper((string) ($this->note_type ?? 'INVOICE')) !== 'CREDIT_NOTE';
     }
 
     public function shipment()

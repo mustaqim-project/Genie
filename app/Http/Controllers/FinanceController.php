@@ -10,6 +10,7 @@ use App\Models\ClientInvoice;
 use App\Models\JournalEntry;
 use App\Models\Shipment;
 use App\Services\Accounting\AccountingService;
+use App\Services\Security\CsvSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -372,7 +373,7 @@ class FinanceController extends Controller implements HasMiddleware
                     $grossProfit = $revenue - $costTotal;
                     $marginPct = $revenue > 0 ? round(($grossProfit / $revenue) * 100, 1) : 0;
 
-                    fputcsv($handle, [
+                    fputcsv($handle, CsvSanitizer::escapeRow([
                         $s->project_no ?? $s->shipment_number ?? '-',
                         $s->client->nama_perusahaan ?? $s->client->name ?? '-',
                         $s->jenis_layanan ?? $s->type ?? 'IMPORT',
@@ -388,7 +389,7 @@ class FinanceController extends Controller implements HasMiddleware
                         number_format($costTotal, 2, '.', ''),
                         number_format($grossProfit, 2, '.', ''),
                         $marginPct . '%',
-                    ]);
+                    ]));
                 }
             });
 

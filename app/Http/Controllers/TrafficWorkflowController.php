@@ -736,11 +736,23 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
 
         $disk = Storage::disk($diskName);
         $fullPath = $disk->path($photo->file_path);
-        $mime = $photo->mime_type ?: ($disk->mimeType($photo->file_path) ?: 'image/jpeg');
+        $rawName = $photo->file_name ?? basename($photo->file_path);
+        $safeName = preg_replace('/[\r\n"\\\\]+/', '_', basename((string) $rawName)) ?: 'foto-lapangan.jpg';
+        $detectedMime = strtolower((string) ($disk->mimeType($photo->file_path) ?: ''));
+        $allowedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+        if (!in_array($detectedMime, $allowedImageMimes, true)) {
+            return response()->download($fullPath, $safeName, [
+                'Content-Type' => 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+            ]);
+        }
 
         return response()->file($fullPath, [
-            'Content-Type' => $mime,
-            'Content-Disposition' => 'inline; filename="' . addslashes($photo->file_name ?? basename($photo->file_path)) . '"',
+            'Content-Type' => $detectedMime,
+            'Content-Disposition' => 'inline; filename="' . $safeName . '"',
+            'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store, max-age=0',
         ]);
     }
@@ -768,12 +780,23 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
 
         $disk = Storage::disk($diskName);
         $fullPath = $disk->path($path);
-        $mime = $disk->mimeType($path) ?: 'application/octet-stream';
+        $detectedMime = strtolower((string) ($disk->mimeType($path) ?: 'application/octet-stream'));
         $fileName = $podDoc?->nama_file ?: basename($path);
+        $safeName = preg_replace('/[\r\n"\\\\]+/', '_', basename((string) $fileName)) ?: 'pod-file';
+        $safeInlineMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+        if (!in_array($detectedMime, $safeInlineMimes, true)) {
+            return response()->download($fullPath, $safeName, [
+                'Content-Type' => 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+            ]);
+        }
 
         return response()->file($fullPath, [
-            'Content-Type' => $mime,
-            'Content-Disposition' => 'inline; filename="' . addslashes($fileName) . '"',
+            'Content-Type' => $detectedMime,
+            'Content-Disposition' => 'inline; filename="' . $safeName . '"',
+            'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store, max-age=0',
         ]);
     }

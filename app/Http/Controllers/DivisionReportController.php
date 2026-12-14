@@ -10,6 +10,7 @@ use App\Models\Quotation;
 use App\Models\Shipment;
 use App\Models\ShipmentOperationCost;
 use App\Models\VendorBill;
+use App\Services\Security\CsvSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -129,7 +130,7 @@ class DivisionReportController extends Controller implements HasMiddleware
         $dateFrom = $request->query('date_from') ?: $request->query('start_date');
         $dateTo = $request->query('date_to') ?: $request->query('end_date');
 
-        $filename = "Laporan_Divisi_{$division}_" . date('Ymd_His') . ".csv";
+        $filename = CsvSanitizer::sanitizeFilename("Laporan_Divisi_{$division}_" . date('Ymd_His') . ".csv", 'Laporan_Divisi.csv');
 
         return response()->streamDownload(function () use ($division, $dateFrom, $dateTo) {
             $handle = fopen('php://output', 'w');
@@ -164,7 +165,7 @@ class DivisionReportController extends Controller implements HasMiddleware
                         ->flip();
 
                     foreach ($quotationRows as $q) {
-                        fputcsv($handle, [
+                        fputcsv($handle, CsvSanitizer::escapeRow([
                             $q->quotation_no ?? $q->quotation_number ?? '-',
                             $q->client->name ?? $q->client->nama_perusahaan ?? '-',
                             $q->service_type ?? 'Clearance',
@@ -174,7 +175,7 @@ class DivisionReportController extends Controller implements HasMiddleware
                             $q->tanggal ? date('Y-m-d', strtotime((string) $q->tanggal)) : ($q->created_at ? $q->created_at->format('Y-m-d') : '-'),
                             $q->valid_until ? date('Y-m-d', strtotime((string) $q->valid_until)) : '-',
                             $invoicedQuoteIds->has($q->id) ? 'YA' : 'BELUM',
-                        ]);
+                        ]));
                     }
                     break;
 
@@ -207,7 +208,7 @@ class DivisionReportController extends Controller implements HasMiddleware
                             ? $ceisaDoc->tanggal_sppb_npe->format('Y-m-d')
                             : ($s->sppb_received_at ? $s->sppb_received_at->format('Y-m-d') : '-');
 
-                        fputcsv($handle, [
+                        fputcsv($handle, CsvSanitizer::escapeRow([
                             $s->project_no ?? '-',
                             $s->client->name ?? $s->client->nama_perusahaan ?? '-',
                             $s->type ?? ($s->jenis_layanan === 'EKSPORT_BC30' ? 'EXPORT' : 'IMPORT'),
@@ -219,7 +220,7 @@ class DivisionReportController extends Controller implements HasMiddleware
                             number_format((float) ($ceisaDoc?->total_billing ?? $s->total_nilai_idr ?? 0), 2, '.', ''),
                             $sppbDate,
                             $s->status_tahap ?? $s->status ?? '-',
-                        ]);
+                        ]));
                     }
                     break;
 
@@ -250,7 +251,7 @@ class DivisionReportController extends Controller implements HasMiddleware
                     }
 
                     foreach ($trafficShipments->get() as $ts) {
-                        fputcsv($handle, [
+                        fputcsv($handle, CsvSanitizer::escapeRow([
                             $ts->project_no ?? '-',
                             $ts->client->name ?? $ts->client->nama_perusahaan ?? '-',
                             $ts->nama_kapal ?? $ts->vessel_name ?? '-',
@@ -265,7 +266,7 @@ class DivisionReportController extends Controller implements HasMiddleware
                             $ts->pod_signed_at ? $ts->pod_signed_at->format('Y-m-d H:i') : '-',
                             strtoupper((string) ($ts->surat_jalan_template ?? 'FCL')),
                             $ts->status_tahap ?? $ts->status ?? '-',
-                        ]);
+                        ]));
                     }
                     break;
 
@@ -309,7 +310,7 @@ class DivisionReportController extends Controller implements HasMiddleware
                             }
                         }
 
-                        fputcsv($handle, [
+                        fputcsv($handle, CsvSanitizer::escapeRow([
                             $inv->invoice_no ?? $inv->invoice_number ?? '-',
                             $inv->client->name ?? $inv->client->nama_perusahaan ?? '-',
                             $inv->shipment->project_no ?? '-',
@@ -320,7 +321,7 @@ class DivisionReportController extends Controller implements HasMiddleware
                             number_format((float) ($inv->sisa_tagihan_idr ?? $inv->total_tagihan_idr ?? 0), 2, '.', ''),
                             $inv->status ?? 'DRAFT',
                             $aging,
-                        ]);
+                        ]));
                     }
                     break;
             }
@@ -393,7 +394,7 @@ class DivisionReportController extends Controller implements HasMiddleware
                     continue;
                 }
                 foreach ($rows as $row) {
-                    fputcsv($handle, [
+                    fputcsv($handle, CsvSanitizer::escapeRow([
                         $row['track'],
                         $row['step_number'],
                         $row['step_code'],
@@ -409,7 +410,7 @@ class DivisionReportController extends Controller implements HasMiddleware
                         $row['avg_duration_minutes'],
                         $row['max_duration_minutes'],
                         $row['total_revisions'],
-                    ]);
+                    ]));
                 }
             }
 

@@ -312,6 +312,23 @@ class ShipmentProjectController extends Controller implements HasMiddleware
     {
         Gate::authorize('document.create');
 
+        $docRule = 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,doc,docx,xlsx,xls,csv,txt,zip|max:20480';
+        $request->validate([
+            'bl_file' => $docRule,
+            'invoice_file' => $docRule,
+            'packing_list_file' => $docRule,
+            'coo_file' => $docRule,
+            'sc_po_file' => $docRule,
+            'insurance_file' => $docRule,
+            'booking_file' => $docRule,
+            'lartas_file' => $docRule,
+            'etc_file' => $docRule,
+            'bundle_files' => 'nullable|array|max:30',
+            'bundle_files.*' => $docRule,
+            'documents' => 'nullable|array|max:30',
+            'documents.*' => $docRule,
+        ]);
+
         $files = [];
         foreach (['bl_file', 'invoice_file', 'packing_list_file', 'coo_file', 'sc_po_file', 'insurance_file', 'booking_file', 'lartas_file', 'etc_file'] as $singleKey) {
             if ($request->hasFile($singleKey)) {
@@ -978,10 +995,17 @@ class ShipmentProjectController extends Controller implements HasMiddleware
     {
         Gate::authorize('document.verify');
 
-        $status = $request->input('status', 'VERIFIED');
-        $notes = $request->input('notes');
+        $validated = $request->validate([
+            'status' => 'nullable|string|in:VERIFIED,REJECTED,PENDING,UPLOADED',
+            'notes' => 'nullable|string|max:1000',
+        ]);
 
-        $this->workflowService->verifyDocument($docId, auth()->id(), $status, $notes);
+        $shipment = Shipment::findOrFail($id);
+        $doc = $shipment->documents()->findOrFail($docId);
+        $status = $validated['status'] ?? 'VERIFIED';
+        $notes = $validated['notes'] ?? null;
+
+        $this->workflowService->verifyDocument($doc, auth()->id(), $status, $notes);
 
         return back()->with('success', "Status dokumen berhasil diperbarui menjadi {$status}.");
     }

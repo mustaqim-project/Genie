@@ -209,6 +209,13 @@ class AccountingService
      */
     public function recordClientInvoiceIssued(ClientInvoice $invoice, ?string $userId = null): ?JournalEntry
     {
+        if (
+            in_array(strtoupper((string) $invoice->status), ['DRAFT', 'VOID', 'CANCELLED'], true)
+            || strtoupper((string) ($invoice->note_type ?? 'INVOICE')) === 'CREDIT_NOTE'
+        ) {
+            return null;
+        }
+
         $totalTagihan = (float) $invoice->total_tagihan_idr;
         if ($totalTagihan <= 0) {
             return null;
@@ -1063,9 +1070,10 @@ class AccountingService
         $defaultBca = CashBankAccount::where('bank', 'like', '%BCA%')->first();
         $defaultAccount = $defaultBca ?? CashBankAccount::first();
 
-        ClientInvoice::where('status', '!=', 'VOID')
+        ClientInvoice::whereNotIn('status', ['DRAFT', 'VOID', 'CANCELLED'])
+            ->where(fn ($q) => $q->whereNull('note_type')->orWhere('note_type', '!=', 'CREDIT_NOTE'))
             ->orderBy('id')
-            ->chunk(200, function ($invoices) use (&$invoicesJournaled, $defaultBca) {
+            ->chunk(200, function ($invoices) use (&$invoicesJournaled, $defaultAccount) {
                 foreach ($invoices as $inv) {
                     $entry = $this->recordClientInvoiceIssued($inv);
                     if ($entry && $entry->wasRecentlyCreated) {
@@ -1078,7 +1086,7 @@ class AccountingService
                             $payEntry = $this->recordClientInvoicePayment(
                                 $inv,
                                 $cashSettled,
-                                $defaultBca,
+                                $defaultAccount,
                                 $inv->paid_at ? $inv->paid_at->format('Y-m-d') : null
                             );
                             if ($payEntry && $payEntry->wasRecentlyCreated) {

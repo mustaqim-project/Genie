@@ -95,15 +95,16 @@ class TodoController extends Controller implements HasMiddleware
             'checklist_items.*' => 'nullable|string|max:255',
         ]);
 
-        if ($todo->project_id && (!$user->isSuperAdmin() && !$user->hasAnyPermission(['project.view', 'project.manage', 'setting.manage']))) {
+        $user = auth()->user();
+
+        if (!empty($validated['project_id']) && (!$user->isSuperAdmin() && !$user->hasAnyPermission(['project.view', 'project.manage', 'setting.manage']))) {
             $project = \App\Models\Project::findOrFail($validated['project_id']);
             if ((string) $project->manager_user_id !== (string) $user->id && (string) $project->created_by !== (string) $user->id) {
                 abort(403, 'Anda tidak memiliki akses menautkan tugas ke proyek tersebut.');
             }
         }
 
-        $todo = DB::transaction(function () use ($validated) {
-            $user = auth()->user();
+        $todo = DB::transaction(function () use ($validated, $user) {
             $todo = Todo::create([
                 'title' => $validated['title'],
                 'description' => $validated['description'] ?? null,

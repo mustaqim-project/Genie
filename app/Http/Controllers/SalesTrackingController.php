@@ -33,6 +33,9 @@ class SalesTrackingController extends Controller implements HasMiddleware
             403
         );
 
+        $user = auth()->user();
+        $isManager = $user->isSuperAdmin() || $user->hasRole(['R-OWN', 'R-MGR']) || $user->hasPermission('crm.manage');
+
         $tab = $request->get('tab', 'live');
         $date = $request->get('date', now()->toDateString());
         $startDate = $request->get('start_date', now()->startOfMonth()->toDateString());
@@ -40,16 +43,27 @@ class SalesTrackingController extends Controller implements HasMiddleware
         $year = (int) $request->get('year', now()->year);
         $month = (int) $request->get('month', now()->month);
 
-        $salesTeam = $trackingService->getSalesTeamUsers();
-        $selectedSalesId = $request->get('sales_user_id', $salesTeam->first()?->id);
+        $salesTeam = $isManager
+            ? $trackingService->getSalesTeamUsers()
+            : $trackingService->getSalesTeamUsers()->where('id', $user->id)->values();
+        $selectedSalesId = $isManager
+            ? $request->get('sales_user_id', $salesTeam->first()?->id)
+            : $user->id;
 
         $liveSalesmen = $trackingService->getLiveSalesmenStatus($date);
+        if (!$isManager) {
+            $liveSalesmen = $liveSalesmen->where('user_id', $user->id)->values();
+        }
         $dailyRoute = $selectedSalesId
             ? $trackingService->getDailyRoute($selectedSalesId, $date)
             : ['user' => null, 'date' => $date, 'waypoints' => collect(), 'visits' => collect(), 'total_distance_km' => 0, 'total_visits' => 0, 'total_duration_minutes' => 0];
 
         $targetsData = $trackingService->getTargetsAndAchievements($year, $month);
-        $activityReport = $trackingService->getFieldActivityReport($startDate, $endDate, $request->get('report_sales_id'));
+        if (!$isManager) {
+            $targetsData = $targetsData->where('user_id', $user->id)->values();
+        }
+        $reportSalesId = $isManager ? $request->get('report_sales_id') : $user->id;
+        $activityReport = $trackingService->getFieldActivityReport($startDate, $endDate, $reportSalesId);
         $clients = Client::whereNotNull('latitude')->whereNotNull('longitude')->get(['id', 'name', 'latitude', 'longitude']);
 
         $kpis = [
@@ -224,17 +238,21 @@ class SalesTrackingController extends Controller implements HasMiddleware
     {
         Gate::authorize('crm.view');
 
-        $startDate = $request->get('start_date', now()->startOfMonth()->toDateString());
-        $endDate = $request->get('end_date', now()->toDateString());
-        $rows = $trackingService->getFieldActivityReport($startDate, $endDate, $request->get('report_sales_id'));
+        $user = auth()->user();
+        $isManager = $user->isSuperAdmin() || $user->hasRole(['R-OWN', 'R-MGR']) || $user->hasPermission('crm.manage');
 
-        $filename = "laporan-aktivitas-tim-lapangan_{$startDate}_sd_{$endDate}.csv";
+        $startDate = (string) $request->get('start_date', now()->startOfMonth()->toDateString());
+        $endDate = (string) $request->get('end_date', now()->toDateString());
+        $reportSalesId = $isManager ? $request->get('report_sales_id') : $user->id;
+        $rows = $trackingService->getFieldActivityReport($startDate, $endDate, $reportSalesId);
+
+        $filename = \App\Services\Security\CsvSanitizer::sanitizeFilename("laporan-aktivitas-tim-lapangan_{$startDate}_sd_{$endDate}.csv");
 
         return response()->streamDownload(function () use ($rows, $startDate, $endDate) {
             $handle = fopen('php://output', 'w');
             // UTF-8 BOM agar Excel membaca karakter dengan benar
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['Laporan Aktivitas Tim Lapangan', "Periode: {$startDate} s/d {$endDate}"]);
+            fputcsv($handle, \App\Services\Security\CsvSanitizer::escapeRow(['Laporan Aktivitas Tim Lapangan', "Periode: {$startDate} s/d {$endDate}"]));
             fputcsv($handle, [
                 'Nama Salesman',
                 'Tim',
@@ -251,7 +269,7 @@ class SalesTrackingController extends Controller implements HasMiddleware
             ]);
 
             foreach ($rows as $row) {
-                fputcsv($handle, [
+                fputcsv($handle, \App\Services\Security\CsvSanitizer::escapeRow([
                     $row['name'],
                     $row['team'],
                     $row['work_mode'],
@@ -264,7 +282,7 @@ class SalesTrackingController extends Controller implements HasMiddleware
                     $row['deal_value_idr'],
                     $row['avg_duration_minutes'],
                     $row['conversion_rate'],
-                ]);
+                ]));
             }
 
             fclose($handle);

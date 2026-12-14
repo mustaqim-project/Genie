@@ -438,12 +438,14 @@ class ErrorLogController extends Controller implements HasMiddleware
     private function redactSensitiveData(string $text): string
     {
         $patterns = [
-            '/(Bearer\s+)[A-Za-z0-9._~+\/-]+=*/i' => '$1[REDACTED]',
-            '/\bEAA[A-Za-z0-9]{20,}/' => '[REDACTED_META_TOKEN]',
-            '/("(?:password|password_confirmation|current_password|secret|app_secret|api_key|token|access_token|private_key|totp_code|two_factor_secret|smtp_password|imap_password)"\s*:\s*")[^"]*(")/i' => '$1[REDACTED]$2',
-            '/\b((?:mysql|pgsql|redis|amqp|smtp):\/\/[^:\s]+:)[^@\s]+(@)/i' => '$1[REDACTED]$2',
+            '/(Bearer\s+|Basic\s+)[A-Za-z0-9._~+\/-]+=*/i' => '$1[REDACTED]',
+            '/\b(?:genie_mcp_[A-Za-z0-9_\-]+|mob2fa_[A-Za-z0-9_\-]+|sk-[A-Za-z0-9\-_]{16,}|AIza[0-9A-Za-z\-_]{30,}|EAA[A-Za-z0-9]{20,})/' => '[REDACTED_TOKEN]',
+            '/(\/api\/mcp\/connect\/|\/portal\/track\/|\/trucking-portal\/)[A-Za-z0-9_\-\.]+/i' => '$1[REDACTED_TOKEN]',
+            '/([?&](?:token|api_key|access_token|secret|signature)=)[^&\s"\']+/i' => '$1[REDACTED]',
+            '/((?:"|\')?(?:password|password_confirmation|current_password|secret|app_secret|client_secret|api_key|token|access_token|refresh_token|private_key|totp_code|two_factor_secret|smtp_password|imap_password|base_salary|face_descriptor)(?:"|\')?\s*[:=]\s*["\'])[^"\']*(["\'])/i' => '$1[REDACTED]$2',
+            '/\b((?:mysql|pgsql|redis|amqp|smtp|imap):\/\/[^:\s]+:)[^@\s]+(@)/i' => '$1[REDACTED]$2',
             '/\b(APP_KEY=)base64:[A-Za-z0-9+\/=]+/i' => '$1[REDACTED]',
-            '/\b((?:OPENAI_API_KEY|CEISA_PASSWORD|CEISA_CLIENT_SECRET|WHATSAPP_TOKEN|WHATSAPP_APP_SECRET|DB_PASSWORD|MAIL_PASSWORD)=)[^\s"\']+/i' => '$1[REDACTED]',
+            '/\b((?:OPENAI_API_KEY|OPENAI_CUSTOMS_API_KEY|CEISA_PASSWORD|CEISA_API_KEY|CEISA_WEBHOOK_SECRET|CEISA_H2H_API_KEY|CEISA_INTERNAL_API_KEY|CEISA_CLIENT_SECRET|WHATSAPP_TOKEN|WHATSAPP_APP_SECRET|META_WABA_TOKEN|META_APP_SECRET|META_WEBHOOK_VERIFY_TOKEN|RADAR_AIS_API_KEY|RADAR_FLIGHT_API_KEY|RADAR_OPENSKY_PASSWORD|AWS_SECRET_ACCESS_KEY|DB_PASSWORD|MAIL_PASSWORD)=)[^\s"\']+/i' => '$1[REDACTED]',
         ];
 
         $sanitized = preg_replace(array_keys($patterns), array_values($patterns), $text);

@@ -853,7 +853,42 @@ class DoWorkflowController extends Controller implements HasMiddleware
             abort(404, 'Berkas dokumen DO tidak ditemukan.');
         }
 
-        return Storage::disk('private')->response($doc->file_path, $doc->original_filename ?: basename($doc->file_path));
+        $disk = Storage::disk('private');
+        $fullPath = $disk->path($doc->file_path);
+        $rawName = $doc->original_filename ?: basename($doc->file_path);
+        $safeName = preg_replace('/[\r\n"\\\\]+/', '_', basename((string) $rawName)) ?: 'do-document';
+        $ext = strtolower(pathinfo($safeName, PATHINFO_EXTENSION));
+        $safeInline = [
+            'pdf' => ['application/pdf'],
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'webp' => ['image/webp'],
+        ];
+
+        $detectedMime = '';
+        try {
+            if (class_exists(\finfo::class) && is_file($fullPath) && is_readable($fullPath)) {
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $detectedMime = strtolower((string) (@$finfo->file($fullPath) ?: ''));
+            }
+        } catch (\Throwable) {
+            $detectedMime = '';
+        }
+
+        if (isset($safeInline[$ext]) && in_array($detectedMime, $safeInline[$ext], true)) {
+            return response()->file($fullPath, [
+                'Content-Type' => $safeInline[$ext][0],
+                'Content-Disposition' => 'inline; filename="' . $safeName . '"',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+            ]);
+        }
+
+        return response()->download($fullPath, $safeName, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
     }
 
     /**

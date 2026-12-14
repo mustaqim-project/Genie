@@ -63,6 +63,12 @@ class EnsureWeeklyMondaySessionReset
                     $request->session()->invalidate();
                     $request->session()->regenerateToken();
 
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'message' => 'Sesi masuk Anda telah di-reset secara otomatis (kebijakan reset mingguan Senin). Silakan masuk kembali.',
+                        ], 401);
+                    }
+
                     return redirect()->route('login')->withErrors([
                         'email' => 'Sesi masuk Anda telah di-reset secara otomatis sesuai kebijakan keamanan rutin setiap hari Senin (1x per 7 hari). Silakan masuk kembali.',
                     ]);

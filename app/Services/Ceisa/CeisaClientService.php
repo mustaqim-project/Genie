@@ -130,6 +130,10 @@ class CeisaClientService
             $token = $this->authService->getAccessToken();
             $headers = array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $token]);
 
+            if (!\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($url)) {
+                throw new \RuntimeException('URL CEISA ditolak oleh proteksi SSRF.');
+            }
+
             $sendHttp = function (array $reqHeaders) use ($httpMethod, $url, $payload) {
                 $request = Http::withHeaders($reqHeaders)
                     ->timeout((int) config('ceisa.api.timeout', 30));
@@ -297,6 +301,10 @@ class CeisaClientService
             $token = $this->authService->getAccessToken();
             $headers = array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $token]);
             $paramString = json_encode($paramJson, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+            if (!\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($url)) {
+                throw new \RuntimeException('URL upload CEISA ditolak oleh proteksi SSRF.');
+            }
 
             $uploadCall = static function (array $reqHeaders) use ($url, $filePath, $paramString) {
                 $stream = fopen($filePath, 'r');

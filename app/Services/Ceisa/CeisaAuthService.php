@@ -95,6 +95,10 @@ class CeisaAuthService
             }
 
             $authUrl = (string) (config('ceisa.api.auth_url') ?: $this->authUrl);
+            if (!\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($authUrl)) {
+                throw new \RuntimeException('Auth URL CEISA ditolak oleh proteksi SSRF.');
+            }
+
             $response = Http::withHeaders($authHeaders)
                 ->timeout(config('ceisa.api.timeout', 30))
                 ->post($authUrl, $loginPayload);
@@ -117,8 +121,8 @@ class CeisaAuthService
                 }
             }
 
-            Log::error('CEISA Auth Failed: ' . $response->body());
-            throw new \Exception('Gagal mendapatkan token autentikasi dari CEISA 4.0 (HTTP ' . $response->status() . '): ' . $response->body());
+            Log::error('CEISA Auth Failed: HTTP ' . $response->status());
+            throw new \Exception('Gagal mendapatkan token autentikasi dari CEISA 4.0 (HTTP ' . $response->status() . ').');
         } catch (\Throwable $e) {
             Log::error('CEISA Auth Exception: ' . $e->getMessage());
             throw $e;
@@ -141,9 +145,14 @@ class CeisaAuthService
                 $headers['Application-ID'] = $appId;
             }
 
+            $refreshUrl = (string) (config('ceisa.api.refresh_token_url') ?: $this->refreshTokenUrl);
+            if (!\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($refreshUrl)) {
+                throw new \RuntimeException('Refresh Token URL CEISA ditolak oleh proteksi SSRF.');
+            }
+
             $response = Http::withHeaders($headers)
                 ->timeout(config('ceisa.api.timeout', 30))
-                ->post($this->refreshTokenUrl, [
+                ->post($refreshUrl, [
                     'refresh_token' => $refreshToken,
                     'username' => $username,
                 ]);

@@ -178,6 +178,9 @@ class EmailAccountService
         $timeout = max(5, min(60, (int) ($runtimeOverride['smtp_timeout'] ?? $account->smtp_timeout ?? 15)));
 
         if ($isCustom && $host !== '' && $user !== '') {
+            if (!\App\Services\Security\SsrfGuard::isSafeExternalHost($host)) {
+                throw new \RuntimeException('Host SMTP ditolak oleh proteksi SSRF.');
+            }
             if (in_array($enc, ['none', 'null', ''], true)) {
                 $enc = null;
             }

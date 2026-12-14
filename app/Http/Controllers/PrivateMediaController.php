@@ -59,10 +59,26 @@ class PrivateMediaController extends Controller implements HasMiddleware
 
         // Jika foto_url berupa data URI base64
         if (str_starts_with($log->photo_url, 'data:image')) {
-            $data = preg_replace('/^data:image\/\w+;base64,/', '', $log->photo_url);
-            $binary = base64_decode(str_replace(' ', '+', $data));
+            if (!preg_match('/^data:image\/(jpeg|jpg|png|webp|gif);base64,(.+)$/is', $log->photo_url, $matches)) {
+                abort(403, 'Tipe media tidak diizinkan.');
+            }
+            $declaredSubtype = strtolower($matches[1]) === 'jpg' ? 'jpeg' : strtolower($matches[1]);
+            $binary = base64_decode(str_replace(' ', '+', $matches[2]), true);
+            if ($binary === false || $binary === '') {
+                abort(404, 'Foto presensi tidak valid.');
+            }
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $detected = strtolower((string) $finfo->buffer($binary));
+            if (in_array($detected, ['text/html', 'image/svg+xml', 'application/xhtml+xml', 'text/x-php', 'application/x-php', 'application/javascript'], true)
+                || preg_match('/<\?php|<svg|<script/i', substr($binary, 0, 1024)) === 1) {
+                abort(403, 'Tipe media tidak diizinkan.');
+            }
+            $safeMime = in_array($detected, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)
+                ? $detected
+                : 'image/' . $declaredSubtype;
             return response($binary, 200, [
-                'Content-Type' => 'image/jpeg',
+                'Content-Type' => $safeMime,
+                'X-Content-Type-Options' => 'nosniff',
                 'Cache-Control' => 'private, no-cache, no-store, must-revalidate',
                 'Pragma' => 'no-cache',
                 'Expires' => '0',
@@ -87,7 +103,14 @@ class PrivateMediaController extends Controller implements HasMiddleware
             abort(404, 'Berkas fisik foto presensi tidak ditemukan di storage.');
         }
 
-        $mimeType = File::mimeType($targetPath) ?: 'image/jpeg';
+        $mimeType = strtolower((string) (File::mimeType($targetPath) ?: 'image/jpeg'));
+        if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) {
+            return response()->download($targetPath, basename($targetPath), [
+                'Content-Type' => 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-cache, no-store, must-revalidate',
+            ]);
+        }
 
         $response = response()->file($targetPath, [
             'Content-Type' => $mimeType,
@@ -152,7 +175,14 @@ class PrivateMediaController extends Controller implements HasMiddleware
             abort(404, 'Berkas foto profil biometrik tidak ditemukan.');
         }
 
-        $mimeType = File::mimeType($targetPath) ?: 'image/jpeg';
+        $mimeType = strtolower((string) (File::mimeType($targetPath) ?: 'image/jpeg'));
+        if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) {
+            return response()->download($targetPath, basename($targetPath), [
+                'Content-Type' => 'application/octet-stream',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-cache, no-store, must-revalidate',
+            ]);
+        }
 
         return response()->file($targetPath, [
             'Content-Type' => $mimeType,

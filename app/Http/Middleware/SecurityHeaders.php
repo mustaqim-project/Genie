@@ -19,7 +19,15 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self)');
-        $csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https:;";
+        $csp = "default-src 'self' https: http: data: blob: ws: wss:; "
+            . "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: http: data: blob:; "
+            . "style-src 'self' 'unsafe-inline' https: http: data: blob:; "
+            . "font-src 'self' https: http: data: blob:; "
+            . "img-src 'self' https: http: data: blob:; "
+            . "connect-src 'self' https: http: ws: wss: data: blob:; "
+            . "media-src 'self' https: http: data: blob:; "
+            . "frame-src 'self' https: http: data: blob:; "
+            . "worker-src 'self' https: http: blob:;";
         $reportUri = trim((string) config('security.csp_report_uri', ''));
         if ($reportUri !== '' && !preg_match('/[;\r\n]/', $reportUri)) {
             $csp .= " report-uri {$reportUri};";

@@ -263,15 +263,24 @@ class FinanceOpsController extends Controller implements HasMiddleware
 
     public function rejectExpense(string $id, Request $request)
     {
-        $exp = ExpenseRequest::findOrFail($id);
-        if (!in_array($exp->status, ['PENDING', 'APPROVED'], true)) {
-            return back()->with('error', "Expense {$exp->request_no} berstatus {$exp->status} dan tidak dapat ditolak.");
-        }
         $reason = (string) $request->input('reason', 'Ditolak oleh Finance');
-        $exp->update([
-            'status' => 'REJECTED',
-            'rejection_reason' => $reason,
-        ]);
+
+        try {
+            $exp = DB::transaction(function () use ($id, $reason) {
+                $exp = ExpenseRequest::lockForUpdate()->findOrFail($id);
+                if (!in_array($exp->status, ['PENDING', 'APPROVED'], true)) {
+                    throw new \DomainException("Expense {$exp->request_no} berstatus {$exp->status} dan tidak dapat ditolak.");
+                }
+                $exp->update([
+                    'status' => 'REJECTED',
+                    'rejection_reason' => $reason,
+                ]);
+
+                return $exp;
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         $this->recordExpenseShipmentEvent(
             $exp,
@@ -306,7 +315,7 @@ class FinanceOpsController extends Controller implements HasMiddleware
             abort(404, 'Berkas lampiran expense tidak ditemukan.');
         }
 
-        return Storage::disk('private')->response($path);
+        return $this->streamPrivateFileSafely($path);
     }
 
     private function recordExpenseShipmentEvent(ExpenseRequest $exp, string $processCode, mixed $actorId, string $note): void
@@ -383,6 +392,10 @@ class FinanceOpsController extends Controller implements HasMiddleware
                 $proofPath = $request->hasFile('proof_file')
                     ? $request->file('proof_file')->store('do_payment_proofs', 'private')
                     : $dp->proof_file_path;
+
+                if ($dp->payment_option === DoPaymentRequest::OPTION_FINANCE_PAY && empty($validated['account_id']) && CashBankAccount::exists()) {
+                    throw new \DomainException('Rekening Kas/Bank wajib dipilih untuk pembayaran DO oleh Finance.');
+                }
 
                 if ($dp->payment_option === DoPaymentRequest::OPTION_FINANCE_PAY && !empty($validated['account_id'])) {
                     $account = CashBankAccount::lockForUpdate()->findOrFail($validated['account_id']);
@@ -470,11 +483,58 @@ class FinanceOpsController extends Controller implements HasMiddleware
             abort(404, 'Berkas lampiran pembayaran DO tidak ditemukan.');
         }
 
-        return \Illuminate\Support\Facades\Storage::disk('private')->response($path);
+        return $this->streamPrivateFileSafely($path);
+    }
+
+    protected function streamPrivateFileSafely(string $path)
+    {
+        $disk = Storage::disk('private');
+        $fullPath = $disk->path($path);
+        $safeName = preg_replace('/[\r\n"\\\\]+/', '_', basename($path)) ?: 'file';
+        $ext = strtolower(pathinfo($safeName, PATHINFO_EXTENSION));
+        $safeInline = [
+            'pdf' => ['application/pdf'],
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'webp' => ['image/webp'],
+        ];
+
+        $detectedMime = '';
+        try {
+            if (class_exists(\finfo::class) && is_file($fullPath) && is_readable($fullPath)) {
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $detectedMime = strtolower((string) (@$finfo->file($fullPath) ?: ''));
+            }
+        } catch (\Throwable) {
+            $detectedMime = '';
+        }
+
+        if (isset($safeInline[$ext]) && in_array($detectedMime, $safeInline[$ext], true)) {
+            return response()->file($fullPath, [
+                'Content-Type' => $safeInline[$ext][0],
+                'Content-Disposition' => 'inline; filename="' . $safeName . '"',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+            ]);
+        }
+
+        return response()->download($fullPath, $safeName, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
     }
 
     public function markPayrollRecapPaid(string $id, Request $request)
     {
+        $request->validate([
+            'proof_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ]);
+
+        if (\App\Models\AccountingPeriod::isDateLocked(now()->toDateString())) {
+            return back()->with('error', 'Pencairan payroll ditolak: Periode akuntansi hari ini telah DIKUNCI.');
+        }
+
         $run = PayrollRun::findOrFail($id);
         if ($run->status !== 'APPROVED') {
             return back()->with('error', "Payroll Run {$run->period} harus berstatus APPROVED sebelum dicairkan (status saat ini: {$run->status}).");
@@ -484,23 +544,27 @@ class FinanceOpsController extends Controller implements HasMiddleware
             ? $request->file('proof_file')->store('payroll_proofs', 'private')
             : null;
 
-        DB::transaction(function () use ($run, $proofPath) {
-            $lockedRun = PayrollRun::lockForUpdate()->findOrFail($run->id);
-            if ($lockedRun->status !== 'APPROVED') {
-                throw new \DomainException("Payroll Run {$lockedRun->period} tidak dalam status APPROVED.");
-            }
+        try {
+            DB::transaction(function () use ($run, $proofPath) {
+                $lockedRun = PayrollRun::lockForUpdate()->findOrFail($run->id);
+                if ($lockedRun->status !== 'APPROVED') {
+                    throw new \DomainException("Payroll Run {$lockedRun->period} tidak dalam status APPROVED.");
+                }
 
-            $updates = ['status' => 'DISBURSED'];
-            if (\Illuminate\Support\Facades\Schema::hasColumn('payroll_runs', 'paid_recap_at')) {
-                $updates['paid_recap_at'] = now();
-            }
-            if ($proofPath && \Illuminate\Support\Facades\Schema::hasColumn('payroll_runs', 'disbursed_proof_path')) {
-                $updates['disbursed_proof_path'] = $proofPath;
-            }
-            $lockedRun->update($updates);
+                $updates = ['status' => 'DISBURSED'];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('payroll_runs', 'paid_recap_at')) {
+                    $updates['paid_recap_at'] = now();
+                }
+                if ($proofPath && \Illuminate\Support\Facades\Schema::hasColumn('payroll_runs', 'disbursed_proof_path')) {
+                    $updates['disbursed_proof_path'] = $proofPath;
+                }
+                $lockedRun->update($updates);
 
-            app(\App\Services\Accounting\AccountingService::class)->recordPayrollDisbursement($lockedRun);
-        });
+                app(\App\Services\Accounting\AccountingService::class)->recordPayrollDisbursement($lockedRun);
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Payroll Run {$run->period} ditandai DISBURSED & dijurnal ke Buku Besar.");
     }

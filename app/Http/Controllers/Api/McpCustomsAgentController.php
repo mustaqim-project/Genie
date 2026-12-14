@@ -254,14 +254,34 @@ class McpCustomsAgentController extends Controller
             ]);
         }
 
-        $sessionId = (string) ($request->header('Mcp-Session-Id') ?: $request->query('sessionId') ?: \Illuminate\Support\Str::uuid());
+        $rawSessionId = (string) ($request->header('Mcp-Session-Id') ?: $request->query('sessionId') ?: '');
+        $sessionId = preg_match('/^[A-Za-z0-9._\-]{1,128}$/', $rawSessionId) === 1
+            ? $rawSessionId
+            : (string) \Illuminate\Support\Str::uuid();
         $idempotencyKey = (string) $request->header('Idempotency-Key', '');
         $providerLabel = $auth->provider_hint ?: 'http-mcp';
 
         $jsonPayload = $request->json()->all();
         if (is_array($jsonPayload) && $jsonPayload !== [] && array_is_list($jsonPayload) && is_array($jsonPayload[0] ?? null)) {
+            $maxBatchSize = 20;
+            if (count($jsonPayload) > $maxBatchSize) {
+                return response()->json([
+                    'jsonrpc' => '2.0',
+                    'id' => null,
+                    'error' => [
+                        'code' => -32600,
+                        'message' => "Invalid Request: JSON-RPC batch size exceeds maximum limit of {$maxBatchSize}.",
+                    ],
+                ], 400)->withHeaders([
+                    'Mcp-Session-Id' => $sessionId,
+                ]);
+            }
+
             $batchResponses = [];
-            $negotiatedProtocol = $request->header('MCP-Protocol-Version') ?: McpAuthorizationAndRpcService::PROTOCOL_VERSION;
+            $rawProto = (string) ($request->header('MCP-Protocol-Version') ?: '');
+            $negotiatedProtocol = preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', $rawProto) === 1
+                ? $rawProto
+                : McpAuthorizationAndRpcService::PROTOCOL_VERSION;
 
             foreach ($jsonPayload as $rpcItem) {
                 if (!is_array($rpcItem)) {

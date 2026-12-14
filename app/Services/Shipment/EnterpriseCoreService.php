@@ -297,8 +297,20 @@ class EnterpriseCoreService
      */
     public function advanceToNextStage(Shipment $shipment, ?string $targetStage = null, ?string $overrideReason = null): Shipment
     {
+        if ($shipment->closed_at !== null) {
+            throw new \DomainException('Proyek sudah ditutup dan tahapannya tidak dapat dimajukan kembali.');
+        }
+
         $currentStage = $shipment->status_tahap ?? 'P01_INTAKE';
         $expectedNextStage = self::STAGE_ORDER[$currentStage] ?? null;
+
+        // Fail-closed jika tahap saat ini bukan bagian dari alur berurutan STAGE_ORDER
+        if ($expectedNextStage === null) {
+            throw new \DomainException(
+                "Tahap saat ini [{$currentStage}] tidak dapat dimajukan langsung melalui advance-stage. Gunakan alur operasional resmi atau pengajuan F16 Stage Jump."
+            );
+        }
+
         $nextStage = $targetStage ?: $expectedNextStage;
 
         if (!$nextStage || !array_key_exists($nextStage, self::STAGE_LABELS)) {
@@ -306,7 +318,7 @@ class EnterpriseCoreService
         }
 
         // Cegah bypass F16 Stage Jump: advanceStage tidak boleh melompati tahap berurutan
-        if ($targetStage && $expectedNextStage && $targetStage !== $expectedNextStage) {
+        if ($targetStage && $targetStage !== $expectedNextStage) {
             throw new \DomainException(
                 "Lompat tahap langsung ke [{$targetStage}] ditolak. Gunakan pengajuan F16 Stage Jump yang memerlukan persetujuan Supervisor (R-DOC-SPV)."
             );

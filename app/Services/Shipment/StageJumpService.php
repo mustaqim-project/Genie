@@ -17,6 +17,16 @@ class StageJumpService
      */
     public function validatePrerequisites(Shipment $shipment, string $targetStage): array
     {
+        if ($shipment->closed_at !== null) {
+            return [
+                'can_jump' => false,
+                'missing_fields' => ['shipment_closed'],
+                'missing_docs' => [],
+                'needs_approval' => false,
+                'approver_role' => null,
+            ];
+        }
+
         $prereq = StagePrerequisite::where('stage_code', $targetStage)->first();
 
         if (!$prereq) {
@@ -29,17 +39,42 @@ class StageJumpService
             ];
         }
 
+        $currentPrereq = $shipment->status_tahap
+            ? StagePrerequisite::where('stage_code', $shipment->status_tahap)->first()
+            : null;
+        if ($currentPrereq && (int) $prereq->stage_number <= (int) $currentPrereq->stage_number) {
+            return [
+                'can_jump' => false,
+                'prerequisite' => $prereq,
+                'missing_fields' => ['stage_regression'],
+                'missing_docs' => [],
+                'needs_approval' => $prereq->is_approval_required,
+                'approver_role' => $prereq->approver_role,
+            ];
+        }
+
+        $allowedFields = [
+            'client_id', 'nomor_bl_awb', 'eta_date', 'total_cif', 'total_nilai_valuta',
+            'nomor_aju', 'nomor_do', 'nomor_sppb_npe', 'kode_billing', 'bl_number',
+        ];
         $missingFields = [];
         foreach ($prereq->required_fields as $field) {
-            $value = $shipment->{$field};
+            $fieldName = (string) $field;
+            $isAllowedField = in_array($fieldName, $allowedFields, true)
+                || array_key_exists($fieldName, $shipment->getAttributes());
+            $value = $isAllowedField ? $shipment->{$fieldName} : null;
             if (empty($value)) {
-                $missingFields[] = $field;
+                $missingFields[] = $fieldName;
             }
         }
 
         $missingDocs = [];
         if (!empty($prereq->required_documents)) {
-            $existingDocTypes = $shipment->documents()->pluck('jenis_dokumen')->toArray();
+            $existingDocTypes = $shipment->documents()
+                ->whereIn('status', ['UPLOADED', 'VERIFIED'])
+                ->whereNotNull('file_path')
+                ->pluck('jenis_dokumen')
+                ->toArray();
             foreach ($prereq->required_documents as $docType) {
                 if (!in_array($docType, $existingDocTypes, true)) {
                     $missingDocs[] = $docType;

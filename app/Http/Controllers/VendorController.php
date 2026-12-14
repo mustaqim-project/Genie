@@ -7,6 +7,7 @@ use App\Models\CeisaReference;
 use App\Models\Shipment;
 use App\Models\ShippingVendor;
 use App\Models\VendorRate;
+use App\Services\Security\CsvSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -118,7 +119,7 @@ class VendorController extends Controller implements HasMiddleware
 
             $query->chunk(200, function ($rows) use ($handle) {
                 foreach ($rows as $v) {
-                    fputcsv($handle, [
+                    fputcsv($handle, CsvSanitizer::escapeRow([
                         $v->code,
                         $v->vendor_type_label,
                         $v->name,
@@ -132,7 +133,7 @@ class VendorController extends Controller implements HasMiddleware
                         $v->bank_account_no ?? '-',
                         $v->bank_account_name ?? '-',
                         $v->is_active ? 'AKTIF' : 'NONAKTIF',
-                    ]);
+                    ]));
                 }
             });
 

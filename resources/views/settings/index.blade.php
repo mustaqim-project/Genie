@@ -3,7 +3,7 @@
 @section('title', 'System Settings & User Management')
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: '{{ request('tab', 'users') }}', showAddUserModal: false, showAddSocialModal: false }">
+<div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12" x-data="{ activeTab: @js((string) request('tab', 'users')), showAddUserModal: false, showAddSocialModal: false }">
     <!-- Header -->
     <x-module-header
         title="Pengaturan Sistem &amp; Pengguna"
@@ -399,7 +399,7 @@
                 @csrf
 
                 <!-- 1. Pemilihan Mode Lingkungan (Segmented Switcher) -->
-                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08]" x-data="{ currentMode: '{{ old('ceisa_mode', ($config['api']['mock_mode'] ?? true) ? 'sandbox' : 'production') }}' }">
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08]" x-data="{ currentMode: @js(in_array(old('ceisa_mode'), ['sandbox', 'production'], true) ? old('ceisa_mode') : (($config['api']['mock_mode'] ?? true) ? 'sandbox' : 'production')) }">
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 tracking-normal mb-2">Mode Lingkungan Gateway CEISA 4.0</label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <label class="p-3.5 rounded-xl border-2 transition-colors flex items-start space-x-3 cursor-pointer"

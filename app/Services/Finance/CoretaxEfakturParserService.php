@@ -46,7 +46,7 @@ class CoretaxEfakturParserService
     public function parseXml(string $rawXml): array
     {
         $rawXml = trim($rawXml);
-        if ($rawXml === '' || !str_contains($rawXml, '<')) {
+        if ($rawXml === '' || strlen($rawXml) > 5 * 1024 * 1024 || !str_contains($rawXml, '<')) {
             return [];
         }
 

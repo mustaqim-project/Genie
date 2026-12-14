@@ -7,25 +7,12 @@ return [
 
     'allowed_origins' => array_values(array_filter(array_map(
         'trim',
-        explode(',', (string) env('CORS_ALLOWED_ORIGINS', env('APP_URL', 'http://127.0.0.1:8000')))
+        explode(',', (string) env('CORS_ALLOWED_ORIGINS', '*'))
     ))),
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => [
-        'Accept',
-        'Authorization',
-        'Content-Type',
-        'Origin',
-        'X-Requested-With',
-        'X-CSRF-TOKEN',
-        'X-MCP-Token',
-        'Mcp-Session-Id',
-        'MCP-Protocol-Version',
-        'X-Mobile-Token',
-        'X-CEISA-Api-Key',
-        'X-Correlation-ID',
-    ],
+    'allowed_headers' => ['*'],
 
     'exposed_headers' => ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-Correlation-ID', 'Mcp-Session-Id', 'MCP-Protocol-Version'],
 

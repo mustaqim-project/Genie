@@ -17,6 +17,10 @@ class TruckingPortalController extends Controller
             abort(403, 'Tautan Portal Trucking Vendor telah kedaluwarsa.');
         }
 
+        if (!$portal->shipment || $portal->shipment->closed_at !== null || in_array((string) $portal->shipment->status_tahap, ['CLOSED', 'COMPLETED', 'INVOICED_P19'], true)) {
+            abort(403, 'Proyek pengapalan sudah ditutup atau selesai sehingga Portal Trucking tidak lagi aktif.');
+        }
+
         return view('portal.trucking_portal', compact('portal'));
     }
 
@@ -41,11 +45,14 @@ class TruckingPortalController extends Controller
         ]);
 
         $shipment = $portal->shipment;
-        if (!$shipment || $shipment->closed_at !== null || in_array((string) $shipment->status_tahap, ['CLOSED', 'COMPLETED'], true)) {
+        if (!$shipment || $shipment->closed_at !== null || in_array((string) $shipment->status_tahap, ['CLOSED', 'COMPLETED', 'INVOICED_P19'], true)) {
             return back()->with('error', 'Proyek pengapalan sudah ditutup dan tidak dapat diubah melalui Portal Trucking.');
         }
 
         $eventType = $validated['event_type'] ?? 'DISPATCH';
+        if ((string) $shipment->status_tahap === 'DELIVERED_POD' && $eventType !== 'POD_DELIVERED') {
+            return back()->with('error', 'Shipment sudah berstatus DELIVERED_POD dan tidak dapat diturunkan kembali.');
+        }
         if (in_array($eventType, ['GATE_OUT', 'POD_DELIVERED'], true) && !$shipment->do_is_released && empty($shipment->nomor_do)) {
             return back()->with('error', 'Tidak dapat merekam GATE_OUT / POD_DELIVERED sebelum Delivery Order (DO) resmi dirilis.');
         }
@@ -89,12 +96,13 @@ class TruckingPortalController extends Controller
         }
         $shipment->update($shipUpdates);
 
-        foreach (['surat_jalan_file' => 'SURAT_JALAN_VENDOR', 'invoice_file' => 'INVOICE_TRUCKING', 'lolo_file' => 'BUKTI_LOLO', 'pod_file' => 'POD_TRUCKING'] as $field => $docType) {
+        foreach (['surat_jalan_file' => 'SURAT_JALAN_VENDOR', 'invoice_file' => 'INVOICE_TRUCKING', 'lolo_file' => 'BUKTI_LOLO', 'pod_file' => 'POD_SURAT_JALAN'] as $field => $docType) {
             if ($request->hasFile($field)) {
+                $origName = preg_replace('/[^A-Za-z0-9._\- ]/', '_', basename((string) $request->file($field)->getClientOriginalName())) ?: $docType;
                 ShipmentDocument::create([
                     'shipment_id' => $shipment->id,
                     'jenis_dokumen' => $docType,
-                    'nama_file' => $request->file($field)->getClientOriginalName(),
+                    'nama_file' => $origName,
                     'file_path' => match ($field) {
                         'surat_jalan_file' => $sjPath,
                         'invoice_file' => $invPath,

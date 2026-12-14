@@ -38,8 +38,11 @@ class ResetWeeklyMondaySessions extends Command
 
         if ($force) {
             $deleted = DB::table('sessions')->delete();
+            if (Schema::hasTable('users') && Schema::hasColumn('users', 'remember_token')) {
+                DB::table('users')->update(['remember_token' => null]);
+            }
             $this->info("Berhasil mereset seluruh {$deleted} sesi pengguna aktif (Force Reset).");
-            Log::info("Force Reset: Seluruh {$deleted} sesi pengguna dihapus.");
+            Log::info("Force Reset: Seluruh {$deleted} sesi pengguna dan remember_token dihapus.");
             return self::SUCCESS;
         }
 
@@ -50,6 +53,9 @@ class ResetWeeklyMondaySessions extends Command
         $deleted = DB::table('sessions')
             ->where('last_activity', '<', $mondayStartEpoch)
             ->delete();
+        if (Schema::hasTable('users') && Schema::hasColumn('users', 'remember_token')) {
+            DB::table('users')->whereNotNull('remember_token')->update(['remember_token' => null]);
+        }
 
         $mondayDate = now()->startOfWeek(Carbon::MONDAY)->toDateString();
         $this->info("Pembersihan sesi mingguan (Senin, {$mondayDate}): Berhasil menghapus {$deleted} sesi usang.");

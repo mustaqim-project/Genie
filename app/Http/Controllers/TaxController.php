@@ -11,6 +11,7 @@ use App\Models\TaxRule;
 use App\Models\VendorBill;
 use App\Services\Finance\CoretaxEfakturParserService;
 use App\Services\Finance\CoretaxXmlExportService;
+use App\Services\Security\CsvSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -94,7 +95,8 @@ class TaxController extends Controller implements HasMiddleware
 
         $availableShipments = Shipment::with('client')->whereNull('closed_at')->latest()->limit(100)->get();
         $availableInvoices = ClientInvoice::with(['client', 'shipment'])
-            ->whereNotIn('status', ['VOID', 'CANCELLED'])
+            ->whereNotIn('status', [ClientInvoice::STATUS_DRAFT, ClientInvoice::STATUS_VOID, 'CANCELLED'])
+            ->where(fn ($q) => $q->whereNull('note_type')->orWhere('note_type', '!=', 'CREDIT_NOTE'))
             ->latest('tanggal')
             ->limit(100)
             ->get();
@@ -126,9 +128,10 @@ class TaxController extends Controller implements HasMiddleware
         $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
         $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
 
-        // 1. Rekap PPN Keluaran (PMK 71/PMK.03/2022 - Efektif DPP Nilai Lain, kecualikan VOID/CANCELLED)
+        // 1. Rekap PPN Keluaran (PMK 71/PMK.03/2022 - Efektif DPP Nilai Lain, kecualikan DRAFT/VOID/CANCELLED/CREDIT_NOTE)
         $invoicesQuery = ClientInvoice::with(['client', 'shipment.ceisaDocument'])
-            ->whereNotIn('status', ['VOID', 'CANCELLED'])
+            ->whereNotIn('status', [ClientInvoice::STATUS_DRAFT, ClientInvoice::STATUS_VOID, 'CANCELLED'])
+            ->where(fn ($q) => $q->whereNull('note_type')->orWhere('note_type', '!=', 'CREDIT_NOTE'))
             ->whereBetween('tanggal', [$startDate, $endDate]);
 
         $invoices = $invoicesQuery->latest('tanggal')->get();
@@ -235,7 +238,8 @@ class TaxController extends Controller implements HasMiddleware
         $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
 
         $invoices = ClientInvoice::with(['client', 'shipment.ceisaDocument'])
-            ->whereNotIn('status', ['VOID', 'CANCELLED'])
+            ->whereNotIn('status', [ClientInvoice::STATUS_DRAFT, ClientInvoice::STATUS_VOID, 'CANCELLED'])
+            ->where(fn ($q) => $q->whereNull('note_type')->orWhere('note_type', '!=', 'CREDIT_NOTE'))
             ->whereBetween('tanggal', [$startDate, $endDate])
             ->latest('tanggal')
             ->get();
@@ -265,7 +269,7 @@ class TaxController extends Controller implements HasMiddleware
                 $dpp = (float) ($inv->biaya_pelayaran_idr + $inv->jasa_ppjk_idr + $inv->biaya_trucking_idr);
                 $ppn = (float) $inv->ppn_jasa_idr;
 
-                fputcsv($file, [
+                fputcsv($file, CsvSanitizer::escapeRow([
                     'FK',
                     '04', // Kode Transaksi 04: PPN DPP Nilai Lain PMK 71/2022
                     '040.' . date('y') . '.9' . substr(preg_replace('/\D/', '', $inv->id), 0, 7),
@@ -277,7 +281,7 @@ class TaxController extends Controller implements HasMiddleware
                     number_format($ppn, 2, '.', ''),
                     '0.00',
                     $inv->invoice_no,
-                ]);
+                ]));
             }
 
             fclose($file);
@@ -318,7 +322,8 @@ class TaxController extends Controller implements HasMiddleware
 
         if ($projectTaxId !== '' || $source === 'project_faktur') {
             $query = ProjectTaxInvoice::with(['shipment.client', 'clientInvoice.client'])
-                ->where('tax_direction', ProjectTaxInvoice::DIRECTION_KELUARAN);
+                ->where('tax_direction', ProjectTaxInvoice::DIRECTION_KELUARAN)
+                ->where('reporting_status', '!=', ProjectTaxInvoice::STATUS_REPLACED);
 
             if ($projectTaxId !== '') {
                 $query->where('id', $projectTaxId);
@@ -592,12 +597,22 @@ class TaxController extends Controller implements HasMiddleware
         $invoice = !empty($validated['client_invoice_id'])
             ? ClientInvoice::with(['client', 'shipment'])->find($validated['client_invoice_id'])
             : null;
+        if ($invoice && in_array($invoice->status, [ClientInvoice::STATUS_DRAFT, ClientInvoice::STATUS_VOID, 'CANCELLED'], true)) {
+            return back()->with('error', "Faktur pajak tidak dapat ditautkan ke invoice berstatus {$invoice->status}.");
+        }
         $shipment = !empty($validated['shipment_id'])
             ? Shipment::with('client')->find($validated['shipment_id'])
             : $invoice?->shipment;
 
         if (!$shipment && !$invoice) {
             return back()->with('error', 'Pilih minimal satu Project/Shipment atau Invoice terkait faktur pajak.');
+        }
+
+        $candidateDate = !empty($validated['tanggal_faktur'])
+            ? Carbon::parse($validated['tanggal_faktur'])->toDateString()
+            : ($invoice?->tanggal?->toDateString() ?? now()->toDateString());
+        if (\App\Models\AccountingPeriod::isDateLocked($candidateDate)) {
+            return back()->with('error', "Pencatatan faktur pajak ditolak: Tanggal [{$candidateDate}] berada pada periode akuntansi terkunci.");
         }
 
         $parsedMeta = [];
@@ -711,6 +726,17 @@ class TaxController extends Controller implements HasMiddleware
             'notes' => 'nullable|string|max:1000',
             'efaktur_file' => 'nullable|file|mimes:pdf,xml,csv,xlsx,xls,jpg,jpeg,png|max:10240',
         ]);
+
+        $isFinalized = in_array($taxInvoice->reporting_status, [ProjectTaxInvoice::STATUS_REPORTED_SPT, ProjectTaxInvoice::STATUS_APPROVED_DJP], true);
+        $nextStatusInput = $validated['reporting_status'] ?? null;
+        if ($isFinalized && $nextStatusInput !== ProjectTaxInvoice::STATUS_REPLACED) {
+            $protectedFields = ['tax_direction', 'faktur_kode_transaksi', 'nomor_faktur_pajak', 'tanggal_faktur', 'npwp_lawan_transaksi', 'dpp_idr', 'dpp_nilai_lain_idr', 'ppn_idr', 'ppnbm_idr'];
+            foreach ($protectedFields as $pf) {
+                if (array_key_exists($pf, $validated) && $validated[$pf] !== null) {
+                    return back()->with('error', 'Faktur pajak berstatus REPORTED_SPT / APPROVED_DJP tidak dapat diubah nilai atau identitasnya kecuali melalui status REPLACED.');
+                }
+            }
+        }
 
         $updates = [];
         foreach (['tax_direction', 'faktur_kode_transaksi', 'nomor_faktur_pajak', 'masa_pajak', 'npwp_lawan_transaksi', 'nama_lawan_transaksi', 'dpp_idr', 'dpp_nilai_lain_idr', 'ppn_idr', 'ppnbm_idr', 'reporting_status', 'coretax_reference', 'notes'] as $field) {

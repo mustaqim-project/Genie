@@ -47,6 +47,17 @@ class ClientPortalController extends Controller implements HasMiddleware
      */
     protected function findShipmentByToken(string $token, array $with = []): ?Shipment
     {
+        if (Schema::hasTable('client_portal_tokens')) {
+            $tokenHash = hash('sha256', $token);
+            $revoked = DB::table('client_portal_tokens')
+                ->where('token_hash', $tokenHash)
+                ->whereNotNull('revoked_at')
+                ->exists();
+            if ($revoked) {
+                return null;
+            }
+        }
+
         return Shipment::withoutGlobalScope('client_access')
             ->where('portal_token', $token)
             ->with($with)
@@ -89,8 +100,15 @@ class ClientPortalController extends Controller implements HasMiddleware
             }
         }
 
-        if (is_file($path)) {
-            return ['disk' => 'absolute', 'full_path' => $path];
+        $privateRoot = realpath(storage_path('app/private'));
+        $resolvedReal = realpath($path);
+        if (
+            $privateRoot !== false
+            && $resolvedReal !== false
+            && str_starts_with($resolvedReal, $privateRoot . DIRECTORY_SEPARATOR)
+            && is_file($resolvedReal)
+        ) {
+            return ['disk' => 'absolute', 'full_path' => $resolvedReal];
         }
 
         return null;
@@ -126,17 +144,22 @@ class ClientPortalController extends Controller implements HasMiddleware
             $detectedMime = '';
         }
 
+        $safeFilename = preg_replace('/[\r\n"\\\\]+/', '_', basename($rawName)) ?: 'document';
+
         if (isset($safeInlineMimes[$ext]) && in_array($detectedMime, $safeInlineMimes[$ext], true)) {
             return response()->file($fullPath, [
                 'Content-Type' => $safeInlineMimes[$ext][0],
-                'Content-Disposition' => 'inline; filename="' . addslashes(basename($rawName)) . '"',
+                'Content-Disposition' => 'inline; filename="' . $safeFilename . '"',
                 'X-Content-Type-Options' => 'nosniff',
                 'Cache-Control' => 'private, no-store, max-age=0',
-                'Content-Security-Policy' => "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://*.test:*",
+                'Content-Security-Policy' => "frame-ancestors 'self'",
             ]);
         }
 
-        return response()->download($fullPath, basename($rawName));
+        return response()->download($fullPath, $safeFilename, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
     }
 
     /**
@@ -736,7 +759,7 @@ class ClientPortalController extends Controller implements HasMiddleware
 
         $invoice = ClientInvoice::with(['client', 'lines', 'taxInvoices', 'shipment.ceisaDocument'])
             ->where('shipment_id', $shipment->id)
-            ->whereNotIn('status', ['VOID', 'CANCELLED'])
+            ->whereNotIn('status', [ClientInvoice::STATUS_DRAFT, ClientInvoice::STATUS_VOID, 'CANCELLED'])
             ->findOrFail($invoiceId);
 
         if ($request->boolean('download', false)) {
@@ -813,8 +836,12 @@ class ClientPortalController extends Controller implements HasMiddleware
             return back()->with('error', 'Tautan pelacakan telah kedaluwarsa. Tidak dapat mengunggah berkas baru.');
         }
 
+        if ($shipment->closed_at !== null) {
+            return back()->with('error', 'Proyek sudah ditutup dan tidak dapat menerima unggahan dokumen baru.');
+        }
+
         $request->validate([
-            'document_type' => 'required|string',
+            'document_type' => 'required|string|max:60',
             'document_file' => 'required|file|mimes:pdf,jpg,jpeg,png,doc,docx,xlsx,xls|max:15360',
             'bpn_number' => 'nullable|string|max:80',
         ]);
@@ -823,9 +850,6 @@ class ClientPortalController extends Controller implements HasMiddleware
         $docType = strtoupper(trim((string) $request->document_type));
 
         if ($docType === 'BUKTI_BAYAR_BILLING') {
-            if ($shipment->closed_at !== null) {
-                return back()->with('error', 'Proyek sudah ditutup dan tidak dapat mengunggah BPN baru.');
-            }
             if ($shipment->ceisaDocument?->status_billing === 'PAID' || $shipment->billing_paid_at !== null) {
                 return back()->with('error', 'Billing pabean untuk proyek ini sudah tercatat lunas/terverifikasi.');
             }
@@ -1127,8 +1151,14 @@ class ClientPortalController extends Controller implements HasMiddleware
                 : back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
         }
 
+        if ($shipment->closed_at !== null || in_array((string) $shipment->status_tahap, ['SPPB_APPROVED', 'SPPB_RELEASED', 'TRAFFIC_SPPB', 'GATE_OUT', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED', 'CLOSED'], true)) {
+            return $request->wantsJson()
+                ? response()->json(['success' => false, 'message' => 'Dokumen proyek sudah difinalisasi atau ditutup.'], 422)
+                : back()->with('error', 'Dokumen proyek sudah difinalisasi atau ditutup sehingga checklist review terkunci.');
+        }
+
         $validated = $request->validate([
-            'item_key' => 'required|string|max:80',
+            'item_key' => ['required', 'string', 'max:80', 'regex:/^[a-zA-Z0-9_\-\.]+$/'],
             'status' => 'required|in:approved,rejected,pending',
         ]);
 

@@ -26,8 +26,14 @@ class InboxController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        $channelFilter = $request->query('channel', 'all');
-        $statusFilter = $request->query('status', 'all');
+        $rawChannel = strtolower(trim((string) $request->query('channel', 'all')));
+        $channelFilter = in_array($rawChannel, ['all', 'whatsapp', 'instagram', 'facebook', 'tiktok', 'linkedin', 'twitter', 'youtube'], true)
+            ? $rawChannel
+            : 'all';
+        $rawStatus = strtolower(trim((string) $request->query('status', 'all')));
+        $statusFilter = in_array($rawStatus, ['all', 'unread', 'replied'], true)
+            ? $rawStatus
+            : 'all';
 
         // 1. WhatsApp Conversations
         $waQuery = CrmConversation::with(['contact.client', 'messages'])->latest('last_message_at');
