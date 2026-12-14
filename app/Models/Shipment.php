@@ -478,7 +478,7 @@ class Shipment extends Model
 
     public function getDoIsReleasedAttribute(): bool
     {
-        return !empty($this->nomor_do) || ($this->status_do ?? '') === 'DO_RELEASED' || ($this->status_tahap ?? '') === 'DO_RELEASED';
+        return ($this->status_do ?? '') === 'DO_RELEASED' || ($this->status_tahap ?? '') === 'DO_RELEASED';
     }
 
     public function getDoNumberAttribute(): ?string
@@ -1589,7 +1589,6 @@ class Shipment extends Model
         $isDoDone = static function ($q): void {
             $q->where(fn ($sq) => $sq->whereNotNull('status_do')->where('status_do', 'DO_RELEASED'))
                 ->orWhere(fn ($sq) => $sq->whereNotNull('status_tahap')->where('status_tahap', 'DO_RELEASED'))
-                ->orWhere(fn ($sq) => $sq->whereNotNull('nomor_do')->where('nomor_do', '!=', ''))
                 ->orWhereNotNull('closed_at')
                 ->orWhere(fn ($sq) => $sq->whereNotNull('status_tahap')->whereIn('status_tahap', self::DO_FINISHED_STAGES));
         };
@@ -1622,7 +1621,6 @@ class Shipment extends Model
         if (
             $this->status_do === 'DO_RELEASED'
             || $this->status_tahap === 'DO_RELEASED'
-            || ((string) ($this->nomor_do ?? '') !== '')
             || $this->closed_at !== null
             || in_array((string) $this->status_tahap, self::DO_FINISHED_STAGES, true)
         ) {

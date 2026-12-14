@@ -1315,8 +1315,8 @@
                         <i data-lucide="wallet" aria-hidden="true" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
-                        <h3 id="modal-do-payment-title" class="text-[16px] font-semibold text-slate-900 dark:text-white truncate">Pengajuan Pembayaran DO</h3>
-                        <p class="text-[12px] text-slate-500 dark:text-slate-400">Ajukan pembayaran ke Finance atau langsung ke Customer (CC Finance) beserta lampiran Invoice DO.</p>
+                        <h3 id="modal-do-payment-title" class="text-[16px] font-semibold text-slate-900 dark:text-white truncate">Pengajuan Biaya &amp; Pembayaran DO</h3>
+                        <p class="text-[12px] text-slate-500 dark:text-slate-400">Ajukan pembayaran ke Finance atau langsung ke Customer melalui Portal Klien (tanpa mengirim email).</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeDoModal('modal-do-payment')" aria-label="Tutup dialog" class="btn-apple-gray !min-h-[36px] !px-3 !text-xs shrink-0 whitespace-nowrap cursor-pointer">
@@ -1332,33 +1332,21 @@
                     <label for="do_pay_option" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Skema Pembayaran DO *</label>
                     <select id="do_pay_option" name="payment_option" required onchange="toggleDoPaymentOptionFields()"
                             class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                        <option value="FINANCE_PAY">Opsi 1 - Diajukan &amp; Dibayar oleh Finance (Email Finance + Attachment Inv DO)</option>
-                        <option value="CLIENT_PAY">Opsi 2 - Dibayar Langsung oleh Customer (Email Customer + CC Finance + Attachment Inv DO)</option>
+                        <option value="FINANCE_PAY">Opsi 1 - Diajukan &amp; Dibayar oleh Finance (Masuk Antrian Approval Finance)</option>
+                        <option value="CLIENT_PAY">Opsi 2 - Dibayar Langsung oleh Customer (Tagihan Portal Klien)</option>
                     </select>
                 </div>
 
                 <div id="do_pay_client_notice" class="hidden rounded-xl bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800/60 p-4 text-xs text-indigo-900 dark:text-indigo-200 space-y-3">
                     <div class="font-semibold flex items-center gap-1.5">
                         <i data-lucide="info" aria-hidden="true" class="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-300"></i>
-                        <span>Remark Pembayaran Customer &amp; Pengiriman Email</span>
+                        <span>Remark Pembayaran Customer &amp; Portal Klien</span>
                     </div>
                     <p class="text-[12px] leading-relaxed">
-                        Sistem otomatis memberi remark <strong>DO DIBAYAR LANGSUNG OLEH CUSTOMER</strong> di sistem &amp; email, mengirim email beserta lampiran Invoice DO <strong>To Customer</strong>, dan <strong>CC Finance</strong> agar tidak tercatat sebagai beban talangan perusahaan.
+                        Sistem otomatis memberi remark <strong>DO DIBAYAR LANGSUNG OLEH CUSTOMER</strong> pada pengajuan biaya &amp; portal klien agar tidak tercatat sebagai beban talangan perusahaan (tanpa mengirim email).
                     </p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        <div>
-                            <label for="do_pay_recipient" class="block font-semibold mb-1 text-[11px]">Email Customer (To) *</label>
-                            <input type="email" id="do_pay_recipient" name="recipient_email" placeholder="import@customer.co.id"
-                                   class="w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                        </div>
-                        <div>
-                            <label for="do_pay_cc" class="block font-semibold mb-1 text-[11px]">CC Email (Finance Otomatis + Tambahan)</label>
-                            <input type="text" id="do_pay_cc" name="cc_emails" placeholder="finance@company.co.id, pic@customer.co.id"
-                                   class="w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                        </div>
-                    </div>
                     <div>
-                        <label for="do_pay_remark" class="block font-semibold mb-1 text-[11px]">Remark Pembayaran DO (Muncul di Email &amp; Finance)</label>
+                        <label for="do_pay_remark" class="block font-semibold mb-1 text-[11px]">Remark Pembayaran DO (Muncul di Portal &amp; Finance)</label>
                         <input type="text" id="do_pay_remark" name="paid_by_remark" value="DO DIBAYAR LANGSUNG OLEH CUSTOMER"
                                class="w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                     </div>
@@ -1395,40 +1383,6 @@
                                class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7] hover:file:bg-[#0284c7]/20 cursor-pointer">
                     </div>
                 </div>
-                <div class="rounded-xl border border-black/[0.08] dark:border-white/[0.1] p-4 space-y-3.5 bg-slate-50/70 dark:bg-white/[0.02]">
-                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                        <i data-lucide="mail" aria-hidden="true" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
-                        <span>Kustomisasi Email Pembayaran (Opsional - Kosongkan untuk Template Otomatis Sistem)</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                            <label for="do_pay_email_header" class="block font-semibold mb-1 text-[11px] text-slate-700 dark:text-slate-300">Header Email</label>
-                            <textarea id="do_pay_email_header" name="email_header" rows="2" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">{{ $doEmailHeaderDefault ?? '' }}</textarea>
-                        </div>
-                        <div>
-                            <label for="do_pay_email_footer" class="block font-semibold mb-1 text-[11px] text-slate-700 dark:text-slate-300">Footer Email</label>
-                            <textarea id="do_pay_email_footer" name="email_footer" rows="2" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">{{ $doEmailFooterDefault ?? '' }}</textarea>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                            <label for="do_pay_email_subject" class="block font-semibold mb-1 text-[11px] text-slate-700 dark:text-slate-300">Subjek Email Pembayaran</label>
-                            <input type="text" id="do_pay_email_subject" name="email_subject" placeholder="Otomatis dari no request jika dikosongkan"
-                                   class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
-                        </div>
-                        <div>
-                            <label for="do_pay_attachments" class="block font-semibold mb-1 text-[11px] text-slate-700 dark:text-slate-300">Lampiran Tambahan Email (Multi-File)</label>
-                            <input type="file" id="do_pay_attachments" name="attachments[]" multiple onchange="renderDoAttachmentList('do_pay_attachments', 'do_pay_att_list')"
-                                   class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7] hover:file:bg-[#0284c7]/20 cursor-pointer">
-                            <div id="do_pay_att_list" class="flex flex-wrap gap-1 mt-1 empty:hidden"></div>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="do_pay_email_body" class="block font-semibold mb-1 text-[11px] text-slate-700 dark:text-slate-300">Body Email Kustom (Opsional)</label>
-                        <textarea id="do_pay_email_body" name="email_body" rows="3" placeholder="Isi email tambahan kepada Finance / Customer..."
-                                  class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]"></textarea>
-                    </div>
-                </div>
                 <div id="do_pay_extension_wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60">
                     <label class="inline-flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200 cursor-pointer">
                         <input type="checkbox" id="do_pay_is_extension" name="is_extension" value="1" class="rounded border-amber-300 text-amber-600">
@@ -1448,7 +1402,7 @@
                     <button type="button" onclick="closeDoModal('modal-do-payment')" class="btn-apple-gray !min-h-[40px] !px-4 whitespace-nowrap cursor-pointer">Batal</button>
                     <button type="submit" class="btn-apple-filled !min-h-[40px] !px-5 whitespace-nowrap cursor-pointer">
                         <i data-lucide="send" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
-                        <span>Kirim Pengajuan DO (+ Email &amp; Inv)</span>
+                        <span>Kirim Pengajuan Biaya DO</span>
                     </button>
                 </div>
             </form>
@@ -1594,6 +1548,9 @@
                     <input type="datetime-local" id="do_dates_expired" name="do_expired_at"
                            class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
                 </div>
+            </div>
+            <div class="rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 px-3.5 py-2.5 text-[11.5px] text-sky-900 dark:text-sky-200">
+                Menyimpan tanggal atau nomor DO tidak otomatis merilis DO. Status berubah menjadi <strong>DO RELEASED</strong> hanya setelah staff menekan tombol <strong>Rilis DO</strong>.
             </div>
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
                 <button type="button" onclick="closeDoModal('modal-do-dates')" class="btn-apple-gray !min-h-[38px] !px-4 cursor-pointer">Batal</button>
@@ -2316,13 +2273,9 @@ function openDoDocsModalFromBtn(btn) {
 function toggleDoPaymentOptionFields() {
     const select = document.getElementById('do_pay_option');
     const notice = document.getElementById('do_pay_client_notice');
-    const recipientInput = document.getElementById('do_pay_recipient');
     if (!select || !notice) return;
     const isClientPay = select.value === 'CLIENT_PAY';
     notice.classList.toggle('hidden', !isClientPay);
-    if (recipientInput) {
-        recipientInput.required = isClientPay;
-    }
 }
 
 function openDoPaymentModal(shipmentId, vendorName, payload) {
@@ -2330,11 +2283,7 @@ function openDoPaymentModal(shipmentId, vendorName, payload) {
     document.getElementById('form-do-payment').action = `/core/do/${shipmentId}/payment-request`;
     document.getElementById('do_pay_vendor').value = vendorName || p.vendor_name || '';
 
-    const recipientEl = document.getElementById('do_pay_recipient');
-    const ccEl = document.getElementById('do_pay_cc');
     const remarkEl = document.getElementById('do_pay_remark');
-    if (recipientEl) recipientEl.value = p.client_email || '';
-    if (ccEl) ccEl.value = DO_DEFAULT_FINANCE_EMAIL || '';
     if (remarkEl && !remarkEl.value) remarkEl.value = 'DO DIBAYAR LANGSUNG OLEH CUSTOMER';
 
     const docSelect = document.getElementById('do_pay_existing_doc');

@@ -89,10 +89,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         $applyDoReleasedScope = static function ($q): void {
             $q->where('status_do', 'DO_RELEASED')
-                ->orWhere('status_tahap', 'DO_RELEASED')
-                ->orWhere(function ($nq) {
-                    $nq->whereNotNull('nomor_do')->where('nomor_do', '!=', '');
-                });
+                ->orWhere('status_tahap', 'DO_RELEASED');
         };
 
         if ($request->filled('valid_do_status')) {
@@ -748,14 +745,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         if (!empty($validated['do_expired_at']) && in_array($category, [DoDocument::CATEGORY_VALID_DO, DoDocument::CATEGORY_EXT_DO], true)) {
             $newExp = \Carbon\Carbon::parse($validated['do_expired_at']);
-            $shipmentUpdates = ['do_expired_at' => $newExp];
-            if ($shipment->status_do !== 'DO_RELEASED') {
-                $shipmentUpdates['status_do'] = 'DO_RELEASED';
-            }
-            if (!in_array((string) $shipment->status_tahap, ['DO_RELEASED', 'TRAFFIC_HOLD', 'TRAFFIC_SPPB', 'SPPB_RELEASED', 'NPE_ISSUED', 'TRAFFIC_GATE_OUT', 'GATE_OUT', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED'], true)) {
-                $shipmentUpdates['status_tahap'] = 'DO_RELEASED';
-            }
-            $shipment->update($shipmentUpdates);
+            $shipment->update(['do_expired_at' => $newExp]);
 
             \App\Models\ShipmentDocument::updateOrCreate(
                 ['shipment_id' => $shipment->id, 'jenis_dokumen' => 'DO_ORIGINAL'],
@@ -963,9 +953,9 @@ class DoWorkflowController extends Controller implements HasMiddleware
      * Opsi 2 (CLIENT_PAY): Dikirim via link portal agar Client bayar langsung & upload bukti transfer.
      */
     /**
-     * Step 5 Tim DO: Pengajuan Pembayaran DO ke Finance atau Customer + attachment Inv DO & remark.
+     * Step 5 Tim DO: Pengajuan Pembayaran DO ke Finance atau Customer + attachment Inv DO & remark (tanpa email).
      */
-    public function storePaymentRequest(string $id, Request $request, EmailCenterService $emailCenter)
+    public function storePaymentRequest(string $id, Request $request)
     {
         $validated = $request->validate([
             'payment_option' => 'required|in:FINANCE_PAY,CLIENT_PAY',
@@ -974,17 +964,10 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'bank_account_info' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',
             'paid_by_remark' => 'nullable|string|max:255',
-            'recipient_email' => 'nullable|email|max:160',
-            'cc_emails' => 'nullable|string|max:2000',
-            'email_header' => 'nullable|string|max:5000',
-            'email_subject' => 'nullable|string|max:255',
-            'email_body' => 'nullable|string|max:15000',
-            'email_footer' => 'nullable|string|max:5000',
             'existing_do_document_id' => 'nullable|uuid',
             'is_extension' => 'nullable|boolean',
             'do_extension_id' => 'nullable|uuid',
             'invoice_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
-            'attachments.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx,xlsx,xls,csv,txt,zip|max:15360',
         ]);
 
         $shipment = Shipment::with(['client', 'shippingVendor'])->findOrFail($id);
@@ -1016,8 +999,6 @@ class DoWorkflowController extends Controller implements HasMiddleware
             $existingDoc = DoDocument::where('shipment_id', $shipment->id)->find($validated['existing_do_document_id']);
             if ($existingDoc && !empty($existingDoc->file_path)) {
                 $invoicePath = $existingDoc->file_path;
-                $invoiceFilename = $existingDoc->original_filename ?: basename($invoicePath);
-                $invoiceMime = $existingDoc->mime_type;
             }
         }
 
@@ -1063,24 +1044,6 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 ]);
         }
 
-        $storedAttachments = [];
-        if ($invoicePath && Storage::disk('private')->exists($invoicePath)) {
-            $storedAttachments[] = [
-                'disk' => 'private',
-                'path' => $invoicePath,
-                'filename' => $invoiceFilename ?: ('Invoice_DO_' . $paymentReq->request_no . '.pdf'),
-                'mime_type' => $invoiceMime ?: 'application/pdf',
-            ];
-        }
-
-        $doAccount = EmailAccount::where('code', 'do')->where('is_active', true)->first();
-        $financeEmail = EmailAccount::where('code', 'finance')->where('is_active', true)->value('email_address');
-        $extraCcs = $emailCenter->normalizeEmailList($validated['cc_emails'] ?? '');
-        $extraPayUploads = array_values(array_filter((array) $request->file('attachments', []), fn ($f) => $f instanceof \Illuminate\Http\UploadedFile && $f->isValid()));
-        $payHeader = trim((string) ($validated['email_header'] ?? ''));
-        $payFooter = trim((string) ($validated['email_footer'] ?? ''));
-        $payCustomSubject = trim((string) ($validated['email_subject'] ?? ''));
-        $payCustomBody = trim((string) ($validated['email_body'] ?? ''));
         $actorId = $request->user()?->id ? (string) $request->user()->id : null;
 
         try {
@@ -1104,55 +1067,6 @@ class DoWorkflowController extends Controller implements HasMiddleware
             }
 
             $portalUrl = route('portal.track', $shipment->portal_token) . '#do-payment';
-            $recipient = trim((string) ($validated['recipient_email'] ?? $shipment->client?->email ?? ''));
-            $ccMerged = array_values(array_unique(array_filter(array_merge(
-                $financeEmail ? [strtolower(trim($financeEmail))] : [],
-                $extraCcs
-            ), fn ($e) => $e !== '' && strtolower($e) !== strtolower($recipient))));
-
-            $emailSent = false;
-            $emailError = null;
-            if (!$doAccount) {
-                $emailError = 'Akun email Divisi DO belum aktif.';
-            } elseif ($recipient === '') {
-                $emailError = 'Alamat email customer tujuan belum diisi.';
-            } else {
-                try {
-                    $labelType = $isExtension ? 'Perpanjangan DO' : 'Penebusan DO';
-                    $bodyHtml = $payCustomBody !== ''
-                        ? '<div style="background:#fff7ed;border-left:4px solid #ea580c;padding:10px 14px;border-radius:8px;margin-bottom:14px;">'
-                            . '<strong>REMARK PENTING:</strong> ' . e($remark) . '</div>'
-                            . '<div style="line-height:1.65;">' . nl2br(e($payCustomBody)) . '</div>'
-                            . '<p style="margin-top:12px;"><a href="' . e($portalUrl) . '" style="display:inline-block;background:#0284c7;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Unggah Bukti Transfer DO di Portal</a></p>'
-                        : '<div style="background:#fff7ed;border-left:4px solid #ea580c;padding:12px 14px;border-radius:8px;margin-bottom:14px;">'
-                        . '<strong>REMARK PENTING:</strong> ' . e($remark)
-                        . '<br><span style="font-size:12px;color:#7c2d12;">Finance di-CC pada email ini sebagai pencatatan bahwa tagihan DO ini dibayar langsung oleh Customer.</span></div>'
-                        . '<p>Mohon lakukan pembayaran ' . e($labelType) . ' pelayaran sebesar <strong>Rp ' . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . '</strong> untuk proyek <strong>' . e($shipment->project_no) . '</strong> (No. B/L: <strong>' . e($shipment->nomor_bl_awb ?? '-') . '</strong>).</p>'
-                        . '<p><strong>Vendor Pelayaran:</strong> ' . e($paymentReq->vendor_name ?? '-') . '<br>'
-                        . '<strong>Info Rekening Transfer:</strong> ' . e($paymentReq->bank_account_info ?? '-') . '</p>'
-                        . (!empty($paymentReq->notes) ? '<p><strong>Catatan:</strong> ' . nl2br(e($paymentReq->notes)) . '</p>' : '')
-                        . (!empty($storedAttachments) ? '<p><strong>Lampiran:</strong> Invoice DO Pelayaran terlampir pada email ini.</p>' : '')
-                        . '<p><a href="' . e($portalUrl) . '" style="display:inline-block;background:#0284c7;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Unggah Bukti Transfer DO di Portal</a></p>'
-                        . '<p style="font-size:12px;">Tautan langsung: <a href="' . e($portalUrl) . '">' . e($portalUrl) . '</a></p>';
-
-                    $emailCenter->compose($request->user(), $doAccount, [
-                        'to' => [$recipient],
-                        'cc' => $ccMerged,
-                        'subject' => $payCustomSubject !== '' ? $payCustomSubject : "[REMARK: DO DIBAYAR CUSTOMER] Permintaan Bayar {$labelType} {$shipment->project_no} - {$paymentReq->request_no}",
-                        'email_header' => $payHeader,
-                        'body_html' => $bodyHtml,
-                        'email_footer' => $payFooter,
-                        'shipment_id' => $shipment->id,
-                        'append_signature' => $payFooter === '',
-                        'stored_attachments' => $storedAttachments,
-                    ], $extraPayUploads);
-                    $paymentReq->update(['email_sent_at' => now()]);
-                    $emailSent = true;
-                } catch (\Throwable $e) {
-                    $emailError = $e->getMessage();
-                    Log::warning('DO client payment notification fallback: ' . $emailError);
-                }
-            }
 
             ShipmentEvent::create([
                 'shipment_id' => $shipment->id,
@@ -1160,55 +1074,11 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 'from_status' => $shipment->status_tahap,
                 'to_status' => $shipment->status_tahap ?? 'DO_PROCESSING',
                 'actor_id' => $request->user()?->id,
-                'note' => "Pengajuan bayar DO oleh Customer {$paymentReq->request_no} (Rp " . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . ") • Remark: {$remark}" . ($emailSent ? '' : " [EMAIL GAGAL: {$emailError}]"),
+                'note' => "Pengajuan bayar DO oleh Customer {$paymentReq->request_no} (Rp " . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . ") • Remark: {$remark}",
                 'created_at' => now(),
             ]);
 
-            if ($emailSent) {
-                return back()->with('success', "Pengajuan Pembayaran DO Opsi 2 (Bayar Customer + Remark & Lampiran Inv DO) {$paymentReq->request_no} dikirim ke {$recipient} (CC Finance). Portal: {$portalUrl}");
-            }
-
-            return back()->with('warning', "Pengajuan Pembayaran DO Opsi 2 {$paymentReq->request_no} tersimpan, NAMUN email gagal dikirim ke {$recipient} ({$emailError}). Portal: {$portalUrl}");
-        }
-
-        // Opsi 1 (FINANCE_PAY): kirim email notifikasi + attachment Invoice DO ke akun Finance bila aktif
-        $finEmailSent = false;
-        $finEmailError = null;
-        if (!$doAccount || !$financeEmail) {
-            $finEmailError = !$doAccount ? 'Akun email Divisi DO belum aktif.' : 'Alamat email Divisi Finance belum aktif.';
-        } else {
-            try {
-                $labelType = $isExtension ? 'Perpanjangan DO' : 'Penebusan DO';
-                $finBody = $payCustomBody !== ''
-                    ? '<div style="line-height:1.65;">' . nl2br(e($payCustomBody)) . '</div>'
-                        . '<p style="margin-top:12px;"><a href="' . e(route('finance.approvals')) . '" style="display:inline-block;background:#059669;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Buka Antrian Approval Finance</a></p>'
-                    : '<p>Yth. <strong>Tim Finance</strong>,</p>'
-                    . '<p>Mohon persetujuan &amp; pembayaran tagihan ' . e($labelType) . ' untuk proyek <strong>' . e($shipment->project_no) . '</strong> (No. B/L: <strong>' . e($shipment->nomor_bl_awb ?? '-') . '</strong>):</p>'
-                    . '<ul><li><strong>No. Request:</strong> ' . e($paymentReq->request_no) . '</li>'
-                    . '<li><strong>Pelayaran:</strong> ' . e($paymentReq->vendor_name ?? '-') . '</li>'
-                    . '<li><strong>Nominal:</strong> Rp ' . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . '</li>'
-                    . '<li><strong>Rekening Tujuan:</strong> ' . e($paymentReq->bank_account_info ?? '-') . '</li></ul>'
-                    . (!empty($paymentReq->notes) ? '<p><strong>Catatan DO:</strong> ' . nl2br(e($paymentReq->notes)) . '</p>' : '')
-                    . (!empty($storedAttachments) ? '<p>Terlampir Invoice DO Pelayaran dari sistem.</p>' : '')
-                    . '<p><a href="' . e(route('finance.approvals')) . '" style="display:inline-block;background:#059669;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Buka Antrian Approval Finance</a></p>';
-
-                $emailCenter->compose($request->user(), $doAccount, [
-                    'to' => [$financeEmail],
-                    'cc' => $extraCcs,
-                    'subject' => $payCustomSubject !== '' ? $payCustomSubject : "[Pengajuan Bayar {$labelType} - Finance] {$shipment->project_no} - {$paymentReq->request_no}",
-                    'email_header' => $payHeader,
-                    'body_html' => $finBody,
-                    'email_footer' => $payFooter,
-                    'shipment_id' => $shipment->id,
-                    'append_signature' => $payFooter === '',
-                    'stored_attachments' => $storedAttachments,
-                ], $extraPayUploads);
-                $paymentReq->update(['email_sent_at' => now()]);
-                $finEmailSent = true;
-            } catch (\Throwable $e) {
-                $finEmailError = $e->getMessage();
-                Log::warning('DO finance payment email notification skipped: ' . $finEmailError);
-            }
+            return back()->with('success', "Pengajuan Biaya DO Opsi 2 (Bayar Customer) {$paymentReq->request_no} sebesar Rp " . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . " berhasil dibuat & tersedia di Portal Klien: {$portalUrl}");
         }
 
         ShipmentEvent::create([
@@ -1217,15 +1087,11 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'from_status' => $shipment->status_tahap,
             'to_status' => $shipment->status_tahap ?? 'DO_PROCESSING',
             'actor_id' => $request->user()?->id,
-            'note' => "Pengajuan bayar DO oleh Finance {$paymentReq->request_no} (Rp " . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . ').' . ($finEmailSent ? '' : " [EMAIL GAGAL: {$finEmailError}]"),
+            'note' => "Pengajuan bayar DO oleh Finance {$paymentReq->request_no} (Rp " . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . ').',
             'created_at' => now(),
         ]);
 
-        if ($finEmailSent) {
-            return back()->with('success', "Pengajuan Pembayaran DO Opsi 1 (Finance) {$paymentReq->request_no} sebesar Rp " . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . ' masuk ke antrian Approval Finance & dikirim via email.');
-        }
-
-        return back()->with('warning', "Pengajuan Pembayaran DO Opsi 1 {$paymentReq->request_no} masuk ke antrian Finance, NAMUN notifikasi email gagal dikirim ({$finEmailError}).");
+        return back()->with('success', "Pengajuan Biaya DO Opsi 1 (Finance) {$paymentReq->request_no} sebesar Rp " . number_format((float) $paymentReq->amount_idr, 0, ',', '.') . ' berhasil masuk ke antrian Approval Finance.');
     }
 
     public function releaseDo(string $id, Request $request)
@@ -1442,8 +1308,10 @@ class DoWorkflowController extends Controller implements HasMiddleware
 
         $shipUpdates = [
             'do_expired_at' => $newExp,
-            'status_do' => 'DO_RELEASED',
         ];
+        if ($shipment->status_do === 'DO_RELEASED') {
+            $shipUpdates['status_do'] = 'DO_RELEASED';
+        }
         if (!empty($validated['nomor_do'])) {
             $shipUpdates['nomor_do'] = $validated['nomor_do'];
         }

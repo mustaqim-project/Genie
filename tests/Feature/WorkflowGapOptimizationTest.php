@@ -457,37 +457,29 @@ class WorkflowGapOptimizationTest extends TestCase
             'status' => ShipmentStepLog::STATUS_COMPLETED,
         ]);
 
-        // STEP 5: Req Pembayaran DO oleh CUSTOMER (+ Attachment Inv DO + CC Finance + Remark)
+        // STEP 5: Req Pembayaran DO oleh CUSTOMER (+ Attachment Inv DO + Remark, TANPA Email)
         $resClientPay = $this->actingAs($this->operator)->post(route('core.do.payment-request.store', $shipment->id), [
             'payment_option' => 'CLIENT_PAY',
             'amount_idr' => 4500000,
             'vendor_name' => 'MAERSK LINE GAP TEST',
             'bank_account_info' => 'BCA 1234567890 a/n PT MAERSK LINE INDONESIA',
-            'recipient_email' => 'ap@oceancargo.co.id',
-            'cc_emails' => 'spv.do@agungtrans.co.id',
             'existing_do_document_id' => $invDoDoc->id,
         ]);
         $resClientPay->assertRedirect()->assertSessionHas('success');
 
         $shipment->refresh();
         $this->assertTrue((bool) $shipment->do_paid_by_customer_remark);
+        $this->assertNotEmpty($shipment->portal_token);
         $payReqCustomer = DoPaymentRequest::where('shipment_id', $shipment->id)
             ->where('payment_option', 'CLIENT_PAY')
             ->firstOrFail();
         $this->assertStringContainsString('DO DIBAYAR LANGSUNG OLEH CUSTOMER', $payReqCustomer->paid_by_remark);
-        $this->assertNotNull($payReqCustomer->email_sent_at);
+        $this->assertNull($payReqCustomer->email_sent_at);
 
         $custEmail = EmailMessage::where('linkable_id', $shipment->id)
             ->where('subject', 'like', '%DO DIBAYAR CUSTOMER%')
             ->first();
-        $this->assertNotNull($custEmail, 'Email tagihan DO Customer dengan remark harus terkirim');
-        $this->assertStringContainsString('DO DIBAYAR LANGSUNG OLEH CUSTOMER', $custEmail->body_html);
-        $this->assertContains('ap@oceancargo.co.id', $custEmail->to_addresses ?? []);
-        $finEmail = EmailAccount::where('code', 'finance')->value('email_address');
-        if ($finEmail) {
-            $this->assertContains(strtolower($finEmail), array_map('strtolower', $custEmail->cc_addresses ?? []));
-        }
-        $this->assertGreaterThanOrEqual(1, $custEmail->attachments()->count(), 'Email req pembayaran DO wajib melampirkan Invoice DO');
+        $this->assertNull($custEmail, 'Request biaya DO tidak perlu mengirim email');
 
         // Verifikasi Finance P&L TIDAK menghitung tagihan CLIENT_PAY sebagai beban perusahaan (walau sudah PAID customer)
         $payReqCustomer->update(['status' => 'PAID', 'paid_at' => now()]);
@@ -859,14 +851,14 @@ class WorkflowGapOptimizationTest extends TestCase
         $metricsFiltered = $resFilteredKpi->viewData('metrics');
         $this->assertEquals(20, $metricsFiltered['overview']['total_steps']);
 
-        // 5. Email gagal/akun DO nonaktif menghasilkan warning eksplisit (bukan fake success)
+        // 5. Request biaya DO tetap berhasil meski akun email DO nonaktif (karena tidak mengirim email)
         EmailAccount::where('code', 'do')->update(['is_active' => false]);
-        $resWarnDo = $this->actingAs($this->operator)->post(route('core.do.payment-request.store', $shipment->id), [
+        $resNoEmailDo = $this->actingAs($this->operator)->post(route('core.do.payment-request.store', $shipment->id), [
             'payment_option' => 'FINANCE_PAY',
             'amount_idr' => 500000,
             'vendor_name' => 'MSK',
         ]);
-        $resWarnDo->assertRedirect()->assertSessionHas('warning')->assertSessionMissing('success');
+        $resNoEmailDo->assertRedirect()->assertSessionHas('success');
     }
 
     public function test_do_dashboard_valid_do_expiry_alerts_and_extension_step3_kpi_loop(): void

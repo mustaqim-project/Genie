@@ -233,8 +233,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             $doStatus = strtoupper(trim((string) $request->input('filter_do_status')));
             $isDoReleased = static function ($q): void {
                 $q->where('status_do', 'DO_RELEASED')
-                    ->orWhere('status_tahap', 'DO_RELEASED')
-                    ->orWhere(fn ($nq) => $nq->whereNotNull('nomor_do')->where('nomor_do', '!=', ''));
+                    ->orWhere('status_tahap', 'DO_RELEASED');
             };
             if ($doStatus === 'RELEASED') {
                 $query->where($isDoReleased);
