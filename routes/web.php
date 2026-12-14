@@ -39,6 +39,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware('throttle:60,1')->group(function () {
     Route::get('/portal', [\App\Http\Controllers\ClientPortalController::class, 'index'])->name('portal.index');
     Route::get('/portal/track/{token}', [\App\Http\Controllers\ClientPortalController::class, 'track'])->name('portal.track');
+    Route::get('/portal/track/{token}/live-status', [\App\Http\Controllers\ClientPortalController::class, 'liveStatus'])->name('portal.live-status');
     Route::post('/portal/track/{token}/upload', [\App\Http\Controllers\ClientPortalController::class, 'uploadDocumentByToken'])->name('portal.upload-token');
     Route::post('/portal/track/{token}/review/comment', [\App\Http\Controllers\ClientPortalController::class, 'storeReviewComment'])->name('portal.review.comment');
     Route::post('/portal/track/{token}/review/checklist', [\App\Http\Controllers\ClientPortalController::class, 'toggleReviewChecklistByToken'])->name('portal.review.checklist');

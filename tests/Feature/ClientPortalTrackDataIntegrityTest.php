@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CeisaDocument;
+use App\Models\CeisaReference;
 use App\Models\Client;
 use App\Models\ClientInvoice;
 use App\Models\DoDocument;
@@ -13,6 +14,7 @@ use App\Models\ShipmentEvent;
 use App\Models\ShipmentItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -608,5 +610,168 @@ class ClientPortalTrackDataIntegrityTest extends TestCase
                 ->assertSee('SITI RAHMA')
                 ->assertSee('EXPORT MANAGER');
         }
+    }
+
+    public function test_portal_live_status_endpoint_etag_caching_and_pending_actions_optimization(): void
+    {
+        Storage::fake('private');
+
+        $client = Client::firstOrFail();
+        $ceisa = CeisaDocument::create([
+            'nomor_aju' => '00002001020320261214000111',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'status' => 'BILLING',
+            'kode_billing' => '820261214000111',
+            'total_billing' => 15000000,
+            'status_billing' => 'UNPAID',
+        ]);
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-LIVE-OPT-01',
+            'client_id' => $client->id,
+            'ceisa_document_id' => $ceisa->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-LIVE-OPT-01',
+            'status_tahap' => 'DRAFT_REVIEW',
+            'doc_review_sent_at' => now(),
+            'doc_review_status' => 'PENDING',
+        ]);
+
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $photoPath = "shipments/{$shipment->id}/photos/segel-opt.png";
+        Storage::disk('private')->put($photoPath, $tinyPng);
+        $photo = InspectionPhoto::create([
+            'shipment_id' => $shipment->id,
+            'flow_type' => 'IMPORT',
+            'stage' => 'ARRIVED',
+            'file_path' => $photoPath,
+            'file_name' => 'segel-opt.png',
+            'mime_type' => 'image/png',
+            'taken_at' => now(),
+        ]);
+
+        ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'VENDOR_BILL_CREATED',
+            'from_status' => 'DRAFT_REVIEW',
+            'to_status' => 'DRAFT_REVIEW',
+            'note' => 'EVENT INTERNAL TERSEMBUNYI',
+            'created_at' => now(),
+        ]);
+        ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'DRAFT_SENT',
+            'from_status' => 'DOC_READY',
+            'to_status' => 'DRAFT_REVIEW',
+            'note' => 'Draft PIB siap direview oleh Klien.',
+            'created_at' => now()->subMinute(),
+        ]);
+
+        $token = $shipment->generatePortalToken(7);
+
+        // 1. Track page renders Pending Actions CTA, Live Sync indicator, & BPN NTPN support
+        $trackRes = $this->get(route('portal.track', $token));
+        $trackRes->assertOk()
+            ->assertSee('Perlu Tindakan Anda:')
+            ->assertSee('Review Draft PIB Menunggu Persetujuan Anda')
+            ->assertSee('Billing MPN G3 Terbit')
+            ->assertSee(route('portal.live-status', $token), false)
+            ->assertSee('portal_doc_bpn_number');
+
+        // 2. Live status returns compact real-time JSON with Cache-Control: no-store & filters internal events
+        $liveRes = $this->getJson(route('portal.live-status', $token))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('snapshot.status_tahap', 'DRAFT_REVIEW')
+            ->assertJsonPath('snapshot.clean_status', 'Review Draft PIB')
+            ->assertJsonPath('snapshot.active_phase', 1)
+            ->assertJsonPath('snapshot.photos_count', 1);
+
+        $this->assertStringContainsString('no-store', (string) $liveRes->headers->get('Cache-Control'));
+        $timelineNotes = array_column($liveRes->json('snapshot.timeline_events') ?? [], 'note');
+        $this->assertContains('Draft PIB siap direview oleh Klien.', $timelineNotes);
+        $this->assertNotContains('EVENT INTERNAL TERSEMBUNYI', $timelineNotes);
+        $initialHash = $liveRes->json('snapshot.state_hash');
+
+        // 3. Updating shipment to GATE_OUT + Driver/Truck reflects immediately in live-status state_hash
+        $shipment->update([
+            'status_tahap' => 'TRAFFIC_GATE_OUT',
+            'driver_name' => 'Ahmad Sopir',
+            'truck_plate_number' => 'B 8899 XYZ',
+        ]);
+        $liveRes2 = $this->getJson(route('portal.live-status', $token))
+            ->assertOk()
+            ->assertJsonPath('snapshot.clean_status', 'Kargo Keluar TPS (Gate Out)')
+            ->assertJsonPath('snapshot.driver_name', 'Ahmad Sopir')
+            ->assertJsonPath('snapshot.truck_plate_number', 'B 8899 XYZ');
+        $this->assertNotSame($initialHash, $liveRes2->json('snapshot.state_hash'));
+
+        // 4. Inspection photo returns ETag and supports 304 Not Modified conditional caching
+        $photoRes = $this->get(route('portal.photo', ['token' => $token, 'photoId' => $photo->id]))->assertOk();
+        $etag = $photoRes->headers->get('ETag');
+        $this->assertNotEmpty($etag);
+        $this->withHeaders(['If-None-Match' => $etag])
+            ->get(route('portal.photo', ['token' => $token, 'photoId' => $photo->id]))
+            ->assertStatus(304);
+
+        // 5. Invalid / expired token on live-status returns 404 / 410 JSON
+        $this->getJson(route('portal.live-status', 'INVALID-TOK-XYZ'))->assertStatus(404);
+        $shipment->update(['portal_expires_at' => now()->subMinute()]);
+        $this->getJson(route('portal.live-status', $token))->assertStatus(410);
+    }
+
+    public function test_portal_document_types_match_dynamic_pib_peb_ceisa_reference_catalog(): void
+    {
+        Storage::fake('private');
+
+        CeisaReference::ensureExists('dokumen', '899', 'Sertifikat Inspeksi Khusus Klien');
+
+        $shipment = Shipment::withoutGlobalScopes()->firstOrFail();
+        $token = $shipment->generatePortalToken(7);
+
+        $trackRes = $this->get(route('portal.track', $token))->assertOk();
+        $trackRes->assertSee('380 - Commercial Invoice (Faktur Komersial)')
+            ->assertSee('217 - Packing List')
+            ->assertSee('705 - House Bill of Lading (B/L)')
+            ->assertSee('800 - Certificate of Analysis (COA)')
+            ->assertSee('810 - Persetujuan Impor / Ekspor (PI / PE Kemendag)')
+            ->assertSee('861 - Certificate of Origin (COO / SKA - Form E/D/AK/AJ/IJEPA/RCEP)')
+            ->assertSee('899 - Sertifikat Inspeksi Khusus Klien')
+            ->assertSee('999 - Dokumen Pelengkap Pabean Lainnya (Custom)');
+
+        // Upload using CEISA code 315 (Sales Contract) maps cleanly to SC_PO slot
+        $scFile = UploadedFile::fake()->create('sales-contract.pdf', 120, 'application/pdf');
+        $this->post(route('portal.upload-token', $token), [
+            'document_type' => '315',
+            'document_file' => $scFile,
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $scDoc = ShipmentDocument::where('shipment_id', $shipment->id)
+            ->where('jenis_dokumen', 'SC_PO')
+            ->where('is_current', true)
+            ->latest()
+            ->firstOrFail();
+        $this->assertStringContainsString('[315 - Kontrak / Sales Contract]', (string) $scDoc->catatan);
+
+        // Upload using CEISA code 999 with custom_doc_name stores into ETC without clobbering other ETC files
+        $customFile = UploadedFile::fake()->create('weight-cert.pdf', 100, 'application/pdf');
+        $this->post(route('portal.upload-token', $token), [
+            'document_type' => '999',
+            'custom_doc_name' => 'Certificate of Weight Pabrik',
+            'document_file' => $customFile,
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $customDoc = ShipmentDocument::where('shipment_id', $shipment->id)
+            ->where('jenis_dokumen', 'ETC')
+            ->where('nama_file', 'weight-cert.pdf')
+            ->firstOrFail();
+        $this->assertStringContainsString('[999 - Certificate of Weight Pabrik]', (string) $customDoc->catatan);
+
+        // Unregistered arbitrary document_type is rejected with validation error
+        $badFile = UploadedFile::fake()->create('invalid.pdf', 50, 'application/pdf');
+        $this->post(route('portal.upload-token', $token), [
+            'document_type' => 'KODE_PALSU_XYZ',
+            'document_file' => $badFile,
+        ])->assertRedirect()->assertSessionHasErrors('document_type');
     }
 }

@@ -85,7 +85,7 @@ class TodoDetailPopupTest extends TestCase
         // Script injection payload must be escaped inside HTML and JSON
         $res->assertDontSee('<script>alert(1)</script>', false);
         $res->assertDontSee('<script>alert(2)</script>', false);
-        $res->assertSee('\u003Cscript\u003Ealert(1)\u003C\/script\u003E', false);
+        $res->assertSee('\u003Cscript\u003Ealert(1)\u003C/script\u003E', false);
 
         // Checklist toggle returns completed_by and completed_at metadata
         $toggleRes = $this->postJson(route('todos.toggle-checklist', $chk1->id))

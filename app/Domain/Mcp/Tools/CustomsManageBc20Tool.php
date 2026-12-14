@@ -13,7 +13,7 @@ class CustomsManageBc20Tool extends AbstractCustomsDeclarationTool
 
     public function getDescription(): string
     {
-        return 'Kelola penuh semua data PIB (BC 2.0 Impor) melalui MCP: list/search, get detail lengkap (entitas, pengangkut, kemasan, kontainer, dokumen, barang, pungutan, riwayat versi), create draft (JSON, Shipment, atau base64/raw_text Tanpa-AI/Auto-AI), edit/update menyeluruh, tambah/ubah/hapus produk per seri (upsert_item/remove_item), pencocokan HS Code <-> Produk (match_hs_codes), validasi skema, submit ke CEISA 4.0, sync status/SPPB, reopen, clone, dan delete draft.';
+        return 'Kelola data lokal PIB (BC 2.0 Impor) melalui MCP: list/search, get detail lengkap (entitas, pengangkut, kemasan, kontainer, dokumen, barang, pungutan, riwayat versi), create draft (JSON, Shipment, atau base64/raw_text Tanpa-AI/Auto-AI), edit/update menyeluruh, tambah/ubah/hapus produk per seri (upsert_item/remove_item), pencocokan HS Code <-> Produk (match_hs_codes), validasi skema lokal, sync status/SPPB, reopen, clone, dan delete draft. Kirim/submit data ke CEISA 4.0 via MCP dinonaktifkan dan wajib dilakukan manual di web GENIE.';
     }
 
     protected function getJenisDokumen(): string

@@ -1314,7 +1314,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                            class="rounded text-indigo-600 focus:ring-indigo-500 mt-0.5">
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong class="text-indigo-700 dark:text-indigo-400">customs:submit</strong>
-                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Kirim / Submit Dokumen PIB &amp; PEB ke CEISA 4.0</span>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Dinonaktifkan di MCP — kirim ke CEISA wajib dilakukan manual melalui Web GENIE</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">

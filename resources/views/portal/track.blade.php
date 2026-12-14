@@ -25,8 +25,54 @@
         $timelineEvents = $ps['timeline_events'] ?? [];
         $documentsList = $ps['documents_list'] ?? [];
         $invoiceTotals = $ps['invoice_totals'] ?? ['count' => ($clientInvoices ?? collect())->count(), 'invoiced' => 0, 'paid' => 0, 'outstanding' => 0];
+        $pendingActions = $ps['pending_actions'] ?? [];
+        $docTypeGroups = $ps['doc_type_groups'] ?? null;
+        if (empty($docTypeGroups)) {
+            $docNameMap = \App\Models\CeisaReference::dokumenNameMap();
+            $docTypeGroups = ['Pembayaran Pajak & Billing Pabean' => ['BUKTI_BAYAR_BILLING' => 'BPN / Bukti Bayar Billing Pabean (NTPN)']];
+            foreach (\App\Models\CeisaReference::groupedDokumenCatalog() as $grp => $items) {
+                foreach ($items as $k => $v) {
+                    $docTypeGroups[$grp][(string) $k] = $k . ' - ' . ($docNameMap[(string) $k] ?? $v);
+                }
+            }
+        }
+        $defaultUploadDocType = ($billingCode && !$isBillingPaid) ? 'BUKTI_BAYAR_BILLING' : '380';
         $etaInfo = $ps['eta_info'] ?? $shipment->eta_status_info;
         $waNumber = $ps['support_whatsapp_number'] ?? \App\Http\Controllers\ClientPortalController::resolveSupportWhatsappNumber();
+        $initialLiveSnapshot = $liveSnapshot ?? [
+            'status_tahap' => (string) ($shipment->status_tahap ?: 'DOC_COLLECTING'),
+            'clean_status' => $cleanStatus,
+            'active_phase' => (int) ($activePhase ?? 0),
+            'phase_number' => min(6, (int) ($activePhase ?? 0) + 1),
+            'is_completed_all' => ((int) ($activePhase ?? 0)) >= 5 && ((int) $shipment->stage_index) >= 11,
+            'channel' => $channel,
+            'nomor_aju' => $ps['nomor_aju'] ?? null,
+            'nomor_daftar' => $ps['nomor_daftar'] ?? null,
+            'tanggal_daftar' => $ps['tanggal_daftar'] ?? null,
+            'nomor_sppb_npe' => $ps['nomor_sppb_npe'] ?? null,
+            'tanggal_sppb_npe' => $ps['tanggal_sppb_npe'] ?? null,
+            'billing_code' => $billingCode,
+            'is_billing_paid' => $isBillingPaid,
+            'do_is_released' => (bool) ($ps['do_is_released'] ?? false),
+            'do_number' => $ps['do_number'] ?? null,
+            'trucking_vendor_name' => $shipment->trucking_vendor_name ?: '-',
+            'truck_plate_number' => $shipment->truck_plate_number ?: '-',
+            'driver_name' => $shipment->driver_name ?: '-',
+            'driver_phone' => $shipment->driver_phone ?: '-',
+            'surat_jalan_gate_out' => ($shipment->surat_jalan_number ?: '-') . ($shipment->gate_out_at ? ' · ' . $shipment->gate_out_at->format('d/m/Y H:i') : ''),
+            'pod_status' => $shipment->pod_signed_at ? ('Diterima ' . $shipment->pod_signed_at->format('d/m/Y H:i')) : 'Belum POD',
+            'pod_signed' => $shipment->pod_signed_at !== null,
+            'doc_review_status' => $reviewStatus,
+            'documents_count' => count($documentsList),
+            'photos_count' => count($galleryPhotos),
+            'invoices_count' => (int) ($invoiceTotals['count'] ?? 0),
+            'do_payment_requests_count' => ($doPaymentRequests ?? collect())->count(),
+            'timeline_events' => $timelineEvents,
+            'reload_signature' => '',
+            'state_hash' => '',
+            'checked_at' => now()->format('H:i:s') . ' WIB',
+        ];
+        $liveStatusEndpoint = $portalReviewToken !== 'preview' ? route('portal.live-status', $portalReviewToken) : '';
     @endphp
 
     <script>
@@ -45,6 +91,19 @@
                 photoModalOpen: false,
                 activePhotoIndex: 0,
                 touchStartX: 0,
+                liveEndpoint: @json($liveStatusEndpoint, JSON_UNESCAPED_SLASHES),
+                live: @json($initialLiveSnapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                liveRefreshing: false,
+                liveSyncedOnce: false,
+                liveExpired: false,
+                hasNewDocsBanner: false,
+                liveTimerId: null,
+                uploadDocType: @json($defaultUploadDocType),
+                uploadFileName: '',
+                uploadFileError: '',
+                uploadingDoc: false,
+                uploadingBpn: false,
+                uploadingDoProof: false,
                 init() {
                     if (hash === '#billing-bpn' || hash === '#do-payment' || hash === '#pib-review') {
                         this.$nextTick(() => {
@@ -58,6 +117,83 @@
                         else if (e.key === 'ArrowRight') this.nextPhoto();
                         else if (e.key === 'ArrowLeft') this.prevPhoto();
                     });
+                    if (this.liveEndpoint) {
+                        this.liveTimerId = setInterval(() => {
+                            if (document.visibilityState === 'visible' && !this.liveExpired) {
+                                this.refreshLiveStatus(false);
+                            }
+                        }, 45000);
+                        document.addEventListener('visibilitychange', () => {
+                            if (document.visibilityState === 'visible' && !this.liveExpired) {
+                                this.refreshLiveStatus(false);
+                            }
+                        });
+                    }
+                },
+                async refreshLiveStatus(manual = false) {
+                    if (!this.liveEndpoint || this.liveRefreshing || this.liveExpired) return;
+                    this.liveRefreshing = true;
+                    try {
+                        const res = await fetch(this.liveEndpoint, {
+                            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                            cache: 'no-store',
+                        });
+                        if (res.status === 410 || res.status === 404) {
+                            this.liveExpired = true;
+                            if (this.liveTimerId) clearInterval(this.liveTimerId);
+                            return;
+                        }
+                        if (!res.ok) return;
+                        const json = await res.json();
+                        if (!json || !json.success || !json.snapshot) return;
+                        const nextSnap = json.snapshot;
+                        const prevSig = this.live.reload_signature || '';
+                        const nextSig = nextSnap.reload_signature || '';
+                        if (prevSig && nextSig && prevSig !== nextSig) {
+                            this.hasNewDocsBanner = true;
+                        }
+                        this.live = nextSnap;
+                        this.liveSyncedOnce = true;
+                        if (manual) {
+                            this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+                        }
+                    } catch (_) {
+                    } finally {
+                        this.liveRefreshing = false;
+                    }
+                },
+                jumpToAction(tab, anchor) {
+                    this.activeTab = tab;
+                    this.$nextTick(() => {
+                        const el = anchor ? document.querySelector(anchor) : null;
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                },
+                onDocFileSelected(event) {
+                    this.uploadFileError = '';
+                    const file = event.target && event.target.files ? event.target.files[0] : null;
+                    if (!file) {
+                        this.uploadFileName = '';
+                        return;
+                    }
+                    const maxBytes = 15 * 1024 * 1024;
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    const allowed = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xlsx', 'xls'];
+                    if (!allowed.includes(ext)) {
+                        this.uploadFileError = 'Format berkas tidak didukung. Gunakan PDF, JPG, PNG, DOC/DOCX, atau XLS/XLSX.';
+                        event.target.value = '';
+                        this.uploadFileName = '';
+                        return;
+                    }
+                    if (file.size > maxBytes) {
+                        this.uploadFileError = 'Ukuran berkas melebihi batas maksimal 15 MB.';
+                        event.target.value = '';
+                        this.uploadFileName = '';
+                        return;
+                    }
+                    const kb = Math.max(1, Math.round(file.size / 1024));
+                    const sizeLabel = kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+                    this.uploadFileName = `${file.name} (${sizeLabel})`;
                 },
                 get currentPhoto() {
                     if (!this.galleryPhotos || this.galleryPhotos.length === 0) return null;
@@ -219,6 +355,33 @@
         </div>
         @endif
 
+        @if($errors->any())
+        <div class="p-3.5 rounded-2xl bg-[#FF3B30]/12 border border-[#FF3B30]/25 text-[#C41E17] dark:text-[#FF453A] text-xs font-medium flex items-start gap-2.5">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <ul class="list-disc list-inside space-y-0.5">
+                @foreach($errors->all() as $err)
+                    <li>{{ $err }}</li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
+
+        <div x-show="hasNewDocsBanner" x-cloak class="p-3.5 rounded-2xl bg-[#0284c7]/10 border border-[#0284c7]/25 text-[#0284c7] dark:text-[#0A84FF] text-xs font-medium flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+                <span>Pembaruan berkas, tagihan, atau status dokumen baru telah tersedia untuk proyek ini.</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" @click="window.location.reload()" class="px-3 py-1.5 rounded-xl bg-[#0284c7] text-white text-[11px] font-semibold hover:bg-[#0071E3] cursor-pointer">Muat Ulang Data Baru</button>
+                <button type="button" @click="hasNewDocsBanner = false" class="px-2 py-1 text-[11px] text-slate-500 hover:text-slate-700 dark:text-slate-400 cursor-pointer">Tutup</button>
+            </div>
+        </div>
+
+        <div x-show="liveExpired" x-cloak class="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs font-medium flex items-center justify-between gap-2.5">
+            <span>Sesi tautan pelacakan telah kedaluwarsa. Muat ulang halaman atau hubungi tim kami untuk tautan terbaru.</span>
+            <button type="button" @click="window.location.reload()" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-[11px] font-semibold cursor-pointer">Muat Ulang</button>
+        </div>
+
         <!-- COMPACT PROJECT SUMMARY STRIP -->
         <section class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-4 sm:p-5 space-y-4">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -234,9 +397,17 @@
                             JALUR {{ $channel }}
                         </span>
                         @endif
-                        <span class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-semibold">
+                        <span class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-semibold" x-text="live.clean_status">
                             {{ $cleanStatus }}
                         </span>
+                        <button type="button"
+                                @click="refreshLiveStatus(true)"
+                                :disabled="liveRefreshing"
+                                title="Periksa pembaruan status terkini"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-mono font-medium hover:bg-emerald-500/20 transition-colors cursor-pointer disabled:opacity-60">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" :class="liveRefreshing ? 'animate-ping' : 'animate-pulse'"></span>
+                            <span x-text="liveRefreshing ? 'Menyinkronkan...' : ('Live · ' + live.checked_at)">Live · {{ now()->format('H:i:s') }} WIB</span>
+                        </button>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-1.5">
                         <span>{{ !empty($ps['is_air_freight']) ? 'AWB' : 'B/L' }}: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $shipment->nomor_bl_awb ?: '-' }}</strong></span>
@@ -296,6 +467,21 @@
                     </button>
                 </div>
             </div>
+
+            @if(count($pendingActions) > 0)
+            <div class="pt-3 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-1">Perlu Tindakan Anda:</span>
+                @foreach($pendingActions as $pa)
+                    <button type="button"
+                            @click="jumpToAction('{{ $pa['tab'] }}', '{{ $pa['anchor'] }}')"
+                            class="px-3 py-1.5 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer {{ $pa['tone'] === 'amber' ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20' : ($pa['tone'] === 'indigo' ? 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20' : 'bg-[#0284c7]/12 text-[#0284c7] dark:text-[#0A84FF] hover:bg-[#0284c7]/20') }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $pa['tone'] === 'amber' ? 'bg-amber-500' : ($pa['tone'] === 'indigo' ? 'bg-indigo-500' : 'bg-[#0284c7]') }}"></span>
+                        <span>{{ $pa['label'] }}</span>
+                        <i data-lucide="arrow-right" class="w-3 h-3 shrink-0"></i>
+                    </button>
+                @endforeach
+            </div>
+            @endif
 
             @if(!empty($shipment->catatan))
             <div class="pt-3 border-t border-black/[0.05] dark:border-white/[0.06] flex items-start gap-2.5 text-xs">
@@ -391,9 +577,9 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="text-sm font-bold text-slate-900 dark:text-white">Tahapan Perjalanan Kargo ({{ $isExport ? 'Alur Ekspor BC 3.0' : 'Alur Impor BC 2.0' }})</h2>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Status terkini: <strong class="text-slate-800 dark:text-slate-200">{{ $cleanStatus }}</strong></p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Status terkini: <strong class="text-slate-800 dark:text-slate-200" x-text="live.clean_status">{{ $cleanStatus }}</strong></p>
                     </div>
-                    <span class="text-[11px] font-bold font-mono px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF]">Fase {{ min(6, $activePhase + 1) }} / 6</span>
+                    <span class="text-[11px] font-bold font-mono px-2.5 py-1 rounded-lg bg-[#0284c7]/10 text-[#0284c7] dark:text-[#0A84FF]" x-text="'Fase ' + live.phase_number + ' / 6'">Fase {{ min(6, $activePhase + 1) }} / 6</span>
                 </div>
 
                 <!-- 6-Phase Stepper -->
@@ -403,16 +589,20 @@
                             $isDone = $pIdx < $activePhase || ($activePhase >= 5 && $shipment->stage_index >= 11);
                             $isCurrent = !$isDone && $pIdx === $activePhase;
                         @endphp
-                        <div class="snap-start shrink-0 w-[200px] lg:w-auto space-y-2 {{ !$isDone && !$isCurrent ? 'opacity-50' : '' }}">
+                        <div class="snap-start shrink-0 w-[200px] lg:w-auto space-y-2 transition-opacity"
+                             :class="({{ $pIdx }} < live.active_phase || (live.is_completed_all && {{ $pIdx }} <= 5) || {{ $pIdx }} === live.active_phase) ? 'opacity-100' : 'opacity-50'">
                             <div class="flex items-center gap-2">
-                                <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold font-mono shrink-0 {{ $isCurrent ? 'bg-[#0284c7] text-white ring-4 ring-[#0284c7]/15' : ($isDone ? 'bg-[#34C759] text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-500') }}">
-                                    @if($isDone)
-                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                                    @else
-                                        {{ $pIdx + 1 }}
-                                    @endif
+                                <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold font-mono shrink-0 {{ $isCurrent ? 'bg-[#0284c7] text-white ring-4 ring-[#0284c7]/15' : ($isDone ? 'bg-[#34C759] text-white' : 'bg-slate-100 dark:bg-white/10 text-slate-500') }}"
+                                      :class="({{ $pIdx }} < live.active_phase || live.is_completed_all) ? 'bg-[#34C759] text-white' : ({{ $pIdx }} === live.active_phase ? 'bg-[#0284c7] text-white ring-4 ring-[#0284c7]/15' : 'bg-slate-100 dark:bg-white/10 text-slate-500')">
+                                    <template x-if="{{ $pIdx }} < live.active_phase || live.is_completed_all">
+                                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    </template>
+                                    <template x-if="!({{ $pIdx }} < live.active_phase || live.is_completed_all)">
+                                        <span>{{ $pIdx + 1 }}</span>
+                                    </template>
                                 </span>
-                                <span class="h-[2px] flex-1 rounded-full {{ $isDone ? 'bg-[#34C759]' : ($isCurrent ? 'bg-[#0284c7]' : 'bg-slate-200 dark:bg-white/10') }}"></span>
+                                <span class="h-[2px] flex-1 rounded-full {{ $isDone ? 'bg-[#34C759]' : ($isCurrent ? 'bg-[#0284c7]' : 'bg-slate-200 dark:bg-white/10') }}"
+                                      :class="({{ $pIdx }} < live.active_phase || live.is_completed_all) ? 'bg-[#34C759]' : ({{ $pIdx }} === live.active_phase ? 'bg-[#0284c7]' : 'bg-slate-200 dark:bg-white/10')"></span>
                             </div>
                             <div>
                                 <div class="text-xs font-bold text-slate-900 dark:text-white">{{ $phase['title'] }}</div>
@@ -448,12 +638,12 @@
                     <div class="space-y-3">
                         <h3 class="text-xs font-bold tracking-normal text-slate-400">Armada Pengiriman, Driver &amp; Serah Terima</h3>
                         <dl class="grid grid-cols-2 gap-3">
-                            <div><dt class="text-[11px] text-slate-400">Vendor Trucking</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->trucking_vendor_name ?: '-' }}</dd></div>
-                            <div><dt class="text-[11px] text-slate-400">No. Polisi Armada</dt><dd class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->truck_plate_number ?: '-' }}</dd></div>
-                            <div><dt class="text-[11px] text-slate-400">Nama Driver</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->driver_name ?: '-' }}</dd></div>
-                            <div><dt class="text-[11px] text-slate-400">No. HP Driver</dt><dd class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->driver_phone ?: '-' }}</dd></div>
-                            <div><dt class="text-[11px] text-slate-400">No. Surat Jalan / Gate Out</dt><dd class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">{{ $shipment->surat_jalan_number ?: '-' }}{{ $shipment->gate_out_at ? ' · ' . $shipment->gate_out_at->format('d/m/Y H:i') : '' }}</dd></div>
-                            <div><dt class="text-[11px] text-slate-400">Status POD / Serah Terima</dt><dd class="font-semibold {{ $shipment->pod_signed_at ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-white' }} mt-0.5">{{ $shipment->pod_signed_at ? 'Diterima ' . $shipment->pod_signed_at->format('d/m/Y H:i') : 'Belum POD' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">Vendor Trucking</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5" x-text="live.trucking_vendor_name">{{ $shipment->trucking_vendor_name ?: '-' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">No. Polisi Armada</dt><dd class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5" x-text="live.truck_plate_number">{{ $shipment->truck_plate_number ?: '-' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">Nama Driver</dt><dd class="font-semibold text-slate-900 dark:text-white mt-0.5" x-text="live.driver_name">{{ $shipment->driver_name ?: '-' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">No. HP Driver</dt><dd class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5" x-text="live.driver_phone">{{ $shipment->driver_phone ?: '-' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">No. Surat Jalan / Gate Out</dt><dd class="font-mono font-semibold text-slate-900 dark:text-white mt-0.5" x-text="live.surat_jalan_gate_out">{{ $shipment->surat_jalan_number ?: '-' }}{{ $shipment->gate_out_at ? ' · ' . $shipment->gate_out_at->format('d/m/Y H:i') : '' }}</dd></div>
+                            <div><dt class="text-[11px] text-slate-400">Status POD / Serah Terima</dt><dd class="font-semibold mt-0.5" :class="live.pod_signed ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-white'" x-text="live.pod_status">{{ $shipment->pod_signed_at ? 'Diterima ' . $shipment->pod_signed_at->format('d/m/Y H:i') : 'Belum POD' }}</dd></div>
                         </dl>
                     </div>
                 </div>
@@ -484,6 +674,7 @@
                                 <img src="{{ $gPhoto['url'] }}"
                                      alt="{{ $gPhoto['caption'] }}"
                                      loading="lazy"
+                                     decoding="async"
                                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200">
                                 <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2">
                                     <div class="text-[11px] font-bold text-white truncate">{{ $gPhoto['stage'] }}</div>
@@ -500,9 +691,9 @@
                 <div class="{{ count($galleryPhotos) > 0 ? 'lg:col-span-5' : 'lg:col-span-12' }} bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
                         <h2 class="text-sm font-bold text-slate-900 dark:text-white">Riwayat Proses Terkini</h2>
-                        <span class="text-[11px] font-mono text-slate-400">{{ count($timelineEvents) }} aktivitas</span>
+                        <span class="text-[11px] font-mono text-slate-400" x-text="(live.timeline_events ? live.timeline_events.length : {{ count($timelineEvents) }}) + ' aktivitas'">{{ count($timelineEvents) }} aktivitas</span>
                     </div>
-                    <ol class="relative border-l border-slate-200 dark:border-white/10 ml-2 space-y-3.5 max-h-80 overflow-y-auto pr-1">
+                    <ol x-show="!liveSyncedOnce" class="relative border-l border-slate-200 dark:border-white/10 ml-2 space-y-3.5 max-h-80 overflow-y-auto pr-1">
                         @foreach($timelineEvents as $evIdx => $ev)
                             <li class="pl-4 relative">
                                 <span class="w-2.5 h-2.5 rounded-full absolute -left-[5.5px] top-1 {{ $evIdx === 0 ? 'bg-[#0284c7] ring-4 ring-[#0284c7]/15' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
@@ -513,6 +704,18 @@
                                 <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">{{ $ev['note'] }}</p>
                             </li>
                         @endforeach
+                    </ol>
+                    <ol x-show="liveSyncedOnce" x-cloak class="relative border-l border-slate-200 dark:border-white/10 ml-2 space-y-3.5 max-h-80 overflow-y-auto pr-1">
+                        <template x-for="(ev, evIdx) in (live.timeline_events || [])" :key="evIdx + '-' + ev.created_at + '-' + ev.code">
+                            <li class="pl-4 relative">
+                                <span class="w-2.5 h-2.5 rounded-full absolute -left-[5.5px] top-1" :class="evIdx === 0 ? 'bg-[#0284c7] ring-4 ring-[#0284c7]/15' : 'bg-slate-300 dark:bg-slate-600'"></span>
+                                <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                                    <span class="font-bold text-slate-800 dark:text-slate-100" x-text="ev.status_label || ev.code"></span>
+                                    <span class="font-mono text-slate-400" x-text="ev.created_at"></span>
+                                </div>
+                                <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-snug" x-text="ev.note"></p>
+                            </li>
+                        </template>
                     </ol>
                 </div>
                 @endif
@@ -578,14 +781,14 @@
                                 <span>BPN Terunggah{{ $shipment->billing_bpn_number ? ' (NTPN: ' . $shipment->billing_bpn_number . ')' : '' }}{{ $shipment->billing_paid_at ? ' · ' . $shipment->billing_paid_at->format('d/m/Y H:i') : '' }}</span>
                             </div>
                         @endif
-                        <form action="{{ route('portal.bpn.store', $portalReviewToken) }}" method="POST" enctype="multipart/form-data" class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+                        <form action="{{ route('portal.bpn.store', $portalReviewToken) }}" method="POST" enctype="multipart/form-data" @submit="uploadingBpn = true" class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
                             @csrf
                             <input type="text" name="bpn_number" aria-label="Nomor NTPN atau BPN" placeholder="No. NTPN / BPN (Opsional)" value="{{ $shipment->billing_bpn_number }}"
                                    class="h-10 px-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-slate-400 text-xs font-mono w-full sm:w-48">
                             <input type="file" name="bpn_file" aria-label="Berkas BPN Billing" required accept=".pdf,.jpg,.jpeg,.png"
                                    class="text-[11px] text-slate-300 flex-1 min-w-[180px]">
-                            <button type="submit" class="min-h-[44px] sm:min-h-[40px] px-4 rounded-xl bg-[#34C759] hover:bg-[#2EB84F] text-white text-xs font-bold cursor-pointer shrink-0">
-                                Upload BPN Billing
+                            <button type="submit" :disabled="uploadingBpn" class="min-h-[44px] sm:min-h-[40px] px-4 rounded-xl bg-[#34C759] hover:bg-[#2EB84F] text-white text-xs font-bold cursor-pointer shrink-0 disabled:opacity-60">
+                                <span x-text="uploadingBpn ? 'Mengunggah...' : 'Upload BPN Billing'">Upload BPN Billing</span>
                             </button>
                         </form>
                     </div>
@@ -793,11 +996,11 @@
                                 <div class="text-[11px] text-slate-600 dark:text-slate-300">Rekening Pelayaran: {{ $dp->bank_account_info }}</div>
                             @endif
                             @if(!in_array($dp->status, ['PAID', 'APPROVED'], true))
-                                <form action="{{ route('portal.do-payment.proof', [$portalReviewToken, $dp->id]) }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 pt-1">
+                                <form action="{{ route('portal.do-payment.proof', [$portalReviewToken, $dp->id]) }}" method="POST" enctype="multipart/form-data" @submit="uploadingDoProof = true" class="flex flex-wrap items-center gap-2 pt-1">
                                     @csrf
                                     <input type="file" name="proof_file" aria-label="Unggah Bukti Pembayaran DO" required accept=".pdf,.jpg,.jpeg,.png" class="text-[11px] flex-1 min-w-[180px]">
-                                    <button type="submit" class="min-h-[44px] sm:min-h-[40px] px-4 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-bold cursor-pointer">
-                                        {{ $dp->status === 'PROOF_UPLOADED' ? 'Ganti Bukti DO' : 'Upload Bukti DO' }}
+                                    <button type="submit" :disabled="uploadingDoProof" class="min-h-[44px] sm:min-h-[40px] px-4 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-bold cursor-pointer disabled:opacity-60">
+                                        <span x-text="uploadingDoProof ? 'Mengunggah...' : '{{ $dp->status === 'PROOF_UPLOADED' ? 'Ganti Bukti DO' : 'Upload Bukti DO' }}'">{{ $dp->status === 'PROOF_UPLOADED' ? 'Ganti Bukti DO' : 'Upload Bukti DO' }}</span>
                                     </button>
                                 </form>
                             @endif
@@ -810,29 +1013,41 @@
             <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4">
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white">Unggah Berkas Tambahan</h2>
 
-                <form action="{{ route('portal.upload-token', $portalReviewToken) }}" method="POST" enctype="multipart/form-data" class="space-y-3.5">
+                <form action="{{ route('portal.upload-token', $portalReviewToken) }}" method="POST" enctype="multipart/form-data" @submit="if (uploadFileError) { $event.preventDefault(); return; } uploadingDoc = true" class="space-y-3.5">
                     @csrf
                     <div>
-                        <label for="portal_doc_type" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Jenis Dokumen</label>
-                        <select id="portal_doc_type" name="document_type" required class="w-full h-11 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/25">
-                            <option value="BUKTI_BAYAR_BILLING">BPN / Bukti Bayar Billing Pabean</option>
-                            <option value="INVOICE">Commercial Invoice</option>
-                            <option value="PACKING_LIST">Packing List</option>
-                            <option value="BL_AWB">Bill of Lading (B/L) / AWB</option>
-                            <option value="COO_FORME">COO (Form E / Form D / AKFTA / SKA)</option>
-                            <option value="PERIJINAN_LARTAS">Izin Teknis / Lartas (PI / LS / Karantina)</option>
-                            <option value="ETC">Dokumen Pendukung Lainnya</option>
+                        <label for="portal_doc_type" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Jenis Dokumen (Katalog Standar PIB / PEB CEISA 4.0)</label>
+                        <select id="portal_doc_type" name="document_type" x-model="uploadDocType" required class="w-full h-11 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/25">
+                            @foreach($docTypeGroups as $groupLabel => $groupOptions)
+                                <optgroup label="{{ $groupLabel }}">
+                                    @foreach($groupOptions as $optCode => $optLabel)
+                                        <option value="{{ $optCode }}">{{ $optLabel }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
                         </select>
                     </div>
 
-                    <div>
-                        <label for="portal_doc_file" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Berkas (PDF, JPG, PNG, XLS · Maks 15MB)</label>
-                        <input id="portal_doc_file" type="file" name="document_file" required class="w-full p-2.5 rounded-xl border border-dashed border-black/15 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7] file:text-white file:cursor-pointer">
+                    <div x-show="uploadDocType === '999'" x-cloak>
+                        <label for="portal_doc_custom_name" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Nama Dokumen Khusus (Kode 999)</label>
+                        <input id="portal_doc_custom_name" type="text" name="custom_doc_name" maxlength="150" placeholder="Misal: Certificate of Weight / Surat Keterangan Pabrik" class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/25">
                     </div>
 
-                    <button type="submit" class="w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold transition-colors cursor-pointer">
+                    <div x-show="uploadDocType === 'BUKTI_BAYAR_BILLING'" x-cloak>
+                        <label for="portal_doc_bpn_number" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Nomor NTPN / BPN (Opsional)</label>
+                        <input id="portal_doc_bpn_number" type="text" name="bpn_number" maxlength="80" placeholder="Contoh: 98A7B6C5D4E3F2G1" class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/25">
+                    </div>
+
+                    <div>
+                        <label for="portal_doc_file" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-normal mb-1">Berkas (PDF, JPG, PNG, DOC, XLS · Maks 15MB)</label>
+                        <input id="portal_doc_file" type="file" name="document_file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx,.xls" @change="onDocFileSelected($event)" class="w-full p-2.5 rounded-xl border border-dashed border-black/15 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7] file:text-white file:cursor-pointer">
+                        <p x-show="uploadFileName && !uploadFileError" x-cloak class="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono mt-1" x-text="'Siap diunggah: ' + uploadFileName"></p>
+                        <p x-show="uploadFileError" x-cloak class="text-[11px] text-[#C41E17] dark:text-[#FF453A] font-medium mt-1" x-text="uploadFileError"></p>
+                    </div>
+
+                    <button type="submit" :disabled="uploadingDoc || !!uploadFileError" class="w-full sm:w-auto px-6 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#0284c7] hover:bg-[#0071E3] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60">
                         <i data-lucide="upload" class="w-4 h-4 shrink-0"></i>
-                        <span>Kirim Berkas</span>
+                        <span x-text="uploadingDoc ? 'Mengunggah Berkas...' : 'Kirim Berkas'">Kirim Berkas</span>
                     </button>
                 </form>
 
@@ -889,12 +1104,21 @@
                     <div class="text-xs font-bold text-slate-900 dark:text-white truncate" x-text="currentPhoto ? currentPhoto.stage : 'Dokumentasi Foto'"></div>
                     <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono" x-text="(activePhotoIndex + 1) + ' / ' + galleryPhotos.length + (currentPhoto && currentPhoto.taken_at ? ' · ' + currentPhoto.taken_at : '')"></div>
                 </div>
-                <button type="button"
-                        @click="closePhotoModal()"
-                        class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer"
-                        aria-label="Tutup Galeri Foto">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                    <template x-if="currentPhoto">
+                        <a :href="currentPhoto.url" download target="_blank" rel="noopener noreferrer"
+                           class="h-9 px-3 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:bg-[#0284c7] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Unduh</span>
+                        </a>
+                    </template>
+                    <button type="button"
+                            @click="closePhotoModal()"
+                            class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer"
+                            aria-label="Tutup Galeri Foto">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
             </div>
 
             <div class="relative flex-1 bg-slate-950 flex items-center justify-center min-h-[280px] sm:min-h-[420px] max-h-[60vh] overflow-hidden select-none"

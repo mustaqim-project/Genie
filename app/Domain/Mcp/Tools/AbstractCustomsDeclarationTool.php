@@ -55,13 +55,12 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
                         'remove_item',
                         'match_hs_codes',
                         'validate',
-                        'submit',
                         'sync_status',
                         'reopen_draft',
                         'clone_draft',
                         'delete_draft',
                     ],
-                    'description' => 'Aksi pengelolaan dokumen pabean ' . $this->getDocumentTitle() . ' (termasuk edit menyeluruh, kelola item barang, dan pencocokan HS Code <-> Produk).',
+                    'description' => 'Aksi pengelolaan data lokal dokumen pabean ' . $this->getDocumentTitle() . ' (create, edit/update menyeluruh, upsert_item/remove_item, match_hs_codes, validasi lokal, sync status. Catatan: submit/kirim data ke CEISA 4.0 via MCP dinonaktifkan — pengiriman wajib manual di web GENIE).',
                 ],
                 'document_id' => ['type' => 'string', 'description' => 'UUID CeisaDocument target.'],
                 'nomor_aju' => ['type' => 'string', 'description' => 'Nomor Aju 26 digit.'],
@@ -91,9 +90,7 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
                 'apply' => ['type' => 'boolean', 'description' => 'Untuk match_hs_codes pada dokumen: true untuk langsung menyimpan HS Code, tarif, & Lartas ke dokumen PIB/PEB.'],
                 'only_empty' => ['type' => 'boolean', 'description' => 'Untuk match_hs_codes dengan apply=true: hanya isi item yang hs_code-nya kosong/belum 8 digit.'],
                 'save_to_client_dictionary' => ['type' => 'boolean', 'description' => 'Untuk match_hs_codes dengan apply=true: simpan juga pemetaan HS <-> Produk ke Kamus HS Code Klien.'],
-                'remote_check' => ['type' => 'boolean', 'description' => 'Untuk action=validate: juga uji endpoint pre-check skema CEISA jika true.'],
-                'is_final' => ['type' => 'boolean', 'description' => 'Untuk action=submit: kirim final ke CEISA 4.0.'],
-                'is_revision' => ['type' => 'boolean', 'description' => 'Untuk action=submit: kirim perbaikan (pembetulan).'],
+                'remote_check' => ['type' => 'boolean', 'description' => 'Dinonaktifkan pada MCP (validasi selalu dijalankan secara lokal agar tidak mengirim data PIB/PEB ke CEISA).'],
                 'reason' => ['type' => 'string', 'description' => 'Alasan perubahan/reopen untuk audit trail versi dokumen.'],
                 'data' => [
                     'type' => 'object',
@@ -117,7 +114,7 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             'remove_item' => $this->handleRemoveItem($arguments),
             'match_hs_codes' => $this->handleMatchHsCodes($arguments),
             'validate', 'audit' => $this->handleValidate($arguments),
-            'submit' => $this->handleSubmit($arguments),
+            'submit', 'send', 'submit_ceisa', 'submit_final', 'retry_submit', 'kirim', 'kirim_ceisa' => $this->handleSubmit($arguments),
             'sync_status', 'sync' => $this->handleSyncStatus($arguments),
             'reopen_draft', 'reopen' => $this->handleReopenDraft($arguments),
             'clone_draft', 'clone' => $this->handleCloneDraft($arguments),
@@ -401,6 +398,13 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             return $doc;
         });
 
+        if ($shipment) {
+            try {
+                app(ShipmentWorkflowService::class)->syncShipmentFromCeisaDocument($doc->fresh(), $shipment->fresh(), true);
+            } catch (\Throwable) {
+            }
+        }
+
         return [
             'success' => true,
             'message' => 'Draft ' . $this->getDocumentTitle() . " ({$doc->nomor_aju}) berhasil dibuat via MCP.",
@@ -617,6 +621,14 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
         });
 
         $doc->refresh();
+
+        $linkedShipment = $doc->shipment ?? Shipment::withoutGlobalScope('client_access')->where('ceisa_document_id', $doc->id)->first();
+        if ($linkedShipment) {
+            try {
+                app(ShipmentWorkflowService::class)->syncShipmentFromCeisaDocument($doc, $linkedShipment, true);
+            } catch (\Throwable) {
+            }
+        }
 
         return [
             'doc' => $doc,
@@ -1139,16 +1151,14 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
 
         $remoteCheck = null;
         if (!empty($arguments['remote_check'])) {
-            if (!$canPersist) {
-                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: remote_check membutuhkan izin document.edit atau ceisa.submit.');
-            }
-            $remoteCheck = app(CeisaDocumentService::class)->checkSchema($doc);
-            $isValidRemote = ($remoteCheck['success'] ?? false) && (($remoteCheck['data']['status'] ?? '') !== 'error');
-            $doc->update([
-                'is_schema_valid' => $isValidRemote,
-                'schema_validation_message' => (string) ($remoteCheck['message'] ?? ($remoteCheck['data']['message'] ?? 'Pre-check selesai.')),
-            ]);
-            $isSchemaValid = $isValidRemote;
+            return [
+                'success' => false,
+                'blocked' => true,
+                'manual_only' => true,
+                'error' => 'Pengiriman pre-check skema ke gateway CEISA 4.0 via MCP DINONAKTIFKAN karena pengiriman data ke CEISA wajib dilakukan secara manual oleh operator melalui halaman web GENIE. Gunakan action=validate tanpa remote_check untuk validasi lokal.',
+                'document_id' => $doc->id,
+                'nomor_aju' => $doc->nomor_aju,
+            ];
         } else {
             $isLocalValid = (bool) ($compliance['valid'] ?? false) && (bool) ($officialValidation['valid'] ?? false);
             $isSchemaValid = $isLocalValid;
@@ -1177,37 +1187,34 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
     protected function handleSubmit(array $arguments): array
     {
         $doc = $this->resolveDocument($arguments);
-        if (!$doc) {
-            return ['success' => false, 'error' => 'Dokumen ' . $this->getDocumentTitle() . ' tidak ditemukan.'];
-        }
-        if ((bool) config('ceisa.api.read_only', true)) {
-            return [
-                'success' => false,
-                'error' => 'Mode Tarik Data Saja (CEISA_READ_ONLY=true) aktif: pengiriman upload ' . $this->getDocumentTitle() . ' ke CEISA diblokir.',
-            ];
-        }
-        if (!$doc->canSubmitCeisa()) {
-            return [
-                'success' => false,
-                'error' => 'Dokumen tidak dapat dikirim ke CEISA karena status saat ini (' . $doc->status . ') atau sudah terbit Kode Billing / SPPB / NPE resmi.',
-            ];
-        }
+        $manualUrl = $doc
+            ? ($this->isExport() ? route('bc30.show', $doc->id) : route('bc20.show', $doc->id))
+            : ($this->isExport() ? route('bc30.index') : route('bc20.index'));
 
-        $isFinal = (bool) ($arguments['is_final'] ?? false);
-        $isRevision = (bool) ($arguments['is_revision'] ?? false);
-        $result = app(CeisaDocumentService::class)->submit($doc, $isFinal, $isRevision);
-        $doc->refresh();
+        try {
+            AuditLog::record(
+                'MCP_SUBMIT_BLOCKED_' . $this->getDeclarationTypeCode(),
+                CeisaDocument::class,
+                $doc?->id,
+                null,
+                [
+                    'nomor_aju' => $doc?->nomor_aju,
+                    'reason' => 'MCP CEISA submission is strictly disabled; manual web submission is required.',
+                ],
+                auth()->id()
+            );
+        } catch (\Throwable) {
+        }
 
         return [
-            'success' => (bool) ($result['success'] ?? false),
-            'message' => $result['message'] ?? null,
-            'error' => !($result['success'] ?? false) ? ($result['message'] ?? 'Pengiriman ke CEISA 4.0 gagal.') : null,
-            'document_id' => $doc->id,
-            'nomor_aju' => $doc->nomor_aju,
-            'status' => $doc->status,
-            'status_description' => $doc->status_description,
-            'compliance' => $result['compliance'] ?? null,
-            'ceisa_response' => $result['data'] ?? null,
+            'success' => false,
+            'blocked' => true,
+            'manual_only' => true,
+            'error' => 'Pengiriman / submit data ke CEISA 4.0 via MCP DINONAKTIFKAN. MCP hanya diizinkan untuk membuat, mengedit, dan memvalidasi data PIB/PEB secara lokal. Pengiriman ke CEISA wajib dilakukan secara manual oleh operator melalui halaman web GENIE.',
+            'document_id' => $doc?->id,
+            'nomor_aju' => $doc?->nomor_aju,
+            'status' => $doc?->status,
+            'manual_url' => $manualUrl,
         ];
     }
 
@@ -1649,6 +1656,12 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             'beratNetto' => 'netto',
             'berat_netto' => 'netto',
             'kodeKantor' => 'kode_kantor',
+            'kodeKantorEkspor' => 'kode_kantor_ekspor',
+            'kodeKantorMuat' => 'kode_kantor_muat',
+            'kodeKantorPeriksa' => 'kode_kantor_periksa',
+            'kodeJenisEkspor' => 'kode_jenis_ekspor',
+            'kodeKategoriEkspor' => 'kode_kategori_ekspor',
+            'kodeCaraDagang' => 'kode_cara_dagang',
             'kodeJenisImpor' => 'kode_jenis_impor',
             'kodeJenisProsedur' => 'kode_jenis_prosedur',
             'kodeCaraBayar' => 'kode_cara_bayar',
@@ -1658,8 +1671,17 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
             'kodeTps' => 'kode_tps',
             'kodeTutupPu' => 'kode_tutup_pu',
             'kodePelMuat' => 'pelabuhan_muat',
+            'kodePelEkspor' => 'pelabuhan_ekspor',
             'kodePelTransit' => 'pelabuhan_transit',
             'kodePelTujuan' => 'pelabuhan_bongkar',
+            'kodePelBongkar' => 'pelabuhan_bongkar',
+            'tanggalEkspor' => 'tanggal_ekspor',
+            'namaPengangkut' => 'nama_sarana_pengangkut',
+            'namaSaranaPengangkut' => 'nama_sarana_pengangkut',
+            'nomorPengangkut' => 'nomor_voyage',
+            'nomorVoyFlight' => 'nomor_voyage',
+            'kodeCaraAngkut' => 'cara_angkut',
+            'kodeBendera' => 'bendera_kapal',
             'nomorBc11' => 'nomor_bc11',
             'tanggalBc11' => 'tanggal_bc11',
             'posBc11' => 'pos_bc11',
