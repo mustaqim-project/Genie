@@ -13,13 +13,26 @@ class PublicPdfController extends Controller
     public function invoice(string $id, Request $request)
     {
         $invoice = ClientInvoice::with(['client', 'lines', 'shipment.ceisaDocument'])->findOrFail($id);
+        $scope = strtolower(trim((string) $request->query('scope', 'all')));
+        $printable = $invoice->buildPrintableBreakdown($scope);
 
-        if ($request->boolean('download', true)) {
-            $pdf = Pdf::loadView('pdf.invoice', ['invoice' => $invoice, 'isPdf' => true]);
-            return $pdf->download("INVOICE-{$invoice->invoice_number}.pdf");
+        if ($printable['scope'] !== 'all' && empty($printable['rows'])) {
+            abort(404, 'Rincian invoice untuk kategori ini tidak tersedia.');
         }
 
-        return view('pdf.invoice', compact('invoice'));
+        $invoiceScope = $printable['scope'];
+
+        if ($request->boolean('download', true)) {
+            $pdf = Pdf::loadView('pdf.invoice', [
+                'invoice' => $invoice,
+                'isPdf' => true,
+                'printable' => $printable,
+                'invoiceScope' => $invoiceScope,
+            ]);
+            return $pdf->download("{$printable['file_prefix']}-{$invoice->invoice_number}.pdf");
+        }
+
+        return view('pdf.invoice', compact('invoice', 'printable', 'invoiceScope'));
     }
 
     public function quotation(string $id, Request $request)

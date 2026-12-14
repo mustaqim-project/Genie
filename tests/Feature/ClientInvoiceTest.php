@@ -341,7 +341,7 @@ class ClientInvoiceTest extends TestCase
         $this->get(route('finance.invoices.create'))
             ->assertOk()
             ->assertSee('Buat Invoice Penagihan Klien')
-            ->assertSee('Satuan')
+            ->assertDontSee('<div class="col-span-2">Satuan</div>', false)
             ->assertSee('Qty');
 
         $this->get(route('finance.invoices.create', ['create_from_project' => $shipment->id]))
@@ -501,7 +501,7 @@ class ClientInvoiceTest extends TestCase
         $this->assertEqualsWithDelta(2.5, (float) $truckLine->qty, 0.01);
         $this->assertEqualsWithDelta(2500000.0, (float) $truckLine->amount, 0.01);
 
-        // 3. Cek PDF invoice sesuai desain A-TRANS Page 1: menampilkan Quantity + Satuan + Unit Price + Taxes + Amount tanpa label Jasa/Rembes
+        // 3. Cek PDF invoice sesuai desain A-TRANS Page 1: menampilkan Quantity (tanpa Satuan) + Unit Price + Taxes + Amount tanpa label Jasa/Rembes
         $pdfRes = $this->get(route('pdf.invoice', $invoice->id))->assertOk();
         $pdfRes->assertSee('Description');
         $pdfRes->assertSee('Quantity');
@@ -510,30 +510,37 @@ class ClientInvoiceTest extends TestCase
         $pdfRes->assertSee('Amount');
         $pdfRes->assertSee('Untaxed Amount');
         $pdfRes->assertSee('Total');
-        $pdfRes->assertSee('Kontainer');
-        $pdfRes->assertSee('Dokumen');
-        $pdfRes->assertSee('Lot');
+        $pdfRes->assertDontSee('2.00 Kontainer');
+        $pdfRes->assertDontSee('1.00 Dokumen');
+        $pdfRes->assertDontSee('2.50 Lot');
         $pdfRes->assertSee('2.50');
         $pdfRes->assertSee('288-8805-333');
         $pdfRes->assertSee('118-00156-94481');
         $pdfRes->assertSee('090.556.604.8-034.000');
         $pdfRes->assertSee('admin@agungtranssolusindo.com');
-        $pdfRes->assertDontSee('Rembes');
         $pdfRes->assertDontSee('REIMBURSABLE');
         $pdfRes->assertDontSee('Total Talangan Pabean');
         $pdfRes->assertDontSee('PPN Jasa');
+
+        // Konten cetak PDF (isPdf=true) bersih dari label internal Rembes & Satuan
+        $printedHtml = view('pdf.invoice', ['invoice' => $invoice, 'isPdf' => true])->render();
+        $this->assertStringNotContainsString('Rembes', $printedHtml);
+        $this->assertStringNotContainsString('2.00 Kontainer', $printedHtml);
+        $this->assertStringNotContainsString('1.00 Dokumen', $printedHtml);
+        $this->assertStringNotContainsString('2.50 Lot', $printedHtml);
 
         // Verifikasi unduhan binary PDF via DomPDF berjalan lancar
         $dlRes = $this->get(route('pdf.invoice', [$invoice->id, 'download' => 1]))->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $dlRes->headers->get('content-type'));
         $this->assertStringStartsWith('%PDF-', (string) $dlRes->getContent());
 
-        // 4. Cek halaman detail invoice menampilkan Qty & Satuan di tabel, serta memindahkan Rembes/Jasa ke panel Pendataan Internal
+        // 4. Cek halaman detail invoice menampilkan Qty (tanpa kolom Satuan), serta memindahkan Rembes/Jasa ke panel Pendataan Internal
         $showRes = $this->get(route('finance.invoices.show', $invoice->id))->assertOk();
         $showRes->assertSee('Rincian Item Tagihan');
-        $showRes->assertSee('Kontainer');
-        $showRes->assertSee('Dokumen');
-        $showRes->assertSee('Lot');
+        $showRes->assertDontSee('<th class="py-3 px-4 text-center">Satuan</th>', false);
+        $showRes->assertSee('Edit Invoice');
+        $showRes->assertSee('Download Invoice Jasa (PDF)');
+        $showRes->assertSee('Download Invoice Rembes (PDF)');
         $showRes->assertSee('Pendataan Internal');
         $showRes->assertDontSee('<th class="py-3 px-4 text-center">Kategori</th>', false);
         $showRes->assertDontSee('Rembes (Non-PPN)</span>', false);
@@ -705,13 +712,54 @@ class ClientInvoiceTest extends TestCase
         $afterPublishAr = (float) $this->get(route('finance.index'))->assertOk()->viewData('totalAr');
         $this->assertEqualsWithDelta($baselineAr + 3533000.0, $afterPublishAr, 0.01);
 
-        // Sudah terbit -> GET edit diarahkan ke show dengan error & PUT update ditolak
+        // Sudah terbit namun belum ada pembayaran (UNPAID) -> dapat diedit dengan form yang sama seperti Create tanpa bisa downgrade ke DRAFT
+        $this->get(route('finance.invoices.edit', $draftInv->id))
+            ->assertOk()
+            ->assertSee('Edit Invoice ' . $draftInv->invoice_no)
+            ->assertSee('Jasa Handling Draft Revisi')
+            ->assertSee('Simpan Perubahan Invoice')
+            ->assertDontSee('<div class="col-span-2">Satuan</div>', false);
+
+        $this->put(route('finance.invoices.update', $draftInv->id), [
+            'save_mode' => 'draft', // Tidak boleh kembali ke DRAFT setelah terbit
+            'shipment_id' => $shipment->id,
+            'client_id' => $client->id,
+            'invoice_type' => 'GABUNGAN',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(21)->format('Y-m-d'),
+            'items' => [
+                [
+                    'description' => 'Jasa Handling Terbit Diedit',
+                    'line_kind' => 'JASA',
+                    'qty' => 2,
+                    'unit_price_idr' => 2000000,
+                ],
+                [
+                    'description' => 'Talangan Reimburse TPS',
+                    'line_kind' => 'REMBES',
+                    'qty' => 1,
+                    'unit_price_idr' => 500000,
+                ],
+            ],
+        ])->assertRedirect(route('finance.invoices.show', $draftInv->id));
+
+        $draftInv->refresh();
+        $this->assertSame('UNPAID', $draftInv->status);
+        // JASA: 4.000.000 + PPN 1.1% (44.000) + REMBES 500.000 = 4.544.000
+        $this->assertEqualsWithDelta(4544000.0, (float) $draftInv->total_tagihan_idr, 0.01);
+        $this->assertSame(1, JournalEntry::where('source_type', 'INVOICE')->where('source_id', $draftInv->id)->count());
+
+        // Setelah lunas (PAID), form edit & update terkunci kembali
+        $this->post(route('finance.invoices.pay', $draftInv->id), [
+            'payment_date' => now()->format('Y-m-d'),
+            'payment_method' => 'Bank Transfer BCA',
+        ])->assertStatus(302);
+
         $this->get(route('finance.invoices.edit', $draftInv->id))
             ->assertRedirect(route('finance.invoices.show', $draftInv->id))
             ->assertSessionHas('error');
 
         $this->put(route('finance.invoices.update', $draftInv->id), [
-            'save_mode' => 'draft',
             'client_id' => $client->id,
             'tanggal' => now()->format('Y-m-d'),
             'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
@@ -757,5 +805,98 @@ class ClientInvoiceTest extends TestCase
         $draftTwo->refresh();
         $this->assertSame('UNPAID', $draftTwo->status);
         $this->assertSame(1, JournalEntry::where('source_type', 'INVOICE')->where('source_id', $draftTwo->id)->count());
+    }
+
+    public function test_can_download_jasa_and_rembes_invoice_pdf_separately_without_satuan(): void
+    {
+        $admin = User::where('email', 'admin@agungtrans.co.id')->firstOrFail();
+        $this->actingAs($admin);
+
+        $client = Client::create([
+            'code' => 'CL-SPLIT-PDF',
+            'name' => 'PT Pisah Jasa Rembes Sejahtera',
+            'client_type' => 'IMPORTIR_UMUM',
+        ]);
+
+        // 1. Buat invoice gabungan (JASA + REMBES) tanpa input satuan
+        $this->post(route('finance.invoices.store'), [
+            'client_id' => $client->id,
+            'invoice_type' => 'GABUNGAN',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                [
+                    'description' => 'Jasa Customs Clearance PIB',
+                    'line_kind' => 'JASA',
+                    'qty' => 1,
+                    'unit_price_idr' => 2000000,
+                ],
+                [
+                    'description' => 'Bea Masuk & PDRI Talangan',
+                    'line_kind' => 'REMBES',
+                    'qty' => 1,
+                    'unit_price_idr' => 5000000,
+                ],
+            ],
+        ])->assertStatus(302);
+
+        $invoice = ClientInvoice::with('lines')->where('client_id', $client->id)->firstOrFail();
+
+        // Preview gabungan (/print/invoices/{id}) menampilkan tombol Edit Invoice + Download Invoice Jasa + Download Invoice Rembes
+        $previewAll = $this->get(route('pdf.invoice', $invoice->id))->assertOk();
+        $previewAll->assertSee('Edit Invoice');
+        $previewAll->assertSee('Download Invoice Jasa');
+        $previewAll->assertSee('Download Invoice Rembes');
+        $previewAll->assertSee('Jasa Customs Clearance PIB');
+        $previewAll->assertSee('Bea Masuk &amp; PDRI Talangan', false);
+        $previewAll->assertDontSee('Shipment');
+
+        // 2. Download / Preview khusus INVOICE JASA (?scope=jasa)
+        $jasaHtml = $this->get(route('pdf.invoice', [$invoice->id, 'scope' => 'jasa']))->assertOk();
+        $jasaHtml->assertSee('Invoice Jasa ' . $invoice->invoice_no);
+        $jasaHtml->assertSee('Jasa Customs Clearance PIB');
+        $jasaHtml->assertDontSee('Bea Masuk &amp; PDRI Talangan', false);
+        $jasaHtml->assertSee('2,000,000.00');
+        $jasaHtml->assertSee('22,000.00');
+        $jasaHtml->assertSee('2,022,000.00');
+
+        $jasaPdf = $this->get(route('pdf.invoice', [$invoice->id, 'scope' => 'jasa', 'download' => 1]))->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $jasaPdf->headers->get('content-type'));
+        $this->assertStringContainsString('INVOICE-JASA-', (string) $jasaPdf->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF-', (string) $jasaPdf->getContent());
+
+        // 3. Download / Preview khusus INVOICE REMBES (?scope=rembes)
+        $rembesHtml = $this->get(route('pdf.invoice', [$invoice->id, 'scope' => 'rembes']))->assertOk();
+        $rembesHtml->assertSee('Invoice Reimbursement ' . $invoice->invoice_no);
+        $rembesHtml->assertSee('Bea Masuk &amp; PDRI Talangan', false);
+        $rembesHtml->assertDontSee('Jasa Customs Clearance PIB');
+        $rembesHtml->assertSee('5,000,000.00');
+        $rembesHtml->assertSee('Rp 0.00');
+
+        $rembesPdf = $this->get(route('pdf.invoice', [$invoice->id, 'scope' => 'rembes', 'download' => 1]))->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $rembesPdf->headers->get('content-type'));
+        $this->assertStringContainsString('INVOICE-REMBES-', (string) $rembesPdf->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF-', (string) $rembesPdf->getContent());
+
+        // 4. Invoice khusus JASA saja harus menolak ?scope=rembes dengan redirect + pesan error
+        $this->post(route('finance.invoices.store'), [
+            'client_id' => $client->id,
+            'invoice_type' => 'JASA',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                [
+                    'description' => 'Jasa Handling Tunggal',
+                    'line_kind' => 'JASA',
+                    'qty' => 1,
+                    'unit_price_idr' => 1000000,
+                ],
+            ],
+        ])->assertStatus(302);
+
+        $jasaOnly = ClientInvoice::where('client_id', $client->id)->where('invoice_type', 'JASA')->firstOrFail();
+        $this->get(route('pdf.invoice', [$jasaOnly->id, 'scope' => 'rembes']))
+            ->assertRedirect(route('finance.invoices.show', $jasaOnly->id))
+            ->assertSessionHas('error');
     }
 }

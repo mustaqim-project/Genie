@@ -17,7 +17,6 @@ window.invoiceShowApp = function invoiceShowApp() {
         manualDesc: '',
         manualKind: '{{ $invoice->isRembes() ? 'REMBES' : 'JASA' }}',
         manualQty: 1,
-        manualUnit: '',
         manualPrice: 0,
         manualHpp: 0,
         selectedMasterId: '',
@@ -26,7 +25,6 @@ window.invoiceShowApp = function invoiceShowApp() {
         editDesc: '',
         editKind: 'JASA',
         editQty: 1,
-        editUnit: '',
         editPrice: 0,
         editHpp: 0,
 
@@ -34,7 +32,6 @@ window.invoiceShowApp = function invoiceShowApp() {
             'id' => $m->id,
             'name' => $m->name,
             'category' => $m->category,
-            'default_unit' => $m->default_unit ?? '',
             'default_price_idr' => (float) ($m->default_price_idr ?? 0),
             'is_reimbursable' => (bool) ($m->is_reimbursable ?? false),
         ])->values()) }},
@@ -50,12 +47,11 @@ window.invoiceShowApp = function invoiceShowApp() {
             this.selectedAttachments = [];
         },
 
-        openEditItem(url, desc, kind, qty, unit, price, hpp) {
+        openEditItem(url, desc, kind, qty, price, hpp) {
             this.editLineUrl = url;
             this.editDesc = desc;
             this.editKind = kind;
             this.editQty = Number(qty || 1);
-            this.editUnit = unit || '';
             this.editPrice = Number(price || 0);
             this.editHpp = Number(hpp || 0);
             this.showEditItemModal = true;
@@ -66,7 +62,6 @@ window.invoiceShowApp = function invoiceShowApp() {
             const found = this.masterCostItems.find(m => m.id === this.selectedMasterId);
             if (!found) return;
             this.manualDesc = found.name;
-            this.manualUnit = found.default_unit || '';
             this.manualPrice = Number(found.default_price_idr || 0);
             @if(!$invoice->isRembes())
                 this.manualKind = (found.is_reimbursable || found.category === 'REIMBURSABLE_CUSTOMS') ? 'REMBES' : 'JASA';
@@ -120,19 +115,32 @@ window.invoiceShowApp = function invoiceShowApp() {
     >
         <x-slot name="actions">
             {{-- Overflow Menu (Lainnya) --}}
-            <x-action-menu label="Lainnya" size="md" :width="235">
+            <x-action-menu label="Lainnya" size="md" :width="245">
                 <a href="{{ route('pdf.invoice', $invoice->id) }}" target="_blank" rel="noopener noreferrer" class="action-menu-item">
                     <i data-lucide="printer" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
                     <span>Cetak Invoice (PDF)</span>
                 </a>
-                @if($invoice->isDraft())
+                @if($invoice->hasJasaItems())
+                    <a href="{{ route('pdf.invoice', [$invoice->id, 'scope' => 'jasa', 'download' => 1]) }}" class="action-menu-item">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
+                        <span>Download Invoice Jasa (PDF)</span>
+                    </a>
+                @endif
+                @if($invoice->hasRembesItems())
+                    <a href="{{ route('pdf.invoice', [$invoice->id, 'scope' => 'rembes', 'download' => 1]) }}" class="action-menu-item">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                        <span>Download Invoice Rembes (PDF)</span>
+                    </a>
+                @endif
+                @if($invoice->isEditableBeforePayment())
                     @can('update', $invoice)
                     <a href="{{ route('finance.invoices.edit', $invoice->id) }}" class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
                         <i data-lucide="pencil" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span>Edit Draft Invoice</span>
+                        <span>{{ $invoice->isDraft() ? 'Edit Draft Invoice' : 'Edit Invoice' }}</span>
                     </a>
                     @endcan
-                @elseif($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
+                @endif
+                @if(!$invoice->isDraft() && $invoice->status !== 'PAID' && $invoice->status !== 'VOID')
                     @canany(['finance.invoice.edit', 'finance.manage', 'finance.invoice'])
                     <button type="button" @click="showSendMailModal = true; open = false" class="action-menu-item">
                         <i data-lucide="send" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
@@ -188,6 +196,15 @@ window.invoiceShowApp = function invoiceShowApp() {
                 </form>
                 @endcan
             @elseif($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
+                @if($invoice->isEditableBeforePayment())
+                    @can('update', $invoice)
+                    <a href="{{ route('finance.invoices.edit', $invoice->id) }}"
+                       class="btn-apple-tinted !h-9 !px-3.5 !text-xs">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Edit Invoice</span>
+                    </a>
+                    @endcan
+                @endif
                 @can('pay', $invoice)
                 <button type="button" @click="showPayModal = true"
                         class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 text-white cursor-pointer">
@@ -277,7 +294,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                 <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
                     <div>
                         <h2 class="font-bold text-sm text-slate-900 dark:text-white">Rincian Item Tagihan</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftar item, kuantitas, satuan, dan harga satuan pada invoice</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftar item, kuantitas, dan harga pada invoice</p>
                     </div>
                 </div>
 
@@ -288,8 +305,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                                 <th class="py-3 px-4 w-12 text-center">No</th>
                                 <th class="py-3 px-4">Deskripsi</th>
                                 <th class="py-3 px-4 text-right">Qty</th>
-                                <th class="py-3 px-4 text-center">Satuan</th>
-                                <th class="py-3 px-4 text-right">Harga Satuan</th>
+                                <th class="py-3 px-4 text-right">Harga</th>
                                 <th class="py-3 px-4 text-right">Jumlah (IDR)</th>
                             </tr>
                         </thead>
@@ -299,7 +315,6 @@ window.invoiceShowApp = function invoiceShowApp() {
                                     @php
                                         $isRembesLine = strtoupper((string) ($line->line_kind ?? 'JASA')) === 'REMBES';
                                         $qtyVal = (float) ($line->qty ?? 1);
-                                        $unitLabel = trim((string) ($line->unit ?? '')) ?: '-';
                                         $unitVal = (float) ($line->unit_price_idr ?? ($qtyVal > 0 ? ((float) $line->amount / $qtyVal) : ($line->amount ?? 0)));
                                         $qtyDisplay = number_format($qtyVal, $qtyVal == floor($qtyVal) ? 0 : 2, ',', '.');
                                         $editUrl = route('finance.invoices.items.update', [$invoice->id, $line->id]);
@@ -313,14 +328,13 @@ window.invoiceShowApp = function invoiceShowApp() {
                                             @endif
                                         </td>
                                         <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">{{ $qtyDisplay }}</td>
-                                        <td class="py-2.5 px-4 text-center text-slate-600 dark:text-slate-300">{{ $unitLabel }}</td>
                                         <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">Rp {{ number_format($unitVal, 0, ',', '.') }}</td>
                                         <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                                             <div class="inline-flex items-center gap-2">
                                                 <span>Rp {{ number_format($line->amount, 0, ',', '.') }}</span>
                                                 @if($invoice->isEditableBeforePayment() && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['finance.manage', 'finance.invoice'])))
                                                     <button type="button"
-                                                            @click="openEditItem(@js($editUrl), @js($line->description), @js($isRembesLine ? 'REMBES' : 'JASA'), {{ $qtyVal }}, @js($line->unit ?? ''), {{ $unitVal }}, {{ (float) ($line->hpp_idr ?? 0) }})"
+                                                            @click="openEditItem(@js($editUrl), @js($line->description), @js($isRembesLine ? 'REMBES' : 'JASA'), {{ $qtyVal }}, {{ $unitVal }}, {{ (float) ($line->hpp_idr ?? 0) }})"
                                                             class="text-sky-600 hover:text-sky-800 cursor-pointer"
                                                             aria-label="Edit item {{ $line->description }}"
                                                             title="Edit Item">
@@ -362,27 +376,26 @@ window.invoiceShowApp = function invoiceShowApp() {
                                         <td class="py-2.5 px-4 text-center text-slate-400">{{ $idx + 1 }}</td>
                                         <td class="py-2.5 px-4 font-medium text-slate-900 dark:text-white">{{ $row['description'] }}</td>
                                         <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">1</td>
-                                        <td class="py-2.5 px-4 text-center text-slate-600 dark:text-slate-300">Shipment</td>
                                         <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">Rp {{ number_format($row['amount'], 0, ',', '.') }}</td>
                                         <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">Rp {{ number_format($row['amount'], 0, ',', '.') }}</td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="py-6 px-4 text-center text-slate-400">Belum ada item pada invoice ini.</td>
+                                        <td colspan="5" class="py-6 px-4 text-center text-slate-400">Belum ada item pada invoice ini.</td>
                                     </tr>
                                 @endforelse
                             @endif
                         </tbody>
                         <tfoot class="bg-slate-50 dark:bg-[#252528] divide-y divide-slate-100 dark:divide-white/5 font-semibold border-t border-slate-200 dark:border-white/10">
                             <tr>
-                                <td colspan="5" class="py-2 px-4 text-right text-slate-600 dark:text-slate-300">Subtotal:</td>
+                                <td colspan="4" class="py-2 px-4 text-right text-slate-600 dark:text-slate-300">Subtotal:</td>
                                 <td class="py-2 px-4 text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                                     Rp {{ number_format($invoice->subtotal_idr, 0, ',', '.') }}
                                 </td>
                             </tr>
                             @if((float) ($invoice->ppn_jasa_idr ?? 0) > 0)
                             <tr>
-                                <td colspan="5" class="py-2 px-4 text-right text-sky-700 dark:text-sky-400">
+                                <td colspan="4" class="py-2 px-4 text-right text-sky-700 dark:text-sky-400">
                                     PPN ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%):
                                 </td>
                                 <td class="py-2 px-4 text-right font-mono font-bold text-sky-700 dark:text-sky-400 tabular-nums">
@@ -391,21 +404,21 @@ window.invoiceShowApp = function invoiceShowApp() {
                             </tr>
                             @endif
                             <tr class="bg-slate-900 text-white font-bold text-sm">
-                                <td colspan="5" class="py-3 px-4 text-right">TOTAL TAGIHAN INVOICE (IDR):</td>
+                                <td colspan="4" class="py-3 px-4 text-right">TOTAL TAGIHAN INVOICE (IDR):</td>
                                 <td class="py-3 px-4 text-right font-mono text-emerald-400 tabular-nums">
                                     Rp {{ number_format($invoice->total_tagihan_idr, 0, ',', '.') }}
                                 </td>
                             </tr>
                             @if((float) ($invoice->deposit_deducted_idr ?? 0) > 0)
                             <tr>
-                                <td colspan="5" class="py-2 px-4 text-right text-slate-600 dark:text-slate-300">Potongan Deposit Klien (Escrow):</td>
+                                <td colspan="4" class="py-2 px-4 text-right text-slate-600 dark:text-slate-300">Potongan Deposit Klien (Escrow):</td>
                                 <td class="py-2 px-4 text-right font-mono font-bold text-amber-600 dark:text-amber-400 tabular-nums">
                                     Rp {{ number_format($invoice->deposit_deducted_idr ?? 0, 0, ',', '.') }}
                                 </td>
                             </tr>
                             @endif
                             <tr>
-                                <td colspan="5" class="py-2 px-4 text-right text-slate-900 dark:text-white">SISA TAGIHAN BELUM LUNAS (IDR):</td>
+                                <td colspan="4" class="py-2 px-4 text-right text-slate-900 dark:text-white">SISA TAGIHAN BELUM LUNAS (IDR):</td>
                                 <td class="py-2 px-4 text-right font-mono font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
                                     Rp {{ number_format($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr, 0, ',', '.') }}
                                 </td>
@@ -892,19 +905,13 @@ window.invoiceShowApp = function invoiceShowApp() {
                     <label for="add_item_description" class="block font-semibold mb-1">Deskripsi Item *</label>
                     <input id="add_item_description" type="text" name="description" x-model="manualDesc" required class="input-apple !h-9 !text-xs w-full" placeholder="Contoh: Jasa Handling Tambahan / Sewa Gudang">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label for="add_item_qty" class="block font-semibold mb-1">Qty</label>
                         <input id="add_item_qty" type="number" step="any" name="qty" x-model.number="manualQty" min="0.01" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
-                        <label for="add_item_unit" class="block font-semibold mb-1">Satuan</label>
-                        <input id="add_item_unit" type="text" name="unit" x-model="manualUnit" list="invoice-unit-options" maxlength="30" class="input-apple !h-9 !text-xs w-full" placeholder="Shipment / Kontainer / Dokumen">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="add_item_unit_price" class="block font-semibold mb-1">Harga Satuan (IDR) *</label>
+                        <label for="add_item_unit_price" class="block font-semibold mb-1">Harga (IDR) *</label>
                         <input id="add_item_unit_price" type="number" step="any" name="unit_price_idr" x-model.number="manualPrice" required min="0" class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
@@ -963,7 +970,6 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <input type="hidden" :name="'items[' + pIdx + '][description]'" :value="pExp.description">
                         <input type="hidden" :name="'items[' + pIdx + '][line_kind]'" :value="{{ $invoice->isRembes() ? "'REMBES'" : 'pExp.line_kind' }}">
                         <input type="hidden" :name="'items[' + pIdx + '][qty]'" :value="pExp.qty || 1">
-                        <input type="hidden" :name="'items[' + pIdx + '][unit]'" :value="pExp.unit || 'Shipment'">
                         <input type="hidden" :name="'items[' + pIdx + '][unit_price_idr]'" :value="pExp.unit_price_idr || pExp.amount">
                         <input type="hidden" :name="'items[' + pIdx + '][hpp_idr]'" :value="pExp.hpp_idr || 0">
                         <input type="hidden" :name="'items[' + pIdx + '][cost_item_id]'" :value="pExp.cost_item_id || ''">
@@ -996,19 +1002,13 @@ window.invoiceShowApp = function invoiceShowApp() {
                     <label for="edit_item_description" class="block font-semibold mb-1">Deskripsi Item *</label>
                     <input id="edit_item_description" type="text" name="description" x-model="editDesc" required class="input-apple !h-9 !text-xs w-full">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label for="edit_item_qty" class="block font-semibold mb-1">Qty</label>
                         <input id="edit_item_qty" type="number" step="any" name="qty" x-model.number="editQty" min="0.01" required class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
-                        <label for="edit_item_unit" class="block font-semibold mb-1">Satuan</label>
-                        <input id="edit_item_unit" type="text" name="unit" x-model="editUnit" list="invoice-unit-options" maxlength="30" class="input-apple !h-9 !text-xs w-full" placeholder="Shipment / Kontainer / Dokumen">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="edit_item_unit_price" class="block font-semibold mb-1">Harga Satuan (IDR) *</label>
+                        <label for="edit_item_unit_price" class="block font-semibold mb-1">Harga (IDR) *</label>
                         <input id="edit_item_unit_price" type="number" step="any" name="unit_price_idr" x-model.number="editPrice" min="0" required class="input-apple !h-9 !text-xs w-full font-mono">
                     </div>
                     <div>
@@ -1092,6 +1092,29 @@ window.invoiceShowApp = function invoiceShowApp() {
 
             <div class="flex-1 w-full px-5 sm:px-8 py-6 pb-24">
                 <form method="GET" action="{{ route('pdf.invoice', $invoice->id) }}" target="_blank" class="max-w-4xl mx-auto w-full space-y-5">
+                    @if($invoice->hasJasaItems() || $invoice->hasRembesItems())
+                        <div class="rounded-2xl border border-black/[0.06] dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] p-4 space-y-2">
+                            <span class="block text-xs font-semibold text-slate-800 dark:text-slate-100">Tipe Dokumen PDF Invoice</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                                <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] cursor-pointer">
+                                    <input type="radio" name="scope" value="all" checked class="text-[#0284c7] focus:ring-[#0284c7]">
+                                    <span class="font-medium text-slate-800 dark:text-slate-100">Gabungan (Semua)</span>
+                                </label>
+                                @if($invoice->hasJasaItems())
+                                    <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] cursor-pointer">
+                                        <input type="radio" name="scope" value="jasa" class="text-[#0284c7] focus:ring-[#0284c7]">
+                                        <span class="font-medium text-sky-700 dark:text-sky-300">Invoice Jasa Saja</span>
+                                    </label>
+                                @endif
+                                @if($invoice->hasRembesItems())
+                                    <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] cursor-pointer">
+                                        <input type="radio" name="scope" value="rembes" class="text-[#0284c7] focus:ring-[#0284c7]">
+                                        <span class="font-medium text-amber-700 dark:text-amber-300">Invoice Rembes Saja</span>
+                                    </label>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
                     <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/10 px-4 py-2.5 text-xs">
                         <span class="text-slate-700 dark:text-slate-300">
                             Dipilih: <strong class="font-mono text-[#0284c7]" x-text="selectedAttachments.length"></strong> dari <strong class="font-mono" x-text="allAttachmentKeys.length"></strong> dokumen
@@ -1151,24 +1174,6 @@ window.invoiceShowApp = function invoiceShowApp() {
             </div>
         </div>
     </div>
-
-    <datalist id="invoice-unit-options">
-        <option value="Shipment">
-        <option value="Kontainer">
-        <option value="20ft">
-        <option value="40ft">
-        <option value="40HC">
-        <option value="Dokumen">
-        <option value="BL">
-        <option value="Trip">
-        <option value="Unit">
-        <option value="Kg">
-        <option value="CBM">
-        <option value="Hari">
-        <option value="Lot">
-        <option value="Paket">
-        <option value="Pcs">
-    </datalist>
 
 </div>
 @endsection

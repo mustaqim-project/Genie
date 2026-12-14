@@ -284,74 +284,8 @@
     $bottomWaveSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 46" preserveAspectRatio="none"><rect width="1000" height="46" fill="#FFFFFF"/><path d="M0,16 C280,36 720,2 1000,26 L1000,46 L0,46 Z" fill="#E5E9ED"/></svg>';
     $bottomWaveUri = 'data:image/svg+xml;base64,' . base64_encode($bottomWaveSvg);
 
-    $ppnRateNum = (float) ($invoice->ppn_rate_pct ?? 1.1);
-    $ppnRateLabel = 'PPN ' . rtrim(rtrim(number_format($ppnRateNum, 2, '.', ''), '0'), '.') . '%';
-
-    $displayRows = [];
-    if ($invoice->lines && $invoice->lines->isNotEmpty()) {
-        foreach ($invoice->lines as $line) {
-            $qtyLine = (float) ($line->qty ?? 1);
-            $unitPrice = (float) ($line->unit_price_idr ?? ($qtyLine > 0 ? ((float) $line->amount / $qtyLine) : (float) $line->amount));
-            $unitText = trim((string) ($line->unit ?? ''));
-            $isTaxable = !$invoice->isRembes()
-                && strtoupper((string) ($line->line_kind ?? 'JASA')) !== 'REMBES'
-                && (float) ($invoice->ppn_jasa_idr ?? 0) > 0;
-
-            $displayRows[] = [
-                'description' => (string) $line->description,
-                'qty' => $qtyLine,
-                'unit' => $unitText,
-                'unit_price' => $unitPrice,
-                'tax_label' => $isTaxable ? $ppnRateLabel : '-',
-                'amount' => (float) $line->amount,
-            ];
-        }
-    } else {
-        $legacyCandidates = [
-            [
-                'description' => 'Bea Masuk & Pajak Impor - Billing MPN G3 No. ' . ($invoice->shipment?->ceisaDocument?->kode_billing ?? ($invoice->shipment?->billing_code ?? '-')),
-                'taxable' => false,
-                'amount' => (float) ($invoice->talangan_pabean_idr ?? 0),
-            ],
-            [
-                'description' => 'Penebusan Delivery Order (DO), THC, & Port Charges Pelayaran',
-                'taxable' => (float) ($invoice->ppn_jasa_idr ?? 0) > 0 && !$invoice->isRembes(),
-                'amount' => (float) ($invoice->biaya_pelayaran_idr ?? 0),
-            ],
-            [
-                'description' => 'Customs Clearance & Penanganan Dokumen',
-                'taxable' => (float) ($invoice->ppn_jasa_idr ?? 0) > 0 && !$invoice->isRembes(),
-                'amount' => (float) ($invoice->jasa_ppjk_idr ?? 0),
-            ],
-            [
-                'description' => 'Trucking Inland Transport Trailer',
-                'taxable' => (float) ($invoice->ppn_jasa_idr ?? 0) > 0 && !$invoice->isRembes(),
-                'amount' => (float) ($invoice->biaya_trucking_idr ?? 0),
-            ],
-        ];
-        foreach ($legacyCandidates as $cand) {
-            if ($cand['amount'] > 0) {
-                $displayRows[] = [
-                    'description' => $cand['description'],
-                    'qty' => 1.0,
-                    'unit' => 'Shipment',
-                    'unit_price' => $cand['amount'],
-                    'tax_label' => $cand['taxable'] ? $ppnRateLabel : '-',
-                    'amount' => $cand['amount'],
-                ];
-            }
-        }
-        if (empty($displayRows)) {
-            $displayRows[] = [
-                'description' => 'Biaya Layanan Pengiriman',
-                'qty' => 1.0,
-                'unit' => 'Shipment',
-                'unit_price' => 0.0,
-                'tax_label' => '-',
-                'amount' => 0.0,
-            ];
-        }
-    }
+    $printable = $printable ?? $invoice->buildPrintableBreakdown($invoiceScope ?? 'all');
+    $displayRows = $printable['rows'] ?? [];
 @endphp
 
 @if(empty($isPdf))
@@ -359,11 +293,31 @@
         <div>
             <strong>Preview Invoice</strong>
             <span style="color: #94A3B8; margin-left: 10px;">{{ $invoiceNo }}</span>
+            @if(($printable['scope'] ?? 'all') === 'jasa')
+                <span style="color: #38BDF8; margin-left: 8px; font-weight: 600;">[Jasa Saja]</span>
+            @elseif(($printable['scope'] ?? 'all') === 'rembes')
+                <span style="color: #FBBF24; margin-left: 8px; font-weight: 600;">[Reimbursement Saja]</span>
+            @endif
         </div>
         <div class="no-print-actions">
+            @if(auth()->check() && $invoice->isEditableBeforePayment() && auth()->user()->can('update', $invoice))
+                <a href="{{ route('finance.invoices.edit', $invoice->id) }}" class="btn-bar btn-bar-secondary">
+                    Edit Invoice
+                </a>
+            @endif
             <a href="{{ route('pdf.invoice', [$invoice->id, 'download' => 1]) }}" class="btn-bar btn-bar-secondary">
                 Download PDF
             </a>
+            @if(!empty($printable['has_jasa']))
+                <a href="{{ route('pdf.invoice', [$invoice->id, 'scope' => 'jasa', 'download' => 1]) }}" class="btn-bar btn-bar-secondary">
+                    Download Invoice Jasa
+                </a>
+            @endif
+            @if(!empty($printable['has_rembes']))
+                <a href="{{ route('pdf.invoice', [$invoice->id, 'scope' => 'rembes', 'download' => 1]) }}" class="btn-bar btn-bar-secondary">
+                    Download Invoice Rembes
+                </a>
+            @endif
             <button type="button" onclick="window.print()" class="btn-bar btn-bar-primary">
                 Cetak / Simpan PDF
             </button>
@@ -402,7 +356,7 @@
 
         <div class="client-name">{{ strtoupper((string) ($invoice->client?->name ?? '-')) }}</div>
 
-        <h1 class="invoice-title">Invoice {{ $invoiceNo }}</h1>
+        <h1 class="invoice-title">{{ $printable['document_title'] }}</h1>
 
         <table class="date-strip">
             <tr>
@@ -433,7 +387,7 @@
                     <tr class="{{ $idx % 2 === 0 ? 'row-odd' : 'row-even' }}">
                         <td class="col-desc">{!! nl2br(e($row['description'])) !!}</td>
                         <td>
-                            {{ number_format($row['qty'], 2, '.', ',') }}@if($row['unit'] !== '') {{ $row['unit'] }}@endif
+                            {{ number_format($row['qty'], 2, '.', ',') }}
                         </td>
                         <td>{{ number_format($row['unit_price'], 2, '.', ',') }}</td>
                         <td>{{ $row['tax_label'] }}</td>
@@ -458,24 +412,24 @@
                     <table class="summary-table">
                         <tr class="sum-odd">
                             <td>Untaxed Amount</td>
-                            <td class="text-right">Rp {{ number_format((float) ($invoice->subtotal_idr ?? 0), 2, '.', ',') }}</td>
+                            <td class="text-right">Rp {{ number_format((float) ($printable['subtotal'] ?? 0), 2, '.', ',') }}</td>
                         </tr>
                         <tr class="sum-even">
                             <td>Taxes</td>
-                            <td class="text-right">Rp {{ number_format((float) ($invoice->ppn_jasa_idr ?? 0), 2, '.', ',') }}</td>
+                            <td class="text-right">Rp {{ number_format((float) ($printable['tax'] ?? 0), 2, '.', ',') }}</td>
                         </tr>
                         <tr class="sum-total">
                             <td>Total</td>
-                            <td class="text-right">Rp {{ number_format((float) ($invoice->total_tagihan_idr ?? 0), 2, '.', ',') }}</td>
+                            <td class="text-right">Rp {{ number_format((float) ($printable['total'] ?? 0), 2, '.', ',') }}</td>
                         </tr>
-                        @if((float) ($invoice->deposit_deducted_idr ?? 0) > 0)
+                        @if((float) ($printable['deposit_deducted'] ?? 0) > 0)
                             <tr class="sum-even">
                                 <td>Deposit Deducted</td>
-                                <td class="text-right">Rp {{ number_format((float) $invoice->deposit_deducted_idr, 2, '.', ',') }}</td>
+                                <td class="text-right">Rp {{ number_format((float) $printable['deposit_deducted'], 2, '.', ',') }}</td>
                             </tr>
                             <tr class="sum-odd">
                                 <td style="font-weight: 700;">Amount Due</td>
-                                <td class="text-right" style="font-weight: 700;">Rp {{ number_format((float) ($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr ?? 0), 2, '.', ',') }}</td>
+                                <td class="text-right" style="font-weight: 700;">Rp {{ number_format((float) ($printable['amount_due'] ?? $printable['total'] ?? 0), 2, '.', ',') }}</td>
                             </tr>
                         @endif
                     </table>

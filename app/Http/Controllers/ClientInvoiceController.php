@@ -47,7 +47,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             ]);
         }
 
-        $query = ClientInvoice::with(['client', 'shipment']);
+        $query = ClientInvoice::with(['client', 'shipment', 'lines']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -313,7 +313,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                     'description' => $comp['label'],
                     'line_kind' => $comp['kind'],
                     'qty' => 1,
-                    'unit' => 'Shipment',
+                    'unit' => null,
                     'unit_price_idr' => $comp['amount'],
                     'hpp_idr' => $comp['kind'] === 'JASA' && $hppTotal > 0 ? $hppTotal : 0,
                     'amount' => $comp['amount'],
@@ -379,7 +379,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     }
 
     /**
-     * Edit Invoice Draft sebelum diterbitkan.
+     * Edit Invoice (Draft maupun Invoice terbit sebelum ada pembayaran/deposit).
      * Hak Akses: finance.invoice / finance.manage (ClientInvoicePolicy::update)
      */
     public function edit(string $id)
@@ -387,9 +387,15 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         $invoice = ClientInvoice::with(['client', 'lines.costItem', 'shipment'])->findOrFail($id);
         Gate::authorize('update', $invoice);
 
-        if (!$invoice->isDraft()) {
+        if (!$invoice->isEditableBeforePayment()) {
             return redirect()->route('finance.invoices.show', $invoice->id)
-                ->with('error', "Invoice {$invoice->invoice_no} sudah diterbitkan (status: {$invoice->status}) dan tidak dapat diedit melalui form draft.");
+                ->with('error', "Invoice {$invoice->invoice_no} sudah memiliki pembayaran/deposit atau berstatus {$invoice->status} sehingga tidak dapat diedit langsung.");
+        }
+
+        $invDate = $invoice->tanggal ? $invoice->tanggal->format('Y-m-d') : now()->toDateString();
+        if (!$invoice->isDraft() && AccountingPeriod::isDateLocked($invDate)) {
+            return redirect()->route('finance.invoices.show', $invoice->id)
+                ->with('error', "Perubahan invoice ditolak: Tanggal invoice [{$invDate}] berada pada periode akuntansi yang telah DIKUNCI.");
         }
 
         $formData = $this->loadInvoiceFormData($invoice);
@@ -510,22 +516,31 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     }
 
     /**
-     * Perbarui Draft Invoice (simpan ulang sebagai Draft atau langsung Terbitkan).
+     * Perbarui Invoice (Draft maupun Invoice terbit sebelum ada pembayaran/deposit).
      */
     public function update(Request $request, string $id)
     {
         $invoice = ClientInvoice::with('lines')->findOrFail($id);
         Gate::authorize('update', $invoice);
 
-        if (!$invoice->isDraft()) {
-            $msg = "Hanya invoice berstatus DRAFT yang dapat diedit (status saat ini: {$invoice->status}).";
+        if (!$invoice->isEditableBeforePayment()) {
+            $msg = "Invoice {$invoice->invoice_no} sudah memiliki pembayaran/deposit atau berstatus {$invoice->status} sehingga tidak dapat diedit.";
             return $request->expectsJson()
                 ? response()->json(['message' => $msg], 422)
                 : redirect()->route('finance.invoices.show', $invoice->id)->with('error', $msg);
         }
 
-        $saveMode = strtolower((string) $request->input('save_mode', 'draft'));
-        $isIssuing = $saveMode === 'issue';
+        $wasDraft = $invoice->isDraft();
+        $origDate = $invoice->tanggal ? $invoice->tanggal->format('Y-m-d') : now()->toDateString();
+        if (!$wasDraft && AccountingPeriod::isDateLocked($origDate)) {
+            $msg = "Perubahan invoice ditolak: Tanggal invoice [{$origDate}] berada pada periode akuntansi yang telah DIKUNCI.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : redirect()->route('finance.invoices.show', $invoice->id)->with('error', $msg);
+        }
+
+        $saveMode = strtolower((string) $request->input('save_mode', $wasDraft ? 'draft' : 'issue'));
+        $isIssuing = !$wasDraft || $saveMode === 'issue';
 
         $prepared = $this->prepareInvoiceSubmission($request, $isIssuing);
         if (!is_array($prepared)) {
@@ -538,9 +553,18 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         }
 
         try {
-            DB::transaction(function () use ($invoice, $prepared, $proofPath, $isIssuing) {
+            DB::transaction(function () use ($invoice, $prepared, $proofPath, $isIssuing, $wasDraft) {
+                $locked = ClientInvoice::lockForUpdate()->findOrFail($invoice->id);
+                if (!$locked->isEditableBeforePayment()) {
+                    throw new \DomainException("Invoice {$locked->invoice_no} sudah memiliki pembayaran/deposit atau berstatus {$locked->status} sehingga tidak dapat diedit.");
+                }
+
                 $v = $prepared['validated'];
-                $invoice->update([
+                $targetStatus = $wasDraft
+                    ? ($isIssuing ? ClientInvoice::STATUS_UNPAID : ClientInvoice::STATUS_DRAFT)
+                    : $locked->status;
+
+                $locked->update([
                     'invoice_type' => $prepared['invoiceType'],
                     'shipment_id' => $v['shipment_id'] ?? null,
                     'client_id' => $v['client_id'],
@@ -558,14 +582,14 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                     'pph_rate_pct' => $prepared['pphRatePct'],
                     'pph_amount_idr' => $prepared['pphAmount'],
                     'total_tagihan_idr' => $prepared['totalTagihan'],
-                    'sisa_tagihan_idr' => $prepared['totalTagihan'],
-                    'status' => $isIssuing ? ClientInvoice::STATUS_UNPAID : ClientInvoice::STATUS_DRAFT,
+                    'sisa_tagihan_idr' => max(0, $prepared['totalTagihan'] - (float) ($locked->deposit_deducted_idr ?? 0) - (float) ($locked->paid_amount_idr ?? 0)),
+                    'status' => $targetStatus,
                     'catatan_pembayaran' => $v['catatan'] ?? null,
                     'proof_file_path' => $proofPath,
                 ]);
 
                 $this->syncInvoiceLines(
-                    $invoice,
+                    $locked,
                     $prepared['invoiceType'],
                     $prepared['rawItems'],
                     $prepared['talangan'],
@@ -575,8 +599,20 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                     $prepared['hppTotal']
                 );
 
-                if ($isIssuing && (float) $invoice->total_tagihan_idr > 0) {
-                    app(AccountingService::class)->recordClientInvoiceIssued($invoice, auth()->id());
+                if ($isIssuing) {
+                    $existingGl = \App\Models\JournalEntry::with('lines')
+                        ->where('source_type', 'INVOICE')
+                        ->where('source_id', $locked->id)
+                        ->first();
+                    if ($existingGl) {
+                        foreach ($existingGl->lines as $glLine) {
+                            $glLine->delete();
+                        }
+                        $existingGl->delete();
+                    }
+                    if ((float) $locked->total_tagihan_idr > 0) {
+                        app(AccountingService::class)->recordClientInvoiceIssued($locked->fresh(), auth()->id());
+                    }
                 }
             });
         } catch (\DomainException $e) {
@@ -588,9 +624,14 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         $invoice->refresh();
 
         if ($isIssuing) {
-            $this->dispatchInvoiceIssuedEffects($invoice, false);
+            if ($wasDraft) {
+                $this->dispatchInvoiceIssuedEffects($invoice, false);
+            }
+            $msg = $wasDraft
+                ? "Invoice {$invoice->invoice_no} berhasil diterbitkan dari Draft."
+                : "Perubahan invoice {$invoice->invoice_no} berhasil disimpan.";
             return redirect()->route('finance.invoices.show', $invoice->id)
-                ->with('success', "Invoice {$invoice->invoice_no} berhasil diterbitkan dari Draft.");
+                ->with('success', $msg);
         }
 
         return redirect()->route('finance.invoices.edit', $invoice->id)

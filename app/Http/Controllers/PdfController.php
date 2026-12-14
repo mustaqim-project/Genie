@@ -114,23 +114,40 @@ class PdfController extends Controller implements HasMiddleware
             'shipment.expenseRequests',
         ])->findOrFail($id);
 
+        $scope = strtolower(trim((string) $request->query('scope', 'all')));
+        $printable = $invoice->buildPrintableBreakdown($scope);
+
+        if ($printable['scope'] !== 'all' && empty($printable['rows'])) {
+            $msg = $printable['scope'] === 'jasa'
+                ? 'Invoice ini tidak memiliki komponen item Jasa.'
+                : 'Invoice ini tidak memiliki komponen item Rembes / Talangan.';
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : redirect()->route('finance.invoices.show', $invoice->id)->with('error', $msg);
+        }
+
         $selectedKeys = array_values(array_filter((array) $request->input('attachments', [])));
         $bundleAttachments = $selectedKeys !== []
             ? app(\App\Services\Finance\InvoicePdfBundleService::class)->prepareSelectedBundleEntries($invoice, $selectedKeys)
             : [];
+
+        $invoiceScope = $printable['scope'];
 
         if ($request->has('download')) {
             $pdf = Pdf::loadView('pdf.invoice', [
                 'invoice' => $invoice,
                 'isPdf' => true,
                 'bundleAttachments' => $bundleAttachments,
+                'printable' => $printable,
+                'invoiceScope' => $invoiceScope,
             ])->setPaper('a4', 'portrait');
 
+            $safeNo = $this->sanitizeFilename((string) ($invoice->invoice_number ?? $invoice->invoice_no ?? $invoice->id));
             $suffix = count($bundleAttachments) > 0 ? '-PLUS-LAMPIRAN' : '';
-            return $pdf->download("INVOICE-{$invoice->invoice_number}{$suffix}.pdf");
+            return $pdf->download("{$printable['file_prefix']}-{$safeNo}{$suffix}.pdf");
         }
 
-        return view('pdf.invoice', compact('invoice', 'bundleAttachments'));
+        return view('pdf.invoice', compact('invoice', 'bundleAttachments', 'printable', 'invoiceScope'));
     }
 
     /**

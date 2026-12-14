@@ -185,6 +185,169 @@ class ClientInvoice extends Model
         return $this->total_tagihan_idr;
     }
 
+    public function hasJasaItems(): bool
+    {
+        if ($this->isRembes()) {
+            return false;
+        }
+
+        $lines = $this->relationLoaded('lines') ? $this->lines : $this->lines()->get(['invoice_id', 'line_kind']);
+        if ($lines->isNotEmpty()) {
+            return $lines->contains(fn ($line) => strtoupper((string) ($line->line_kind ?? 'JASA')) !== 'REMBES');
+        }
+
+        return ((float) ($this->biaya_pelayaran_idr ?? 0)
+            + (float) ($this->jasa_ppjk_idr ?? 0)
+            + (float) ($this->biaya_trucking_idr ?? 0)) > 0;
+    }
+
+    public function hasRembesItems(): bool
+    {
+        $lines = $this->relationLoaded('lines') ? $this->lines : $this->lines()->get(['invoice_id', 'line_kind']);
+        if ($lines->isNotEmpty()) {
+            return $this->isRembes()
+                || $lines->contains(fn ($line) => strtoupper((string) ($line->line_kind ?? 'JASA')) === 'REMBES');
+        }
+
+        return (float) ($this->talangan_pabean_idr ?? 0) > 0;
+    }
+
+    /**
+     * Susun rincian baris & ringkasan nominal untuk tampilan/PDF Invoice (Semua, Jasa saja, atau Rembes saja).
+     *
+     * @return array<string, mixed>
+     */
+    public function buildPrintableBreakdown(string $scope = 'all'): array
+    {
+        $normalizedScope = strtolower(trim($scope));
+        if (!in_array($normalizedScope, ['all', 'jasa', 'rembes'], true)) {
+            $normalizedScope = 'all';
+        }
+
+        $invoiceNo = (string) ($this->invoice_number ?? $this->invoice_no ?? '-');
+        $ppnRateNum = (float) ($this->ppn_rate_pct ?? 1.1);
+        $ppnRateLabel = 'PPN ' . rtrim(rtrim(number_format($ppnRateNum, 2, '.', ''), '0'), '.') . '%';
+
+        $allRows = [];
+        $lines = $this->relationLoaded('lines') ? $this->lines : $this->lines()->get();
+        if ($lines->isNotEmpty()) {
+            foreach ($lines as $line) {
+                $qtyLine = (float) ($line->qty ?? 1);
+                $unitPrice = (float) ($line->unit_price_idr ?? ($qtyLine > 0 ? ((float) $line->amount / $qtyLine) : (float) $line->amount));
+                $kind = ($this->isRembes() || strtoupper((string) ($line->line_kind ?? 'JASA')) === 'REMBES')
+                    ? 'REMBES'
+                    : 'JASA';
+                $isTaxable = $kind !== 'REMBES' && (float) ($this->ppn_jasa_idr ?? 0) > 0;
+
+                $allRows[] = [
+                    'kind' => $kind,
+                    'description' => (string) $line->description,
+                    'qty' => $qtyLine,
+                    'unit_price' => $unitPrice,
+                    'tax_label' => $isTaxable ? $ppnRateLabel : '-',
+                    'amount' => (float) $line->amount,
+                ];
+            }
+        } else {
+            $billingCode = $this->shipment?->ceisaDocument?->kode_billing ?? ($this->shipment?->billing_code ?? '-');
+            $legacyCandidates = [
+                [
+                    'kind' => 'REMBES',
+                    'description' => 'Bea Masuk & Pajak Impor - Billing MPN G3 No. ' . $billingCode,
+                    'taxable' => false,
+                    'amount' => (float) ($this->talangan_pabean_idr ?? 0),
+                ],
+                [
+                    'kind' => 'JASA',
+                    'description' => 'Penebusan Delivery Order (DO), THC, & Port Charges Pelayaran',
+                    'taxable' => (float) ($this->ppn_jasa_idr ?? 0) > 0 && !$this->isRembes(),
+                    'amount' => (float) ($this->biaya_pelayaran_idr ?? 0),
+                ],
+                [
+                    'kind' => 'JASA',
+                    'description' => 'Customs Clearance & Penanganan Dokumen',
+                    'taxable' => (float) ($this->ppn_jasa_idr ?? 0) > 0 && !$this->isRembes(),
+                    'amount' => (float) ($this->jasa_ppjk_idr ?? 0),
+                ],
+                [
+                    'kind' => 'JASA',
+                    'description' => 'Trucking Inland Transport Trailer',
+                    'taxable' => (float) ($this->ppn_jasa_idr ?? 0) > 0 && !$this->isRembes(),
+                    'amount' => (float) ($this->biaya_trucking_idr ?? 0),
+                ],
+            ];
+            foreach ($legacyCandidates as $cand) {
+                if ($cand['amount'] > 0) {
+                    $allRows[] = [
+                        'kind' => $cand['kind'],
+                        'description' => $cand['description'],
+                        'qty' => 1.0,
+                        'unit_price' => $cand['amount'],
+                        'tax_label' => $cand['taxable'] ? $ppnRateLabel : '-',
+                        'amount' => $cand['amount'],
+                    ];
+                }
+            }
+        }
+
+        $hasJasa = collect($allRows)->contains(fn ($r) => ($r['kind'] ?? 'JASA') === 'JASA');
+        $hasRembes = collect($allRows)->contains(fn ($r) => ($r['kind'] ?? 'JASA') === 'REMBES');
+
+        if ($normalizedScope === 'jasa') {
+            $rows = array_values(array_filter($allRows, fn ($r) => ($r['kind'] ?? 'JASA') === 'JASA'));
+            $subtotal = round((float) collect($rows)->sum('amount'), 2);
+            $tax = $subtotal > 0 ? (float) ($this->ppn_jasa_idr ?? 0) : 0.0;
+            $total = round($subtotal + $tax, 2);
+            $depositDeducted = 0.0;
+            $amountDue = $total;
+            $documentTitle = "Invoice Jasa {$invoiceNo}";
+            $filePrefix = 'INVOICE-JASA';
+        } elseif ($normalizedScope === 'rembes') {
+            $rows = array_values(array_filter($allRows, fn ($r) => ($r['kind'] ?? 'JASA') === 'REMBES'));
+            $subtotal = round((float) collect($rows)->sum('amount'), 2);
+            $tax = 0.0;
+            $total = $subtotal;
+            $depositDeducted = 0.0;
+            $amountDue = $total;
+            $documentTitle = "Invoice Reimbursement {$invoiceNo}";
+            $filePrefix = 'INVOICE-REMBES';
+        } else {
+            $rows = $allRows;
+            if (empty($rows)) {
+                $rows[] = [
+                    'kind' => $this->isRembes() ? 'REMBES' : 'JASA',
+                    'description' => 'Biaya Layanan Pengiriman',
+                    'qty' => 1.0,
+                    'unit_price' => 0.0,
+                    'tax_label' => '-',
+                    'amount' => 0.0,
+                ];
+            }
+            $allSum = round((float) collect($allRows)->sum('amount'), 2);
+            $subtotal = (float) ($this->subtotal_idr ?? $allSum);
+            $tax = (float) ($this->ppn_jasa_idr ?? 0);
+            $total = (float) ($this->total_tagihan_idr ?? ($subtotal + $tax));
+            $depositDeducted = (float) ($this->deposit_deducted_idr ?? 0);
+            $amountDue = (float) ($this->sisa_tagihan_idr ?? $total);
+            $documentTitle = "Invoice {$invoiceNo}";
+            $filePrefix = 'INVOICE';
+        }
+
+        return [
+            'scope' => $normalizedScope,
+            'rows' => $rows,
+            'has_jasa' => $hasJasa,
+            'has_rembes' => $hasRembes,
+            'subtotal' => $subtotal,
+            'tax' => $tax,
+            'total' => $total,
+            'deposit_deducted' => $depositDeducted,
+            'amount_due' => $amountDue,
+            'document_title' => $documentTitle,
+            'file_prefix' => $filePrefix,
+        ];
+    }
+
     public static function generateInvoiceNo(): string
     {
         $prefix = 'INV-' . now()->format('Ym') . '-';

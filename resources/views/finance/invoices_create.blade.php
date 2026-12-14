@@ -2,29 +2,51 @@
 
 @php
     $editingInvoice = $editingInvoice ?? null;
-    $isEditingDraft = $editingInvoice !== null;
-    $invTitle = $isEditingDraft ? ('Edit Draft Invoice ' . $editingInvoice->invoice_no) : 'Buat Invoice Penagihan Klien';
+    $isEditing = $editingInvoice !== null;
+    $isEditingDraft = $isEditing && $editingInvoice->isDraft();
+    $invTitle = $isEditingDraft
+        ? ('Edit Draft Invoice ' . $editingInvoice->invoice_no)
+        : ($isEditing ? ('Edit Invoice ' . $editingInvoice->invoice_no) : 'Buat Invoice Penagihan Klien');
 
-    $defaultSourceMode = $isEditingDraft
+    $defaultSourceMode = $isEditing
         ? ($editingInvoice->shipment_id ? 'project' : 'standalone')
         : (old('shipment_id', $preselectedProjectId ?? '') ? 'project' : 'project');
+
+    $inferBucket = static function (?string $cat, string $desc): string {
+        $catUp = strtoupper((string) $cat);
+        if ($catUp === 'FREIGHT' || $catUp === 'PELAYARAN_DO') {
+            return 'PELAYARAN';
+        }
+        if ($catUp === 'TRUCKING') {
+            return 'TRUCKING';
+        }
+        $u = strtoupper($desc);
+        if (str_contains($u, 'TRUCK') || str_contains($u, 'TRAILER') || str_contains($u, 'DEPO') || str_contains($u, 'INLAND')) {
+            return 'TRUCKING';
+        }
+        if (str_contains($u, 'PELAYARAN') || str_contains($u, 'FREIGHT') || str_contains($u, 'TERMINAL') || str_contains($u, 'THC') || str_contains($u, 'LOLO') || preg_match('/\bDO\b/', $u)) {
+            return 'PELAYARAN';
+        }
+        return 'JASA_PPJK';
+    };
 
     $defaultItems = [];
     if (is_array(old('items')) && count(old('items')) > 0) {
         foreach (old('items') as $k => $row) {
+            $kind = (string) ($row['line_kind'] ?? 'JASA');
+            $desc = (string) ($row['description'] ?? '');
             $defaultItems[] = [
                 'uid' => 'old_' . $k,
-                'description' => (string) ($row['description'] ?? ''),
-                'line_kind' => (string) ($row['line_kind'] ?? 'JASA'),
-                'cost_bucket' => (string) ($row['cost_bucket'] ?? (($row['line_kind'] ?? 'JASA') === 'REMBES' ? 'REMBES' : 'JASA_PPJK')),
+                'description' => $desc,
+                'line_kind' => $kind,
+                'cost_bucket' => (string) ($row['cost_bucket'] ?? ($kind === 'REMBES' ? 'REMBES' : $inferBucket(null, $desc))),
                 'qty' => (float) ($row['qty'] ?? 1),
-                'unit' => (string) ($row['unit'] ?? ''),
                 'unit_price_idr' => (float) ($row['unit_price_idr'] ?? 0),
                 'hpp_idr' => (float) ($row['hpp_idr'] ?? 0),
                 'cost_item_id' => (string) ($row['cost_item_id'] ?? ''),
             ];
         }
-    } elseif ($isEditingDraft && $editingInvoice->lines->isNotEmpty()) {
+    } elseif ($isEditing && $editingInvoice->lines->isNotEmpty()) {
         foreach ($editingInvoice->lines as $k => $line) {
             $kind = strtoupper((string) ($line->line_kind ?? 'JASA')) === 'REMBES' ? 'REMBES' : 'JASA';
             $qtyVal = (float) ($line->qty ?? 1);
@@ -33,22 +55,43 @@
                 'uid' => 'line_' . $line->id . '_' . $k,
                 'description' => (string) $line->description,
                 'line_kind' => $kind,
-                'cost_bucket' => $kind === 'REMBES' ? 'REMBES' : 'JASA_PPJK',
+                'cost_bucket' => $kind === 'REMBES' ? 'REMBES' : $inferBucket($line->costItem?->category, (string) $line->description),
                 'qty' => $qtyVal,
-                'unit' => (string) ($line->unit ?? ''),
                 'unit_price_idr' => $unitPriceVal,
                 'hpp_idr' => (float) ($line->hpp_idr ?? 0),
                 'cost_item_id' => (string) ($line->cost_item_id ?? ''),
             ];
         }
-    } else {
+    } elseif ($isEditing) {
+        $legacyDefs = [
+            ['desc' => 'Talangan / Rembes Biaya Operasional & Pabean (Cost-to-Cost)', 'kind' => 'REMBES', 'bucket' => 'REMBES', 'amt' => (float) ($editingInvoice->talangan_pabean_idr ?? 0)],
+            ['desc' => 'Biaya Pelayaran, DO & Terminal Pelabuhan', 'kind' => 'JASA', 'bucket' => 'PELAYARAN', 'amt' => (float) ($editingInvoice->biaya_pelayaran_idr ?? 0)],
+            ['desc' => 'Jasa Pengurusan Kepabeanan (PPJK)', 'kind' => 'JASA', 'bucket' => 'JASA_PPJK', 'amt' => (float) ($editingInvoice->jasa_ppjk_idr ?? 0)],
+            ['desc' => 'Biaya Trucking & Pengiriman Inland', 'kind' => 'JASA', 'bucket' => 'TRUCKING', 'amt' => (float) ($editingInvoice->biaya_trucking_idr ?? 0)],
+        ];
+        foreach ($legacyDefs as $idx => $ld) {
+            if ($ld['amt'] > 0) {
+                $defaultItems[] = [
+                    'uid' => 'leg_' . $idx,
+                    'description' => $ld['desc'],
+                    'line_kind' => $ld['kind'],
+                    'cost_bucket' => $ld['bucket'],
+                    'qty' => 1,
+                    'unit_price_idr' => $ld['amt'],
+                    'hpp_idr' => $ld['kind'] === 'JASA' && $idx === 1 ? (float) ($editingInvoice->hpp_idr ?? 0) : 0,
+                    'cost_item_id' => '',
+                ];
+            }
+        }
+    }
+
+    if (empty($defaultItems)) {
         $defaultItems[] = [
             'uid' => 'init_1',
             'description' => 'Jasa Pengurusan Kepabeanan (PPJK)',
             'line_kind' => 'JASA',
             'cost_bucket' => 'JASA_PPJK',
             'qty' => 1,
-            'unit' => 'Shipment',
             'unit_price_idr' => 1500000,
             'hpp_idr' => 0,
             'cost_item_id' => '',
@@ -56,9 +99,9 @@
     }
 
     $hasAnyInitialHpp = collect($defaultItems)->contains(fn ($it) => (float) ($it['hpp_idr'] ?? 0) > 0);
-    $initialTanggal = old('tanggal', $isEditingDraft && $editingInvoice->tanggal ? $editingInvoice->tanggal->format('Y-m-d') : now()->format('Y-m-d'));
-    $initialJatuhTempo = old('jatuh_tempo', $isEditingDraft && $editingInvoice->jatuh_tempo ? $editingInvoice->jatuh_tempo->format('Y-m-d') : now()->addDays(14)->format('Y-m-d'));
-    $initialCatatan = old('catatan', $isEditingDraft ? ($editingInvoice->catatan_pembayaran ?? '') : '');
+    $initialTanggal = old('tanggal', $isEditing && $editingInvoice->tanggal ? $editingInvoice->tanggal->format('Y-m-d') : now()->format('Y-m-d'));
+    $initialJatuhTempo = old('jatuh_tempo', $isEditing && $editingInvoice->jatuh_tempo ? $editingInvoice->jatuh_tempo->format('Y-m-d') : now()->addDays(14)->format('Y-m-d'));
+    $initialCatatan = old('catatan', $isEditing ? ($editingInvoice->catatan_pembayaran ?? '') : '');
 @endphp
 
 @section('title', $invTitle)
@@ -67,13 +110,14 @@
 <script>
 window.invoiceBuilderApp = function invoiceBuilderApp() {
     return {
+        isEditing: @json($isEditing),
         isEditingDraft: @json($isEditingDraft),
         sourceMode: @json($defaultSourceMode),
         selectedShipmentId: @json(old('shipment_id', $preselectedProjectId ?? '')),
-        clientId: @json(old('client_id', $isEditingDraft ? ($editingInvoice->client_id ?? '') : ($preselectedProjectData['shipment']['client_id'] ?? ''))),
-        invoiceType: @json(old('invoice_type', $isEditingDraft ? ($editingInvoice->invoice_type ?? 'GABUNGAN') : 'GABUNGAN')),
-        pphType: @json(old('pph_type', $isEditingDraft ? ($editingInvoice->pph_type ?: 'NONE') : 'NONE')),
-        ppnRatePct: {{ (float) ($isEditingDraft && $editingInvoice->ppn_rate_pct !== null && !$editingInvoice->isRembes() ? $editingInvoice->ppn_rate_pct : ($taxConfig['ppn_jasa_pct'] ?? 1.1)) }},
+        clientId: @json(old('client_id', $isEditing ? ($editingInvoice->client_id ?? '') : ($preselectedProjectData['shipment']['client_id'] ?? ''))),
+        invoiceType: @json(old('invoice_type', $isEditing ? ($editingInvoice->invoice_type ?? 'GABUNGAN') : 'GABUNGAN')),
+        pphType: @json(old('pph_type', $isEditing ? ($editingInvoice->pph_type ?: 'NONE') : 'NONE')),
+        ppnRatePct: {{ (float) ($isEditing && $editingInvoice->ppn_rate_pct !== null && !$editingInvoice->isRembes() ? $editingInvoice->ppn_rate_pct : ($taxConfig['ppn_jasa_pct'] ?? 1.1)) }},
         pph23RatePct: {{ (float) ($taxConfig['pph23_pct'] ?? 2.0) }},
         pphFinalRatePct: {{ (float) ($taxConfig['pph_final_pct'] ?? 0.5) }},
         showHppCol: @json($hasAnyInitialHpp),
@@ -90,7 +134,6 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
             'code' => $m->code,
             'name' => $m->name,
             'category' => $m->category,
-            'default_unit' => $m->default_unit ?? '',
             'default_price_idr' => (float) ($m->default_price_idr ?? 0),
             'is_reimbursable' => (bool) ($m->is_reimbursable ?? false),
         ])->values()) }},
@@ -110,7 +153,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                 this.selectedExpenseUids = this.projectExpenses
                     .filter(e => !e.already_billed)
                     .map(e => e.uid);
-                if (!this.isEditingDraft) {
+                if (!this.isEditing) {
                     this.showProjectExpenses = true;
                 }
             }
@@ -204,7 +247,6 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                     line_kind: this.invoiceType === 'REMBES' ? 'REMBES' : exp.line_kind,
                     cost_bucket: exp.cost_bucket || (exp.line_kind === 'REMBES' ? 'REMBES' : 'JASA_PPJK'),
                     qty: Number(exp.qty || 1),
-                    unit: exp.unit || 'Shipment',
                     unit_price_idr: Number(exp.unit_price_idr || exp.amount || 0),
                     hpp_idr: Number(exp.hpp_idr || 0),
                     cost_item_id: exp.cost_item_id || ''
@@ -220,7 +262,6 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                 line_kind: this.invoiceType === 'REMBES' ? 'REMBES' : 'JASA',
                 cost_bucket: this.invoiceType === 'REMBES' ? 'REMBES' : 'JASA_PPJK',
                 qty: 1,
-                unit: '',
                 unit_price_idr: 0,
                 hpp_idr: 0,
                 cost_item_id: ''
@@ -240,7 +281,6 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                 line_kind: kind,
                 cost_bucket: bucket,
                 qty: 1,
-                unit: found.default_unit || '',
                 unit_price_idr: Number(found.default_price_idr || 0),
                 hpp_idr: 0,
                 cost_item_id: ''
@@ -306,17 +346,19 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
         :title="$invTitle"
         :subtitle="$isEditingDraft
             ? 'Mode Draft aktif — ubah klien, tanggal, atau rincian item sebelum diterbitkan resmi ke buku besar.'
-            : 'Susun rincian item, qty, dan satuan tagihan dari pengeluaran proyek atau item mandiri, lalu simpan sebagai draft atau terbitkan.'"
-        :badge="$isEditingDraft ? 'DRAFT' : null"
-        :badge-tone="$isEditingDraft ? 'slate' : 'blue'"
+            : ($isEditing
+                ? 'Ubah data klien, tanggal, atau rincian item tagihan; perubahan langsung memperbarui jurnal akuntansi.'
+                : 'Susun rincian item dan qty tagihan dari pengeluaran proyek atau item mandiri, lalu simpan sebagai draft atau terbitkan.')"
+        :badge="$isEditing ? ($isEditingDraft ? 'DRAFT' : ($editingInvoice->status ?: 'UNPAID')) : null"
+        :badge-tone="$isEditingDraft ? 'slate' : ($isEditing ? 'amber' : 'blue')"
         :breadcrumbs="[
             ['label' => 'Finance', 'url' => route('finance.index')],
             ['label' => 'Invoice Klien', 'url' => route('finance.invoices.index')],
-            ['label' => $isEditingDraft ? 'Edit Draft ' . $editingInvoice->invoice_no : 'Buat Invoice'],
+            ['label' => $isEditing ? (($isEditingDraft ? 'Edit Draft ' : 'Edit ') . $editingInvoice->invoice_no) : 'Buat Invoice'],
         ]"
     >
         <x-slot name="actions">
-            @if($isEditingDraft)
+            @if($isEditing)
                 <a href="{{ route('finance.invoices.show', $editingInvoice->id) }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                     <i data-lucide="eye" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                     <span>Pratinjau</span>
@@ -343,12 +385,12 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
         </div>
     @endif
 
-    <form action="{{ $isEditingDraft ? route('finance.invoices.update', $editingInvoice->id) : route('finance.invoices.store') }}"
+    <form action="{{ $isEditing ? route('finance.invoices.update', $editingInvoice->id) : route('finance.invoices.store') }}"
           method="POST"
           enctype="multipart/form-data"
           class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-[13px]">
         @csrf
-        @if($isEditingDraft)
+        @if($isEditing)
             @method('PUT')
         @endif
 
@@ -532,7 +574,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                             </label>
                             <input id="inv_proof_file" type="file" name="proof_file" accept=".pdf,.jpg,.jpeg,.png"
                                    class="w-full text-[11.5px] py-1.5 text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-slate-100 dark:file:bg-white/10 file:text-slate-700 dark:file:text-slate-200 cursor-pointer">
-                            @if($isEditingDraft && !empty($editingInvoice->proof_file_path))
+                            @if($isEditing && !empty($editingInvoice->proof_file_path))
                                 <div class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 truncate">
                                     Lampiran tersimpan: {{ basename($editingInvoice->proof_file_path) }}
                                 </div>
@@ -574,11 +616,10 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
 
                 {{-- Desktop Column Headers --}}
                 <div class="hidden md:grid md:grid-cols-12 gap-2 px-4 py-2.5 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08] text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    <div class="col-span-4">Deskripsi Item</div>
+                    <div class="col-span-5">Deskripsi Item</div>
                     <div class="col-span-1 text-right">Qty</div>
-                    <div class="col-span-2">Satuan</div>
-                    <div class="col-span-2 text-right">Harga Satuan</div>
-                    <div class="col-span-1">Jenis</div>
+                    <div class="col-span-2 text-right">Harga</div>
+                    <div class="col-span-2">Jenis</div>
                     <div class="col-span-2 text-right">Subtotal</div>
                 </div>
 
@@ -593,7 +634,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
 
                             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                                 {{-- Deskripsi --}}
-                                <div class="md:col-span-4 flex items-center gap-2 min-w-0">
+                                <div class="md:col-span-5 flex items-center gap-2 min-w-0">
                                     <span class="w-5 text-center font-mono text-[11px] text-slate-400 shrink-0" x-text="idx + 1"></span>
                                     <div class="flex-1 min-w-0">
                                         <label :for="'inv_item_desc_' + item.uid" class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">Deskripsi Item</label>
@@ -620,23 +661,9 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                            class="w-full h-9 px-2 rounded-lg border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[12px] font-mono text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                                 </div>
 
-                                {{-- Satuan --}}
+                                {{-- Harga --}}
                                 <div class="md:col-span-2">
-                                    <label :for="'inv_item_unit_' + item.uid" class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">Satuan</label>
-                                    <input :id="'inv_item_unit_' + item.uid"
-                                           type="text"
-                                           :name="'items[' + idx + '][unit]'"
-                                           x-model="item.unit"
-                                           list="invoice-unit-options"
-                                           maxlength="30"
-                                           placeholder="Shipment"
-                                           aria-label="Satuan"
-                                           class="w-full h-9 px-2.5 rounded-lg border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[12px] focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
-                                </div>
-
-                                {{-- Harga Satuan --}}
-                                <div class="md:col-span-2">
-                                    <label :for="'inv_item_price_' + item.uid" class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">Harga Satuan (IDR)</label>
+                                    <label :for="'inv_item_price_' + item.uid" class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">Harga (IDR)</label>
                                     <input :id="'inv_item_price_' + item.uid"
                                            type="number"
                                            step="any"
@@ -644,18 +671,18 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                            :name="'items[' + idx + '][unit_price_idr]'"
                                            x-model.number="item.unit_price_idr"
                                            required
-                                           aria-label="Harga Satuan (IDR)"
+                                           aria-label="Harga (IDR)"
                                            class="w-full h-9 px-2.5 rounded-lg border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[12px] font-mono text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                                 </div>
 
                                 {{-- Jenis (Internal) --}}
-                                <div class="md:col-span-1">
+                                <div class="md:col-span-2">
                                     <label :for="'inv_item_kind_' + item.uid" class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">Jenis (Internal)</label>
                                     <select :id="'inv_item_kind_' + item.uid"
                                             :name="'items[' + idx + '][line_kind]'"
                                             x-model="item.line_kind"
                                             aria-label="Jenis Item Internal"
-                                            class="w-full h-9 px-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[11.5px] font-semibold focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
+                                            class="w-full h-9 px-2 rounded-lg border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[11.5px] font-semibold focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                                         <option value="JASA">JASA</option>
                                         <option value="REMBES">REMBES</option>
                                     </select>
@@ -720,6 +747,11 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                             <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
                             <span>DRAFT</span>
                         </span>
+                    @elseif($isEditing)
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                            <span>{{ $editingInvoice->status ?: 'UNPAID' }}</span>
+                        </span>
                     @else
                         <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8]">
                             Baru
@@ -774,14 +806,16 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                 <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col gap-2">
                     <button type="submit" name="save_mode" value="issue" class="btn-apple-filled w-full justify-center !h-10 !text-[12.5px] cursor-pointer">
                         <i data-lucide="check-circle" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
-                        <span>{{ $isEditingDraft ? 'Terbitkan Invoice' : 'Terbitkan Invoice Klien' }}</span>
+                        <span>{{ $isEditingDraft ? 'Terbitkan Invoice' : ($isEditing ? 'Simpan Perubahan Invoice' : 'Terbitkan Invoice Klien') }}</span>
                     </button>
-                    <button type="submit" name="save_mode" value="draft" class="btn-apple-tinted w-full justify-center !h-9 !text-[12px] cursor-pointer">
-                        <i data-lucide="save" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span>{{ $isEditingDraft ? 'Simpan Perubahan Draft' : 'Simpan sebagai Draft' }}</span>
-                    </button>
+                    @if(!$isEditing || $isEditingDraft)
+                        <button type="submit" name="save_mode" value="draft" class="btn-apple-tinted w-full justify-center !h-9 !text-[12px] cursor-pointer">
+                            <i data-lucide="save" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>{{ $isEditingDraft ? 'Simpan Perubahan Draft' : 'Simpan sebagai Draft' }}</span>
+                        </button>
+                    @endif
                     <div class="flex items-center gap-2">
-                        @if($isEditingDraft)
+                        @if($isEditing)
                             <a href="{{ route('finance.invoices.show', $editingInvoice->id) }}" class="btn-apple-gray flex-1 justify-center !h-9 !text-[12px]">
                                 <span>Pratinjau</span>
                             </a>
@@ -794,24 +828,6 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
             </div>
         </div>
     </form>
-
-    <datalist id="invoice-unit-options">
-        <option value="Shipment">
-        <option value="Kontainer">
-        <option value="20ft">
-        <option value="40ft">
-        <option value="40HC">
-        <option value="Dokumen">
-        <option value="BL">
-        <option value="Trip">
-        <option value="Unit">
-        <option value="Kg">
-        <option value="CBM">
-        <option value="Hari">
-        <option value="Lot">
-        <option value="Paket">
-        <option value="Pcs">
-    </datalist>
 
 </div>
 @endsection

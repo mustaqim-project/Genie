@@ -247,13 +247,17 @@
                                         @endcanany
                                     @endif
 
-                                    <x-action-menu :width="225" title="Opsi Invoice">
-                                        @if($inv->isDraft())
+                                    <x-action-menu :width="235" title="Opsi Invoice">
+                                        @if($inv->isEditableBeforePayment())
                                             @can('update', $inv)
                                             <a href="{{ route('finance.invoices.edit', $inv->id) }}" class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
                                                 <i data-lucide="pencil" class="w-3.5 h-3.5 shrink-0"></i>
-                                                <span>Edit Draft</span>
+                                                <span>{{ $inv->isDraft() ? 'Edit Draft' : 'Edit Invoice' }}</span>
                                             </a>
+                                            @endcan
+                                        @endif
+                                        @if($inv->isDraft())
+                                            @can('update', $inv)
                                             <form action="{{ route('finance.invoices.publish', $inv->id) }}" method="POST" class="contents" onsubmit="return confirmSweetAlert(event, 'Terbitkan draft invoice {{ $inv->invoice_number ?? $inv->invoice_no }}?', { isDanger: false, confirmText: 'Ya, Terbitkan', icon: 'question' })">
                                                 @csrf
                                                 <button type="submit" class="action-menu-item text-emerald-700 dark:text-emerald-400">
@@ -282,6 +286,20 @@
                                             <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                             <span>Cetak PDF Invoice</span>
                                         </a>
+                                        @if($inv->hasJasaItems())
+                                            <a href="{{ route('pdf.invoice', [$inv->id, 'scope' => 'jasa', 'download' => 1]) }}"
+                                               class="action-menu-item">
+                                                <i data-lucide="file-down" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
+                                                <span>Download PDF Jasa</span>
+                                            </a>
+                                        @endif
+                                        @if($inv->hasRembesItems())
+                                            <a href="{{ route('pdf.invoice', [$inv->id, 'scope' => 'rembes', 'download' => 1]) }}"
+                                               class="action-menu-item">
+                                                <i data-lucide="file-down" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                                                <span>Download PDF Rembes</span>
+                                            </a>
+                                        @endif
                                         @if(!$inv->isDraft() && $inv->status !== 'PAID' && $inv->status !== 'VOID' && $inv->client && $inv->client->saldo_deposit_aktif > 0)
                                             @canany(['finance.invoice.edit', 'finance.manage', 'finance.invoice'])
                                             <div class="action-menu-divider"></div>
