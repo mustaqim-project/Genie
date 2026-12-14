@@ -300,4 +300,67 @@ class CeisaPullCreateByNomorAjuTest extends TestCase
             ->post(route('bc30.pull-by-aju'), ['nomor_aju' => '00003004030020261214000111'])
             ->assertStatus(403);
     }
+
+    public function test_bc20_pull_by_nomor_aju_handles_minimal_status_only_ceisa_response_without_null_constraint_errors(): void
+    {
+        $aju = '000020AGO29220261211001652';
+
+        config([
+            'ceisa.api.mock_mode' => false,
+            'ceisa.api.base_url' => 'https://apis-gw.beacukai.go.id/v2/openapi',
+            'ceisa.api.auth_url' => 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login',
+            'ceisa.api.username' => 'tester_ceisa',
+            'ceisa.api.password' => 'secret_pass',
+            'ceisa.api.api_key' => 'test-key',
+        ]);
+        Cache::forget('ceisa_access_token_' . md5('tester_ceisa'));
+
+        Http::fake([
+            'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login' => Http::response([
+                'status' => 'success',
+                'item' => ['access_token' => 'jwt-bc20-minimal-status'],
+            ], 200),
+            "https://apis-gw.beacukai.go.id/v2/openapi/status/{$aju}" => Http::response([
+                'dataStatus' => [
+                    [
+                        'nomorAju' => $aju,
+                        'nomorDaftar' => null,
+                        'tanggalDaftar' => null,
+                        'kodeProses' => '001',
+                        'waktuStatus' => '2026-12-14 10:35:36',
+                        'keterangan' => 'Perekaman Dokumen',
+                        'kodeDokumen' => '20',
+                    ],
+                ],
+                'dataRespon' => [],
+                'status' => 'Success',
+                'message' => 'Data Ditemukan',
+            ], 200),
+        ]);
+
+        $res = $this->actingAs($this->docUser)->post(route('bc20.pull-by-aju'), [
+            'nomor_aju' => $aju,
+            'after_action' => 'show',
+        ]);
+
+        $doc = CeisaDocument::where('nomor_aju', $aju)->first();
+        $this->assertNotNull($doc);
+        $res->assertRedirect(route('bc20.show', $doc->id));
+        $res->assertSessionHas('success');
+
+        $this->assertSame('20', $doc->jenis_dokumen);
+        $this->assertSame('DRAFT', $doc->status);
+        $this->assertSame('UNPAID', $doc->status_billing);
+        $this->assertSame(0.0, (float) $doc->total_nilai);
+        $this->assertSame(0.0, (float) $doc->total_nilai_idr);
+        $this->assertSame(0.0, (float) $doc->total_bruto);
+        $this->assertSame(0.0, (float) $doc->total_netto);
+        $this->assertSame(0, (int) $doc->total_kemasan);
+        $this->assertSame(0, (int) $doc->total_kontainer);
+        $this->assertSame(0, (int) $doc->total_barang);
+
+        $shipment = Shipment::where('ceisa_document_id', $doc->id)->first();
+        $this->assertNotNull($shipment);
+        $this->assertSame('IMPORT_BC20', $shipment->jenis_layanan);
+    }
 }

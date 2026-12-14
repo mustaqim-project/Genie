@@ -277,40 +277,41 @@ class CeisaDocumentSyncService
 
             [$localName, $localNpwp, $foreignName, $foreignCountry] = $this->extractEntitySummary($ceisaData, $mergedPayload, $docKind);
 
-            $kodeValuta = $ceisaData['kodeValuta'] ?? ($mergedPayload['kodeValuta'] ?? $document->kode_valuta);
+            $kodeValuta = (string) ($ceisaData['kodeValuta'] ?? ($mergedPayload['kodeValuta'] ?? ($document->kode_valuta ?: 'USD')));
             $ndbmKurs = $this->pickPositiveFloat($ceisaData['ndbm'] ?? ($mergedPayload['ndbm'] ?? null), $document->ndbm_kurs);
-            $totalNilai = $this->pickPositiveFloat($ceisaData['cif'] ?? $ceisaData['fob'] ?? ($mergedPayload['cif'] ?? $mergedPayload['fob'] ?? null), $document->total_nilai);
+            $ndbmKurs = ($ndbmKurs !== null && $ndbmKurs > 0) ? (float) $ndbmKurs : 15850.0;
+            $totalNilai = (float) ($this->pickPositiveFloat($ceisaData['cif'] ?? $ceisaData['fob'] ?? ($mergedPayload['cif'] ?? $mergedPayload['fob'] ?? null), $document->total_nilai) ?? 0.0);
             $totalNilaiIdr = $this->pickPositiveFloat($ceisaData['cifRupiah'] ?? $ceisaData['fobRupiah'] ?? null, $document->total_nilai_idr);
-            if ($totalNilaiIdr === null && $totalNilai !== null && $ndbmKurs !== null) {
+            if ($totalNilaiIdr === null) {
                 $totalNilaiIdr = round($totalNilai * $ndbmKurs, 2);
             }
 
-            $totalBruto = $this->pickPositiveFloat($ceisaData['bruto'] ?? ($mergedPayload['bruto'] ?? null), $document->total_bruto);
-            $totalNetto = $this->pickPositiveFloat($ceisaData['netto'] ?? ($mergedPayload['netto'] ?? null), $document->total_netto);
+            $totalBruto = (float) ($this->pickPositiveFloat($ceisaData['bruto'] ?? ($mergedPayload['bruto'] ?? null), $document->total_bruto) ?? 0.0);
+            $totalNetto = (float) ($this->pickPositiveFloat($ceisaData['netto'] ?? ($mergedPayload['netto'] ?? null), $document->total_netto) ?? 0.0);
             $totalKemasan = isset($ceisaData['jumlahKemasan']) && (int) $ceisaData['jumlahKemasan'] > 0
                 ? (int) $ceisaData['jumlahKemasan']
-                : (!empty($mergedPayload['kemasan']) ? count($mergedPayload['kemasan']) : $document->total_kemasan);
+                : (!empty($mergedPayload['kemasan']) ? count($mergedPayload['kemasan']) : (int) ($document->total_kemasan ?? 0));
             $totalKontainer = isset($ceisaData['jumlahKontainer']) && (int) $ceisaData['jumlahKontainer'] > 0
                 ? (int) $ceisaData['jumlahKontainer']
-                : (!empty($mergedPayload['kontainer']) ? count($mergedPayload['kontainer']) : $document->total_kontainer);
-            $totalBarang = !empty($mergedPayload['barang']) ? count($mergedPayload['barang']) : $document->total_barang;
+                : (!empty($mergedPayload['kontainer']) ? count($mergedPayload['kontainer']) : (int) ($document->total_kontainer ?? 0));
+            $totalBarang = !empty($mergedPayload['barang']) ? count($mergedPayload['barang']) : (int) ($document->total_barang ?? 0);
 
             $docUpdates = [
                 'nomor_aju' => $effectiveAju,
-                'kode_kantor' => $kodeKantor,
+                'kode_kantor' => $kodeKantor ?: '040300',
                 'nama_kantor' => $namaKantor,
-                'status' => $parsed['status'],
+                'status' => $parsed['status'] ?: 'DRAFT',
                 'status_description' => $parsed['status_description'],
-                'status_billing' => $parsed['status_billing'],
-                'kode_valuta' => $kodeValuta,
+                'status_billing' => $parsed['status_billing'] ?: 'UNPAID',
+                'kode_valuta' => $kodeValuta ?: 'USD',
                 'ndbm_kurs' => $ndbmKurs,
                 'total_nilai' => $totalNilai,
-                'total_nilai_idr' => $totalNilaiIdr,
+                'total_nilai_idr' => (float) $totalNilaiIdr,
                 'total_bruto' => $totalBruto,
                 'total_netto' => $totalNetto,
-                'total_kemasan' => $totalKemasan,
-                'total_kontainer' => $totalKontainer,
-                'total_barang' => $totalBarang,
+                'total_kemasan' => max(0, $totalKemasan),
+                'total_kontainer' => max(0, $totalKontainer),
+                'total_barang' => max(0, $totalBarang),
                 'nama_perusahaan_lokal' => $localName ?: $document->nama_perusahaan_lokal,
                 'npwp_perusahaan_lokal' => $localNpwp ?: $document->npwp_perusahaan_lokal,
                 'nama_mitra_luar_negeri' => $foreignName ?: $document->nama_mitra_luar_negeri,
@@ -491,7 +492,10 @@ class CeisaDocumentSyncService
 
         $ceisaData = (isset($rawBody['data']) && is_array($rawBody['data'])) ? $rawBody['data'] : $rawBody;
 
-        $responseDocKind = trim((string) ($ceisaData['jenisDokumen'] ?? ($ceisaData['kodeDokumen'] ?? '')));
+        $responseDocKind = trim((string) (
+            $ceisaData['jenisDokumen']
+            ?? ($ceisaData['kodeDokumen'] ?? ($ceisaData['dataStatus'][0]['kodeDokumen'] ?? ''))
+        ));
         if (in_array($responseDocKind, ['20', '30'], true) && $responseDocKind !== $docKind) {
             $label = $responseDocKind === '30' ? 'BC 3.0 (PEB)' : 'BC 2.0 (PIB)';
             return [
@@ -531,51 +535,52 @@ class CeisaDocumentSyncService
 
             [$localName, $localNpwp, $foreignName, $foreignCountry] = $this->extractEntitySummary($ceisaData, $mergedPayload, $docKind);
 
-            $kodeValuta = $ceisaData['kodeValuta'] ?? ($mergedPayload['kodeValuta'] ?? ($existing?->kode_valuta ?: 'USD'));
+            $kodeValuta = (string) ($ceisaData['kodeValuta'] ?? ($mergedPayload['kodeValuta'] ?? ($existing?->kode_valuta ?: 'USD')));
             $ndbmKurs = $this->pickPositiveFloat($ceisaData['ndbm'] ?? ($mergedPayload['ndbm'] ?? null), $existing?->ndbm_kurs);
             if ($ndbmKurs === null || $ndbmKurs <= 0) {
-                $ndbmKurs = (float) (\App\Models\CeisaExchangeRate::where('kode_valuta', strtoupper((string) $kodeValuta))->latest('tanggal_mulai')->value('nilai_kurs') ?? 16000);
+                $ndbmKurs = (float) (\App\Models\CeisaExchangeRate::where('kode_valuta', strtoupper($kodeValuta ?: 'USD'))->latest('tanggal_mulai')->value('nilai_kurs') ?? 15850.0);
             }
+            $ndbmKurs = $ndbmKurs > 0 ? (float) $ndbmKurs : 15850.0;
 
-            $totalNilai = $this->pickPositiveFloat(
+            $totalNilai = (float) ($this->pickPositiveFloat(
                 $ceisaData['cif'] ?? $ceisaData['fob'] ?? ($mergedPayload['cif'] ?? $mergedPayload['fob'] ?? null),
                 $existing?->total_nilai
-            );
+            ) ?? 0.0);
             $totalNilaiIdr = $this->pickPositiveFloat(
                 $ceisaData['cifRupiah'] ?? $ceisaData['fobRupiah'] ?? null,
                 $existing?->total_nilai_idr
             );
-            if ($totalNilaiIdr === null && $totalNilai !== null && $ndbmKurs > 0) {
+            if ($totalNilaiIdr === null) {
                 $totalNilaiIdr = round($totalNilai * $ndbmKurs, 2);
             }
 
-            $totalBruto = $this->pickPositiveFloat($ceisaData['bruto'] ?? ($mergedPayload['bruto'] ?? null), $existing?->total_bruto);
-            $totalNetto = $this->pickPositiveFloat($ceisaData['netto'] ?? ($mergedPayload['netto'] ?? null), $existing?->total_netto);
+            $totalBruto = (float) ($this->pickPositiveFloat($ceisaData['bruto'] ?? ($mergedPayload['bruto'] ?? null), $existing?->total_bruto) ?? 0.0);
+            $totalNetto = (float) ($this->pickPositiveFloat($ceisaData['netto'] ?? ($mergedPayload['netto'] ?? null), $existing?->total_netto) ?? 0.0);
             $totalKemasan = isset($ceisaData['jumlahKemasan']) && (int) $ceisaData['jumlahKemasan'] > 0
                 ? (int) $ceisaData['jumlahKemasan']
-                : (!empty($mergedPayload['kemasan']) ? count($mergedPayload['kemasan']) : ($existing?->total_kemasan ?? 0));
+                : (!empty($mergedPayload['kemasan']) ? count($mergedPayload['kemasan']) : (int) ($existing?->total_kemasan ?? 0));
             $totalKontainer = isset($ceisaData['jumlahKontainer']) && (int) $ceisaData['jumlahKontainer'] > 0
                 ? (int) $ceisaData['jumlahKontainer']
-                : (!empty($mergedPayload['kontainer']) ? count($mergedPayload['kontainer']) : ($existing?->total_kontainer ?? 0));
-            $totalBarang = !empty($mergedPayload['barang']) ? count($mergedPayload['barang']) : ($existing?->total_barang ?? 0);
+                : (!empty($mergedPayload['kontainer']) ? count($mergedPayload['kontainer']) : (int) ($existing?->total_kontainer ?? 0));
+            $totalBarang = !empty($mergedPayload['barang']) ? count($mergedPayload['barang']) : (int) ($existing?->total_barang ?? 0);
 
             $docAttributes = [
                 'nomor_aju' => $effectiveAju,
                 'jenis_dokumen' => $docKind,
-                'kode_kantor' => $kodeKantor,
+                'kode_kantor' => $kodeKantor ?: '040300',
                 'nama_kantor' => $namaKantor,
-                'status' => $parsed['status'],
+                'status' => $parsed['status'] ?: 'DRAFT',
                 'status_description' => $parsed['status_description'],
-                'status_billing' => $parsed['status_billing'],
-                'kode_valuta' => $kodeValuta,
+                'status_billing' => $parsed['status_billing'] ?: 'UNPAID',
+                'kode_valuta' => $kodeValuta ?: 'USD',
                 'ndbm_kurs' => $ndbmKurs,
                 'total_nilai' => $totalNilai,
-                'total_nilai_idr' => $totalNilaiIdr,
+                'total_nilai_idr' => (float) $totalNilaiIdr,
                 'total_bruto' => $totalBruto,
                 'total_netto' => $totalNetto,
-                'total_kemasan' => $totalKemasan,
-                'total_kontainer' => $totalKontainer,
-                'total_barang' => $totalBarang,
+                'total_kemasan' => max(0, $totalKemasan),
+                'total_kontainer' => max(0, $totalKontainer),
+                'total_barang' => max(0, $totalBarang),
                 'nama_perusahaan_lokal' => $localName ?: ($existing?->nama_perusahaan_lokal ?: config('ceisa.company.name')),
                 'npwp_perusahaan_lokal' => $localNpwp ?: ($existing?->npwp_perusahaan_lokal ?: config('ceisa.company.npwp')),
                 'nama_mitra_luar_negeri' => $foreignName ?: $existing?->nama_mitra_luar_negeri,
