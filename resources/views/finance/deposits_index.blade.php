@@ -94,6 +94,7 @@
                         <th class="py-3 px-4 text-right">Nominal Masuk</th>
                         <th class="py-3 px-4 text-right">Saldo Tersisa</th>
                         <th class="py-3 px-4">Metode &amp; Ref</th>
+                        <th class="py-3 px-4">Rekening Masuk</th>
                         <th class="py-3 px-4 text-center">Status</th>
                         <th class="py-3 px-4 text-right">Aksi</th>
                     </tr>
@@ -117,6 +118,12 @@
                                 <div>{{ $d->metode_pembayaran }} {{ $d->bank_name ? "({$d->bank_name})" : '' }}</div>
                                 <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400">{{ $d->nomor_referensi_bank ?: '-' }}</div>
                             </td>
+                            <td class="py-3 px-4 text-slate-700 dark:text-slate-200">
+                                @php
+                                    $rekeningMasuk = $d->rekening_tujuan ?: (($depositAccountMap ?? [])[(string) $d->id] ?? null);
+                                @endphp
+                                <div class="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100">{{ $rekeningMasuk ?: '-' }}</div>
+                            </td>
                             <td class="py-3 px-4 text-center">
                                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono {{ $d->status === 'CONFIRMED' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-slate-500/10 text-slate-600 dark:text-slate-300' }}">
                                     {{ $d->status }}
@@ -132,7 +139,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="py-8 text-center text-slate-500 dark:text-slate-400">Belum ada transaksi deposit klien yang dicatat.</td>
+                            <td colspan="9" class="py-8 text-center text-slate-500 dark:text-slate-400">Belum ada transaksi deposit klien yang dicatat.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -191,6 +198,17 @@
                     <label for="dep_bank_name" class="block font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1">Bank Pengirim</label>
                     <input id="dep_bank_name" type="text" name="bank_name" placeholder="Misal: BCA / Mandiri" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
                 </div>
+            </div>
+            <div>
+                <label for="dep_cash_bank_account" class="block font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1">Masuk ke Rekening Perusahaan (Kas/Bank)</label>
+                <select id="dep_cash_bank_account" name="cash_bank_account_id" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs">
+                    <option value="">-- Otomatis Pilih Berdasarkan Bank --</option>
+                    @foreach(($bankAccounts ?? []) as $acc)
+                        <option value="{{ $acc->id }}">
+                            {{ $acc->bank ? $acc->bank . ' — ' : '' }}{{ $acc->account_no ? $acc->account_no . ' ' : '' }}({{ $acc->name }})
+                        </option>
+                    @endforeach
+                </select>
             </div>
             <div>
                 <label for="dep_ref_bank" class="block font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1">No. Referensi / Berita Transfer</label>

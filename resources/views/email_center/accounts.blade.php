@@ -179,6 +179,7 @@
                     <form x-ref="form_{{ $account->id }}"
                           action="{{ route('email-center.accounts.update', $account->id) }}"
                           method="POST"
+                          enctype="multipart/form-data"
                           class="space-y-5 text-xs">
                         @csrf
                         @method('PUT')
@@ -334,9 +335,34 @@
 
                         <!-- Section 4: Signature & Status -->
                         <div class="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
-                            <div>
-                                <label for="ea_acc_{{ $loop->index }}_signature_html" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Signature Email (HTML / Teks)</label>
-                                <textarea id="ea_acc_{{ $loop->index }}_signature_html" name="signature_html" rows="2" class="input-apple !py-2 !text-xs w-full">{{ $account->signature_html }}</textarea>
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                                <div class="space-y-2.5">
+                                    <div>
+                                        <label for="ea_acc_{{ $loop->index }}_signature_html" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Signature Email (HTML / Teks)</label>
+                                        <textarea id="ea_acc_{{ $loop->index }}_signature_html" name="signature_html" rows="4" placeholder="Contoh: Hormat kami,&#10;Tim DO PT Agung Trans Solusindo" class="input-apple !py-2 !text-xs w-full">{{ $account->signature_html }}</textarea>
+                                    </div>
+                                    <div class="rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] p-3 space-y-2">
+                                        <label for="ea_acc_{{ $loop->index }}_signature_image" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">Upload Gambar / Logo Signature (PNG, JPG, WEBP, maks 2MB)</label>
+                                        <input id="ea_acc_{{ $loop->index }}_signature_image" type="file" name="signature_image" accept="image/png,image/jpeg,image/webp,image/gif"
+                                               class="w-full text-[11px] text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7]">
+                                        @if(str_contains((string) $account->signature_html, '<img'))
+                                            <label class="inline-flex items-center gap-1.5 text-[11px] text-rose-600 dark:text-rose-400 font-medium cursor-pointer">
+                                                <input type="checkbox" name="remove_signature_image" value="1" class="rounded border-slate-300">
+                                                <span>Hapus gambar signature saat simpan</span>
+                                            </label>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <span class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">Pratinjau Signature Tersimpan</span>
+                                    @php
+                                        $sigPreviewInner = trim((string) $account->signature_html) !== ''
+                                            ? app(\App\Services\Email\EmailCenterService::class)->buildDefaultSignatureHtml($account)
+                                            : '<span style="color:#94a3b8;">Belum ada custom signature (menggunakan signature default perusahaan).</span>';
+                                        $sigPreviewSrcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:10px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12px;color:#334155;background:#fff;}</style></head><body>' . $sigPreviewInner . '</body></html>';
+                                    @endphp
+                                    <iframe sandbox="" title="Pratinjau Signature {{ $account->name }}" class="w-full h-36 rounded-xl border border-black/10 dark:border-white/15 bg-white" srcdoc="{{ $sigPreviewSrcdoc }}"></iframe>
+                                </div>
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -404,7 +430,7 @@
                 </button>
             </div>
 
-            <form action="{{ route('email-center.accounts.store') }}" method="POST" class="space-y-4">
+            <form action="{{ route('email-center.accounts.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
@@ -434,6 +460,16 @@
                     <div>
                         <label for="ea_new_smtp_port" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">SMTP Port</label>
                         <input id="ea_new_smtp_port" type="number" step="any" name="smtp_port" value="587" class="input-apple !h-9 !text-xs font-mono w-full">
+                    </div>
+                    <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label for="ea_new_signature_html" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Signature Email (Teks / HTML)</label>
+                            <textarea id="ea_new_signature_html" name="signature_html" rows="2" placeholder="Hormat kami, ..." class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                        </div>
+                        <div>
+                            <label for="ea_new_signature_image" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Gambar / Logo Signature (Opsional)</label>
+                            <input id="ea_new_signature_image" type="file" name="signature_image" accept="image/png,image/jpeg,image/webp,image/gif" class="w-full text-[11px] text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7]">
+                        </div>
                     </div>
                 </div>
 

@@ -72,7 +72,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'P08_TRAFFIC_DELIVERY',
         ];
 
-        $query = Shipment::with(['client.shippingAccounts', 'shippingVendor', 'ceisaDocument', 'doDocuments', 'doPaymentRequests', 'doExtensions', 'stepLogs']);
+        $query = Shipment::with(['client.shippingAccounts', 'shippingVendor', 'ceisaDocument', 'doDocuments', 'doPaymentRequests', 'expenseRequests', 'doExtensions', 'stepLogs']);
 
         if ($request->filled('vendor_id')) {
             $query->where('shipping_vendor_id', $request->vendor_id);
@@ -422,7 +422,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 . '<p>Mohon bantuannya untuk mengirimkan <strong>Invoice tagihan Delivery Order (DO)</strong> serta <strong>konfirmasi update ETA (Estimasi Waktu Tiba / Sandar) terbaru</strong> untuk pengapalan berikut:</p>'
                 . '<ul><li><strong>No. B/L:</strong> ' . e($shipment->nomor_bl_awb ?? '-') . '</li>'
                 . '<li><strong>Kapal / Voyage:</strong> ' . e($shipment->vessel_name ?? '-') . '</li>'
-                . '<li><strong>ETA Tercatat:</strong> ' . e($shipment->eta_date?->format('d/m/Y H:i') ?? '-') . '</li>'
+                . '<li><strong>ETA Tercatat:</strong> ' . e($shipment->eta_date?->format('d/m/Y') ?? '-') . '</li>'
                 . '<li><strong>Importir:</strong> ' . e($shipment->client?->name ?? '-') . '</li></ul>'
                 . '<p>Mohon rincian invoice resmi beserta nomor rekening pelayaran serta jadwal ETA terbaru kapal agar kami dapat segera memproses pelunasan sebelum masa Free Time berakhir.</p>'
                 . (!empty($validated['notes']) ? '<p><strong>Catatan:</strong> ' . nl2br(e($validated['notes'])) . '</p>' : '');
@@ -628,7 +628,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'from_status' => $shipment->status_tahap,
             'to_status' => $shipment->status_tahap ?? 'DO_PROCESSING',
             'actor_id' => $request->user()?->id,
-            'note' => 'ETA diperbarui ke ' . $shipment->eta_date?->format('d/m/Y H:i')
+            'note' => 'ETA diperbarui ke ' . $shipment->eta_date?->format('d/m/Y')
                 . ($shipment->free_time_expired_at ? ' (Free Time s/d ' . $shipment->free_time_expired_at->format('d/m/Y') . ')' : '')
                 . (!empty($validated['notes']) ? " - {$validated['notes']}" : ''),
             'created_at' => now(),
@@ -639,7 +639,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
         } catch (\Throwable) {
         }
 
-        return back()->with('success', "ETA {$shipment->project_no} berhasil diperbarui ke " . $shipment->eta_date?->format('d/m/Y H:i') . '.');
+        return back()->with('success', "ETA {$shipment->project_no} berhasil diperbarui ke " . $shipment->eta_date?->format('d/m/Y') . '.');
     }
 
     /**
@@ -678,7 +678,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
         }
 
         $source = (string) ($result['source'] ?? 'Sistem API ETA');
-        $etaFormatted = $shipment->eta_date?->format('d/m/Y H:i') ?? ($result['eta_display'] ?? 'TBA');
+        $etaFormatted = $shipment->eta_date?->format('d/m/Y') ?? ($result['eta_display'] ?? 'TBA');
 
         ShipmentEvent::create([
             'shipment_id' => $shipment->id,
@@ -700,8 +700,8 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 'success' => true,
                 'message' => "ETA berhasil disinkronkan via {$source}.",
                 'data' => [
-                    'eta_date' => $shipment->eta_date?->format('Y-m-d H:i'),
-                    'eta_input' => $shipment->eta_date?->format('Y-m-d\TH:i') ?? '',
+                    'eta_date' => $shipment->eta_date?->format('Y-m-d'),
+                    'eta_input' => $shipment->eta_date?->format('Y-m-d') ?? '',
                     'eta_display' => $etaFormatted,
                     'free_time_expired_at' => $shipment->free_time_expired_at?->format('d/m/Y'),
                     'source' => $source,
@@ -892,7 +892,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
         $bundleItems = [];
 
         foreach ($shipment->doDocuments as $dd) {
-            $bundleItems[] = $this->prepareBundleEntry($dd->title, $dd->original_filename, $dd->file_path, $dd->created_at?->format('d/m/Y H:i') ?? '-');
+            $bundleItems[] = $this->prepareBundleEntry($dd->title, $dd->original_filename, $dd->file_path, $dd->created_at?->format('d/m/Y') ?? '-');
         }
 
         foreach ($shipment->documents->whereIn('jenis_dokumen', ['DO_ORIGINAL', 'BL_AWB', 'SPPB', 'SPJM']) as $sd) {
@@ -901,7 +901,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
                     $sd->title_label ?? $sd->jenis_dokumen,
                     $sd->nama_file ?? basename($sd->file_path),
                     $sd->file_path,
-                    $sd->created_at?->format('d/m/Y H:i') ?? '-'
+                    $sd->created_at?->format('d/m/Y') ?? '-'
                 );
             }
         }
@@ -1196,7 +1196,7 @@ class DoWorkflowController extends Controller implements HasMiddleware
                 ? '<div style="line-height:1.65;">' . nl2br(e($rawBody)) . '</div>'
                 : '<p>Yth. Tim ' . e($shipment->shippingVendor?->name ?? 'Pelayaran') . ',</p>'
                   . '<p>Mohon proses <strong>Perpanjangan Delivery Order (DO) Ke-' . $nextNo . '</strong> untuk B/L <strong>' . e($shipment->nomor_bl_awb ?? '-') . '</strong> (No. DO: <strong>' . e($shipment->nomor_do ?? '-') . '</strong>).</p>'
-                  . '<p><strong>Perpanjangan dimohonkan s/d:</strong> ' . \Carbon\Carbon::parse($validated['requested_expired_at'])->format('d/m/Y H:i') . '<br>'
+                  . '<p><strong>Perpanjangan dimohonkan s/d:</strong> ' . \Carbon\Carbon::parse($validated['requested_expired_at'])->format('d/m/Y') . '<br>'
                   . '<strong>Alasan:</strong> ' . e($validated['reason']) . '</p>'
                   . '<p>Mohon dapat mengirimkan invoice biaya perpanjangan DO beserta nomor rekening resmi pelayaran.</p>';
 
@@ -1336,18 +1336,18 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'from_status' => $shipment->status_tahap,
             'to_status' => $shipment->status_tahap ?? 'DO_RELEASED',
             'actor_id' => $request->user()?->id,
-            'note' => "Perpanjangan DO Ke-{$ext->extension_no} selesai. Masa berlaku DO baru s/d " . $newExp->format('d/m/Y H:i') . '.',
+            'note' => "Perpanjangan DO Ke-{$ext->extension_no} selesai. Masa berlaku DO baru s/d " . $newExp->format('d/m/Y') . '.',
             'created_at' => now(),
         ]);
 
         try {
             $kpi = app(WorkflowStepKpiService::class);
             $actorId = $request->user()?->id ? (string) $request->user()->id : null;
-            $extSummaryNote = "Valid DO perpanjangan Ke-{$ext->extension_no} berlaku s/d " . $newExp->format('d/m/Y H:i') . '.';
+            $extSummaryNote = "Valid DO perpanjangan Ke-{$ext->extension_no} berlaku s/d " . $newExp->format('d/m/Y') . '.';
             $kpi->incrementRevision($shipment, ShipmentStepLog::TRACK_DO, 'DO_07_UPLOAD_VALID_DO', $extSummaryNote, $actorId, false);
             $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DO, 'DO_07_UPLOAD_VALID_DO', $actorId, $extSummaryNote, false);
             $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DO, 'DO_08_DONE', $actorId, "Siklus perpanjangan DO Ke-{$ext->extension_no} selesai.", false);
-            $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DO, 'DO_09_MONITOR_EXTEND', $actorId, "DO diperpanjang s/d " . $newExp->format('d/m/Y H:i') . '.', false);
+            $kpi->completeStep($shipment, ShipmentStepLog::TRACK_DO, 'DO_09_MONITOR_EXTEND', $actorId, "DO diperpanjang s/d " . $newExp->format('d/m/Y') . '.', false);
         } catch (\Throwable) {
         }
 
@@ -1395,8 +1395,8 @@ class DoWorkflowController extends Controller implements HasMiddleware
             'to_status' => $shipment->status_tahap ?? 'DO_PROCESSING',
             'actor_id' => $request->user()?->id,
             'note' => 'Tanggal/No. DO diperbarui oleh staff'
-                . (!empty($updates['do_requested_at']) ? ' | Tgl DO: ' . $updates['do_requested_at']->format('d/m/Y H:i') : '')
-                . (!empty($updates['do_expired_at']) ? ' | Valid s/d: ' . $updates['do_expired_at']->format('d/m/Y H:i') : ''),
+                . (!empty($updates['do_requested_at']) ? ' | Tgl DO: ' . $updates['do_requested_at']->format('d/m/Y') : '')
+                . (!empty($updates['do_expired_at']) ? ' | Valid s/d: ' . $updates['do_expired_at']->format('d/m/Y') : ''),
             'created_at' => now(),
         ]);
 

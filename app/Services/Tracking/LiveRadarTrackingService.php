@@ -1077,6 +1077,18 @@ class LiveRadarTrackingService
             if ($trimmed === '') {
                 return null;
             }
+            if (preg_match('/^\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?$/', $trimmed)) {
+                $nowInTz = now($tz);
+                try {
+                    $candidate = Carbon::parse($nowInTz->year . '-' . $trimmed, $tz);
+                    if ($candidate->lt($nowInTz->copy()->subDays(180))) {
+                        $candidate->addYear();
+                    }
+                    return $candidate;
+                } catch (\Throwable) {
+                    return null;
+                }
+            }
             try {
                 return Carbon::parse($trimmed)->setTimezone($tz);
             } catch (\Throwable) {

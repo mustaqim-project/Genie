@@ -152,6 +152,10 @@ class FinanceOpsController extends Controller implements HasMiddleware
 
                 return $exp;
             });
+        } catch (\InvalidArgumentException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage(), 'errors' => ['proof_file' => [$e->getMessage()]]], 422)
+                : back()->withErrors(['proof_file' => $e->getMessage()])->with('error', $e->getMessage());
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -189,6 +193,9 @@ class FinanceOpsController extends Controller implements HasMiddleware
                 $exp = ExpenseRequest::lockForUpdate()->findOrFail($id);
                 if ($exp->status !== 'APPROVED') {
                     throw new \DomainException("Expense {$exp->request_no} harus berstatus APPROVED sebelum dicairkan (status saat ini: {$exp->status}).");
+                }
+                if (empty($proofPath) && empty($exp->payment_proof_path)) {
+                    throw new \InvalidArgumentException("Bukti bayar wajib diunggah saat approve & mencairkan pembayaran {$exp->request_no}.");
                 }
 
                 $account = CashBankAccount::lockForUpdate()->findOrFail($validated['account_id']);
@@ -244,6 +251,10 @@ class FinanceOpsController extends Controller implements HasMiddleware
 
                 return [$exp, $account];
             });
+        } catch (\InvalidArgumentException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage(), 'errors' => ['proof_file' => [$e->getMessage()]]], 422)
+                : back()->withErrors(['proof_file' => $e->getMessage()])->with('error', $e->getMessage());
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -278,6 +289,10 @@ class FinanceOpsController extends Controller implements HasMiddleware
 
                 return $exp;
             });
+        } catch (\InvalidArgumentException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage(), 'errors' => ['proof_file' => [$e->getMessage()]]], 422)
+                : back()->withErrors(['proof_file' => $e->getMessage()])->with('error', $e->getMessage());
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -392,6 +407,9 @@ class FinanceOpsController extends Controller implements HasMiddleware
                 $proofPath = $request->hasFile('proof_file')
                     ? $request->file('proof_file')->store('do_payment_proofs', 'private')
                     : $dp->proof_file_path;
+                if (empty($proofPath)) {
+                    throw new \InvalidArgumentException("Bukti bayar DO wajib diunggah saat approve pembayaran {$dp->request_no}.");
+                }
 
                 if ($dp->payment_option === DoPaymentRequest::OPTION_FINANCE_PAY && empty($validated['account_id']) && CashBankAccount::exists()) {
                     throw new \DomainException('Rekening Kas/Bank wajib dipilih untuk pembayaran DO oleh Finance.');
@@ -461,6 +479,10 @@ class FinanceOpsController extends Controller implements HasMiddleware
 
                 return $dp;
             });
+        } catch (\InvalidArgumentException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage(), 'errors' => ['proof_file' => [$e->getMessage()]]], 422)
+                : back()->withErrors(['proof_file' => $e->getMessage()])->with('error', $e->getMessage());
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -562,6 +584,10 @@ class FinanceOpsController extends Controller implements HasMiddleware
 
                 app(\App\Services\Accounting\AccountingService::class)->recordPayrollDisbursement($lockedRun);
             });
+        } catch (\InvalidArgumentException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage(), 'errors' => ['proof_file' => [$e->getMessage()]]], 422)
+                : back()->withErrors(['proof_file' => $e->getMessage()])->with('error', $e->getMessage());
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         }

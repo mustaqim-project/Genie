@@ -583,9 +583,6 @@
                             @if($tMsg->attachments->isNotEmpty())
                                 <div class="mt-3 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-wrap gap-2">
                                     @foreach($tMsg->attachments as $att)
-                                        @php
-                                            $isInlineable = in_array(strtolower((string) $att->mime_type), ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp', 'application/pdf'], true);
-                                        @endphp
                                         <div class="inline-flex items-center rounded-lg bg-white dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-[11px] overflow-hidden">
                                             <a href="{{ route('email-center.attachments.download', $att->id) }}"
                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 font-medium text-slate-700 dark:text-slate-200 hover:text-[#0284c7] dark:hover:text-[#38bdf8]">
@@ -593,15 +590,12 @@
                                                 <span class="truncate max-w-[160px]">{{ $att->filename }}</span>
                                                 <span class="text-[11px] text-slate-400">({{ number_format(($att->size_bytes ?? 0) / 1024, 1) }} KB)</span>
                                             </a>
-                                            @if($isInlineable)
-                                                <a href="{{ route('email-center.attachments.inline', $att->id) }}"
-                                                   target="_blank"
-                                                   rel="noopener noreferrer"
-                                                   title="Lihat Pratinjau"
-                                                   class="px-2 py-1 border-l border-black/[0.06] dark:border-white/[0.08] bg-sky-50/70 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] font-semibold hover:underline">
-                                                    Lihat
-                                                </a>
-                                            @endif
+                                            <button type="button"
+                                                    @click="openAttachmentPreview('{{ route('email-center.attachments.preview', $att->id) }}', {{ \Illuminate\Support\Js::from($att->filename) }})"
+                                                    title="Pratinjau lampiran (Word, Excel, PDF, Gambar, Teks)"
+                                                    class="px-2.5 py-1 border-l border-black/[0.06] dark:border-white/[0.08] bg-sky-50/70 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] font-semibold hover:underline cursor-pointer">
+                                                Preview
+                                            </button>
                                         </div>
                                     @endforeach
                                 </div>
@@ -698,6 +692,26 @@
                                       aria-label="Isi Balasan Email (HTML)"
                                       placeholder="Tulis balasan Anda di sini (otomatis menjaga RFC 5322 In-Reply-To & References)..."
                                       class="w-full p-3 text-xs font-mono bg-transparent text-slate-800 dark:text-slate-100 focus:outline-none"></textarea>
+                        </div>
+
+                        <div class="rounded-xl bg-slate-50/70 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] px-3 py-2 text-[11px] space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label class="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                                    <input type="hidden" name="append_signature" value="0">
+                                    <input type="checkbox" name="append_signature" value="1" checked class="rounded border-slate-300 text-[#0284c7]">
+                                    <span>Sertakan Signature Email ({{ $activeAccount->display_name ?: $activeAccount->name }})</span>
+                                </label>
+                                <button type="button" @click="showReplySignature = !showReplySignature" class="text-[#0284c7] dark:text-[#38bdf8] hover:underline font-semibold cursor-pointer">
+                                    <span x-text="showReplySignature ? 'Sembunyikan Signature' : 'Edit / Tambah Gambar Signature'"></span>
+                                </button>
+                            </div>
+                            <div x-show="showReplySignature" x-cloak class="space-y-2">
+                                <textarea name="signature_html" x-model="replySignature" rows="3" placeholder="Signature balasan email (HTML / Teks)..." class="input-apple !py-1.5 !text-xs w-full"></textarea>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <label class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">Gambar Signature (opsional):</label>
+                                    <input type="file" name="signature_image" accept="image/png,image/jpeg,image/webp,image/gif" class="text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7]">
+                                </div>
+                            </div>
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -956,10 +970,16 @@
                                 <label for="ec_compose_scheduled_at" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Jadwalkan Pengiriman (Opsional)</label>
                                 <input id="ec_compose_scheduled_at" type="datetime-local" name="scheduled_at" x-model="compose.scheduled_at" class="input-apple !h-9 !text-xs w-full">
                             </div>
-                            <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                                <input type="checkbox" name="append_signature" value="1" checked class="rounded border-slate-300">
-                                <span>Gunakan signature akun jika Footer kosong</span>
+                            <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200 font-medium cursor-pointer">
+                                <input type="hidden" name="append_signature" value="0">
+                                <input type="checkbox" name="append_signature" value="1" x-model="compose.append_signature" class="rounded border-slate-300 text-[#0284c7]">
+                                <span>Sertakan Signature Email (Teks &amp; Gambar)</span>
                             </label>
+                            <div>
+                                <label for="ec_compose_signature_image" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Upload Gambar Signature (Opsional, PNG/JPG/WEBP)</label>
+                                <input id="ec_compose_signature_image" type="file" name="signature_image" accept="image/png,image/jpeg,image/webp,image/gif" @change="onComposeSigImageChange($event)"
+                                       class="w-full text-[11px] text-slate-500 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7]">
+                            </div>
                         </div>
                     </div>
 
@@ -1001,6 +1021,57 @@
         </div>
     </div>
     @endif
+
+    <!-- Modal Preview Lampiran Email (Word, Excel, PDF, Gambar, Teks) -->
+    <div x-show="previewAtt.open"
+         x-cloak
+         role="dialog"
+         aria-modal="true"
+         aria-label="Pratinjau Lampiran Email"
+         @keydown.escape.window="if (previewAtt.open) previewAtt.open = false"
+         class="fixed inset-0 z-[220] flex items-center justify-center p-3 sm:p-6">
+        <div @click="previewAtt.open = false" class="fixed inset-0 bg-black/65"></div>
+        <div class="relative z-10 w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate" x-text="previewAtt.filename || 'Pratinjau Lampiran'"></h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono" x-text="(previewAtt.mime_type || '-') + (previewAtt.size_kb ? ' · ' + previewAtt.size_kb + ' KB' : '')"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a x-show="previewAtt.kind === 'pdf' || previewAtt.kind === 'image'" :href="previewAtt.inline_url" target="_blank" rel="noopener noreferrer" class="btn-apple-gray !h-8 !px-3 !text-xs">
+                        Tab Baru
+                    </a>
+                    <a :href="previewAtt.download_url" class="btn-apple-tinted !h-8 !px-3 !text-xs">
+                        Unduh Asli
+                    </a>
+                    <button type="button" @click="previewAtt.open = false" class="btn-apple-gray !h-8 !px-3 !text-xs cursor-pointer">Tutup</button>
+                </div>
+            </div>
+            <div class="flex-1 min-h-[380px] max-h-[75vh] overflow-auto bg-slate-50 dark:bg-[#141416] p-4 flex items-center justify-center">
+                <template x-if="previewAtt.loading">
+                    <div class="text-xs text-slate-500 dark:text-slate-400">Memuat pratinjau dokumen...</div>
+                </template>
+                <template x-if="!previewAtt.loading && previewAtt.error">
+                    <div class="text-xs text-rose-600 dark:text-rose-400" x-text="previewAtt.error"></div>
+                </template>
+                <template x-if="!previewAtt.loading && !previewAtt.error && previewAtt.kind === 'image'">
+                    <img :src="previewAtt.inline_url" :alt="previewAtt.filename" class="max-w-full max-h-[68vh] rounded-xl border border-black/10 dark:border-white/10 shadow-sm object-contain">
+                </template>
+                <template x-if="!previewAtt.loading && !previewAtt.error && previewAtt.kind === 'pdf'">
+                    <iframe :src="previewAtt.inline_url" title="Pratinjau PDF" class="w-full h-[68vh] rounded-xl border border-black/10 bg-white"></iframe>
+                </template>
+                <template x-if="!previewAtt.loading && !previewAtt.error && previewAtt.kind === 'html'">
+                    <iframe sandbox="" :srcdoc="previewAtt.srcdoc" title="Pratinjau Dokumen" class="w-full h-[68vh] rounded-xl border border-black/10 bg-white"></iframe>
+                </template>
+                <template x-if="!previewAtt.loading && !previewAtt.error && previewAtt.kind === 'unsupported'">
+                    <div class="text-center space-y-2 py-10">
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Pratinjau langsung belum tersedia untuk tipe berkas ini.</p>
+                        <a :href="previewAtt.download_url" class="btn-apple-filled !h-9 !px-4 !text-xs">Unduh Berkas</a>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -1014,6 +1085,7 @@ window.__emailAccountsMeta = {{ \Illuminate\Support\Js::from($accounts->keyBy('i
     'code' => $a->code,
     'name' => $a->name,
     'email' => $a->email_address,
+    'signature_html' => app(\App\Services\Email\EmailCenterService::class)->buildDefaultSignatureHtml($a),
     'signature_text' => $a->signature_html ? trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', "\n", $a->signature_html)))) : '',
 ])) }};
 window.__emailPrefill = {{ \Illuminate\Support\Js::from($prefillCompose) }};
@@ -1030,6 +1102,21 @@ function emailCenterApp() {
     return {
         showComposeModal: false,
         showHeaderFooter: false,
+        showReplySignature: false,
+        replySignature: '',
+        composeSigImgDataUrl: '',
+        previewAtt: {
+            open: false,
+            loading: false,
+            error: '',
+            kind: '',
+            filename: '',
+            mime_type: '',
+            size_kb: 0,
+            inline_url: '',
+            download_url: '',
+            srcdoc: '',
+        },
         draggingFiles: false,
         replyMode: 'reply',
         showReplyRecipients: false,
@@ -1063,6 +1150,7 @@ function emailCenterApp() {
             email_header: '',
             body_html: '',
             email_footer: '',
+            append_signature: true,
             scheduled_at: '',
             linked_module: '',
             linkable_type: '',
@@ -1247,11 +1335,58 @@ function emailCenterApp() {
         applyAccountDefaults(force = false) {
             const meta = (window.__emailAccountsMeta || {})[this.compose.account_id];
             if (!meta) return;
+            const defaultSig = meta.signature_text || `Hormat kami,\n${meta.name} - ${window.__companyName || 'PT AGUNG TRANS SOLUSINDO'}\nEmail: ${meta.email}`;
             if (force || !this.compose.email_header) {
                 this.compose.email_header = `${window.__companyName || 'PT AGUNG TRANS SOLUSINDO'} - ${meta.name}`;
             }
-            if (force || !this.compose.email_footer) {
-                this.compose.email_footer = meta.signature_text || `Hormat kami,\n${meta.name} - ${window.__companyName || 'PT AGUNG TRANS SOLUSINDO'}\nEmail: ${meta.email}`;
+            if (force || !this.replySignature) {
+                this.replySignature = meta.signature_html || defaultSig;
+            }
+        },
+        onComposeSigImageChange(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) {
+                this.composeSigImgDataUrl = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                this.composeSigImgDataUrl = typeof reader.result === 'string' ? reader.result : '';
+            };
+            reader.readAsDataURL(file);
+        },
+        async openAttachmentPreview(url, filename) {
+            this.previewAtt = {
+                open: true,
+                loading: true,
+                error: '',
+                kind: '',
+                filename: filename || 'Pratinjau Lampiran',
+                mime_type: '',
+                size_kb: 0,
+                inline_url: '',
+                download_url: '',
+                srcdoc: '',
+            };
+            try {
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) throw new Error('Gagal mengambil pratinjau lampiran (HTTP ' + res.status + ')');
+                const data = await res.json();
+                this.previewAtt = {
+                    open: true,
+                    loading: false,
+                    error: '',
+                    kind: data.kind || 'unsupported',
+                    filename: data.filename || filename || 'Lampiran',
+                    mime_type: data.mime_type || '',
+                    size_kb: data.size_kb || 0,
+                    inline_url: data.inline_url || '',
+                    download_url: data.download_url || '',
+                    srcdoc: data.srcdoc || '',
+                };
+            } catch (err) {
+                this.previewAtt.loading = false;
+                this.previewAtt.error = err?.message || 'Gagal membuka pratinjau lampiran.';
             }
         },
         parseInitialList(field, raw) {
@@ -1362,9 +1497,19 @@ function emailCenterApp() {
             const cleanBody = /<[a-z][\s\S]*>/i.test(rawBody)
                 ? window.__sanitizeEmailHtml(rawBody)
                 : (rawBody ? esc(rawBody).replace(/\n/g, '<br>') : '<span style="color:#94a3b8;">(Tulis isi pesan email...)</span>');
-            const ftr = this.compose.email_footer && this.compose.email_footer.trim() !== ''
-                ? `<div style="border-top:1px solid #e2e8f0;background:#f8fafc;padding:10px 14px;font-size:11px;color:#64748b;white-space:pre-line;">${esc(this.compose.email_footer)}</div>`
+            const customSigImg = this.composeSigImgDataUrl
+                ? `<div style="margin-top:8px;"><img src="${this.composeSigImgDataUrl}" alt="Signature" style="max-width:240px;height:auto;"></div>`
                 : '';
+            const meta = (window.__emailAccountsMeta || {})[this.compose.account_id];
+            let ftr = '';
+            if (this.compose.email_footer && this.compose.email_footer.trim() !== '') {
+                ftr = `<div style="border-top:1px solid #e2e8f0;background:#f8fafc;padding:10px 14px;font-size:11px;color:#64748b;white-space:pre-line;">${esc(this.compose.email_footer)}${customSigImg}</div>`;
+            } else if (this.compose.append_signature && meta?.signature_html) {
+                const safeSig = window.__sanitizeEmailHtml(meta.signature_html);
+                ftr = `<div style="border-top:1px solid #e2e8f0;background:#f8fafc;padding:10px 14px;font-size:11px;color:#64748b;">${safeSig}${customSigImg}</div>`;
+            } else if (customSigImg !== '') {
+                ftr = `<div style="border-top:1px solid #e2e8f0;background:#f8fafc;padding:10px 14px;">${customSigImg}</div>`;
+            }
             return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12.5px;line-height:1.55;color:#1e293b;background:#fff;}</style></head><body>${hdr}<div style="padding:14px;">${cleanBody}</div>${ftr}</body></html>`;
         }
     };

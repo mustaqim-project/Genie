@@ -1379,7 +1379,7 @@ class DailyRoleTodoService
                 'key' => "{$domainPrefix}-eta-high-{$shp->id}",
                 'category' => 'Alert ETA (HIGH)',
                 'priority' => 'HIGH',
-                'label' => "[ALERT ETA HIGH • {$hBadge}] {$shp->project_no} • {$vessel} (ETA: " . $eta->format('d/m/Y H:i') . ')',
+                'label' => "[ALERT ETA HIGH • {$hBadge}] {$shp->project_no} • {$vessel} (ETA: " . $eta->format('d/m/Y') . ')',
                 'url' => $routeUrl,
                 'shipment_id' => $shp->id,
             ];
@@ -1425,10 +1425,9 @@ class DailyRoleTodoService
             return 0;
         }
 
-        $doTrafficPerms = [
-            'do.view', 'do.manage', 'do.process', 'do.release',
-            'traffic.view', 'traffic.manage', 'traffic.process', 'traffic.behandle', 'traffic.gateout',
-        ];
+        $doPerms = ['do.view', 'do.manage', 'do.process', 'do.release'];
+        $trafficPerms = ['traffic.view', 'traffic.manage', 'traffic.process', 'traffic.behandle', 'traffic.gateout'];
+        $doTrafficPerms = array_merge($doPerms, $trafficPerms);
 
         $targetUsers = User::where('is_active', true)
             ->with('roles.permissions')
@@ -1455,54 +1454,75 @@ class DailyRoleTodoService
                 ? 'OVERDUE H+' . abs($daysLeft)
                 : ($daysLeft === 0 ? 'HARI INI' : 'H-1');
             $vessel = $shp->nama_kapal ?: ($shp->shippingVendor?->name ?: '-');
-            $title = "[ALERT ETA HIGH • {$hTag}] {$shp->project_no} - {$vessel}";
-            $description = "ETA kapal tercatat {$eta->format('d/m/Y H:i')} (No. B/L: " . ($shp->nomor_bl_awb ?: '-')
-                . '). Batas H-1 memicu Alert HIGH untuk koordinasi paralel Tim DO (Invoice/Valid DO) & Tim Traffic (Penjaluran/Armada).';
+            $blNo = $shp->nomor_bl_awb ?: '-';
 
             foreach ($targetUsers as $u) {
-                $existing = Todo::where('category', 'ETA_ALERT_HIGH')
-                    ->where('shipment_id', $shp->id)
-                    ->where('assigned_to_user_id', $u->id)
-                    ->whereIn('status', ['TODO', 'IN_PROGRESS'])
-                    ->first();
+                $uPerms = $this->resolveUserPermissionCodes($u);
+                $wantsDo = $this->hasAnyPerm($uPerms, $doPerms);
+                $wantsTraffic = $this->hasAnyPerm($uPerms, $trafficPerms);
+                if (!$wantsDo && !$wantsTraffic && $fallbackUser && (string) $u->id === (string) $fallbackUser->id) {
+                    $wantsDo = true;
+                }
 
-                if ($existing) {
-                    if ($existing->title !== $title || $existing->due_date?->toDateString() !== $eta->toDateString()) {
-                        $existing->update([
-                            'title' => $title,
-                            'description' => $description,
-                            'due_date' => $eta->toDateString(),
+                $divisions = [];
+                if ($wantsDo) {
+                    $divisions[] = [
+                        'tag' => 'Tim DO',
+                        'title' => "[ALERT ETA HIGH • {$hTag} • Tim DO] {$shp->project_no} - {$vessel}",
+                        'description' => "ETA kapal tercatat {$eta->format('d/m/Y')} (No. B/L: {$blNo}). Alert HIGH khusus Tim DO untuk penebusan & validitas DO sebelum kapal sandar.",
+                        'checklist' => 'Tim DO: Pastikan Invoice, Pembayaran & Valid DO siap sebelum kapal sandar',
+                    ];
+                }
+                if ($wantsTraffic) {
+                    $divisions[] = [
+                        'tag' => 'Tim Traffic',
+                        'title' => "[ALERT ETA HIGH • {$hTag} • Tim Traffic] {$shp->project_no} - {$vessel}",
+                        'description' => "ETA kapal tercatat {$eta->format('d/m/Y')} (No. B/L: {$blNo}). Alert HIGH khusus Tim Traffic untuk pemantauan jalur, TPS & armada Gate Out.",
+                        'checklist' => 'Tim Traffic: Pantau penjaluran (SPPB/Behandle) & kesiapan armada Gate Out',
+                    ];
+                }
+
+                foreach ($divisions as $div) {
+                    $existing = Todo::where('category', 'ETA_ALERT_HIGH')
+                        ->where('shipment_id', $shp->id)
+                        ->where('assigned_to_user_id', $u->id)
+                        ->where('title', 'like', '%• ' . $div['tag'] . ']%')
+                        ->whereIn('status', ['TODO', 'IN_PROGRESS'])
+                        ->first();
+
+                    if ($existing) {
+                        if ($existing->title !== $div['title'] || $existing->due_date?->toDateString() !== $eta->toDateString()) {
+                            $existing->update([
+                                'title' => $div['title'],
+                                'description' => $div['description'],
+                                'due_date' => $eta->toDateString(),
+                            ]);
+                        }
+                        continue;
+                    }
+
+                    $todo = Todo::create([
+                        'title' => $div['title'],
+                        'description' => $div['description'],
+                        'priority' => 'HIGH',
+                        'status' => 'TODO',
+                        'due_date' => $eta->toDateString(),
+                        'assigned_to_user_id' => $u->id,
+                        'created_by_user_id' => $u->id,
+                        'shipment_id' => $shp->id,
+                        'category' => 'ETA_ALERT_HIGH',
+                        'is_recurring' => false,
+                    ]);
+
+                    if (Schema::hasTable('todo_checklists')) {
+                        TodoChecklist::create([
+                            'todo_id' => $todo->id,
+                            'item_text' => $div['checklist'],
+                            'is_completed' => false,
                         ]);
                     }
-                    continue;
+                    $createdCount++;
                 }
-
-                $todo = Todo::create([
-                    'title' => $title,
-                    'description' => $description,
-                    'priority' => 'HIGH',
-                    'status' => 'TODO',
-                    'due_date' => $eta->toDateString(),
-                    'assigned_to_user_id' => $u->id,
-                    'created_by_user_id' => $u->id,
-                    'shipment_id' => $shp->id,
-                    'category' => 'ETA_ALERT_HIGH',
-                    'is_recurring' => false,
-                ]);
-
-                if (Schema::hasTable('todo_checklists')) {
-                    TodoChecklist::create([
-                        'todo_id' => $todo->id,
-                        'item_text' => 'Tim DO: Pastikan Invoice, Pembayaran & Valid DO siap sebelum kapal sandar',
-                        'is_completed' => false,
-                    ]);
-                    TodoChecklist::create([
-                        'todo_id' => $todo->id,
-                        'item_text' => 'Tim Traffic: Pantau penjaluran (SPPB/Behandle) & kesiapan armada Gate Out',
-                        'is_completed' => false,
-                    ]);
-                }
-                $createdCount++;
             }
         }
 

@@ -83,12 +83,23 @@ class EmailCenterService
         }
 
         $customFooter = trim((string) ($payload['email_footer'] ?? ''));
+        $uploadedSigImgHtml = trim((string) ($payload['signature_image_html'] ?? ''));
         if ($customFooter !== '') {
             $footerContent = strip_tags($customFooter) !== $customFooter ? $customFooter : nl2br(e($customFooter));
             $rawHtml .= '<hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">'
-                . '<div style="font-size:12px;color:#475569;line-height:1.5;">' . $footerContent . '</div>';
-        } elseif (!empty($payload['append_signature']) && !empty($account->signature_html)) {
-            $rawHtml .= '<hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">' . $account->signature_html;
+                . '<div style="font-size:12px;color:#475569;line-height:1.5;">' . $footerContent
+                . ($uploadedSigImgHtml !== '' ? $uploadedSigImgHtml : '')
+                . '</div>';
+        } elseif (!empty($payload['append_signature'])) {
+            $sigHtml = $this->buildDefaultSignatureHtml($account);
+            if ($uploadedSigImgHtml !== '') {
+                $sigHtml = preg_replace('/<div class="email-signature-image"[^>]*>.*?<\/div>/is', '', $sigHtml) . $uploadedSigImgHtml;
+            }
+            if ($sigHtml !== '') {
+                $rawHtml .= '<hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">' . $sigHtml;
+            }
+        } elseif ($uploadedSigImgHtml !== '') {
+            $rawHtml .= '<hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">' . $uploadedSigImgHtml;
         }
 
         $safeHtml = $this->sanitizer->sanitize($rawHtml);
@@ -218,8 +229,22 @@ class EmailCenterService
             (string) ($payload['body_html'] ?? ''),
             (string) ($payload['body_text'] ?? '')
         );
-        if (!empty($account->signature_html) && ($payload['append_signature'] ?? true)) {
-            $bodyHtml .= '<hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">' . $account->signature_html;
+        if ($payload['append_signature'] ?? true) {
+            $customReplySig = trim((string) ($payload['signature_html'] ?? ''));
+            $uploadedSigImgHtml = trim((string) ($payload['signature_image_html'] ?? ''));
+            $sigHtml = $customReplySig !== ''
+                ? (strip_tags($customReplySig) !== $customReplySig ? $customReplySig : '<div style="font-size:12px;color:#475569;line-height:1.5;">' . nl2br(e($customReplySig)) . '</div>')
+                : $this->buildDefaultSignatureHtml($account);
+            if ($uploadedSigImgHtml !== '') {
+                $sigHtml = preg_replace('/<div class="email-signature-image"[^>]*>.*?<\/div>/is', '', $sigHtml) . $uploadedSigImgHtml;
+            } elseif ($customReplySig !== '' && !str_contains($sigHtml, '<img') && str_contains((string) $account->signature_html, '<img')) {
+                if (preg_match('/<div class="email-signature-image"[^>]*>.*?<\/div>|<img[^>]+>/is', (string) $account->signature_html, $imgMatch)) {
+                    $sigHtml .= $imgMatch[0];
+                }
+            }
+            if ($sigHtml !== '') {
+                $bodyHtml .= '<hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;">' . $sigHtml;
+            }
         }
         $bodyHtml .= $quotedHeader;
 
@@ -239,6 +264,7 @@ class EmailCenterService
             'body_html' => $bodyHtml,
             'body_text' => '',
             'append_signature' => false, // already appended above quote
+            'signature_image_html' => '', // already embedded above quote
             'thread_id' => $isReply ? ($original->thread_id ?: $original->id) : (string) Str::uuid(),
             'in_reply_to' => $isReply ? ($original->message_id ?: null) : null,
             'references_header' => $newRefs !== '' ? $newRefs : null,
@@ -311,6 +337,27 @@ class EmailCenterService
         }
 
         return '';
+    }
+
+    public function buildDefaultSignatureHtml(EmailAccount $account): string
+    {
+        $configured = trim((string) ($account->signature_html ?? ''));
+        if ($configured !== '') {
+            return strip_tags($configured) !== $configured
+                ? $this->sanitizer->sanitize($configured)
+                : '<div style="font-size:12px;color:#475569;line-height:1.5;">' . nl2br(e($configured)) . '</div>';
+        }
+
+        $company = (string) (\App\Support\CompanyProfile::get()['name'] ?? 'PT AGUNG TRANS SOLUSINDO');
+        $display = trim((string) ($account->display_name ?: $account->name ?: 'Customer Service'));
+        $email = trim((string) ($account->email_address ?? ''));
+
+        return '<div class="email-signature" style="font-size:12px;color:#475569;line-height:1.55;">'
+            . 'Hormat kami,<br>'
+            . '<strong style="color:#0f172a;">' . e($display) . '</strong><br>'
+            . e($company)
+            . ($email !== '' ? '<br>Email: ' . e($email) : '')
+            . '</div>';
     }
 
     public function sendDraft(User $user, EmailMessage $draft): EmailMessage

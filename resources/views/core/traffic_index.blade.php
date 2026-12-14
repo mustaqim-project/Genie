@@ -479,7 +479,7 @@
                                         'seal_number' => trim((string) ($photo->seal_number ?? '')),
                                         'file_name' => $fileName,
                                         'is_pdf' => $isPdf,
-                                        'taken_at' => ($photo->taken_at ?? $photo->created_at)?->format('d M Y, H:i') ?? '-',
+                                        'taken_at' => ($photo->taken_at ?? $photo->created_at)?->format('d/m/Y') ?? '-',
                                         'uploader' => (string) ($photo->uploader?->name ?? 'Tim Lapangan'),
                                         'delete_url' => $canDeleteTrafficPhoto ? route('core.traffic.inspection-photos.destroy', ['id' => $shp->id, 'photoId' => $photo->id]) : '',
                                     ];
@@ -499,11 +499,11 @@
                                     'stage' => 'POD',
                                     'stage_label' => 'Bukti Serah Terima (POD)',
                                     'flow_type' => $shp->type === 'EXPORT' ? 'EXPORT' : 'IMPORT',
-                                    'caption' => trim((string) ($podDoc?->catatan ?: ('Bukti serah terima barang (POD)' . ($shp->pod_signed_at ? ' — diterima ' . $shp->pod_signed_at->format('d M Y H:i') : '')))),
+                                    'caption' => trim((string) ($podDoc?->catatan ?: ('Bukti serah terima barang (POD)' . ($shp->pod_signed_at ? ' — diterima ' . $shp->pod_signed_at->format('d/m/Y') : '')))),
                                     'seal_number' => trim((string) ($shp->new_seal_number ?? '')),
                                     'file_name' => $podFileName,
                                     'is_pdf' => $podIsPdf,
-                                    'taken_at' => ($shp->pod_signed_at ?? $podDoc?->verified_at ?? $podDoc?->updated_at)?->format('d M Y, H:i') ?? '-',
+                                    'taken_at' => ($shp->pod_signed_at ?? $podDoc?->verified_at ?? $podDoc?->updated_at)?->format('d/m/Y') ?? '-',
                                     'uploader' => 'Konfirmasi POD',
                                     'delete_url' => '',
                                 ];
@@ -561,12 +561,12 @@
                                 'pol' => (string) ($shp->pelabuhan_muat ?? ''),
                                 'pod' => (string) ($shp->pelabuhan_bongkar ?? ''),
                                 'tps_location' => (string) ($shp->tps_location ?? ''),
-                                'eta_input' => $shp->eta_date ? $shp->eta_date->format('Y-m-d\TH:i') : '',
-                                'ata_input' => $shp->actual_arrival_date ? $shp->actual_arrival_date->format('Y-m-d\TH:i') : '',
+                                'eta_input' => $shp->eta_date ? $shp->eta_date->format('Y-m-d') : '',
+                                'ata_input' => $shp->actual_arrival_date ? $shp->actual_arrival_date->format('Y-m-d') : '',
                                 'eta_detail' => (string) ($etaInfo['detail'] ?? '-'),
                                 'eta_badge_class' => (string) ($etaInfo['badge_class'] ?? ''),
                                 'eta_alert_level' => (string) ($etaInfo['alert_level'] ?? ''),
-                                'todos_url' => route('todos.index'),
+                                'todos_url' => route('todos.index', ['division' => 'TRAFFIC']),
                                 'notes' => (string) ($shp->catatan ?? ''),
                                 'tracking_links' => $shp->tracking_links ?? [],
                                 'channel' => (string) $channel,
@@ -1088,7 +1088,7 @@
                             </label>
                             <span class="text-[11px] text-slate-400">Jadwal Est.</span>
                         </div>
-                        <input type="datetime-local" name="eta_date" id="trk_input_eta" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] font-mono focus:outline-none focus:border-[#0284c7]">
+                        <input type="date" name="eta_date" id="trk_input_eta" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] font-mono focus:outline-none focus:border-[#0284c7]">
                     </div>
 
                     <div>
@@ -1098,10 +1098,10 @@
                                 <span>Kedatangan Aktual (ATA / Sandar)</span>
                             </label>
                             <button type="button" onclick="setArrivalNow()" class="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer">
-                                + Tiba / Sandar Sekarang
+                                + Tiba / Sandar Hari Ini
                             </button>
                         </div>
-                        <input type="datetime-local" name="actual_arrival_date" id="trk_input_ata" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] font-mono focus:outline-none focus:border-[#0284c7]">
+                        <input type="date" name="actual_arrival_date" id="trk_input_ata" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white text-[13px] font-mono focus:outline-none focus:border-[#0284c7]">
                     </div>
                 </div>
             </div>
@@ -1202,8 +1202,8 @@
             </div>
 
             <div>
-                <label for="gateout_gate_out_at" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Waktu Gate Out Aktual (Opsional)</label>
-                <input type="datetime-local" id="gateout_gate_out_at" name="gate_out_at" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
+                <label for="gateout_gate_out_at" class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Tanggal Gate Out Aktual (Opsional)</label>
+                <input type="date" id="gateout_gate_out_at" name="gate_out_at" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-black dark:text-white font-mono text-[13px] focus:outline-none focus:border-[#0284c7]">
                 <span class="text-[11px] text-black/40 dark:text-white/40">Kosongkan untuk menggunakan stempel waktu TPS Online / saat ini</span>
             </div>
 
@@ -1669,14 +1669,14 @@ function triggerLiveArrivalDetection() {
             // 5. Render / Update Leaflet Interactive Map
             renderLeafletRadar(pos, isAir, d.flight_or_vessel, d.status, locLabel);
 
-            // 6. Isi nilai form input otomatis
+            // 6. Isi nilai form input otomatis (tanggal saja)
             if (d.eta_date) {
                 const etaInput = document.getElementById('trk_input_eta');
-                if (etaInput) etaInput.value = d.eta_date.replace(' ', 'T').slice(0, 16);
+                if (etaInput) etaInput.value = String(d.eta_date).slice(0, 10);
             }
             if (d.actual_arrival_date) {
                 const ataInput = document.getElementById('trk_input_ata');
-                if (ataInput) ataInput.value = d.actual_arrival_date.replace(' ', 'T').slice(0, 16);
+                if (ataInput) ataInput.value = String(d.actual_arrival_date).slice(0, 10);
             }
             if (d.explanation) {
                 const notesInput = document.getElementById('trk_input_notes');
@@ -1705,7 +1705,7 @@ function triggerLiveArrivalDetection() {
 function setArrivalNow() {
     const now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    document.getElementById('trk_input_ata').value = now.toISOString().slice(0, 16);
+    document.getElementById('trk_input_ata').value = now.toISOString().slice(0, 10);
 }
 
 function openGateOutModal(shipmentId, shipmentNumber, clientName = '', existingVendor = '', existingData = {}) {
@@ -1861,8 +1861,8 @@ function openPhotoInspectionModal(shipmentId, shipmentNumber, containerNo, sealN
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nomor Kontainer</label>
-                    <input type="text" name="container_no" id="ip-container" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-[13px]">
+                    <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nomor Kontainer <span class="text-[10.5px] font-normal text-slate-500">(Terkunci)</span></label>
+                    <input type="text" name="container_no" id="ip-container" readonly tabindex="-1" class="w-full px-3 py-2 rounded-[10px] border border-black/10 dark:border-white/10 bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 font-mono text-[13px] cursor-not-allowed">
                 </div>
                 <div>
                     <label class="block font-semibold text-black dark:text-white mb-1 text-[12px]">Nomor Segel Baru</label>

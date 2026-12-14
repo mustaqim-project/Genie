@@ -331,6 +331,94 @@ class AccountingService
     }
 
     /**
+     * 2B. AUTO-JOURNAL: Pembayaran Gabungan Multi-Invoice + Kelebihan Bayar Otomatis Jadi Deposit Klien
+     * Standard:
+     * DR: Kas & Bank (1-1130 / 1-1120 / 1-1110) = Total Dana Diterima
+     * CR: 1-1200 Piutang Usaha Klien (AR)       = Total Alokasi ke Invoice
+     * CR: 2-1200 Titipan Uang Muka Pabean Klien = Kelebihan Bayar -> Deposit (jika > 0)
+     *
+     * @param  array<int, array{invoice: ClientInvoice, amount: float}>  $allocations
+     */
+    public function recordBatchClientPayment(
+        array $allocations,
+        ?ClientDeposit $overpayDeposit,
+        float $totalReceived,
+        ?CashBankAccount $account = null,
+        ?string $paidDate = null,
+        ?string $paymentRefId = null,
+        ?string $userId = null
+    ): ?JournalEntry {
+        $totalReceived = round($totalReceived, 2);
+        if ($totalReceived <= 0) {
+            return null;
+        }
+
+        $totalAllocated = 0.0;
+        $invNumbers = [];
+        foreach ($allocations as $row) {
+            $amt = round((float) ($row['amount'] ?? 0), 2);
+            if ($amt > 0 && isset($row['invoice']) && $row['invoice'] instanceof ClientInvoice) {
+                $totalAllocated += $amt;
+                $invNumbers[] = $row['invoice']->invoice_no;
+            }
+        }
+        $totalAllocated = round($totalAllocated, 2);
+        $overpayAmount = $overpayDeposit ? round((float) $overpayDeposit->nominal, 2) : 0.0;
+
+        $bankCoaId = self::getCoaForCashBank($account);
+        $arCoaId = self::getCoaId('1-1200');
+        $depositLiabilityCoaId = self::getCoaId('2-1200');
+
+        if (!$bankCoaId) {
+            return null;
+        }
+        if ($totalAllocated > 0 && !$arCoaId) {
+            return null;
+        }
+        if ($overpayAmount > 0 && !$depositLiabilityCoaId) {
+            return null;
+        }
+
+        $lines = [
+            [
+                'account_id' => $bankCoaId,
+                'debit' => $totalReceived,
+                'credit' => 0,
+            ],
+        ];
+
+        if ($totalAllocated > 0) {
+            $lines[] = [
+                'account_id' => $arCoaId,
+                'debit' => 0,
+                'credit' => $totalAllocated,
+            ];
+        }
+
+        if ($overpayAmount > 0) {
+            $lines[] = [
+                'account_id' => $depositLiabilityCoaId,
+                'debit' => 0,
+                'credit' => $overpayAmount,
+            ];
+        }
+
+        $invLabel = empty($invNumbers)
+            ? 'Invoice'
+            : (count($invNumbers) > 3
+                ? implode(', ', array_slice($invNumbers, 0, 3)) . ' (+' . (count($invNumbers) - 3) . ' lainnya)'
+                : implode(', ', $invNumbers));
+
+        $memo = 'Pelunasan ' . $invLabel
+            . ($overpayDeposit ? " + Deposit Kelebihan Bayar {$overpayDeposit->deposit_no}" : '')
+            . ' via ' . ($account?->name ?? 'Rekening Bank');
+        $date = $paidDate ?? now()->toDateString();
+        $refId = $paymentRefId ?: ('BATCH_PAY_' . ($overpayDeposit?->id ?? uniqid()));
+
+        return self::createBalancedEntry('INVOICE_PAYMENT', $refId, $date, $memo, $lines, $userId);
+    }
+
+    /**
      * 3. AUTO-JOURNAL: Pengakuan Tagihan Vendor (Accounts Payable)
      * Standard:
      * DR: 5-1100 / 5-1200 / 5-1300 Beban Pokok Forwarding (HPP)

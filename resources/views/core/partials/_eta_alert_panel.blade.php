@@ -86,7 +86,7 @@
                                     <span aria-hidden="true">&middot;</span>
                                     <span>{{ $etaMeta['h_label'] }}</span>
                                 </span>
-                                <a href="{{ route('todos.index') }}"
+                                <a href="{{ route('todos.index', ['division' => str_contains($modRaw, 'DO') ? 'DO' : (str_contains($modRaw, 'Traffic') ? 'TRAFFIC' : '')]) }}"
                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#0284c7]/10 text-[#0284c7] dark:text-[#38bdf8] hover:underline">
                                     <i data-lucide="check-square" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
                                     <span>Masuk To-Do List</span>
@@ -104,7 +104,7 @@
                             <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
                             <span class="truncate max-w-[260px]">{{ $etaVessel }}</span>
                             <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
-                            <span>ETA <strong class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">{{ $etaShp->eta_date?->format('d/m/Y H:i') ?? '-' }}</strong></span>
+                            <span>ETA <strong class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">{{ $etaShp->eta_date?->format('d/m/Y') ?? '-' }}</strong></span>
                         </div>
                     </div>
                     <a href="{{ route('core.document.show', $etaShp->id) }}"

@@ -1397,8 +1397,8 @@ class Shipment extends Model
                 'in_todo' => false,
                 'color' => 'emerald',
                 'badge_class' => 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30',
-                'date_formatted' => $this->actual_arrival_date->format('d/m/Y H:i'),
-                'detail' => 'ATA: ' . $this->actual_arrival_date->format('d M Y, H:i'),
+                'date_formatted' => $this->actual_arrival_date->format('d/m/Y'),
+                'detail' => 'ATA: ' . $this->actual_arrival_date->format('d/m/Y'),
                 'is_arrived' => true,
             ];
         }
@@ -1420,8 +1420,8 @@ class Shipment extends Model
                     'in_todo' => true,
                     'color' => 'rose',
                     'badge_class' => 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/35 animate-pulse',
-                    'date_formatted' => $eta->format('d/m/Y H:i'),
-                    'detail' => 'HIGH • ETA Hari Ini (' . $eta->format('H:i') . ')',
+                    'date_formatted' => $eta->format('d/m/Y'),
+                    'detail' => 'HIGH • ETA Hari Ini (' . $eta->format('d/m/Y') . ')',
                     'is_arrived' => false,
                 ];
             }
@@ -1438,7 +1438,7 @@ class Shipment extends Model
                     'in_todo' => true,
                     'color' => 'rose',
                     'badge_class' => 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30',
-                    'date_formatted' => $eta->format('d/m/Y H:i'),
+                    'date_formatted' => $eta->format('d/m/Y'),
                     'detail' => 'HIGH • Lewat ' . $daysPast . ' hari',
                     'is_arrived' => false,
                 ];
@@ -1455,8 +1455,8 @@ class Shipment extends Model
                     'in_todo' => true,
                     'color' => 'rose',
                     'badge_class' => 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/35',
-                    'date_formatted' => $eta->format('d/m/Y H:i'),
-                    'detail' => 'HIGH • H-1 Besok (' . $eta->format('d M Y, H:i') . ')',
+                    'date_formatted' => $eta->format('d/m/Y'),
+                    'detail' => 'HIGH • H-1 Besok (' . $eta->format('d/m/Y') . ')',
                     'is_arrived' => false,
                 ];
             }
@@ -1471,8 +1471,8 @@ class Shipment extends Model
                 'in_todo' => false,
                 'color' => 'amber',
                 'badge_class' => 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/35',
-                'date_formatted' => $eta->format('d/m/Y H:i'),
-                'detail' => 'MEDIUM • H-' . $daysRemaining . ' (' . $eta->format('d M Y') . ')',
+                'date_formatted' => $eta->format('d/m/Y'),
+                'detail' => 'MEDIUM • H-' . $daysRemaining . ' (' . $eta->format('d/m/Y') . ')',
                 'is_arrived' => false,
             ];
         }

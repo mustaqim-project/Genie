@@ -173,7 +173,7 @@
                                                 <option value="{{ $acc->id }}">{{ $acc->name }}</option>
                                             @endforeach
                                         </select>
-                                        <input type="file" name="proof_file" aria-label="Unggah bukti bayar" class="text-[11px] w-32 text-slate-600 dark:text-slate-300">
+                                        <input type="file" name="proof_file" accept=".pdf,.jpg,.jpeg,.png" {{ empty($exp->payment_proof_path) ? 'required' : '' }} title="Wajib upload bukti bayar" aria-label="Unggah bukti bayar" class="text-[11px] w-36 text-slate-600 dark:text-slate-300">
                                         <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-[#0284c7] text-white text-[11px] font-bold cursor-pointer">Bayar &amp; Upload Bukti</button>
                                     </form>
                                 @endif
@@ -229,7 +229,7 @@
                         </div>
                         @if($dp->status !== 'PAID')
                             @canany(['finance.manage', 'finance.pay', 'finance.ap_approve'])
-                            <form action="{{ route('finance.do-payments.pay', $dp->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-1.5">
+                            <form action="{{ route('finance.do-payments.pay', $dp->id) }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-1.5">
                                 @csrf
                                 @if($dp->payment_option === 'FINANCE_PAY')
                                     <select name="account_id" aria-label="Pilih rekening pembayaran DO" class="h-8 px-2 rounded-lg border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[11px]">
@@ -238,6 +238,7 @@
                                         @endforeach
                                     </select>
                                 @endif
+                                <input type="file" name="proof_file" accept=".pdf,.jpg,.jpeg,.png" {{ empty($dp->proof_file_path) ? 'required' : '' }} title="Wajib upload bukti bayar DO" aria-label="Unggah bukti bayar DO" class="text-[11px] w-36 text-slate-600 dark:text-slate-300">
                                 <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Verifikasi &amp; Paid</button>
                             </form>
                             @endcanany

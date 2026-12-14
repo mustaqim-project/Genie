@@ -43,6 +43,41 @@ class TodoController extends Controller implements HasMiddleware
             $query->where('status', $request->status);
         }
 
+        // Filter pemisahan To-Do DO vs Traffic vs divisi lain agar DO & Traffic tidak tercampur
+        $divisionFilter = strtoupper(trim((string) $request->get('division', '')));
+        if ($divisionFilter === 'DO') {
+            $query->where(function ($q) {
+                $q->where('category', 'DO')
+                    ->orWhere(function ($sub) {
+                        $sub->where('category', 'ETA_ALERT_HIGH')
+                            ->where('title', 'like', '%Tim DO%');
+                    })
+                    ->orWhereHas('checklists', function ($chk) {
+                        $chk->where('item_text', 'like', '%Tim DO:%')
+                            ->orWhere('item_text', 'like', '%Penebusan DO%')
+                            ->orWhere('item_text', 'like', '%Demurrage%')
+                            ->orWhere('item_text', 'like', '%[RUTIN DO]%');
+                    });
+            });
+        } elseif ($divisionFilter === 'TRAFFIC') {
+            $query->where(function ($q) {
+                $q->where('category', 'TRAFFIC')
+                    ->orWhere(function ($sub) {
+                        $sub->where('category', 'ETA_ALERT_HIGH')
+                            ->where('title', 'like', '%Tim Traffic%');
+                    })
+                    ->orWhereHas('checklists', function ($chk) {
+                        $chk->where('item_text', 'like', '%Tim Traffic:%')
+                            ->orWhere('item_text', 'like', '%Traffic Hold%')
+                            ->orWhere('item_text', 'like', '%Dispatch Armada%')
+                            ->orWhere('item_text', 'like', '%[RUTIN TRAFFIC]%')
+                            ->orWhere('item_text', 'like', '%[RUTIN LAPANGAN]%');
+                    });
+            });
+        } elseif (in_array($divisionFilter, ['CUSTOMS', 'FINANCE', 'OPERATIONAL'], true)) {
+            $query->where('category', $divisionFilter);
+        }
+
         // Scope filter: my tasks vs delegated by me vs all (if executive)
         $viewScope = $request->get('scope', 'my_tasks');
         if ($viewScope === 'my_tasks') {
@@ -72,7 +107,7 @@ class TodoController extends Controller implements HasMiddleware
         $users = User::where('is_active', true)->orderBy('name')->get();
         $shipments = Shipment::with('ceisaDocument')->whereNull('closed_at')->orderBy('project_no')->limit(50)->get();
 
-        return view('core.todos.index', compact('todos', 'kanban', 'users', 'shipments', 'viewScope'));
+        return view('core.todos.index', compact('todos', 'kanban', 'users', 'shipments', 'viewScope', 'divisionFilter'));
     }
 
     /**

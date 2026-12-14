@@ -249,8 +249,12 @@ class EnterpriseAuditP0P1RemediationTest extends TestCase
             ->assertSessionHas('success');
         $this->assertSame('APPROVED', $expense->fresh()->status);
 
+        \Illuminate\Support\Facades\Storage::fake('private');
         $this->actingAs($finance)
-            ->post(route('finance.expenses.pay', $expense->id), ['account_id' => $bank->id])
+            ->post(route('finance.expenses.pay', $expense->id), [
+                'account_id' => $bank->id,
+                'proof_file' => \Illuminate\Http\UploadedFile::fake()->create('bukti_expense.pdf', 50, 'application/pdf'),
+            ])
             ->assertSessionHas('success');
         $this->assertSame('PAID', $expense->fresh()->status);
         $this->assertDatabaseHas('journal_entries', ['source_type' => 'EXPENSE_PAYMENT', 'source_id' => $expense->id]);

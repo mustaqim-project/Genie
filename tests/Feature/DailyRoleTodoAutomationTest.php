@@ -312,7 +312,7 @@ class DailyRoleTodoAutomationTest extends TestCase
                         'imo' => 9784128,
                         'name' => 'MV SYNC PAGI',
                         'flag' => 'TW',
-                        'eta' => now()->addDay()->format('m-d H:i'),
+                        'eta' => now()->utc()->addDay()->format('m-d H:i'),
                         'nav_status' => 0,
                         'sog' => 14.2,
                         'seen' => now()->toIso8601String(),

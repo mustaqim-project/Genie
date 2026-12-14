@@ -417,7 +417,8 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         $podPath = null;
 
         if ($request->hasFile('pod_file')) {
-            $podPath = $request->file('pod_file')->store("shipments/{$shipment->shipment_number}/pod", 'private');
+            $safeProjectSlug = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) ($shipment->project_no ?: $shipment->shipment_number ?: $shipment->id)) ?: (string) $shipment->id;
+            $podPath = $request->file('pod_file')->store("shipments/{$safeProjectSlug}/pod", 'private');
         }
 
         $this->workflowService->advanceTraffic($shipment, 'DELIVERED', [
@@ -426,10 +427,19 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
             'delivered_at' => now(),
         ]);
 
-        // Otomatis terbitkan draf Invoice Penagihan Klien (P19) ke Finance
-        $invoice = $this->workflowService->generateClientInvoice($shipment);
+        // Otomatis terbitkan draf Invoice Penagihan Klien (P19) ke Finance bila prasyarat terpenuhi
+        $invoiceNote = '';
+        try {
+            $invoice = $this->workflowService->generateClientInvoice($shipment);
+            $invoiceNote = " Invoice Penagihan Klien [{$invoice->invoice_number}] otomatis terbit di modul Finance.";
+        } catch (\Throwable $e) {
+            Log::warning('Auto-generate invoice saat POD dilewati: ' . $e->getMessage(), [
+                'shipment_id' => $shipment->id,
+            ]);
+            $invoiceNote = ' (Pembuatan invoice otomatis ditunda: ' . $e->getMessage() . ')';
+        }
 
-        return back()->with('success', "Shipment berhasil diserahterimakan (DELIVERED) ke [{$request->receiver_name}]. Invoice Penagihan Klien [{$invoice->invoice_number}] otomatis terbit di modul Finance.");
+        return back()->with('success', "Shipment berhasil diserahterimakan (DELIVERED) ke [{$request->receiver_name}]." . $invoiceNote);
     }
 
     /**
@@ -565,7 +575,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
                     'Konfirmasi kedatangan sarana pengangkut %s (Voy/Flight: %s) sandar/tiba pada %s di %s.',
                     $shipment->nama_kapal ?? '-',
                     $shipment->voyage_no ?? '-',
-                    \Carbon\Carbon::parse($validated['actual_arrival_date'])->format('d/m/Y H:i'),
+                    \Carbon\Carbon::parse($validated['actual_arrival_date'])->format('d/m/Y'),
                     $shipment->tps_location ?? 'Pelabuhan/Bandara'
                 ),
                 'created_at' => now(),
@@ -580,7 +590,7 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
                     'Pembaruan jadwal tracking: %s (Voy/Flight: %s), ETA: %s, Terminal: %s.',
                     $shipment->nama_kapal ?? '-',
                     $shipment->voyage_no ?? '-',
-                    $shipment->eta_date ? $shipment->eta_date->format('d/m/Y H:i') : 'Menunggu jadwal',
+                    $shipment->eta_date ? $shipment->eta_date->format('d/m/Y') : 'Menunggu jadwal',
                     $shipment->tps_location ?? '-'
                 ),
                 'created_at' => now(),

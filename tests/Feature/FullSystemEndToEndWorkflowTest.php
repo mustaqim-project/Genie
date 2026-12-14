@@ -369,10 +369,11 @@ class FullSystemEndToEndWorkflowTest extends TestCase
 
         $doPayReq = DoPaymentRequest::where('shipment_id', $shipment->id)->latest()->firstOrFail();
 
-        // Finance mencairkan pembayaran DO (SoD: actor berbeda dari creator)
+        // Finance mencairkan pembayaran DO (SoD: actor berbeda dari creator) + wajib upload bukti bayar
         $this->assertRedirectSuccess($this->actingAs($this->financeStaff)->post(route('finance.do-payments.pay', $doPayReq->id), [
             'account_id' => $this->bcaAccount->id,
             'paid_date' => now()->toDateString(),
+            'proof_file' => UploadedFile::fake()->create('bukti_bayar_do.pdf', 80, 'application/pdf'),
         ]), 'finance.do-payments.pay');
 
         $this->assertSame('PAID', $doPayReq->fresh()->status);
@@ -420,6 +421,7 @@ class FullSystemEndToEndWorkflowTest extends TestCase
         $this->actingAs($this->financeStaff)->post(route('finance.expenses.pay', $expReq->id), [
             'account_id' => $this->bcaAccount->id,
             'paid_date' => now()->toDateString(),
+            'proof_file' => UploadedFile::fake()->create('bukti_bayar_traffic.pdf', 80, 'application/pdf'),
         ])->assertRedirect()->assertSessionHas('success');
 
         $this->assertSame('PAID', $expReq->fresh()->status);

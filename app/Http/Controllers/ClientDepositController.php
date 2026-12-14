@@ -43,6 +43,27 @@ class ClientDepositController extends Controller implements HasMiddleware
 
         $deposits = $depositsQuery->paginate(15);
         $clients = Client::where('is_active', true)->orderBy('name')->get();
+        $bankAccounts = \App\Models\CashBankAccount::where('is_active', true)->orderBy('name')->get();
+
+        // Fallback mapping rekening kas/bank dari transaksi kas untuk setoran lama yang belum mengisi rekening_tujuan
+        $depositIds = $deposits->pluck('id')->all();
+        $depositAccountMap = [];
+        if (!empty($depositIds)) {
+            $trxRows = \App\Models\CashBankTransaction::with('account')
+                ->where('ref_type', 'CLIENT_DEPOSIT')
+                ->whereIn('ref_id', $depositIds)
+                ->get();
+            foreach ($trxRows as $trx) {
+                if ($trx->account) {
+                    $acc = $trx->account;
+                    $depositAccountMap[(string) $trx->ref_id] = trim(
+                        ($acc->bank ? $acc->bank . ' — ' : '')
+                        . ($acc->account_no ? $acc->account_no . ' ' : '')
+                        . ($acc->name ? '(' . $acc->name . ')' : '')
+                    );
+                }
+            }
+        }
 
         // Rekap KPI Deposit
         $totalSaldoAktif = ClientDeposit::whereIn('status', ['CONFIRMED', 'FUNDS_CLEARED'])->sum('saldo_sisa');
@@ -57,6 +78,8 @@ class ClientDepositController extends Controller implements HasMiddleware
         return view('finance.deposits_index', compact(
             'deposits',
             'clients',
+            'bankAccounts',
+            'depositAccountMap',
             'totalSaldoAktif',
             'totalDepositMasuk',
             'totalDepositTerpakai',
@@ -78,7 +101,7 @@ class ClientDepositController extends Controller implements HasMiddleware
             'metode_pembayaran' => 'required|string|max:50',
             'bank_name' => 'nullable|string|max:100',
             'cash_bank_account_id' => 'nullable|uuid|exists:cash_bank_accounts,id',
-            'rekening_tujuan' => 'nullable|string|max:100',
+            'rekening_tujuan' => 'nullable|string|max:150',
             'nomor_referensi_bank' => 'nullable|string|max:100',
             'status' => 'nullable|in:PENDING,CONFIRMED,FUNDS_CLEARED',
             'catatan' => 'nullable|string|max:500',
@@ -104,6 +127,34 @@ class ClientDepositController extends Controller implements HasMiddleware
 
         try {
             $deposit = DB::transaction(function () use ($validated, $buktiPath, $status) {
+                $account = null;
+                if (!empty($validated['cash_bank_account_id'])) {
+                    $account = \App\Models\CashBankAccount::find($validated['cash_bank_account_id']);
+                }
+                if (!$account && !empty($validated['bank_name'])) {
+                    $bankLower = strtolower((string) $validated['bank_name']);
+                    if (str_contains($bankLower, 'mandiri')) {
+                        $account = \App\Models\CashBankAccount::where('bank', 'like', '%Mandiri%')->first();
+                    } elseif (str_contains($bankLower, 'kas') || str_contains($bankLower, 'tunai')) {
+                        $account = \App\Models\CashBankAccount::where('name', 'like', '%Kas%')->first();
+                    } else {
+                        $account = \App\Models\CashBankAccount::where('bank', 'like', '%BCA%')->first();
+                    }
+                }
+                if (!$account) {
+                    $account = \App\Models\CashBankAccount::where('is_active', true)->first()
+                        ?? \App\Models\CashBankAccount::first();
+                }
+
+                $resolvedRekening = trim((string) ($validated['rekening_tujuan'] ?? ''));
+                if ($resolvedRekening === '' && $account) {
+                    $resolvedRekening = trim(
+                        ($account->bank ? $account->bank . ' — ' : '')
+                        . ($account->account_no ? $account->account_no . ' ' : '')
+                        . ($account->name ? '(' . $account->name . ')' : '')
+                    );
+                }
+
                 $deposit = ClientDeposit::create([
                     'deposit_no' => ClientDeposit::generateDepositNumber(),
                     'client_id' => $validated['client_id'],
@@ -111,8 +162,8 @@ class ClientDepositController extends Controller implements HasMiddleware
                     'nominal' => $validated['nominal'],
                     'saldo_sisa' => $validated['nominal'],
                     'metode_pembayaran' => $validated['metode_pembayaran'],
-                    'bank_name' => $validated['bank_name'] ?? null,
-                    'rekening_tujuan' => $validated['rekening_tujuan'] ?? null,
+                    'bank_name' => $validated['bank_name'] ?? ($account?->bank ?: null),
+                    'rekening_tujuan' => $resolvedRekening !== '' ? $resolvedRekening : null,
                     'nomor_referensi_bank' => $validated['nomor_referensi_bank'] ?? null,
                     'bukti_bayar_path' => $buktiPath,
                     'status' => $status,
@@ -121,24 +172,6 @@ class ClientDepositController extends Controller implements HasMiddleware
                 ]);
 
                 if (in_array($status, ['CONFIRMED', 'FUNDS_CLEARED'], true)) {
-                    $account = null;
-                    if (!empty($validated['cash_bank_account_id'])) {
-                        $account = \App\Models\CashBankAccount::find($validated['cash_bank_account_id']);
-                    }
-                    if (!$account && !empty($validated['bank_name'])) {
-                        $bankLower = strtolower((string) $validated['bank_name']);
-                        if (str_contains($bankLower, 'mandiri')) {
-                            $account = \App\Models\CashBankAccount::where('bank', 'like', '%Mandiri%')->first();
-                        } elseif (str_contains($bankLower, 'kas') || str_contains($bankLower, 'tunai')) {
-                            $account = \App\Models\CashBankAccount::where('name', 'like', '%Kas%')->first();
-                        } else {
-                            $account = \App\Models\CashBankAccount::where('bank', 'like', '%BCA%')->first();
-                        }
-                    }
-                    if (!$account) {
-                        $account = \App\Models\CashBankAccount::first();
-                    }
-
                     if ($account) {
                         \App\Models\CashBankTransaction::create([
                             'account_id' => $account->id,

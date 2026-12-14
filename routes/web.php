@@ -350,6 +350,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/messages/{id}/action', [\App\Http\Controllers\EmailCenterController::class, 'messageAction'])->name('messages.action');
         Route::get('/attachments/{id}/download', [\App\Http\Controllers\EmailCenterController::class, 'downloadAttachment'])->name('attachments.download');
         Route::get('/attachments/{id}/inline', [\App\Http\Controllers\EmailCenterController::class, 'inlineAttachment'])->name('attachments.inline');
+        Route::get('/attachments/{id}/preview', [\App\Http\Controllers\EmailCenterController::class, 'previewAttachment'])->name('attachments.preview');
         Route::post('/accounts/{code}/sync', [\App\Http\Controllers\EmailCenterController::class, 'syncAccount'])->name('accounts.sync');
         Route::post('/accounts/{code}/mark-all-read', [\App\Http\Controllers\EmailCenterController::class, 'markAllRead'])->name('accounts.mark-all-read');
         Route::get('/poll', [\App\Http\Controllers\EmailCenterController::class, 'poll'])->name('poll');
@@ -680,6 +681,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/create', [\App\Http\Controllers\ClientInvoiceController::class, 'create'])->name('create');
         Route::get('/project-expenses/{shipmentId}', [\App\Http\Controllers\ClientInvoiceController::class, 'projectExpenses'])->name('project-expenses');
         Route::post('/store', [\App\Http\Controllers\ClientInvoiceController::class, 'store'])->name('store');
+        Route::post('/batch-pay', [\App\Http\Controllers\ClientInvoiceController::class, 'recordBatchPayment'])->name('batch-pay');
         Route::get('/{id}', [\App\Http\Controllers\ClientInvoiceController::class, 'show'])->name('show');
         Route::get('/{id}/edit', [\App\Http\Controllers\ClientInvoiceController::class, 'edit'])->name('edit');
         Route::put('/{id}', [\App\Http\Controllers\ClientInvoiceController::class, 'update'])->name('update');

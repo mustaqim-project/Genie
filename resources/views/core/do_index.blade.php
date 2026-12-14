@@ -152,8 +152,8 @@
                             'project_no' => (string) ($alertShp->project_no ?? '-'),
                             'bl' => (string) ($alertShp->nomor_bl_awb ?? '-'),
                             'nomor_do' => (string) ($alertShp->nomor_do ?? $alertShp->do_number ?? ''),
-                            'current_expired' => $alertShp->do_expired_at->format('d/m/Y H:i'),
-                            'default_next_expired' => $alertShp->do_expired_at->copy()->addDays(5)->format('Y-m-d\TH:i'),
+                            'current_expired' => $alertShp->do_expired_at->format('d/m/Y'),
+                            'default_next_expired' => $alertShp->do_expired_at->copy()->addDays(5)->format('Y-m-d'),
                             'recipient' => (string) $alertRecipient,
                             'vendor_name' => (string) ($alertShp->shippingVendor?->name ?? 'Pelayaran'),
                             'client_name' => (string) ($alertShp->client?->nama_perusahaan ?? $alertShp->client?->name ?? 'Customer'),
@@ -161,10 +161,10 @@
                                 'id' => (string) $ext->id,
                                 'no' => (int) $ext->extension_no,
                                 'status' => (string) $ext->status,
-                                'requested_expired' => $ext->requested_expired_at ? $ext->requested_expired_at->format('Y-m-d\TH:i') : '',
-                                'requested_display' => $ext->requested_expired_at ? $ext->requested_expired_at->format('d/m/Y H:i') : '-',
-                                'approved_expired' => $ext->approved_expired_at ? $ext->approved_expired_at->format('Y-m-d\TH:i') : '',
-                                'approved_display' => $ext->approved_expired_at ? $ext->approved_expired_at->format('d/m/Y H:i') : '-',
+                                'requested_expired' => $ext->requested_expired_at ? $ext->requested_expired_at->format('Y-m-d') : '',
+                                'requested_display' => $ext->requested_expired_at ? $ext->requested_expired_at->format('d/m/Y') : '-',
+                                'approved_expired' => $ext->approved_expired_at ? $ext->approved_expired_at->format('Y-m-d') : '',
+                                'approved_display' => $ext->approved_expired_at ? $ext->approved_expired_at->format('d/m/Y') : '-',
                                 'reason' => (string) ($ext->reason ?? ''),
                                 'valid_do_uploaded' => !empty($ext->valid_do_file_path),
                             ])->values()->all(),
@@ -181,7 +181,7 @@
                                 </span>
                             </div>
                             <div class="text-[12px] text-slate-600 dark:text-slate-300 truncate">
-                                {{ $alertShp->client?->nama_perusahaan ?? $alertShp->client?->name ?? 'Customer' }} &bull; Valid DO s/d <strong class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">{{ $alertShp->do_expired_at->format('d/m/Y H:i') }}</strong>
+                                {{ $alertShp->client?->nama_perusahaan ?? $alertShp->client?->name ?? 'Customer' }} &bull; Valid DO s/d <strong class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">{{ $alertShp->do_expired_at->format('d/m/Y') }}</strong>
                             </div>
                         </div>
                         <button type="button"
@@ -443,11 +443,11 @@
                     @forelse($shipments as $shp)
                         @php
                             $defaultRecipient = $shp->do_email_recipient ?? $shp->shippingVendor?->pic_email ?? $shp->shippingVendor?->email ?? '';
-                            $etaInputVal = $shp->eta_date ? $shp->eta_date->format('Y-m-d\TH:i') : now()->addDays(2)->format('Y-m-d\TH:i');
+                            $etaInputVal = $shp->eta_date ? $shp->eta_date->format('Y-m-d') : now()->addDays(2)->format('Y-m-d');
                             $isSpjm = (bool) $shp->spjm_received || strtoupper((string) $shp->customs_channel) === 'MERAH';
                             $vesselLabel = trim(($shp->nama_kapal ?? '') . ($shp->voyage_no ? ' / ' . $shp->voyage_no : '')) ?: ($shp->vessel_name ?? '-');
                             $doScheduleLabel = $shp->eta_date
-                                ? ('ETA ' . $shp->eta_date->format('d/m/Y H:i'))
+                                ? ('ETA ' . $shp->eta_date->format('d/m/Y'))
                                 : ($shp->etd_date ? ('ETD ' . $shp->etd_date->format('d/m/Y')) : 'ETA TBA');
                             $doEmailPayload = [
                                 'id' => (string) $shp->id,
@@ -455,7 +455,7 @@
                                 'recipient' => (string) $defaultRecipient,
                                 'bl' => (string) ($shp->nomor_bl_awb ?? ''),
                                 'eta' => (string) $etaInputVal,
-                                'eta_display' => $shp->eta_date ? $shp->eta_date->format('d/m/Y H:i') : ($shp->etd_date ? ('ETD ' . $shp->etd_date->format('d/m/Y')) : '-'),
+                                'eta_display' => $shp->eta_date ? $shp->eta_date->format('d/m/Y') : ($shp->etd_date ? ('ETD ' . $shp->etd_date->format('d/m/Y')) : '-'),
                                 'vendor_name' => (string) ($shp->shippingVendor?->name ?? 'Pelayaran'),
                                 'vessel' => (string) $vesselLabel,
                                 'container' => (string) ($shp->nomor_kontainer ?? '-'),
@@ -467,10 +467,10 @@
                                 'id' => (string) $ext->id,
                                 'no' => (int) $ext->extension_no,
                                 'status' => (string) $ext->status,
-                                'requested_expired' => $ext->requested_expired_at ? $ext->requested_expired_at->format('Y-m-d\TH:i') : '',
-                                'requested_display' => $ext->requested_expired_at ? $ext->requested_expired_at->format('d/m/Y H:i') : '-',
-                                'approved_expired' => $ext->approved_expired_at ? $ext->approved_expired_at->format('Y-m-d\TH:i') : '',
-                                'approved_display' => $ext->approved_expired_at ? $ext->approved_expired_at->format('d/m/Y H:i') : '-',
+                                'requested_expired' => $ext->requested_expired_at ? $ext->requested_expired_at->format('Y-m-d') : '',
+                                'requested_display' => $ext->requested_expired_at ? $ext->requested_expired_at->format('d/m/Y') : '-',
+                                'approved_expired' => $ext->approved_expired_at ? $ext->approved_expired_at->format('Y-m-d') : '',
+                                'approved_display' => $ext->approved_expired_at ? $ext->approved_expired_at->format('d/m/Y') : '-',
                                 'reason' => (string) ($ext->reason ?? ''),
                                 'valid_do_uploaded' => !empty($ext->valid_do_file_path),
                             ])->values()->all();
@@ -481,7 +481,7 @@
                                 'vendor_name' => (string) ($shp->shippingVendor?->name ?? ''),
                                 'client_name' => (string) ($shp->client?->nama_perusahaan ?? $shp->client?->name ?? 'Customer'),
                                 'client_email' => (string) ($shp->client?->email ?? ''),
-                                'do_expired_input' => $shp->do_expired_at ? $shp->do_expired_at->format('Y-m-d\TH:i') : '',
+                                'do_expired_input' => $shp->do_expired_at ? $shp->do_expired_at->format('Y-m-d') : '',
                                 'do_docs' => $shp->doDocuments->filter(fn ($d) => in_array($d->doc_category, ['INVOICE_DO', 'EXTENSION_INVOICE', null, ''], true))->map(fn ($d) => [
                                     'id' => (string) $d->id,
                                     'label' => trim(($d->doc_category ? '[' . $d->doc_category . '] ' : '') . $d->title),
@@ -495,8 +495,8 @@
                                 'project_no' => (string) ($shp->project_no ?? '-'),
                                 'bl' => (string) ($shp->nomor_bl_awb ?? '-'),
                                 'nomor_do' => (string) ($shp->nomor_do ?? $shp->do_number ?? ''),
-                                'current_expired' => $shp->do_expired_at ? $shp->do_expired_at->format('d/m/Y H:i') : 'Belum diset',
-                                'default_next_expired' => ($shp->do_expired_at ? $shp->do_expired_at->copy()->addDays(5) : now()->addDays(7))->format('Y-m-d\TH:i'),
+                                'current_expired' => $shp->do_expired_at ? $shp->do_expired_at->format('d/m/Y') : 'Belum diset',
+                                'default_next_expired' => ($shp->do_expired_at ? $shp->do_expired_at->copy()->addDays(5) : now()->addDays(7))->format('Y-m-d'),
                                 'recipient' => (string) $defaultRecipient,
                                 'vendor_name' => (string) ($shp->shippingVendor?->name ?? 'Pelayaran'),
                                 'client_name' => (string) ($shp->client?->nama_perusahaan ?? $shp->client?->name ?? 'Customer'),
@@ -516,8 +516,8 @@
                                 'id' => (string) $shp->id,
                                 'project_no' => (string) ($shp->project_no ?? '-'),
                                 'nomor_do' => (string) ($shp->nomor_do ?? $shp->do_number ?? ''),
-                                'do_requested_at' => $shp->do_requested_at ? $shp->do_requested_at->format('Y-m-d\TH:i') : '',
-                                'do_expired_at' => $shp->do_expired_at ? $shp->do_expired_at->format('Y-m-d\TH:i') : '',
+                                'do_requested_at' => $shp->do_requested_at ? $shp->do_requested_at->format('Y-m-d') : '',
+                                'do_expired_at' => $shp->do_expired_at ? $shp->do_expired_at->format('Y-m-d') : '',
                             ];
                             $doDatesPayload = htmlspecialchars(json_encode($doDatesPayloadArr, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 
@@ -563,17 +563,17 @@
                                 'vessel' => (string) $vesselLabel,
                                 'vendor_name' => (string) ($shp->shippingVendor?->name ?? ($shp->nama_kapal ?? 'Pelayaran')),
                                 'recipient' => (string) $defaultRecipient,
-                                'eta_display' => $shp->eta_date?->format('d/m/Y H:i') ?? ($shp->etd_date ? ('ETD ' . $shp->etd_date->format('d/m/Y')) : 'TBA'),
+                                'eta_display' => $shp->eta_date?->format('d/m/Y') ?? ($shp->etd_date ? ('ETD ' . $shp->etd_date->format('d/m/Y')) : 'TBA'),
                                 'eta_input' => (string) $etaInputVal,
                                 'eta_alert_level' => (string) ($doEtaInfo['alert_level'] ?? ''),
                                 'eta_h_label' => (string) ($doEtaInfo['h_label'] ?? ''),
-                                'todos_url' => route('todos.index'),
+                                'todos_url' => route('todos.index', ['division' => 'DO']),
                                 'is_released' => (bool) $isDoReleased,
                                 'do_status_label' => $doStatusLabel,
                                 'nomor_do' => (string) ($shp->nomor_do ?? $shp->do_number ?? ''),
                                 'is_spjm' => (bool) $isSpjm,
-                                'do_requested_display' => $shp->do_requested_at ? $shp->do_requested_at->format('d/m/Y H:i') : '-',
-                                'do_expired_display' => $shp->do_expired_at ? $shp->do_expired_at->format('d/m/Y H:i') : '',
+                                'do_requested_display' => $shp->do_requested_at ? $shp->do_requested_at->format('d/m/Y') : '-',
+                                'do_expired_display' => $shp->do_expired_at ? $shp->do_expired_at->format('d/m/Y') : '',
                                 'do_expiry_badge' => $doExpiryBadge,
                                 'do_expiry_tone' => $doExpiryTone,
                                 'is_closed' => (bool) $isClosedShipment,
@@ -594,6 +594,15 @@
                                     'amount_formatted' => 'Rp ' . number_format((float) ($dpr->amount_idr ?? 0), 0, ',', '.'),
                                     'status' => (string) $dpr->status,
                                     'is_extension' => (bool) $dpr->is_extension,
+                                    'invoice_url' => !empty($dpr->invoice_file_path) ? route('finance.do-payments.file', [$dpr->id, 'invoice']) : '',
+                                    'proof_url' => !empty($dpr->proof_file_path) ? route('finance.do-payments.file', [$dpr->id, 'proof']) : '',
+                                ])->values()->all(),
+                                'traffic_expenses' => ($shp->expenseRequests ?? collect())->map(fn ($er) => [
+                                    'request_no' => (string) $er->request_no,
+                                    'category' => (string) ($er->category ?? 'Operasional'),
+                                    'amount_formatted' => 'Rp ' . number_format((float) ($er->amount_idr ?? 0), 0, ',', '.'),
+                                    'status' => (string) $er->status,
+                                    'proof_url' => !empty($er->payment_proof_path) ? route('finance.expenses.file', [$er->id, 'proof']) : '',
                                 ])->values()->all(),
                                 'extensions' => $extensionsSummary,
                                 'pdf_do_request' => route('pdf.do-request', $shp->id),
@@ -684,7 +693,7 @@
                                 @if($shp->do_expired_at)
                                     <div class="mt-0.5 flex items-center gap-1.5 flex-wrap text-[11px] font-mono tabular-nums">
                                         <span class="{{ $isRedDoAlert ? 'text-rose-700 dark:text-rose-400 font-semibold' : ($isYellowDoAlert ? 'text-amber-800 dark:text-amber-300 font-semibold' : 'text-emerald-700 dark:text-emerald-400 font-semibold') }}">
-                                            Valid DO s/d {{ $shp->do_expired_at->format('d/m/Y H:i') }}
+                                            Valid DO s/d {{ $shp->do_expired_at->format('d/m/Y') }}
                                         </span>
                                         @if($doExpiryBadge !== '')
                                             <span class="px-1.5 py-0.5 rounded text-[10.5px] font-semibold {{ $doExpiryTone === 'danger' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' : ($doExpiryTone === 'warning' ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200') }}">
@@ -707,6 +716,10 @@
                                     <i data-lucide="file-text" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                     <span>{{ $doDocsCount }} Berkas DO</span>
                                 </div>
+                                @php
+                                    $latestDoProof = $shp->doPaymentRequests->first(fn ($dpr) => !empty($dpr->proof_file_path));
+                                    $latestTrafficProof = ($shp->expenseRequests ?? collect())->first(fn ($er) => !empty($er->payment_proof_path));
+                                @endphp
                                 @if($latestPayment)
                                     <div class="mt-0.5 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate max-w-[190px]">
                                         {{ $latestPayment->payment_option === 'CLIENT_PAY' ? 'Customer' : 'Finance' }} &middot;
@@ -717,6 +730,20 @@
                                     </div>
                                 @else
                                     <div class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">Belum ada req bayar</div>
+                                @endif
+                                @if($latestDoProof || $latestTrafficProof)
+                                    <div class="mt-1 flex flex-wrap gap-1">
+                                        @if($latestDoProof)
+                                            <a href="{{ route('finance.do-payments.file', [$latestDoProof->id, 'proof']) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 font-mono text-[10.5px] font-semibold hover:underline">
+                                                Bukti DO ↓
+                                            </a>
+                                        @endif
+                                        @if($latestTrafficProof)
+                                            <a href="{{ route('finance.expenses.file', [$latestTrafficProof->id, 'proof']) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-100 text-[#0284c7] dark:bg-sky-950/50 dark:text-sky-300 font-mono text-[10.5px] font-semibold hover:underline">
+                                                Bukti Traffic ↓
+                                            </a>
+                                        @endif
+                                    </div>
                                 @endif
                             </td>
 
@@ -926,12 +953,12 @@
                         </div>
                         <div>
                             <label for="release_do_date" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal DO</label>
-                            <input type="datetime-local" id="release_do_date" name="do_requested_at" value="{{ now()->format('Y-m-d\TH:i') }}"
+                            <input type="date" id="release_do_date" name="do_requested_at" value="{{ now()->format('Y-m-d') }}"
                                    class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
                         </div>
                         <div>
                             <label for="release_do_expired" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Valid DO s/d</label>
-                            <input type="datetime-local" id="release_do_expired" name="do_expired_at"
+                            <input type="date" id="release_do_expired" name="do_expired_at"
                                    class="w-full h-9 px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
                         </div>
                     </div>
@@ -1208,8 +1235,8 @@
                 <form id="form-do-eta" action="" method="POST" class="space-y-5">
                     @csrf
                     <div>
-                        <label for="do_only_eta" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Tanggal &amp; Jam ETA (Manual / Hasil Sync) *</label>
-                        <input type="datetime-local" id="do_only_eta" name="eta_date" required
+                        <label for="do_only_eta" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Tanggal ETA (Manual / Hasil Sync) *</label>
+                        <input type="date" id="do_only_eta" name="eta_date" required
                                class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                     </div>
                     <div>
@@ -1275,7 +1302,7 @@
                 </div>
                 <div id="do_docs_expired_wrap" class="hidden rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 p-4">
                     <label for="do_docs_expired_at" class="block font-semibold mb-1.5 text-[12px] text-amber-900 dark:text-amber-200">Tanggal Valid / Expired DO *</label>
-                    <input type="datetime-local" id="do_docs_expired_at" name="do_expired_at"
+                    <input type="date" id="do_docs_expired_at" name="do_expired_at"
                            class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[12px] tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                     <p class="text-[11px] text-amber-800/90 dark:text-amber-300/90 mt-1.5">Wajib dicantumkan agar sistem menampilkan alert masa berlaku Valid DO di dashboard Tim DO.</p>
                 </div>
@@ -1455,7 +1482,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label for="do_ext_requested_at" class="block font-semibold mb-1.5 text-[12px] text-slate-800 dark:text-slate-200">Tanggal Expired Baru Dimohonkan *</label>
-                            <input type="datetime-local" id="do_ext_requested_at" name="requested_expired_at" required
+                            <input type="date" id="do_ext_requested_at" name="requested_expired_at" required
                                    class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                         </div>
                         <div>
@@ -1540,12 +1567,12 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label for="do_dates_release" class="block text-[12px] font-semibold text-slate-800 dark:text-slate-200 mb-1">Tanggal DO / Request DO</label>
-                    <input type="datetime-local" id="do_dates_release" name="do_requested_at"
+                    <input type="date" id="do_dates_release" name="do_requested_at"
                            class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
                 </div>
                 <div>
                     <label for="do_dates_expired" class="block text-[12px] font-semibold text-slate-800 dark:text-slate-200 mb-1">Tanggal Valid / Expired DO</label>
-                    <input type="datetime-local" id="do_dates_expired" name="do_expired_at"
+                    <input type="date" id="do_dates_expired" name="do_expired_at"
                            class="w-full min-h-[40px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-mono text-xs">
                 </div>
             </div>
@@ -1659,6 +1686,12 @@
                     <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Riwayat Perpanjangan DO</h4>
                     <div id="do_detail_extensions_list" class="space-y-2"></div>
                 </div>
+            </div>
+
+            {{-- Section 5: Pembayaran Biaya Traffic & Operasional --}}
+            <div class="space-y-2">
+                <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Bukti Pembayaran Biaya Traffic &amp; Operasional</h4>
+                <div id="do_detail_traffic_expenses_list" class="space-y-2"></div>
             </div>
         </div>
 
@@ -2404,7 +2437,7 @@ function openDoExtensionModalWithPayload(p) {
                 editForm.appendChild(editCsrf);
 
                 const editExpIn = document.createElement('input');
-                editExpIn.type = 'datetime-local';
+                editExpIn.type = 'date';
                 editExpIn.name = ext.status === 'EXTENDED' ? 'approved_expired_at' : 'requested_expired_at';
                 editExpIn.value = ext.status === 'EXTENDED'
                     ? (ext.approved_expired || ext.requested_expired || '')
@@ -2458,7 +2491,7 @@ function openDoExtensionModalWithPayload(p) {
                     compForm.appendChild(csrfIn);
 
                     const expInput = document.createElement('input');
-                    expInput.type = 'datetime-local';
+                    expInput.type = 'date';
                     expInput.name = 'approved_expired_at';
                     expInput.required = true;
                     expInput.value = ext.requested_expired || '';
@@ -2753,16 +2786,76 @@ function openDoDetailModal(d) {
         } else {
             payments.forEach((pay) => {
                 const row = document.createElement('div');
-                row.className = 'rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] px-3 py-2 flex items-center justify-between gap-2 text-[11.5px] font-mono';
+                row.className = 'rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-mono';
                 const left = document.createElement('div');
                 left.className = 'min-w-0 truncate text-slate-700 dark:text-slate-200';
                 left.textContent = `${pay.is_extension ? '[Extend] ' : ''}${pay.request_no} (${pay.option_label}) · ${pay.amount_formatted}`;
-                const right = document.createElement('span');
-                right.className = 'font-bold text-slate-900 dark:text-white shrink-0';
-                right.textContent = pay.status;
+                const right = document.createElement('div');
+                right.className = 'flex items-center gap-1.5 shrink-0';
+                const statusBadge = document.createElement('span');
+                statusBadge.className = 'font-bold text-slate-900 dark:text-white';
+                statusBadge.textContent = pay.status;
+                right.appendChild(statusBadge);
+                if (pay.invoice_url) {
+                    const invLink = document.createElement('a');
+                    invLink.href = pay.invoice_url;
+                    invLink.target = '_blank';
+                    invLink.rel = 'noopener noreferrer';
+                    invLink.className = 'px-1.5 py-0.5 rounded bg-sky-100 text-[#0284c7] dark:bg-sky-950/50 dark:text-sky-300 hover:underline';
+                    invLink.textContent = 'Invoice';
+                    right.appendChild(invLink);
+                }
+                if (pay.proof_url) {
+                    const proofLink = document.createElement('a');
+                    proofLink.href = pay.proof_url;
+                    proofLink.target = '_blank';
+                    proofLink.rel = 'noopener noreferrer';
+                    proofLink.className = 'px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 hover:underline';
+                    proofLink.textContent = 'Bukti Bayar ↓';
+                    right.appendChild(proofLink);
+                }
                 row.appendChild(left);
                 row.appendChild(right);
                 payList.appendChild(row);
+            });
+        }
+    }
+
+    // Traffic Expenses Proofs on DO
+    const trfExpList = document.getElementById('do_detail_traffic_expenses_list');
+    if (trfExpList) {
+        trfExpList.replaceChildren();
+        const tExps = Array.isArray(d.traffic_expenses) ? d.traffic_expenses : [];
+        if (tExps.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'text-[12px] text-slate-400 dark:text-slate-500';
+            empty.textContent = 'Belum ada pengajuan pembayaran biaya Traffic.';
+            trfExpList.appendChild(empty);
+        } else {
+            tExps.forEach((exp) => {
+                const row = document.createElement('div');
+                row.className = 'rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-black/[0.05] dark:border-white/[0.06] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-mono';
+                const left = document.createElement('div');
+                left.className = 'min-w-0 truncate text-slate-700 dark:text-slate-200';
+                left.textContent = `${exp.request_no} (${exp.category}) · ${exp.amount_formatted}`;
+                const right = document.createElement('div');
+                right.className = 'flex items-center gap-1.5 shrink-0';
+                const badge = document.createElement('span');
+                badge.className = 'font-bold text-slate-900 dark:text-white';
+                badge.textContent = exp.status;
+                right.appendChild(badge);
+                if (exp.proof_url) {
+                    const proofLink = document.createElement('a');
+                    proofLink.href = exp.proof_url;
+                    proofLink.target = '_blank';
+                    proofLink.rel = 'noopener noreferrer';
+                    proofLink.className = 'px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 hover:underline';
+                    proofLink.textContent = 'Bukti Bayar Traffic ↓';
+                    right.appendChild(proofLink);
+                }
+                row.appendChild(left);
+                row.appendChild(right);
+                trfExpList.appendChild(row);
             });
         }
     }

@@ -4,8 +4,50 @@
 
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12"
-     x-data="{ ...coocaTableSort(), showSendMailModal: false, mailTarget: { id: '', no: '', client: '', email: '', total: '', previewUrl: '', sendUrl: '' } }"
-     @keydown.escape.window="showSendMailModal = false">
+     x-data="{
+        ...coocaTableSort(),
+        showSendMailModal: false,
+        mailTarget: { id: '', no: '', client: '', email: '', total: '', previewUrl: '', sendUrl: '' },
+        showBatchPayModal: false,
+        payableInvoices: @js($payableInvoices ?? []),
+        batchClientId: '{{ $batchPayableClients->first()['id'] ?? '' }}',
+        selectedInvoiceIds: [],
+        batchAmount: 0,
+        get clientPayableInvoices() {
+            if (!this.batchClientId) return [];
+            return this.payableInvoices.filter(inv => String(inv.client_id) === String(this.batchClientId));
+        },
+        get selectedTotal() {
+            const set = new Set(this.selectedInvoiceIds.map(String));
+            return this.clientPayableInvoices
+                .filter(inv => set.has(String(inv.id)))
+                .reduce((acc, inv) => acc + Number(inv.sisa_tagihan_idr || 0), 0);
+        },
+        get overpaymentAmount() {
+            const amt = Number(this.batchAmount || 0);
+            const diff = amt - this.selectedTotal;
+            return (this.selectedInvoiceIds.length > 0 && diff > 0.01) ? diff : 0;
+        },
+        onBatchClientChange() {
+            this.selectedInvoiceIds = [];
+            this.batchAmount = 0;
+        },
+        toggleAllClientInvoices(checked) {
+            this.selectedInvoiceIds = checked ? this.clientPayableInvoices.map(i => String(i.id)) : [];
+            if (checked && this.selectedTotal > 0) {
+                this.batchAmount = Math.round(this.selectedTotal);
+            }
+        },
+        syncAmountToSelected() {
+            if (this.selectedTotal > 0) {
+                this.batchAmount = Math.round(this.selectedTotal);
+            }
+        },
+        formatIdr(val) {
+            return 'Rp ' + Math.round(Number(val || 0)).toLocaleString('id-ID');
+        }
+     }"
+     @keydown.escape.window="showSendMailModal = false; showBatchPayModal = false">
 
     <x-module-header
         title="Accounts Receivable (AR)"
@@ -37,6 +79,14 @@
                 </a>
                 @endcanany
             </x-action-menu>
+            @endcanany
+            @canany(['finance.manage', 'finance.pay'])
+            <button type="button"
+                    @click="showBatchPayModal = true"
+                    class="btn-apple-gray !h-9 !px-3.5 !text-xs border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/10">
+                <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+                <span>Bayar Multi-Invoice</span>
+            </button>
             @endcanany
             @can('create', \App\Models\ClientInvoice::class)
             <a href="{{ route('finance.invoices.create') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
@@ -234,17 +284,28 @@
                                             <span>Edit Draft</span>
                                         </a>
                                         @endcan
-                                    @elseif($inv->status !== 'PAID' && $inv->status !== 'VOID')
-                                        @canany(['finance.manage', 'finance.pay'])
-                                        <form action="{{ route('finance.invoices.pay', $inv->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Tandai invoice {{ $inv->invoice_number ?? $inv->invoice_no }} sebagai lunas?', { isDanger: false, confirmText: 'Ya, Tandai Lunas', icon: 'question' })">
-                                            @csrf
-                                            <input type="hidden" name="payment_date" value="{{ now()->format('Y-m-d') }}">
-                                            <input type="hidden" name="payment_method" value="Bank Transfer BCA">
-                                            <button type="submit" class="btn-apple-filled !h-8 !px-2.5 !text-[11px] cursor-pointer">
-                                                Tandai Lunas
-                                            </button>
-                                        </form>
-                                        @endcanany
+                                    @else
+                                        @if($inv->isEditableBeforePayment())
+                                            @can('update', $inv)
+                                            <a href="{{ route('finance.invoices.edit', $inv->id) }}"
+                                               class="btn-apple-tinted !h-8 !px-2.5 !text-[11px] inline-flex items-center gap-1">
+                                                <i data-lucide="pencil" class="w-3 h-3 shrink-0"></i>
+                                                <span>Edit</span>
+                                            </a>
+                                            @endcan
+                                        @endif
+                                        @if($inv->status !== 'PAID' && $inv->status !== 'VOID')
+                                            @canany(['finance.manage', 'finance.pay'])
+                                            <form action="{{ route('finance.invoices.pay', $inv->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Tandai invoice {{ $inv->invoice_number ?? $inv->invoice_no }} sebagai lunas?', { isDanger: false, confirmText: 'Ya, Tandai Lunas', icon: 'question' })">
+                                                @csrf
+                                                <input type="hidden" name="payment_date" value="{{ now()->format('Y-m-d') }}">
+                                                <input type="hidden" name="payment_method" value="Bank Transfer BCA">
+                                                <button type="submit" class="btn-apple-filled !h-8 !px-2.5 !text-[11px] cursor-pointer">
+                                                    Tandai Lunas
+                                                </button>
+                                            </form>
+                                            @endcanany
+                                        @endif
                                     @endif
 
                                     <x-action-menu :width="235" title="Opsi Invoice">
@@ -445,6 +506,172 @@
             </form>
         </div>
     </div>
+
+    {{-- Modal Pembayaran Multi-Invoice (1 Transfer Banyak Invoice + Auto Kelebihan Bayar Jadi Deposit) --}}
+    @canany(['finance.manage', 'finance.pay'])
+    <div x-show="showBatchPayModal"
+         x-transition.opacity
+         x-cloak
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="batch-pay-modal-title"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div @click.away="showBatchPayModal = false"
+             class="bg-white dark:bg-[#1C1C1E] rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-slate-200 dark:border-white/10 overflow-hidden text-xs">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02]">
+                <div>
+                    <h3 id="batch-pay-modal-title" class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Pembayaran Gabungan Multi-Invoice</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Lunasi beberapa invoice sekaligus dari 1 mutasi transfer bank. Kelebihan bayar otomatis tercatat menjadi Deposit Klien.
+                    </p>
+                </div>
+                <button type="button" @click="showBatchPayModal = false" class="btn-apple-gray !p-2 rounded-full" aria-label="Tutup modal">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form action="{{ route('finance.invoices.batch-pay') }}" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 overflow-hidden">
+                @csrf
+                <div class="p-6 space-y-4 overflow-y-auto flex-1">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="batch_client_id" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pilih Klien *</label>
+                            <select name="client_id" id="batch_client_id" x-model="batchClientId" @change="onBatchClientChange()" required
+                                    class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs font-medium">
+                                <option value="">-- Pilih Klien --</option>
+                                @foreach($batchPayableClients ?? collect() as $bc)
+                                    <option value="{{ $bc['id'] }}">
+                                        {{ $bc['name'] }} ({{ $bc['count'] }} inv &bull; Rp {{ number_format($bc['total_sisa'], 0, ',', '.') }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="batch_account_id" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Rekening Bank Tujuan *</label>
+                            <select name="account_id" id="batch_account_id" required
+                                    class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs font-medium">
+                                @foreach($bankAccounts ?? collect() as $acc)
+                                    <option value="{{ $acc->id }}">{{ $acc->name }} ({{ $acc->bank }} - {{ $acc->account_no }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-semibold text-slate-700 dark:text-slate-300">
+                                Daftar Invoice Belum Lunas (<span x-text="clientPayableInvoices.length"></span>)
+                            </span>
+                            <div class="flex items-center gap-2" x-show="clientPayableInvoices.length > 0">
+                                <button type="button" @click="toggleAllClientInvoices(true)" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">Pilih Semua</button>
+                                <span class="text-slate-300 dark:text-slate-600">|</span>
+                                <button type="button" @click="toggleAllClientInvoices(false)" class="text-[11px] font-semibold text-slate-500 hover:underline">Reset</button>
+                            </div>
+                        </div>
+
+                        <div class="border border-slate-200 dark:border-white/10 rounded-xl divide-y divide-slate-100 dark:divide-white/5 max-h-48 overflow-y-auto bg-slate-50/50 dark:bg-white/[0.02]">
+                            <template x-if="clientPayableInvoices.length === 0">
+                                <div class="p-4 text-center text-slate-400 text-xs">
+                                    Tidak ada invoice belum lunas untuk klien ini.
+                                </div>
+                            </template>
+                            <template x-for="inv in clientPayableInvoices" :key="inv.id">
+                                <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-white/5 transition-colors">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <input type="checkbox" name="invoice_ids[]" :value="inv.id" x-model="selectedInvoiceIds"
+                                               class="rounded border-slate-300 dark:border-white/20 text-emerald-600 focus:ring-emerald-500">
+                                        <div class="min-w-0">
+                                            <div class="font-mono font-bold text-slate-900 dark:text-white truncate" x-text="inv.invoice_no"></div>
+                                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                                <span x-text="inv.project_no"></span> &bull; <span x-text="inv.tanggal"></span> &bull; <span x-text="inv.status"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div class="font-mono font-bold text-slate-900 dark:text-white tabular-nums" x-text="formatIdr(inv.sisa_tagihan_idr)"></div>
+                                        <div class="text-[10px] text-slate-400 uppercase" x-text="inv.invoice_type"></div>
+                                    </div>
+                                </label>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="batch_payment_date" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tanggal Transfer Masuk *</label>
+                            <input type="date" name="payment_date" id="batch_payment_date" value="{{ date('Y-m-d') }}" required
+                                   class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="batch_amount" class="font-semibold text-slate-700 dark:text-slate-300">Total Transfer Diterima (IDR) *</label>
+                                <button type="button" x-show="selectedTotal > 0" @click="syncAmountToSelected()"
+                                        class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+                                    Isi Sesuai Tagihan
+                                </button>
+                            </div>
+                            <input type="number" step="any" min="1" name="amount" id="batch_amount" x-model="batchAmount" required
+                                   class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs font-mono font-bold">
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] space-y-1.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-500 dark:text-slate-400">Total Sisa Invoice Terpilih (<span x-text="selectedInvoiceIds.length"></span>)</span>
+                            <span class="font-mono font-bold text-slate-900 dark:text-white tabular-nums" x-text="formatIdr(selectedTotal)"></span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-500 dark:text-slate-400">Nominal Transfer Masuk</span>
+                            <span class="font-mono font-bold text-slate-900 dark:text-white tabular-nums" x-text="formatIdr(batchAmount)"></span>
+                        </div>
+                        <template x-if="overpaymentAmount > 0">
+                            <div class="pt-1.5 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
+                                <span>Kelebihan Bayar &rarr; Deposit Klien (CONFIRMED)</span>
+                                <span class="font-mono font-bold tabular-nums" x-text="formatIdr(overpaymentAmount)"></span>
+                            </div>
+                        </template>
+                        <template x-if="selectedInvoiceIds.length > 0 && Number(batchAmount || 0) > 0 && Number(batchAmount || 0) < selectedTotal">
+                            <div class="pt-1.5 border-t border-slate-200/70 dark:border-white/10 text-[11px] text-amber-700 dark:text-amber-400">
+                                Nominal lebih kecil dari total tagihan; dialokasikan berurutan dari invoice terlama.
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="batch_reference_no" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor Referensi Bank</label>
+                            <input type="text" name="reference_no" id="batch_reference_no" placeholder="Contoh: TRF-BCA-20261214"
+                                   class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs font-mono">
+                        </div>
+                        <div>
+                            <label for="batch_payment_proof" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Bukti Transfer (PDF/Gambar)</label>
+                            <input type="file" name="payment_proof" id="batch_payment_proof" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px] py-1.5">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="batch_notes" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Catatan (Opsional)</label>
+                        <input type="text" name="notes" id="batch_notes" placeholder="Contoh: Pelunasan 3 invoice + titipan deposit"
+                               class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs">
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 bg-slate-50 dark:bg-[#252528] border-t border-slate-100 dark:border-white/10 flex items-center justify-end gap-3">
+                    <button type="button" @click="showBatchPayModal = false" class="btn-apple-gray">Batal</button>
+                    <button type="submit"
+                            :disabled="!batchClientId || selectedInvoiceIds.length === 0 || Number(batchAmount || 0) <= 0"
+                            class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Catat Pembayaran Multi-Invoice</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endcanany
 
 </div>
 @endsection

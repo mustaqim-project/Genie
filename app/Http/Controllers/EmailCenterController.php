@@ -194,7 +194,8 @@ class EmailCenterController extends Controller implements HasMiddleware
             'email_header' => 'nullable|string|max:5000',
             'body_html' => 'nullable|string',
             'body_text' => 'nullable|string',
-            'email_footer' => 'nullable|string|max:5000',
+            'email_footer' => 'nullable|string|max:500000',
+            'signature_image' => 'nullable|image|mimes:png,jpg,jpeg,webp,gif|max:2048',
             'template_id' => 'nullable|uuid|exists:document_templates,id',
             'append_signature' => 'nullable|boolean',
             'is_draft' => 'nullable|boolean',
@@ -208,6 +209,10 @@ class EmailCenterController extends Controller implements HasMiddleware
         $account = EmailAccount::findOrFail($validated['account_id']);
         $this->accountService->authorizeAccount($request->user(), $account);
 
+        $signatureImageHtml = $request->hasFile('signature_image')
+            ? $this->buildSignatureImageHtmlFromUpload($request->file('signature_image'))
+            : '';
+
         try {
             $msg = $this->centerService->compose($request->user(), $account, [
                 'to' => $validated['to'] ?? '',
@@ -218,6 +223,7 @@ class EmailCenterController extends Controller implements HasMiddleware
                 'body_html' => $validated['body_html'] ?? '',
                 'body_text' => $validated['body_text'] ?? '',
                 'email_footer' => $validated['email_footer'] ?? '',
+                'signature_image_html' => $signatureImageHtml,
                 'template_id' => $validated['template_id'] ?? null,
                 'append_signature' => $request->boolean('append_signature', true),
                 'is_draft' => $request->boolean('is_draft', false),
@@ -320,8 +326,15 @@ class EmailCenterController extends Controller implements HasMiddleware
             'subject' => 'nullable|string|max:500',
             'body_html' => 'required|string',
             'forward_attachments' => 'nullable|boolean',
+            'append_signature' => 'nullable|boolean',
+            'signature_html' => 'nullable|string|max:500000',
+            'signature_image' => 'nullable|image|mimes:png,jpg,jpeg,webp,gif|max:2048',
             'attachments.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,gif,doc,docx,xls,xlsx,csv,txt,zip,rar,ppt,pptx|max:20480',
         ]);
+
+        $signatureImageHtml = $request->hasFile('signature_image')
+            ? $this->buildSignatureImageHtmlFromUpload($request->file('signature_image'))
+            : '';
 
         try {
             $sent = $this->centerService->replyOrForward($request->user(), $original, $validated['mode'], [
@@ -331,6 +344,9 @@ class EmailCenterController extends Controller implements HasMiddleware
                 'subject' => $validated['subject'] ?? '',
                 'body_html' => $validated['body_html'],
                 'forward_attachments' => $request->boolean('forward_attachments', false),
+                'append_signature' => $request->boolean('append_signature', true),
+                'signature_html' => $validated['signature_html'] ?? '',
+                'signature_image_html' => $signatureImageHtml,
             ], $request->file('attachments', []));
 
             return redirect()->route('email-center.index', [
@@ -568,6 +584,270 @@ class EmailCenterController extends Controller implements HasMiddleware
         ]);
     }
 
+    /**
+     * Pratinjau aman lampiran email masuk (Gambar, PDF, Word .docx/.doc, Excel .xlsx/.csv, Text, ZIP).
+     */
+    public function previewAttachment(Request $request, string $id)
+    {
+        $att = EmailAttachment::with('message.account')->findOrFail($id);
+        $this->accountService->authorizeAccount($request->user(), $att->message->account);
+
+        if (!Storage::disk($att->storage_disk)->exists($att->storage_path)) {
+            abort(404, 'Berkas lampiran tidak ditemukan.');
+        }
+
+        $fullPath = Storage::disk($att->storage_disk)->path($att->storage_path);
+        $filename = (string) ($att->filename ?: basename($att->storage_path));
+        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        $mime = strtolower(trim((string) $att->mime_type));
+        $sizeKb = round(((int) ($att->size_bytes ?? @filesize($fullPath))) / 1024, 1);
+
+        $imageMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'];
+        $imageExts = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+        $inlineUrl = route('email-center.attachments.inline', $att->id);
+        $downloadUrl = route('email-center.attachments.download', $att->id);
+
+        if (in_array($mime, $imageMimes, true) || in_array($ext, $imageExts, true)) {
+            return response()->json([
+                'kind' => 'image',
+                'filename' => $filename,
+                'mime_type' => $mime ?: 'image/' . ($ext === 'jpg' ? 'jpeg' : $ext),
+                'size_kb' => $sizeKb,
+                'inline_url' => $inlineUrl,
+                'download_url' => $downloadUrl,
+                'srcdoc' => '',
+            ]);
+        }
+
+        if ($mime === 'application/pdf' || $ext === 'pdf') {
+            return response()->json([
+                'kind' => 'pdf',
+                'filename' => $filename,
+                'mime_type' => 'application/pdf',
+                'size_kb' => $sizeKb,
+                'inline_url' => $inlineUrl,
+                'download_url' => $downloadUrl,
+                'srcdoc' => '',
+            ]);
+        }
+
+        $wrapPreviewHtml = static function (string $title, string $innerHtml): string {
+            return '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><style>'
+                . 'body{margin:0;padding:18px 22px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:13px;line-height:1.6;color:#0f172a;background:#fff;}'
+                . 'h1,h2,h3{margin:0 0 10px;color:#0f172a;} p{margin:0 0 10px;}'
+                . 'table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px;}'
+                . 'th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top;}'
+                . 'th{background:#f1f5f9;font-weight:600;}'
+                . 'pre{white-space:pre-wrap;word-break:break-word;background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:8px;font-size:12px;}'
+                . '.sheet-title{font-weight:700;font-size:13px;color:#0284c7;margin:14px 0 6px;}'
+                . '.muted{color:#64748b;font-size:12px;}'
+                . '</style></head><body>' . $innerHtml . '</body></html>';
+        };
+
+        $kind = 'unsupported';
+        $innerHtml = '';
+
+        try {
+            if ($ext === 'docx' && class_exists(\ZipArchive::class)) {
+                $innerHtml = $this->renderDocxPreviewHtml($fullPath);
+                $kind = 'html';
+            } elseif (in_array($ext, ['xlsx', 'xls', 'csv', 'tsv'], true) && class_exists(\PhpOffice\PhpSpreadsheet\IOFactory::class)) {
+                $innerHtml = $this->renderSpreadsheetPreviewHtml($fullPath, $ext);
+                $kind = 'html';
+            } elseif (in_array($ext, ['txt', 'log', 'md', 'json', 'xml', 'html', 'htm'], true) || str_starts_with($mime, 'text/')) {
+                $raw = @file_get_contents($fullPath, false, null, 0, 262144);
+                $text = is_string($raw) ? mb_convert_encoding($raw, 'UTF-8', 'UTF-8, ISO-8859-1') : '';
+                $innerHtml = '<pre>' . e($text !== '' ? $text : '(File teks kosong)') . '</pre>';
+                $kind = 'html';
+            } elseif ($ext === 'rtf') {
+                $raw = (string) (@file_get_contents($fullPath, false, null, 0, 262144) ?: '');
+                $plain = trim((string) preg_replace(['/\{\\\\[^}]+\}/', '/\\\\[a-z]+\-?\d*\s?/', '/[{}]/'], ['', "\n", ''], $raw));
+                $innerHtml = '<pre>' . e($plain !== '' ? $plain : '(Konten RTF tidak dapat dibaca)') . '</pre>';
+                $kind = 'html';
+            } elseif ($ext === 'doc') {
+                $raw = (string) (@file_get_contents($fullPath, false, null, 0, 524288) ?: '');
+                preg_match_all('/[\x20-\x7E\r\n\t]{6,}/', $raw, $asciiMatches);
+                $chunks = array_values(array_filter($asciiMatches[0] ?? [], static function ($s) {
+                    $t = trim($s);
+                    return $t !== '' && !preg_match('/^(Microsoft|Root Entry|Word\.Document|SummaryInformation|DocumentSummaryInformation|CompObj|1Table)/i', $t);
+                }));
+                $extracted = trim(implode("\n", array_slice($chunks, 0, 250)));
+                $innerHtml = $extracted !== ''
+                    ? '<p class="muted">Pratinjau teks dari dokumen Word (.doc) lama:</p><pre>' . e($extracted) . '</pre>'
+                    : '<p class="muted">Format Word biner (.doc) tidak memiliki blok teks yang dapat diekstrak. Silakan gunakan tombol Unduh Asli untuk membukanya di Microsoft Word / LibreOffice.</p>';
+                $kind = 'html';
+            } elseif ($ext === 'zip' && class_exists(\ZipArchive::class)) {
+                $zip = new \ZipArchive();
+                if ($zip->open($fullPath) === true) {
+                    $items = '';
+                    $max = min($zip->numFiles, 100);
+                    for ($i = 0; $i < $max; $i++) {
+                        $stat = $zip->statIndex($i);
+                        if ($stat) {
+                            $items .= '<tr><td>' . e((string) $stat['name']) . '</td><td>' . e(number_format(((int) ($stat['size'] ?? 0)) / 1024, 1) . ' KB') . '</td></tr>';
+                        }
+                    }
+                    $zip->close();
+                    $innerHtml = '<p class="muted">Daftar isi arsip ZIP (' . $max . ' item ditampilkan):</p>'
+                        . '<table><thead><tr><th>Nama File</th><th>Ukuran</th></tr></thead><tbody>' . $items . '</tbody></table>';
+                    $kind = 'html';
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Attachment preview failed', ['attachment_id' => $att->id, 'error' => $e->getMessage()]);
+            $innerHtml = '<p class="muted">Gagal merender pratinjau dokumen (' . e($e->getMessage()) . '). Gunakan tombol Unduh Asli di atas.</p>';
+            $kind = 'html';
+        }
+
+        return response()->json([
+            'kind' => $kind,
+            'filename' => $filename,
+            'mime_type' => $mime ?: 'application/octet-stream',
+            'size_kb' => $sizeKb,
+            'inline_url' => $inlineUrl,
+            'download_url' => $downloadUrl,
+            'srcdoc' => $innerHtml !== '' ? $wrapPreviewHtml($filename, $innerHtml) : '',
+        ]);
+    }
+
+    protected function renderDocxPreviewHtml(string $fullPath): string
+    {
+        $zip = new \ZipArchive();
+        if ($zip->open($fullPath) !== true) {
+            return '<p class="muted">Berkas Word (.docx) tidak dapat dibuka.</p>';
+        }
+
+        $xmlContent = $zip->getFromName('word/document.xml');
+        $zip->close();
+
+        if (!is_string($xmlContent) || trim($xmlContent) === '') {
+            return '<p class="muted">Isi dokumen Word (.docx) kosong atau rusak.</p>';
+        }
+
+        if (preg_match('/<!(?:DOCTYPE|ENTITY)/i', $xmlContent)) {
+            return '<p class="muted">Dokumen XML ditolak oleh kebijakan keamanan.</p>';
+        }
+
+        $dom = new \DOMDocument();
+        $prev = libxml_use_internal_errors(true);
+        $loaded = @$dom->loadXML($xmlContent, LIBXML_NONET | LIBXML_NOERROR);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+
+        if (!$loaded || !$dom->documentElement) {
+            return '<p class="muted">Struktur XML Word (.docx) tidak valid.</p>';
+        }
+
+        $xpath = new \DOMXPath($dom);
+        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+        $body = $xpath->query('//w:body')->item(0);
+        if (!$body) {
+            return '<p class="muted">Body dokumen Word tidak ditemukan.</p>';
+        }
+
+        $extractRuns = static function (\DOMNode $pNode) use ($xpath): string {
+            $buf = '';
+            foreach ($xpath->query('.//w:r', $pNode) as $run) {
+                $txt = '';
+                foreach ($xpath->query('.//w:t|.//w:tab|.//w:br', $run) as $leaf) {
+                    if ($leaf->localName === 'tab') {
+                        $txt .= '    ';
+                    } elseif ($leaf->localName === 'br') {
+                        $txt .= "\n";
+                    } else {
+                        $txt .= $leaf->textContent;
+                    }
+                }
+                if ($txt === '') {
+                    continue;
+                }
+                $escaped = nl2br(e($txt));
+                $isBold = $xpath->query('./w:rPr/w:b[not(@w:val="0" or @w:val="false")]', $run)->length > 0;
+                $isItalic = $xpath->query('./w:rPr/w:i[not(@w:val="0" or @w:val="false")]', $run)->length > 0;
+                if ($isBold) {
+                    $escaped = '<strong>' . $escaped . '</strong>';
+                }
+                if ($isItalic) {
+                    $escaped = '<em>' . $escaped . '</em>';
+                }
+                $buf .= $escaped;
+            }
+            return $buf;
+        };
+
+        $out = '';
+        foreach ($body->childNodes as $child) {
+            if ($child->localName === 'p') {
+                $styleNode = $xpath->query('./w:pPr/w:pStyle/@w:val', $child)->item(0);
+                $styleVal = $styleNode ? strtolower((string) $styleNode->nodeValue) : '';
+                $line = $extractRuns($child);
+                if (trim(strip_tags($line)) === '') {
+                    continue;
+                }
+                if (str_contains($styleVal, 'heading1') || $styleVal === 'title') {
+                    $out .= '<h1>' . $line . '</h1>';
+                } elseif (str_contains($styleVal, 'heading')) {
+                    $out .= '<h3>' . $line . '</h3>';
+                } else {
+                    $out .= '<p>' . $line . '</p>';
+                }
+            } elseif ($child->localName === 'tbl') {
+                $out .= '<table><tbody>';
+                foreach ($xpath->query('./w:tr', $child) as $rowIdx => $tr) {
+                    $out .= '<tr>';
+                    $tag = $rowIdx === 0 ? 'th' : 'td';
+                    foreach ($xpath->query('./w:tc', $tr) as $tc) {
+                        $cellParts = [];
+                        foreach ($xpath->query('./w:p', $tc) as $cp) {
+                            $cpHtml = $extractRuns($cp);
+                            if (trim(strip_tags($cpHtml)) !== '') {
+                                $cellParts[] = $cpHtml;
+                            }
+                        }
+                        $out .= '<' . $tag . '>' . implode('<br>', $cellParts) . '</' . $tag . '>';
+                    }
+                    $out .= '</tr>';
+                }
+                $out .= '</tbody></table>';
+            }
+        }
+
+        return $out !== '' ? $out : '<p class="muted">Dokumen Word (.docx) tidak memiliki teks yang dapat ditampilkan.</p>';
+    }
+
+    protected function renderSpreadsheetPreviewHtml(string $fullPath, string $ext): string
+    {
+        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($fullPath);
+        if (method_exists($reader, 'setReadDataOnly')) {
+            $reader->setReadDataOnly(true);
+        }
+        $spreadsheet = $reader->load($fullPath);
+        $html = '';
+        $sheetCount = min($spreadsheet->getSheetCount(), 3);
+
+        for ($s = 0; $s < $sheetCount; $s++) {
+            $sheet = $spreadsheet->getSheet($s);
+            $html .= '<div class="sheet-title">' . e($sheet->getTitle()) . '</div><table><tbody>';
+            $rows = $sheet->toArray(null, true, true, false);
+            $maxRows = min(count($rows), 150);
+            for ($r = 0; $r < $maxRows; $r++) {
+                $row = $rows[$r] ?? [];
+                $maxCols = min(count($row), 20);
+                $tag = $r === 0 ? 'th' : 'td';
+                $html .= '<tr>';
+                for ($c = 0; $c < $maxCols; $c++) {
+                    $html .= '<' . $tag . '>' . e((string) ($row[$c] ?? '')) . '</' . $tag . '>';
+                }
+                $html .= '</tr>';
+            }
+            $html .= '</tbody></table>';
+        }
+
+        $spreadsheet->disconnectWorksheets();
+
+        return $html !== '' ? $html : '<p class="muted">Spreadsheet kosong.</p>';
+    }
+
     public function markAllRead(Request $request, string $code)
     {
         $account = $this->accountService->findByCodeOrFail($code);
@@ -648,7 +928,9 @@ class EmailCenterController extends Controller implements HasMiddleware
             'email_address' => 'required|email|max:190',
             'display_name' => 'required|string|max:190',
             'reply_to' => 'nullable|email|max:190',
-            'signature_html' => 'nullable|string',
+            'signature_html' => 'nullable|string|max:500000',
+            'signature_image' => 'nullable|image|mimes:png,jpg,jpeg,webp,gif|max:2048',
+            'remove_signature_image' => 'nullable|boolean',
             'default_template_id' => 'nullable|uuid|exists:document_templates,id',
             'is_active' => 'nullable|boolean',
             'is_custom_smtp' => 'nullable|boolean',
@@ -678,11 +960,19 @@ class EmailCenterController extends Controller implements HasMiddleware
             }
         }
 
+        $finalSignatureHtml = $this->mergeSignatureImageIntoHtml(
+            $request->has('signature_html') ? ($validated['signature_html'] ?? '') : $account->signature_html,
+            $request->file('signature_image'),
+            $request->boolean('remove_signature_image', false),
+            (string) ($validated['display_name'] ?: $account->name),
+            (string) $validated['email_address']
+        );
+
         $data = [
             'email_address' => $validated['email_address'],
             'display_name' => $validated['display_name'],
             'reply_to' => !empty($validated['reply_to']) ? $validated['reply_to'] : $validated['email_address'],
-            'signature_html' => $validated['signature_html'] ?? null,
+            'signature_html' => $finalSignatureHtml,
             'default_template_id' => $validated['default_template_id'] ?? null,
             'is_active' => $request->boolean('is_active', false),
             'is_custom_smtp' => $request->boolean('is_custom_smtp', false),
@@ -712,6 +1002,117 @@ class EmailCenterController extends Controller implements HasMiddleware
         $this->accountService->syncAccountToSystemSettings($account->fresh());
 
         return back()->with('success', "Konfigurasi akun email [{$account->name}] berhasil disimpan terisolasi.");
+    }
+
+    protected function buildSignatureImageHtmlFromUpload(?\Illuminate\Http\UploadedFile $file): string
+    {
+        if (!$file || !$file->isValid()) {
+            return '';
+        }
+
+        $fullPath = $file->getRealPath();
+        if (!$fullPath || !is_readable($fullPath)) {
+            return '';
+        }
+
+        $allowedMimes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+        $mime = '';
+        if (class_exists(\finfo::class)) {
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $mime = strtolower((string) (@$finfo->file($fullPath) ?: ''));
+        }
+        if ($mime === 'image/jpg') {
+            $mime = 'image/jpeg';
+        }
+        if (!in_array($mime, $allowedMimes, true)) {
+            return '';
+        }
+
+        $bytes = @file_get_contents($fullPath);
+        if (!is_string($bytes) || $bytes === '') {
+            return '';
+        }
+
+        // Perkecil resolusi lebar > 380px bila ekstensi GD tersedia agar ukuran email tetap ringan
+        if (extension_loaded('gd') && function_exists('imagecreatefromstring') && $mime !== 'image/gif') {
+            $srcImg = @imagecreatefromstring($bytes);
+            if ($srcImg !== false) {
+                $w = imagesx($srcImg);
+                $h = imagesy($srcImg);
+                if ($w > 380 && $h > 0) {
+                    $newW = 380;
+                    $newH = max(1, (int) round(($h / $w) * $newW));
+                    $dstImg = imagecreatetruecolor($newW, $newH);
+                    if ($mime === 'image/png' || $mime === 'image/webp') {
+                        imagealphablending($dstImg, false);
+                        imagesavealpha($dstImg, true);
+                        $transparent = imagecolorallocatealpha($dstImg, 0, 0, 0, 127);
+                        imagefill($dstImg, 0, 0, $transparent);
+                    }
+                    imagecopyresampled($dstImg, $srcImg, 0, 0, 0, 0, $newW, $newH, $w, $h);
+                    ob_start();
+                    if ($mime === 'image/png') {
+                        imagepng($dstImg, null, 7);
+                    } elseif ($mime === 'image/webp' && function_exists('imagewebp')) {
+                        imagewebp($dstImg, null, 85);
+                    } else {
+                        imagejpeg($dstImg, null, 85);
+                        $mime = 'image/jpeg';
+                    }
+                    $resized = ob_get_clean();
+                    imagedestroy($dstImg);
+                    if (is_string($resized) && $resized !== '') {
+                        $bytes = $resized;
+                    }
+                }
+                imagedestroy($srcImg);
+            }
+        }
+
+        $b64 = base64_encode($bytes);
+        return '<div class="email-signature-image" style="margin-top:8px;">'
+            . '<img src="data:' . $mime . ';base64,' . $b64 . '" alt="Signature" style="max-width:260px;height:auto;">'
+            . '</div>';
+    }
+
+    protected function mergeSignatureImageIntoHtml(
+        ?string $rawHtml,
+        ?\Illuminate\Http\UploadedFile $imageFile,
+        bool $removeImage,
+        string $displayName,
+        string $emailAddress
+    ): ?string {
+        $sig = trim((string) ($rawHtml ?? ''));
+        if ($sig !== '' && strip_tags($sig) === $sig) {
+            $sig = '<div style="font-size:12px;color:#475569;line-height:1.5;">' . nl2br(e($sig)) . '</div>';
+        }
+
+        if ($removeImage && $sig !== '') {
+            $sig = (string) preg_replace('/<div class="email-signature-image"[^>]*>.*?<\/div>/is', '', $sig);
+            $sig = trim((string) preg_replace('/<img[^>]*>/is', '', $sig));
+        }
+
+        $imgBlock = $this->buildSignatureImageHtmlFromUpload($imageFile);
+        if ($imgBlock !== '') {
+            if ($sig === '') {
+                $company = (string) (\App\Support\CompanyProfile::get()['name'] ?? 'PT AGUNG TRANS SOLUSINDO');
+                $sig = '<div class="email-signature" style="font-size:12px;color:#475569;line-height:1.55;">'
+                    . 'Hormat kami,<br>'
+                    . '<strong style="color:#0f172a;">' . e($displayName) . '</strong><br>'
+                    . e($company)
+                    . ($emailAddress !== '' ? '<br>Email: ' . e($emailAddress) : '')
+                    . '</div>';
+            } else {
+                $sig = (string) preg_replace('/<div class="email-signature-image"[^>]*>.*?<\/div>/is', '', $sig);
+            }
+            $sig .= $imgBlock;
+        }
+
+        if ($sig === '') {
+            return null;
+        }
+
+        return app(\App\Services\Email\HtmlSanitizerService::class)->sanitize($sig);
     }
 
     public function toggleAccount(Request $request, string $id)
@@ -841,7 +1242,8 @@ class EmailCenterController extends Controller implements HasMiddleware
             'imap_encryption' => 'nullable|string|in:ssl,tls,none',
             'imap_username' => 'nullable|string|max:190',
             'imap_password' => 'nullable|string|max:255',
-            'signature_html' => 'nullable|string|max:5000',
+            'signature_html' => 'nullable|string|max:500000',
+            'signature_image' => 'nullable|image|mimes:png,jpg,jpeg,webp,gif|max:2048',
             'is_active' => 'nullable|boolean',
         ]);
 
@@ -853,6 +1255,14 @@ class EmailCenterController extends Controller implements HasMiddleware
                 ]);
             }
         }
+
+        $finalSignatureHtml = $this->mergeSignatureImageIntoHtml(
+            $validated['signature_html'] ?? '',
+            $request->file('signature_image'),
+            false,
+            (string) $validated['display_name'],
+            (string) $validated['email_address']
+        );
 
         $account = EmailAccount::create([
             'code' => strtolower(trim($validated['code'])),
@@ -877,7 +1287,7 @@ class EmailCenterController extends Controller implements HasMiddleware
             'imap_inbox_folder' => 'INBOX',
             'imap_sent_folder' => 'Sent',
             'imap_timeout' => 15,
-            'signature_html' => $validated['signature_html'] ?? null,
+            'signature_html' => $finalSignatureHtml,
             'is_active' => $request->boolean('is_active', true),
             'connection_status' => !empty($validated['smtp_host']) ? 'CONFIGURED' : 'UNCONFIGURED',
         ]);

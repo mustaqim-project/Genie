@@ -733,9 +733,10 @@ window.invoiceShowApp = function invoiceShowApp() {
                                    class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7] transition-colors">
                         </div>
                         <div>
-                            <label for="partial_pay_amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal Bayar (Parsial / Penuh) *</label>
+                            <label for="partial_pay_amount" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nominal Bayar (Parsial / Penuh / Lebih) *</label>
                             <input type="number" step="any" name="amount" id="partial_pay_amount" value="{{ (float) ($invoice->sisa_tagihan_idr ?? $invoice->total_tagihan_idr) }}" min="1" required
                                    class="w-full px-3.5 py-2.5 border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white rounded-xl text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
+                            <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Jika melebihi sisa tagihan, kelebihan bayar otomatis menjadi Deposit Klien.</p>
                         </div>
                     </div>
 

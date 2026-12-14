@@ -10,10 +10,17 @@
         :breadcrumbs="[['label' => 'To-Do List']]"
     >
         <x-slot name="actions">
+            @php $activeDiv = $divisionFilter ?? ''; @endphp
             <div class="inline-flex rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/10 p-1 overflow-x-auto max-w-full">
-                <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" class="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap {{ $viewScope === 'my_tasks' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">Tugas Saya</a>
-                <a href="{{ route('todos.index', ['scope' => 'delegated']) }}" class="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap {{ $viewScope === 'delegated' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">Didelegasikan</a>
-                <a href="{{ route('todos.index', ['scope' => 'all']) }}" class="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap {{ $viewScope === 'all' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">Semua Divisi</a>
+                <a href="{{ route('todos.index', ['scope' => $viewScope]) }}" class="min-h-[36px] inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap {{ $activeDiv === '' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">Semua</a>
+                <a href="{{ route('todos.index', ['scope' => $viewScope, 'division' => 'DO']) }}" class="min-h-[36px] inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap {{ $activeDiv === 'DO' ? 'bg-white dark:bg-[#2C2C2E] text-emerald-700 dark:text-emerald-300 font-semibold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">To-Do DO</a>
+                <a href="{{ route('todos.index', ['scope' => $viewScope, 'division' => 'TRAFFIC']) }}" class="min-h-[36px] inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap {{ $activeDiv === 'TRAFFIC' ? 'bg-white dark:bg-[#2C2C2E] text-amber-700 dark:text-amber-300 font-semibold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">To-Do Traffic</a>
+            </div>
+
+            <div class="inline-flex rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/10 p-1 overflow-x-auto max-w-full">
+                <a href="{{ route('todos.index', array_filter(['scope' => 'my_tasks', 'division' => $activeDiv])) }}" class="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap {{ $viewScope === 'my_tasks' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">Tugas Saya</a>
+                <a href="{{ route('todos.index', array_filter(['scope' => 'delegated', 'division' => $activeDiv])) }}" class="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap {{ $viewScope === 'delegated' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">Didelegasikan</a>
+                <a href="{{ route('todos.index', array_filter(['scope' => 'all', 'division' => $activeDiv])) }}" class="min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap {{ $viewScope === 'all' ? 'bg-white dark:bg-[#2C2C2E] text-[#0284c7] dark:text-[#0A84FF] font-semibold' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white' }}">Semua Divisi</a>
             </div>
 
             <button type="button" onclick="document.getElementById('modalNewTodo').classList.remove('hidden')" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
@@ -256,6 +263,9 @@
             'TRAFFIC' => 'Traffic & Trucking',
             'FINANCE' => 'Finance & Billing',
             'DAILY_BRIEFING' => 'Briefing Harian',
+            'ETA_ALERT_HIGH' => str_contains((string) $t->title, 'Tim DO')
+                ? 'Alert ETA • Tim DO'
+                : (str_contains((string) $t->title, 'Tim Traffic') ? 'Alert ETA • Tim Traffic' : 'Alert ETA High'),
             'OPERATIONAL' => 'Operasional',
             default => (string) ($t->category ?? 'Operasional'),
         };
@@ -270,7 +280,7 @@
             $shp = $t->shipment;
             $vesselText = trim(($shp->nama_kapal ?? '') . ($shp->voyage_no ? ' / ' . $shp->voyage_no : ''));
             $etaLabel = $shp->eta_date
-                ? ('ETA ' . $shp->eta_date->format('d M Y, H:i'))
+                ? ('ETA ' . $shp->eta_date->format('d M Y'))
                 : ($shp->etd_date ? ('ETD ' . $shp->etd_date->format('d M Y')) : null);
             $shipInfo = [
                 'project_no' => (string) ($shp->project_no ?? '-'),

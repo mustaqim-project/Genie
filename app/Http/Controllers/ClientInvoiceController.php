@@ -6,6 +6,7 @@ use App\Models\AccountingPeriod;
 use App\Models\CashBankAccount;
 use App\Models\CashBankTransaction;
 use App\Models\Client;
+use App\Models\ClientDeposit;
 use App\Models\ClientInvoice;
 use App\Models\ClientInvoiceLine;
 use App\Models\MasterCostItem;
@@ -30,7 +31,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             new Middleware('permission:finance.invoice.create|finance.invoice|finance.manage', only: ['create', 'store']),
             new Middleware('permission:finance.invoice.edit|finance.invoice|finance.manage', only: ['edit', 'update', 'publish', 'addItem', 'updateItem', 'deleteItem', 'revise', 'issueNote']),
             new Middleware('permission:finance.invoice.void|finance.invoice|finance.manage', only: ['voidInvoice']),
-            new Middleware('permission:finance.manage|finance.pay', only: ['markAsPaid', 'recordPayment']),
+            new Middleware('permission:finance.manage|finance.pay', only: ['markAsPaid', 'recordPayment', 'recordBatchPayment']),
         ];
     }
     /**
@@ -86,7 +87,46 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'rembes_amount' => $sumSigned($activeInvoicesAll->where('invoice_type', 'REMBES'), 'total_tagihan_idr'),
         ];
 
-        return view('finance.invoices_index', compact('invoices', 'stats'));
+        $bankAccounts = CashBankAccount::where('is_active', true)->orderBy('name')->get();
+        $payableInvoices = ClientInvoice::with(['client:id,name', 'shipment:id,project_no'])
+            ->whereNotIn('status', ['DRAFT', 'VOID', 'CANCELLED', 'PAID'])
+            ->where(function ($q) {
+                $q->whereNull('note_type')->orWhere('note_type', '!=', 'CREDIT_NOTE');
+            })
+            ->where('sisa_tagihan_idr', '>', 0)
+            ->orderBy('tanggal')
+            ->orderBy('invoice_no')
+            ->get([
+                'id', 'invoice_no', 'client_id', 'shipment_id', 'invoice_type',
+                'tanggal', 'jatuh_tempo', 'total_tagihan_idr', 'paid_amount_idr', 'sisa_tagihan_idr', 'status',
+            ])
+            ->map(static fn (ClientInvoice $inv) => [
+                'id' => $inv->id,
+                'invoice_no' => $inv->invoice_no,
+                'client_id' => $inv->client_id,
+                'client_name' => $inv->client?->name ?? 'Klien',
+                'project_no' => $inv->shipment?->project_no ?? '-',
+                'invoice_type' => $inv->invoice_type ?? 'COMBINED',
+                'tanggal' => $inv->tanggal?->format('Y-m-d') ?? '',
+                'jatuh_tempo' => $inv->jatuh_tempo?->format('Y-m-d') ?? '',
+                'total_tagihan_idr' => (float) $inv->total_tagihan_idr,
+                'sisa_tagihan_idr' => (float) $inv->sisa_tagihan_idr,
+                'status' => $inv->status,
+            ])
+            ->values();
+
+        $batchPayableClients = $payableInvoices
+            ->groupBy('client_id')
+            ->map(static fn ($items, $cid) => [
+                'id' => $cid,
+                'name' => $items->first()['client_name'],
+                'count' => $items->count(),
+                'total_sisa' => (float) $items->sum('sisa_tagihan_idr'),
+            ])
+            ->sortBy('name')
+            ->values();
+
+        return view('finance.invoices_index', compact('invoices', 'stats', 'bankAccounts', 'payableInvoices', 'batchPayableClients'));
     }
 
     /**
@@ -621,9 +661,19 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                         throw new \DomainException("Proyek ini sudah memiliki nomor invoice aktif {$existingPrimary->invoice_no} (1 Proyek = 1 Nomor Invoice untuk Invoice Jasa & Debit Note Rembes). Silakan edit invoice tersebut.");
                     }
                 }
-                $targetStatus = $wasDraft
-                    ? ($isIssuing ? ClientInvoice::STATUS_UNPAID : ClientInvoice::STATUS_DRAFT)
-                    : $locked->status;
+                $settledAmount = round((float) ($locked->deposit_deducted_idr ?? 0) + (float) ($locked->paid_amount_idr ?? 0), 2);
+                $newSisa = max(0, round((float) $prepared['totalTagihan'] - $settledAmount, 2));
+                if ($wasDraft) {
+                    $targetStatus = $isIssuing
+                        ? ($settledAmount > 0
+                            ? ($newSisa <= 0 ? ClientInvoice::STATUS_PAID : 'PARTIALLY_PAID')
+                            : ClientInvoice::STATUS_UNPAID)
+                        : ClientInvoice::STATUS_DRAFT;
+                } else {
+                    $targetStatus = $settledAmount > 0
+                        ? ($newSisa <= 0 ? ClientInvoice::STATUS_PAID : 'PARTIALLY_PAID')
+                        : ClientInvoice::STATUS_UNPAID;
+                }
 
                 $locked->update([
                     'invoice_type' => $prepared['invoiceType'],
@@ -643,7 +693,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                     'pph_rate_pct' => $prepared['pphRatePct'],
                     'pph_amount_idr' => $prepared['pphAmount'],
                     'total_tagihan_idr' => $prepared['totalTagihan'],
-                    'sisa_tagihan_idr' => max(0, $prepared['totalTagihan'] - (float) ($locked->deposit_deducted_idr ?? 0) - (float) ($locked->paid_amount_idr ?? 0)),
+                    'sisa_tagihan_idr' => $newSisa,
                     'status' => $targetStatus,
                     'catatan_pembayaran' => $v['catatan'] ?? null,
                     'proof_file_path' => $proofPath,
@@ -1303,72 +1353,319 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             ? $request->file('payment_proof')->store('invoices/payments', 'private')
             : $invoice->proof_file_path;
 
-        $payAmt = 0.0;
         try {
-            DB::transaction(function () use ($invoice, $account, $validated, $proofPath, &$payAmt) {
-                $locked = ClientInvoice::lockForUpdate()->findOrFail($invoice->id);
-                if (in_array($locked->status, ['DRAFT', 'VOID', 'CANCELLED', 'PAID'], true)) {
-                    throw new \DomainException("Invoice {$locked->invoice_no} berstatus {$locked->status} dan tidak dapat menerima pembayaran.");
-                }
-                $remainingLocked = max(0.0, (float) ($locked->sisa_tagihan_idr ?? 0));
-                $payAmt = min((float) $validated['amount'], $remainingLocked);
-                if ($payAmt <= 0.0) {
-                    throw new \DomainException("Invoice {$locked->invoice_no} tidak memiliki sisa tagihan.");
-                }
-
-                $newRemaining = max(0.0, $remainingLocked - $payAmt);
-                $newPaid = (float) ($locked->paid_amount_idr ?? 0) + $payAmt;
-                $newStatus = $newRemaining <= 0.01 ? 'PAID' : 'PARTIALLY_PAID';
-
-                $noteLine = 'Bayar Rp ' . number_format($payAmt, 0, ',', '.') . ' tgl ' . $validated['payment_date']
-                    . (!empty($validated['notes']) ? " ({$validated['notes']})" : '');
-
-                $locked->update([
-                    'paid_amount_idr' => $newPaid,
-                    'sisa_tagihan_idr' => $newRemaining <= 0.01 ? 0 : $newRemaining,
-                    'status' => $newStatus,
-                    'paid_at' => $newStatus === 'PAID' ? $validated['payment_date'] : $locked->paid_at,
-                    'proof_file_path' => $proofPath,
-                    'catatan_pembayaran' => $locked->catatan_pembayaran ? ($locked->catatan_pembayaran . ' | ' . $noteLine) : $noteLine,
-                ]);
-
-                $cashTrx = null;
-                if ($account) {
-                    $cashTrx = CashBankTransaction::create([
-                        'account_id' => $account->id,
-                        'trx_date' => $validated['payment_date'],
-                        'amount' => abs($payAmt),
-                        'description' => "Pembayaran {$newStatus} Invoice {$locked->invoice_no} a/n " . ($locked->client?->name ?? 'Klien'),
-                        'reconciled' => false,
-                        'ref_type' => 'CLIENT_INVOICE_PAYMENT',
-                        'ref_id' => $locked->id,
-                    ]);
-                }
-
-                if ($newStatus === 'PAID' && $locked->shipment) {
-                    $locked->shipment->update(['closed_at' => now()]);
-                }
-
-                $accSvc = app(AccountingService::class);
-                if ((float) $locked->total_tagihan_idr > 0) {
-                    $accSvc->recordClientInvoiceIssued($locked, auth()->id());
-                }
-                $accSvc->recordClientInvoicePayment(
-                    $locked,
-                    $payAmt,
-                    $account,
-                    $validated['payment_date'],
-                    auth()->id(),
-                    $cashTrx?->id ?? ('INV_PAY_' . $locked->id . '_' . uniqid())
-                );
-            });
+            $result = $this->processPaymentBatch(
+                [$invoice->id],
+                $invoice->client_id,
+                (float) $validated['amount'],
+                $validated['payment_date'],
+                $account,
+                $proofPath,
+                $validated['notes'] ?? null,
+                null,
+                false
+            );
         } catch (\DomainException $e) {
             return $request->expectsJson()
                 ? response()->json(['message' => $e->getMessage()], 422)
                 : back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Pembayaran sebesar Rp ' . number_format($payAmt, 0, ',', '.') . ' berhasil dicatat.');
+        $msg = 'Pembayaran sebesar Rp ' . number_format($result['allocated_total'], 0, ',', '.') . ' berhasil dicatat.';
+        if ($result['overpay_deposit']) {
+            $dep = $result['overpay_deposit'];
+            $msg .= ' Kelebihan bayar sebesar Rp ' . number_format((float) $dep->nominal, 0, ',', '.')
+                . " otomatis disimpan sebagai Deposit Klien ({$dep->deposit_no}).";
+        }
+
+        return $request->expectsJson()
+            ? response()->json([
+                'message' => $msg,
+                'allocated_total' => $result['allocated_total'],
+                'overpayment_deposit_no' => $result['overpay_deposit']?->deposit_no,
+                'overpayment_amount' => (float) ($result['overpay_deposit']?->nominal ?? 0),
+            ])
+            : back()->with('success', $msg);
+    }
+
+    /**
+     * Pembayaran gabungan multi-invoice dalam 1 transfer + otomatis deposit jika ada kelebihan bayar.
+     */
+    public function recordBatchPayment(Request $request)
+    {
+        $validated = $request->validate([
+            'client_id' => 'required|exists:clients,id',
+            'invoice_ids' => 'required|array|min:1',
+            'invoice_ids.*' => 'required|string|exists:client_invoices,id',
+            'payment_date' => 'required|date',
+            'amount' => 'required|numeric|min:1',
+            'account_id' => 'required|exists:cash_bank_accounts,id',
+            'reference_no' => 'nullable|string|max:100',
+            'notes' => 'nullable|string|max:255',
+            'payment_proof' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ]);
+
+        if (AccountingPeriod::isDateLocked($validated['payment_date'])) {
+            $msg = "Pembayaran ditolak: Tanggal [{$validated['payment_date']}] berada pada periode akuntansi terkunci.";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        $account = CashBankAccount::findOrFail($validated['account_id']);
+        $proofPath = $request->hasFile('payment_proof')
+            ? $request->file('payment_proof')->store('invoices/payments', 'private')
+            : null;
+
+        try {
+            $result = $this->processPaymentBatch(
+                $validated['invoice_ids'],
+                $validated['client_id'],
+                (float) $validated['amount'],
+                $validated['payment_date'],
+                $account,
+                $proofPath,
+                $validated['notes'] ?? null,
+                $validated['reference_no'] ?? null,
+                true
+            );
+        } catch (\DomainException $e) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
+        }
+
+        $settledCount = count($result['allocations']);
+        $msg = "Pembayaran multi-invoice untuk {$settledCount} invoice (Total Dialokasikan Rp "
+            . number_format($result['allocated_total'], 0, ',', '.') . ') berhasil dicatat ke ' . $account->name . '.';
+        if ($result['overpay_deposit']) {
+            $dep = $result['overpay_deposit'];
+            $msg .= ' Kelebihan bayar sebesar Rp ' . number_format((float) $dep->nominal, 0, ',', '.')
+                . " otomatis menjadi Deposit Klien ({$dep->deposit_no}).";
+        }
+
+        return $request->expectsJson()
+            ? response()->json([
+                'message' => $msg,
+                'settled_count' => $settledCount,
+                'allocated_total' => $result['allocated_total'],
+                'overpayment_deposit_no' => $result['overpay_deposit']?->deposit_no,
+                'overpayment_amount' => (float) ($result['overpay_deposit']?->nominal ?? 0),
+                'cash_bank_trx_id' => $result['cash_trx_id'],
+            ])
+            : back()->with('success', $msg);
+    }
+
+    /**
+     * Eksekutor atomik pembayaran 1 atau banyak invoice + konversi kelebihan bayar menjadi ClientDeposit (CONFIRMED).
+     *
+     * @param  array<int, string>  $invoiceIds
+     * @return array{allocations: array<int, array{invoice: ClientInvoice, amount: float}>, allocated_total: float, overpay_deposit: ?ClientDeposit, cash_trx_id: ?string}
+     */
+    protected function processPaymentBatch(
+        array $invoiceIds,
+        ?string $expectedClientId,
+        float $receivedAmount,
+        string $paymentDate,
+        ?CashBankAccount $account,
+        ?string $proofPath,
+        ?string $notes,
+        ?string $referenceNo,
+        bool $isBatchMode
+    ): array {
+        $orderedIds = array_values(array_unique(array_filter(array_map('strval', $invoiceIds))));
+        if (empty($orderedIds)) {
+            throw new \DomainException('Minimal pilih 1 invoice yang akan dibayar.');
+        }
+
+        $receivedAmount = round($receivedAmount, 2);
+        if ($receivedAmount <= 0) {
+            throw new \DomainException('Nominal pembayaran harus lebih besar dari Rp 0.');
+        }
+
+        $sortedLockIds = $orderedIds;
+        sort($sortedLockIds);
+
+        return DB::transaction(function () use (
+            $orderedIds,
+            $sortedLockIds,
+            $expectedClientId,
+            $receivedAmount,
+            $paymentDate,
+            $account,
+            $proofPath,
+            $notes,
+            $referenceNo,
+            $isBatchMode
+        ) {
+            $lockedMap = ClientInvoice::with(['client', 'shipment'])
+                ->whereIn('id', $sortedLockIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($lockedMap->count() !== count($orderedIds)) {
+                throw new \DomainException('Sebagian invoice yang dipilih tidak ditemukan.');
+            }
+
+            $lockedInvoices = collect($orderedIds)->map(static fn (string $invId) => $lockedMap->get($invId));
+            $resolvedClientId = $expectedClientId ?? $lockedInvoices->first()->client_id;
+
+            foreach ($lockedInvoices as $locked) {
+                if ((string) $locked->client_id !== (string) $resolvedClientId) {
+                    throw new \DomainException("Invoice {$locked->invoice_no} bukan milik klien yang dipilih. Pembayaran multi-invoice hanya boleh untuk 1 klien yang sama.");
+                }
+                if (in_array($locked->status, ['DRAFT', 'VOID', 'CANCELLED', 'PAID'], true)) {
+                    throw new \DomainException("Invoice {$locked->invoice_no} berstatus {$locked->status} dan tidak dapat menerima pembayaran.");
+                }
+                if (max(0.0, (float) ($locked->sisa_tagihan_idr ?? 0)) <= 0.0) {
+                    throw new \DomainException("Invoice {$locked->invoice_no} tidak memiliki sisa tagihan.");
+                }
+            }
+
+            // Urutkan berdasarkan tanggal & nomor invoice agar alokasi transfer parsial selalu melunasi tagihan terlama dahulu
+            if ($isBatchMode && $lockedInvoices->count() > 1) {
+                $lockedInvoices = $lockedInvoices->sortBy([
+                    fn (ClientInvoice $a, ClientInvoice $b) => strcmp($a->tanggal?->format('Y-m-d') ?? '', $b->tanggal?->format('Y-m-d') ?? ''),
+                    fn (ClientInvoice $a, ClientInvoice $b) => strcmp((string) $a->invoice_no, (string) $b->invoice_no),
+                ])->values();
+            }
+
+            $remainingTransfer = $receivedAmount;
+            $allocations = [];
+            $accSvc = app(AccountingService::class);
+
+            foreach ($lockedInvoices as $locked) {
+                if ($remainingTransfer <= 0.009) {
+                    break;
+                }
+
+                $remainingLocked = max(0.0, round((float) ($locked->sisa_tagihan_idr ?? 0), 2));
+                $payAmt = round(min($remainingTransfer, $remainingLocked), 2);
+                if ($payAmt <= 0.0) {
+                    continue;
+                }
+
+                $newRemaining = max(0.0, round($remainingLocked - $payAmt, 2));
+                $newPaid = round((float) ($locked->paid_amount_idr ?? 0) + $payAmt, 2);
+                $newStatus = $newRemaining <= 0.01 ? 'PAID' : 'PARTIALLY_PAID';
+
+                $noteParts = ['Bayar Rp ' . number_format($payAmt, 0, ',', '.') . ' tgl ' . $paymentDate];
+                if ($referenceNo) {
+                    $noteParts[] = "Ref: {$referenceNo}";
+                }
+                if ($notes) {
+                    $noteParts[] = "({$notes})";
+                }
+                $noteLine = implode(' ', $noteParts);
+
+                $locked->update([
+                    'paid_amount_idr' => $newPaid,
+                    'sisa_tagihan_idr' => $newRemaining <= 0.01 ? 0 : $newRemaining,
+                    'status' => $newStatus,
+                    'paid_at' => $newStatus === 'PAID' ? $paymentDate : $locked->paid_at,
+                    'proof_file_path' => $proofPath ?: $locked->proof_file_path,
+                    'catatan_pembayaran' => $locked->catatan_pembayaran ? ($locked->catatan_pembayaran . ' | ' . $noteLine) : $noteLine,
+                ]);
+
+                if ($newStatus === 'PAID' && $locked->shipment) {
+                    $locked->shipment->update(['closed_at' => now()]);
+                }
+
+                if ((float) $locked->total_tagihan_idr > 0) {
+                    $accSvc->recordClientInvoiceIssued($locked, auth()->id());
+                }
+
+                $allocations[] = [
+                    'invoice' => $locked->fresh(),
+                    'amount' => $payAmt,
+                ];
+                $remainingTransfer = round($remainingTransfer - $payAmt, 2);
+            }
+
+            $allocatedTotal = round((float) collect($allocations)->sum('amount'), 2);
+            $overpayment = round($receivedAmount - $allocatedTotal, 2);
+            $overpayDeposit = null;
+
+            $invNos = collect($allocations)->map(static fn ($row) => $row['invoice']->invoice_no)->implode(', ');
+            $clientName = $lockedInvoices->first()->client?->name ?? 'Klien';
+
+            if ($overpayment > 0.009) {
+                $rekeningTujuan = $account
+                    ? trim($account->name . ' (' . ($account->bank ? $account->bank . ' - ' : '') . $account->account_no . ')')
+                    : null;
+
+                $overpayDeposit = ClientDeposit::create([
+                    'deposit_no' => ClientDeposit::generateDepositNumber(),
+                    'client_id' => $resolvedClientId,
+                    'tanggal' => $paymentDate,
+                    'nominal' => $overpayment,
+                    'saldo_sisa' => $overpayment,
+                    'metode_pembayaran' => 'TRANSFER',
+                    'bank_name' => $account?->bank,
+                    'rekening_tujuan' => $rekeningTujuan,
+                    'nomor_referensi_bank' => $referenceNo,
+                    'bukti_bayar_path' => $proofPath,
+                    'status' => 'CONFIRMED',
+                    'catatan' => trim("Kelebihan bayar otomatis dari pelunasan {$invNos}" . ($notes ? " ({$notes})" : '')),
+                    'created_by_user_id' => auth()->id(),
+                    'confirmed_by_id' => auth()->id(),
+                    'confirmed_at' => now(),
+                ]);
+            }
+
+            $firstInvoice = $allocations[0]['invoice'];
+            $cashTrx = null;
+            if ($account) {
+                $descPrefix = count($allocations) > 1
+                    ? "Pembayaran Multi-Invoice ({$invNos})"
+                    : "Pembayaran {$firstInvoice->status} Invoice {$firstInvoice->invoice_no}";
+                $descSuffix = $overpayDeposit
+                    ? " + Deposit Kelebihan Bayar {$overpayDeposit->deposit_no}"
+                    : '';
+
+                $cashTrx = CashBankTransaction::create([
+                    'account_id' => $account->id,
+                    'trx_date' => $paymentDate,
+                    'amount' => abs($receivedAmount),
+                    'description' => "{$descPrefix}{$descSuffix} a/n {$clientName}",
+                    'reconciled' => false,
+                    'ref_type' => (count($allocations) > 1 || $isBatchMode) ? 'CLIENT_BATCH_PAYMENT' : 'CLIENT_INVOICE_PAYMENT',
+                    'ref_id' => $firstInvoice->id,
+                ]);
+            }
+
+            $journalRefId = $cashTrx?->id ?? ('INV_PAY_' . $firstInvoice->id . '_' . uniqid());
+
+            if (count($allocations) === 1 && !$overpayDeposit) {
+                $accSvc->recordClientInvoicePayment(
+                    $firstInvoice,
+                    $allocations[0]['amount'],
+                    $account,
+                    $paymentDate,
+                    auth()->id(),
+                    $journalRefId
+                );
+            } else {
+                $accSvc->recordBatchClientPayment(
+                    $allocations,
+                    $overpayDeposit,
+                    $receivedAmount,
+                    $account,
+                    $paymentDate,
+                    $journalRefId,
+                    auth()->id()
+                );
+            }
+
+            return [
+                'allocations' => $allocations,
+                'allocated_total' => $allocatedTotal,
+                'overpay_deposit' => $overpayDeposit,
+                'cash_trx_id' => $cashTrx?->id,
+            ];
+        });
     }
 
     protected function inferNonRembesBucket(string $description): string

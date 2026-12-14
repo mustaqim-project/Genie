@@ -10,11 +10,16 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Part\DataPart;
 
 class EnterpriseCenterMail extends Mailable
 {
     use Queueable, SerializesModels;
+
+    /** @var array<int, array{cid:string, bytes:string, mime:string, filename:string}> */
+    protected array $inlineSignatureEmbeds = [];
 
     public function __construct(
         public string $emailSubject,
@@ -30,6 +35,39 @@ class EnterpriseCenterMail extends Mailable
         public ?string $referencesHeader = null,
         protected array $attachmentSpecs = []
     ) {
+        $this->htmlBody = $this->extractInlineDataImages($this->htmlBody);
+    }
+
+    protected function extractInlineDataImages(string $html): string
+    {
+        if ($html === '' || !str_contains($html, 'data:image/')) {
+            return $html;
+        }
+
+        $counter = 0;
+        return (string) preg_replace_callback(
+            '/src=(["\'])data:image\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+\/=\s]+)\1/i',
+            function (array $matches) use (&$counter): string {
+                $extRaw = strtolower($matches[2]);
+                $mime = $extRaw === 'jpg' ? 'image/jpeg' : 'image/' . $extRaw;
+                $b64 = preg_replace('/\s+/', '', $matches[3]) ?: '';
+                $bytes = base64_decode($b64, true);
+                if ($bytes === false || $bytes === '') {
+                    return $matches[0];
+                }
+                $counter++;
+                $ext = $extRaw === 'jpeg' ? 'jpg' : $extRaw;
+                $cid = 'sigimg-' . $counter . '-' . Str::random(8) . '@genie.local';
+                $this->inlineSignatureEmbeds[] = [
+                    'cid' => $cid,
+                    'bytes' => $bytes,
+                    'mime' => $mime,
+                    'filename' => "signature-{$counter}.{$ext}",
+                ];
+                return 'src="cid:' . $cid . '"';
+            },
+            $html
+        );
     }
 
     public function envelope(): Envelope
@@ -63,6 +101,12 @@ class EnterpriseCenterMail extends Mailable
                         if (!empty($ids)) {
                             $headers->addIdHeader('References', $ids);
                         }
+                    }
+                    foreach ($this->inlineSignatureEmbeds as $embed) {
+                        $part = (new DataPart($embed['bytes'], $embed['filename'], $embed['mime']))
+                            ->asInline()
+                            ->setContentId($embed['cid']);
+                        $message->addPart($part);
                     }
                 },
             ]

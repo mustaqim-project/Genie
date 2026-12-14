@@ -929,7 +929,7 @@ class WorkflowGapOptimizationTest extends TestCase
         $resDash->assertStatus(200)
             ->assertSee('Monitoring Masa Berlaku Valid DO')
             ->assertSee($expiringSoon->project_no)
-            ->assertSee('Valid DO s/d ' . $expCriticalAt->format('d/m/Y H:i'))
+            ->assertSee('Valid DO s/d ' . $expCriticalAt->format('d/m/Y'))
             ->assertSee('KRITIS')
             ->assertSee('id="do_docs_expired_at"', false);
 

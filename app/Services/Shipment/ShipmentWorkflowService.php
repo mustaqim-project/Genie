@@ -1381,6 +1381,10 @@ class ShipmentWorkflowService
             throw new \RuntimeException('Penagihan Invoice diblokir: Draft PIB/PEB harus disetujui (Approve) oleh Customer atau SPV/Manager terlebih dahulu.');
         }
 
+        if (empty($shipment->client_id)) {
+            throw new \RuntimeException('Data Klien / Importir belum ditautkan pada shipment ini.');
+        }
+
         return DB::transaction(function () use ($shipment, $userId) {
             // BR-13 Idempotency: jangan terbitkan invoice ganda untuk shipment yang sama (1 Project = 1 Nomor Invoice)
             $existing = ClientInvoice::findActivePrimaryForShipment($shipment->id, null, true);
