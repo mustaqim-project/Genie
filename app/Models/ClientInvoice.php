@@ -25,8 +25,8 @@ class ClientInvoice extends Model
 
     public const INVOICE_TYPES = [
         self::TYPE_JASA => 'Invoice Jasa (HPP, PPN & PPh)',
-        self::TYPE_REMBES => 'Invoice Rembes (Cost-to-Cost)',
-        self::TYPE_GABUNGAN => 'Invoice Gabungan (Jasa + Talangan)',
+        self::TYPE_REMBES => 'Debit Note / Rembes (Tanpa PPN)',
+        self::TYPE_GABUNGAN => 'Invoice Jasa & Debit Note Rembes (1 Nomor)',
     ];
 
     protected $keyType = 'string';
@@ -185,6 +185,24 @@ class ClientInvoice extends Model
         return $this->total_tagihan_idr;
     }
 
+    public static function findActivePrimaryForShipment(string $shipmentId, ?string $ignoreInvoiceId = null, bool $lockForUpdate = false): ?self
+    {
+        $query = self::query()
+            ->where('shipment_id', $shipmentId)
+            ->whereNotIn('status', [self::STATUS_VOID, 'CANCELLED'])
+            ->where(function ($q) {
+                $q->whereNull('note_type')->orWhere('note_type', 'INVOICE');
+            })
+            ->when($ignoreInvoiceId, fn ($q) => $q->where('id', '!=', $ignoreInvoiceId))
+            ->latest('created_at');
+
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        return $query->first();
+    }
+
     public function hasJasaItems(): bool
     {
         if ($this->isRembes()) {
@@ -292,6 +310,7 @@ class ClientInvoice extends Model
 
         $hasJasa = collect($allRows)->contains(fn ($r) => ($r['kind'] ?? 'JASA') === 'JASA');
         $hasRembes = collect($allRows)->contains(fn ($r) => ($r['kind'] ?? 'JASA') === 'REMBES');
+        $isRembesDoc = ($normalizedScope === 'rembes') || ($this->isRembes() && $normalizedScope !== 'jasa');
 
         if ($normalizedScope === 'jasa') {
             $rows = array_values(array_filter($allRows, fn ($r) => ($r['kind'] ?? 'JASA') === 'JASA'));
@@ -303,14 +322,17 @@ class ClientInvoice extends Model
             $documentTitle = "Invoice Jasa {$invoiceNo}";
             $filePrefix = 'INVOICE-JASA';
         } elseif ($normalizedScope === 'rembes') {
-            $rows = array_values(array_filter($allRows, fn ($r) => ($r['kind'] ?? 'JASA') === 'REMBES'));
+            $rows = array_values(array_map(
+                static fn (array $r) => array_merge($r, ['tax_label' => '-']),
+                array_filter($allRows, fn ($r) => ($r['kind'] ?? 'JASA') === 'REMBES')
+            ));
             $subtotal = round((float) collect($rows)->sum('amount'), 2);
             $tax = 0.0;
             $total = $subtotal;
             $depositDeducted = 0.0;
             $amountDue = $total;
-            $documentTitle = "Invoice Reimbursement {$invoiceNo}";
-            $filePrefix = 'INVOICE-REMBES';
+            $documentTitle = "Debit Note {$invoiceNo}";
+            $filePrefix = 'DEBIT-NOTE';
         } else {
             $rows = $allRows;
             if (empty($rows)) {
@@ -325,16 +347,24 @@ class ClientInvoice extends Model
             }
             $allSum = round((float) collect($allRows)->sum('amount'), 2);
             $subtotal = (float) ($this->subtotal_idr ?? $allSum);
-            $tax = (float) ($this->ppn_jasa_idr ?? 0);
-            $total = (float) ($this->total_tagihan_idr ?? ($subtotal + $tax));
             $depositDeducted = (float) ($this->deposit_deducted_idr ?? 0);
-            $amountDue = (float) ($this->sisa_tagihan_idr ?? $total);
-            $documentTitle = "Invoice {$invoiceNo}";
-            $filePrefix = 'INVOICE';
+            if ($isRembesDoc) {
+                $rows = array_map(static fn (array $r) => array_merge($r, ['tax_label' => '-']), $rows);
+                $tax = 0.0;
+                $total = $subtotal;
+                $amountDue = max(0.0, $total - $depositDeducted - (float) ($this->paid_amount_idr ?? 0));
+            } else {
+                $tax = (float) ($this->ppn_jasa_idr ?? 0);
+                $total = (float) ($this->total_tagihan_idr ?? ($subtotal + $tax));
+                $amountDue = (float) ($this->sisa_tagihan_idr ?? $total);
+            }
+            $documentTitle = $isRembesDoc ? "Debit Note {$invoiceNo}" : "Invoice {$invoiceNo}";
+            $filePrefix = $isRembesDoc ? 'DEBIT-NOTE' : 'INVOICE';
         }
 
         return [
             'scope' => $normalizedScope,
+            'is_rembes_document' => $isRembesDoc,
             'rows' => $rows,
             'has_jasa' => $hasJasa,
             'has_rembes' => $hasRembes,

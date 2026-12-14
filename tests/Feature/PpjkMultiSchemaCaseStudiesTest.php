@@ -971,7 +971,7 @@ class PpjkMultiSchemaCaseStudiesTest extends TestCase
         $this->actingAs($this->staff);
 
         $res = $this->post(route('bc30.store'), [
-            'kode_kantor' => '020100', // Belawan (diperbaiki di P1)
+            'kode_kantor' => '010700', // Belawan (kode resmi DJBC)
             'kode_jenis_ekspor' => '4',
             'kode_kategori_ekspor' => '21',
             'ndbm_kurs' => 16000,

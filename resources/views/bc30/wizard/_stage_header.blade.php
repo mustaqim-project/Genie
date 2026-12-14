@@ -75,6 +75,9 @@
                 @foreach($kantorList as $code => $name)
                     <option value="{{ $code }}">{{ $code }} - {{ strtoupper($name) }}</option>
                 @endforeach
+                <template x-if="w.header.kode_kantor && !@js(array_map('strval', array_keys($kantorList))).includes(String(w.header.kode_kantor))">
+                    <option :value="w.header.kode_kantor" x-text="w.header.kode_kantor"></option>
+                </template>
             </select>
         </div>
 

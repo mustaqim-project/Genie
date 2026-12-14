@@ -1,8 +1,12 @@
 <!DOCTYPE html>
 <html lang="id">
+@php
+    $printable = $printable ?? $invoice->buildPrintableBreakdown($invoiceScope ?? 'all');
+    $isRembesDoc = (bool) ($printable['is_rembes_document'] ?? false);
+@endphp
 <head>
     <meta charset="UTF-8">
-    <title>INVOICE {{ $invoice->invoice_number ?? $invoice->invoice_no }}</title>
+    <title>{{ $isRembesDoc ? 'DEBIT NOTE' : 'INVOICE' }} {{ $invoice->invoice_number ?? $invoice->invoice_no }}</title>
     <style>
         @page {
             size: A4 portrait;
@@ -284,19 +288,18 @@
     $bottomWaveSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 46" preserveAspectRatio="none"><rect width="1000" height="46" fill="#FFFFFF"/><path d="M0,16 C280,36 720,2 1000,26 L1000,46 L0,46 Z" fill="#E5E9ED"/></svg>';
     $bottomWaveUri = 'data:image/svg+xml;base64,' . base64_encode($bottomWaveSvg);
 
-    $printable = $printable ?? $invoice->buildPrintableBreakdown($invoiceScope ?? 'all');
     $displayRows = $printable['rows'] ?? [];
 @endphp
 
 @if(empty($isPdf))
     <div class="no-print-bar">
         <div>
-            <strong>Preview Invoice</strong>
+            <strong>Preview {{ $isRembesDoc ? 'Debit Note' : 'Invoice' }}</strong>
             <span style="color: #94A3B8; margin-left: 10px;">{{ $invoiceNo }}</span>
             @if(($printable['scope'] ?? 'all') === 'jasa')
-                <span style="color: #38BDF8; margin-left: 8px; font-weight: 600;">[Jasa Saja]</span>
+                <span style="color: #38BDF8; margin-left: 8px; font-weight: 600;">[Invoice Jasa]</span>
             @elseif(($printable['scope'] ?? 'all') === 'rembes')
-                <span style="color: #FBBF24; margin-left: 8px; font-weight: 600;">[Reimbursement Saja]</span>
+                <span style="color: #FBBF24; margin-left: 8px; font-weight: 600;">[Debit Note / Rembes]</span>
             @endif
         </div>
         <div class="no-print-actions">
@@ -315,7 +318,7 @@
             @endif
             @if(!empty($printable['has_rembes']))
                 <a href="{{ route('pdf.invoice', [$invoice->id, 'scope' => 'rembes', 'download' => 1]) }}" class="btn-bar btn-bar-secondary">
-                    Download Invoice Rembes
+                    Download Debit Note (Rembes)
                 </a>
             @endif
             <button type="button" onclick="window.print()" class="btn-bar btn-bar-primary">
@@ -361,7 +364,7 @@
         <table class="date-strip">
             <tr>
                 <td>
-                    <span class="date-label">Invoice Date</span>
+                    <span class="date-label">{{ $isRembesDoc ? 'Debit Note Date' : 'Invoice Date' }}</span>
                     <span>{{ $invDateText }}</span>
                 </td>
                 <td>
@@ -375,11 +378,13 @@
         <table class="items-table">
             <thead>
                 <tr>
-                    <th width="43%" class="col-desc">Description</th>
+                    <th width="{{ $isRembesDoc ? '50%' : '43%' }}" class="col-desc">Description</th>
                     <th width="15%">Quantity</th>
-                    <th width="14%">Unit Price</th>
-                    <th width="11%">Taxes</th>
-                    <th width="17%">Amount</th>
+                    <th width="{{ $isRembesDoc ? '17%' : '14%' }}">Unit Price</th>
+                    @if(!$isRembesDoc)
+                        <th width="11%">Taxes</th>
+                    @endif
+                    <th width="{{ $isRembesDoc ? '18%' : '17%' }}">Amount</th>
                 </tr>
             </thead>
             <tbody>
@@ -390,7 +395,9 @@
                             {{ number_format($row['qty'], 2, '.', ',') }}
                         </td>
                         <td>{{ number_format($row['unit_price'], 2, '.', ',') }}</td>
-                        <td>{{ $row['tax_label'] }}</td>
+                        @if(!$isRembesDoc)
+                            <td>{{ $row['tax_label'] }}</td>
+                        @endif
                         <td>Rp {{ number_format($row['amount'], 2, '.', ',') }}</td>
                     </tr>
                 @endforeach
@@ -410,14 +417,16 @@
                 </td>
                 <td width="44%">
                     <table class="summary-table">
-                        <tr class="sum-odd">
-                            <td>Untaxed Amount</td>
-                            <td class="text-right">Rp {{ number_format((float) ($printable['subtotal'] ?? 0), 2, '.', ',') }}</td>
-                        </tr>
-                        <tr class="sum-even">
-                            <td>Taxes</td>
-                            <td class="text-right">Rp {{ number_format((float) ($printable['tax'] ?? 0), 2, '.', ',') }}</td>
-                        </tr>
+                        @if(!$isRembesDoc)
+                            <tr class="sum-odd">
+                                <td>Untaxed Amount</td>
+                                <td class="text-right">Rp {{ number_format((float) ($printable['subtotal'] ?? 0), 2, '.', ',') }}</td>
+                            </tr>
+                            <tr class="sum-even">
+                                <td>Taxes</td>
+                                <td class="text-right">Rp {{ number_format((float) ($printable['tax'] ?? 0), 2, '.', ',') }}</td>
+                            </tr>
+                        @endif
                         <tr class="sum-total">
                             <td>Total</td>
                             <td class="text-right">Rp {{ number_format((float) ($printable['total'] ?? 0), 2, '.', ',') }}</td>

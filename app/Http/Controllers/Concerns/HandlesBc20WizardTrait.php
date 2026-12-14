@@ -795,6 +795,8 @@ trait HandlesBc20WizardTrait
         $bc20->raw_payload = $payload;
         $bc20->save();
         $shipment->save();
+
+        $this->workflowService->syncShipmentFromCeisaDocument($bc20->fresh(), $shipment->fresh(), false);
     }
 
     /**

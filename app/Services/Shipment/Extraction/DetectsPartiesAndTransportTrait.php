@@ -546,6 +546,11 @@ trait DetectsPartiesAndTransportTrait
         return null;
     }
 
+    public function matchShippingVendorFromText(string $text): ?ShippingVendor
+    {
+        return $this->detectShippingVendor($text, []);
+    }
+
     /**
      * Deteksi Vendor Pelayaran / Maskapai secara dinamis dari tabel ShippingVendor.
      */
@@ -1228,24 +1233,25 @@ trait DetectsPartiesAndTransportTrait
         $cityHints = [
             'IDTPP' => ['TANJUNG PRIOK', '040300'],
             'IDJKT' => ['TANJUNG PRIOK', '040300'],
-            'IDCGK' => ['SOEKARNO-HATTA', '010700'],
-            'IDSUB' => ['TANJUNG PERAK', '050100'],
+            'IDMRD' => ['MARUNDA', '160200'],
+            'IDCGK' => ['SOEKARNO-HATTA', '050100'],
+            'IDSUB' => ['TANJUNG PERAK', '070100'],
             'IDSRG' => ['TANJUNG EMAS', '060100'],
             'IDTES' => ['TANJUNG EMAS', '060100'],
-            'IDBLW' => ['BELAWAN', '020100'],
+            'IDBLW' => ['BELAWAN', '010700'],
             'IDBTH' => ['BATAM', '020400'],
             'IDBPD' => ['BATAM', '020400'],
-            'IDSAM' => ['SAMARINDA', '090300'],
-            'IDBPN' => ['BALIKPAPAN', '090200'],
-            'IDBDJ' => ['BANJARMASIN', '090100'],
-            'IDMAK' => ['MAKASSAR', '100100'],
-            'IDDPS' => ['NGURAH RAI', '070100'],
-            'IDBEN' => ['NGURAH RAI', '070100'],
-            'IDPNK' => ['PONTIANAK', '080100'],
-            'IDPLM' => ['PALEMBANG', '030200'],
-            'IDPNJ' => ['BANDAR LAMPUNG', '030300'],
-            'IDDUM' => ['DUMAI', '020700'],
-            'IDBIT' => ['BITUNG', '110100'],
+            'IDSAM' => ['SAMARINDA', '100500'],
+            'IDBPN' => ['BALIKPAPAN', '100300'],
+            'IDBDJ' => ['BANJARMASIN', '100100'],
+            'IDMAK' => ['MAKASSAR', '110100'],
+            'IDDPS' => ['NGURAH RAI', '080100'],
+            'IDBEN' => ['NGURAH RAI', '080100'],
+            'IDPNK' => ['PONTIANAK', '090100'],
+            'IDPLM' => ['PALEMBANG', '030100'],
+            'IDPNJ' => ['BANDAR LAMPUNG', '030700'],
+            'IDDUM' => ['DUMAI', '020900'],
+            'IDBIT' => ['BITUNG', '111100'],
         ];
 
         $hint = $cityHints[$port] ?? null;

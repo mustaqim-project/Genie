@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Finance;
 
+use App\Models\ClientInvoice;
 use App\Models\DoPaymentRequest;
 use App\Models\Shipment;
 use App\Models\ShipmentOperationCost;
@@ -285,6 +286,7 @@ class ProjectExpenseCollectorService
         $totalAmount = round((float) collect($expenses)->sum('amount'), 2);
         $totalRembes = round((float) collect($expenses)->where('line_kind', 'REMBES')->sum('amount'), 2);
         $totalJasa = round((float) collect($expenses)->where('line_kind', 'JASA')->sum('amount'), 2);
+        $existingPrimary = ClientInvoice::findActivePrimaryForShipment($shipment->id);
 
         return [
             'shipment' => [
@@ -298,6 +300,14 @@ class ProjectExpenseCollectorService
                 'doc_review_message' => $shipment->requiresDocReviewApprovalBlocking()
                     ? 'Draft PIB/PEB proyek ' . $shipment->project_no . ' wajib disetujui (Approve) terlebih dahulu sebelum menerbitkan invoice.'
                     : null,
+                'existing_invoice' => $existingPrimary ? [
+                    'id' => $existingPrimary->id,
+                    'invoice_no' => $existingPrimary->invoice_no,
+                    'status' => $existingPrimary->status,
+                    'is_editable' => $existingPrimary->isEditableBeforePayment(),
+                    'edit_url' => route('finance.invoices.edit', $existingPrimary->id),
+                    'show_url' => route('finance.invoices.show', $existingPrimary->id),
+                ] : null,
             ],
             'summary' => [
                 'total_count' => count($expenses),

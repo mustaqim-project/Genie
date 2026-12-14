@@ -762,20 +762,31 @@ class ClientPortalController extends Controller implements HasMiddleware
             ->whereNotIn('status', [ClientInvoice::STATUS_DRAFT, ClientInvoice::STATUS_VOID, 'CANCELLED'])
             ->findOrFail($invoiceId);
 
+        $scope = strtolower(trim((string) $request->query('scope', 'all')));
+        $printable = $invoice->buildPrintableBreakdown($scope);
+        if ($printable['scope'] !== 'all' && empty($printable['rows'])) {
+            abort(404, 'Rincian invoice untuk kategori ini tidak tersedia.');
+        }
+        $invoiceScope = $printable['scope'];
+
         if ($request->boolean('download', false)) {
             $pdf = Pdf::loadView('pdf.invoice', [
                 'invoice' => $invoice,
                 'isPdf' => true,
                 'bundleAttachments' => [],
+                'printable' => $printable,
+                'invoiceScope' => $invoiceScope,
             ])->setPaper('a4', 'portrait');
             $safeInv = trim((string) preg_replace('/[^A-Za-z0-9\-_]+/', '-', (string) $invoice->invoice_no), '-') ?: 'INVOICE';
-            return $pdf->download("INVOICE-{$safeInv}.pdf");
+            return $pdf->download("{$printable['file_prefix']}-{$safeInv}.pdf");
         }
 
         return view('pdf.invoice', [
             'invoice' => $invoice,
             'isPdf' => true,
             'bundleAttachments' => [],
+            'printable' => $printable,
+            'invoiceScope' => $invoiceScope,
         ]);
     }
 

@@ -206,15 +206,29 @@ if (!window.__workflowPosStepperEscapeBound) {
                 :compact="true"
             />
 
+            @php
+                $activeProjectInvoice = \App\Models\ClientInvoice::findActivePrimaryForShipment($shipment->id);
+            @endphp
             <x-action-menu label="Lainnya" size="md" :width="256" title="Menu Aksi Proyek Pengapalan">
-                @can('create', \App\Models\ClientInvoice::class)
-                    <a href="{{ route('finance.invoices.create', ['create_from_project' => $shipment->id]) }}"
-                       role="menuitem"
-                       class="action-menu-item">
-                        <i data-lucide="file-plus-2" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
-                        <span>Buat Invoice</span>
-                    </a>
-                @endcan
+                @if($activeProjectInvoice)
+                    @canany(['finance.view', 'finance.invoice', 'finance.invoice.create', 'finance.invoice.edit', 'finance.manage'])
+                        <a href="{{ route('finance.invoices.show', $activeProjectInvoice->id) }}"
+                           role="menuitem"
+                           class="action-menu-item">
+                            <i data-lucide="file-text" class="w-4 h-4 text-[#0284c7] dark:text-[#38bdf8] shrink-0"></i>
+                            <span>Buka Invoice ({{ $activeProjectInvoice->invoice_no }})</span>
+                        </a>
+                    @endcanany
+                @else
+                    @can('create', \App\Models\ClientInvoice::class)
+                        <a href="{{ route('finance.invoices.create', ['create_from_project' => $shipment->id]) }}"
+                           role="menuitem"
+                           class="action-menu-item">
+                            <i data-lucide="file-plus-2" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                            <span>Buat Invoice</span>
+                        </a>
+                    @endcan
+                @endif
 
                 @canany(['document.create', 'document.edit'])
                 <button type="button"

@@ -129,7 +129,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                 @if($invoice->hasRembesItems())
                     <a href="{{ route('pdf.invoice', [$invoice->id, 'scope' => 'rembes', 'download' => 1]) }}" class="action-menu-item">
                         <i data-lucide="file-down" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"></i>
-                        <span>Download Invoice Rembes (PDF)</span>
+                        <span>Download Debit Note / Rembes (PDF)</span>
                     </a>
                 @endif
                 @if($invoice->isEditableBeforePayment())
@@ -264,9 +264,13 @@ window.invoiceShowApp = function invoiceShowApp() {
 
             <div class="p-4 sm:p-5">
                 <span class="text-slate-500 dark:text-slate-400 font-semibold block text-[11px] mb-1">PPN</span>
-                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ ($invoice->ppn_jasa_idr ?? 0) > 0 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-900 dark:text-white' }}">Rp {{ number_format($invoice->ppn_jasa_idr, 0, ',', '.') }}</span>
+                <span class="text-xl sm:text-2xl font-semibold font-mono tabular-nums {{ ($invoice->ppn_jasa_idr ?? 0) > 0 ? 'text-[#0284c7] dark:text-[#38bdf8]' : 'text-slate-900 dark:text-white' }}">Rp {{ number_format($invoice->isRembes() ? 0 : ($invoice->ppn_jasa_idr ?? 0), 0, ',', '.') }}</span>
                 <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                    Tarif {{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%
+                    @if($invoice->isRembes())
+                        Tanpa PPN (Rembes)
+                    @else
+                        Tarif {{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%
+                    @endif
                 </div>
             </div>
 
@@ -291,10 +295,26 @@ window.invoiceShowApp = function invoiceShowApp() {
         <!-- Left 2 Cols: Detailed Breakdown Table -->
         <div class="lg:col-span-2 space-y-6">
             <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
-                <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
+                <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 class="font-bold text-sm text-slate-900 dark:text-white">Rincian Item Tagihan</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftar item, kuantitas, dan harga pada invoice</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftar item Jasa &amp; Rembes dengan 1 nomor {{ $invNumber }}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if($invoice->hasJasaItems())
+                            <a href="{{ route('pdf.invoice', [$invoice->id, 'scope' => 'jasa', 'download' => 1]) }}"
+                               class="btn-apple-tinted !h-8 !px-3 !text-[11.5px]">
+                                <i data-lucide="file-down" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>PDF Invoice Jasa</span>
+                            </a>
+                        @endif
+                        @if($invoice->hasRembesItems())
+                            <a href="{{ route('pdf.invoice', [$invoice->id, 'scope' => 'rembes', 'download' => 1]) }}"
+                               class="btn-apple-gray !h-8 !px-3 !text-[11.5px]">
+                                <i data-lucide="file-down" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                                <span>PDF Debit Note (Rembes)</span>
+                            </a>
+                        @endif
                     </div>
                 </div>
 
@@ -560,8 +580,13 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <span class="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">Rp {{ number_format((float) ($invoice->biaya_pelayaran_idr ?? 0) + (float) ($invoice->jasa_ppjk_idr ?? 0) + (float) ($invoice->biaya_trucking_idr ?? 0), 0, ',', '.') }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                        <span class="font-sans text-slate-500 dark:text-slate-400">PPN ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%)</span>
-                        <span class="font-semibold text-sky-700 dark:text-sky-400 tabular-nums">Rp {{ number_format((float) ($invoice->ppn_jasa_idr ?? 0), 0, ',', '.') }}</span>
+                        @if($invoice->isRembes())
+                            <span class="font-sans text-slate-500 dark:text-slate-400">PPN (Tanpa PPN - Rembes)</span>
+                            <span class="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">Rp 0</span>
+                        @else
+                            <span class="font-sans text-slate-500 dark:text-slate-400">PPN ({{ number_format((float) ($invoice->ppn_rate_pct ?? 1.1), 1) }}%)</span>
+                            <span class="font-semibold text-sky-700 dark:text-sky-400 tabular-nums">Rp {{ number_format((float) ($invoice->ppn_jasa_idr ?? 0), 0, ',', '.') }}</span>
+                        @endif
                     </div>
                     @if((float) ($invoice->pph_amount_idr ?? 0) > 0)
                     <div class="flex items-center justify-between gap-2">

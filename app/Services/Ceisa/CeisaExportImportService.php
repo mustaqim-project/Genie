@@ -113,19 +113,29 @@ class CeisaExportImportService
             $items = $parsed['items'] ?? [];
             usort($items, fn (array $a, array $b) => ((int) ($a['nomor_urut'] ?? 0)) <=> ((int) ($b['nomor_urut'] ?? 0)));
 
-            $kodeKantor = trim((string) ($parsed['kode_kantor'] ?? ''))
-                ?: (strlen($nomorAju) >= 4 ? substr($nomorAju, 0, 4) . '00' : config('ceisa.company.default_kode_kantor', '040300'));
+            $kodeKantor = \App\Models\CeisaReference::normalizeKodeKantor($parsed['kode_kantor'] ?? null);
+            if ($kodeKantor === null && preg_match('/^(?!0000)\d{4}/', $nomorAju)) {
+                $kodeKantor = \App\Models\CeisaReference::normalizeKodeKantor(substr($nomorAju, 0, 4) . '00');
+            }
+            $kodeKantor = $kodeKantor
+                ?? \App\Models\CeisaReference::normalizeKodeKantor($doc?->kode_kantor)
+                ?? \App\Models\CeisaReference::normalizeKodeKantor(config('ceisa.company.default_kode_kantor', '040300'))
+                ?? '040300';
+            $namaKantor = \App\Models\CeisaReference::resolveKantorName($kodeKantor);
+            \App\Models\CeisaReference::ensureExists('kantor_pabean', $kodeKantor, $namaKantor);
 
             $rawPayload = $parsed['raw_payload'] ?? $parsed;
             if (is_array($rawPayload)) {
                 $rawPayload['_source'] = 'CEISA_PULL';
                 $rawPayload['nomorAju'] = $nomorAju;
                 $rawPayload['kodeDokumen'] = $jenisDokumen;
+                $rawPayload['kodeKantor'] = $kodeKantor;
                 if (!isset($rawPayload['header']) || !is_array($rawPayload['header'])) {
                     $rawPayload['header'] = [];
                 }
                 $rawPayload['header']['nomorAju'] = $nomorAju;
                 $rawPayload['header']['kodeDokumen'] = $jenisDokumen;
+                $rawPayload['header']['kodeKantor'] = $kodeKantor;
             }
 
             $docAttributes = [
@@ -134,7 +144,7 @@ class CeisaExportImportService
                 'nomor_daftar' => $parsed['nomor_daftar'] ?? $doc?->nomor_daftar,
                 'tanggal_daftar' => $parsed['tanggal_daftar'] ?? $doc?->tanggal_daftar,
                 'kode_kantor' => $kodeKantor,
-                'nama_kantor' => config("ceisa.kantor_pabean.{$kodeKantor}", 'Kantor Pelayanan Bea Cukai'),
+                'nama_kantor' => $namaKantor,
                 'kode_valuta' => $valuta,
                 'ndbm_kurs' => $kurs,
                 'total_nilai' => $totalNilai,
@@ -264,9 +274,12 @@ class CeisaExportImportService
                 }
             }
 
+            $shipment = app(\App\Services\Shipment\ShipmentWorkflowService::class)
+                ->syncShipmentFromCeisaDocument($doc->fresh(), $shipment->fresh(), false);
+
             return [
                 'document' => $doc->fresh(),
-                'shipment' => $shipment->fresh(),
+                'shipment' => $shipment,
                 'items_imported' => $itemsImported,
             ];
         });
@@ -401,7 +414,7 @@ class CeisaExportImportService
             'jenis_dokumen' => $data['kodeDokumen'] ?? null,
             'nomor_daftar' => $data['nomorDaftar'] ?? null,
             'tanggal_daftar' => $this->normalizeDate($data['tanggalDaftar'] ?? null),
-            'kode_kantor' => $data['kodeKantor'] ?? null,
+            'kode_kantor' => \App\Models\CeisaReference::normalizeKodeKantor($data['kodeKantor'] ?? ($data['header']['kodeKantor'] ?? null)),
             'kode_valuta' => $data['kodeValuta'] ?? 'USD',
             'ndbm_kurs' => $data['ndpbm'] ?? ($data['ndbm'] ?? null),
             'total_nilai' => $data['cif'] ?? ($data['fob'] ?? ($data['nilaiBarang'] ?? 0)),
@@ -456,7 +469,10 @@ class CeisaExportImportService
             $kodeDokumen = substr($nomorAju, 4, 2);
         }
 
-        $kodeKantor = (string) ($this->pick($header, ['kode_kantor', 'kodekantor']) ?? '');
+        $kantorKeys = $kodeDokumen === '30'
+            ? ['kode_kantor', 'kodekantor', 'kode_kantor_muat', 'kode_kantor_ekspor', 'kode_kantor_periksa']
+            : ['kode_kantor', 'kodekantor', 'kode_kantor_bongkar', 'kode_kantor_tujuan', 'kode_kantor_periksa'];
+        $kodeKantor = \App\Models\CeisaReference::normalizeKodeKantor($this->pick($header, $kantorKeys)) ?? '';
         $valuta = strtoupper((string) ($this->pick($header, ['kode_valuta', 'kodevaluta', 'valuta']) ?? 'USD'));
         $ndpbm = $this->toFloat($this->pick($header, ['ndpbm', 'ndbm', 'kurs']));
         $cif = $this->toFloat($this->pick($header, ['cif', 'nilai_barang', 'fob', 'total_nilai']));

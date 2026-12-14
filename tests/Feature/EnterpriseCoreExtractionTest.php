@@ -189,7 +189,7 @@ class EnterpriseCoreExtractionTest extends TestCase
             $this->assertNotContains('814', $dokCodes);
 
             // Pastikan sync_data PIB langsung terisi akurat tanpa hardcoded fallback CN/15850/PT DANWIN
-            $res->assertJsonPath('sync_data.header.kode_kantor', '050100')
+            $res->assertJsonPath('sync_data.header.kode_kantor', '070100')
                 ->assertJsonPath('sync_data.header.pelabuhan_bongkar', 'IDSUB')
                 ->assertJsonPath('sync_data.entitas.supplier_negara', 'JP')
                 ->assertJsonPath('sync_data.pengangkut.pelabuhan_muat', 'JPYOK')
@@ -217,7 +217,7 @@ class EnterpriseCoreExtractionTest extends TestCase
             $resync = $this->actingAs($this->admin)->postJson(route('bc20.resync-extraction', $bc20->id));
             $resync->assertOk()
                 ->assertJsonPath('success', true)
-                ->assertJsonPath('sync_data.header.kode_kantor', '050100')
+                ->assertJsonPath('sync_data.header.kode_kantor', '070100')
                 ->assertJsonPath('sync_data.entitas.supplier_negara', 'JP')
                 ->assertJsonPath('sync_data.dokumen_nomor.invoice', 'INV-JP-2026-099');
         } finally {

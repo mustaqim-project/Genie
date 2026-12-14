@@ -290,14 +290,14 @@
                                             <a href="{{ route('pdf.invoice', [$inv->id, 'scope' => 'jasa', 'download' => 1]) }}"
                                                class="action-menu-item">
                                                 <i data-lucide="file-down" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
-                                                <span>Download PDF Jasa</span>
+                                                <span>Download Invoice Jasa (PDF)</span>
                                             </a>
                                         @endif
                                         @if($inv->hasRembesItems())
                                             <a href="{{ route('pdf.invoice', [$inv->id, 'scope' => 'rembes', 'download' => 1]) }}"
                                                class="action-menu-item">
                                                 <i data-lucide="file-down" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"></i>
-                                                <span>Download PDF Rembes</span>
+                                                <span>Download Debit Note / Rembes (PDF)</span>
                                             </a>
                                         @endif
                                         @if(!$inv->isDraft() && $inv->status !== 'PAID' && $inv->status !== 'VOID' && $inv->client && $inv->client->saldo_deposit_aktif > 0)

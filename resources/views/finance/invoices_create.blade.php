@@ -112,6 +112,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
     return {
         isEditing: @json($isEditing),
         isEditingDraft: @json($isEditingDraft),
+        editingInvoiceId: @json($isEditing ? $editingInvoice->id : null),
         sourceMode: @json($defaultSourceMode),
         selectedShipmentId: @json(old('shipment_id', $preselectedProjectId ?? '')),
         clientId: @json(old('client_id', $isEditing ? ($editingInvoice->client_id ?? '') : ($preselectedProjectData['shipment']['client_id'] ?? ''))),
@@ -128,6 +129,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
             'project_no' => $s->project_no ?? $s->shipment_number,
             'client_id' => $s->client_id,
             'client_name' => $s->client?->name,
+            'existing_invoice' => ($activeProjectInvoices ?? [])[(string) $s->id] ?? null,
         ])) }},
         masterCostItems: {{ \Illuminate\Support\Js::from(collect($masterCostItems)->map(fn ($m) => [
             'id' => $m->id,
@@ -216,6 +218,15 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
         get visibleExpenses() {
             if (!this.expenseFilterUnbilledOnly) return this.projectExpenses;
             return this.projectExpenses.filter(e => !e.already_billed);
+        },
+
+        get selectedExistingInvoice() {
+            const sid = (this.selectedShipmentId || '').trim();
+            if (!sid) return null;
+            const inv = this.projectMeta?.existing_invoice || this.shipmentsMap[sid]?.existing_invoice || null;
+            if (!inv) return null;
+            if (this.editingInvoiceId && inv.id === this.editingInvoiceId) return null;
+            return inv;
         },
 
         toggleAllVisibleExpenses() {
@@ -325,6 +336,17 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
         get ppn() {
             if (this.invoiceType === 'REMBES') return 0;
             return Math.round(this.jasaSubtotal * (Number(this.ppnRatePct || 0) / 100));
+        },
+
+        onInvoiceTypeChange() {
+            if (this.invoiceType === 'REMBES') {
+                this.pphType = 'NONE';
+                this.items = this.items.map(it => ({
+                    ...it,
+                    line_kind: 'REMBES',
+                    cost_bucket: 'REMBES',
+                }));
+            }
         },
 
         get pph() {
@@ -437,7 +459,8 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                         class="w-full h-10 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[12.5px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                     <option value="">-- Pilih Project / Nomor B/L --</option>
                                     @foreach($shipments as $s)
-                                        <option value="{{ $s->id }}">{{ $s->project_no ?? $s->shipment_number }} — {{ $s->client?->name ?? 'Tanpa Klien' }} (B/L: {{ $s->nomor_bl_awb ?? '-' }})</option>
+                                        @php $activeProjInv = ($activeProjectInvoices ?? [])[(string) $s->id] ?? null; @endphp
+                                        <option value="{{ $s->id }}">{{ $s->project_no ?? $s->shipment_number }} — {{ $s->client?->name ?? 'Tanpa Klien' }} (B/L: {{ $s->nomor_bl_awb ?? '-' }})@if($activeProjInv) — [Sudah ada: {{ $activeProjInv['invoice_no'] }}]@endif</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -449,6 +472,20 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 <span x-text="showProjectExpenses ? 'Sembunyikan Pengeluaran' : 'Pilih Pengeluaran (' + projectExpenses.length + ')'"></span>
                             </button>
                         </div>
+
+                        <template x-if="selectedExistingInvoice">
+                            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3 text-[12px]">
+                                <div class="text-amber-800 dark:text-amber-200 font-medium">
+                                    <strong>1 Proyek = 1 Nomor Invoice:</strong> Proyek ini sudah memiliki invoice aktif
+                                    <span class="font-mono font-bold" x-text="selectedExistingInvoice.invoice_no"></span>
+                                    (<span x-text="selectedExistingInvoice.status"></span>) untuk Invoice Jasa &amp; Debit Note Rembes.
+                                </div>
+                                <a :href="selectedExistingInvoice.is_editable ? selectedExistingInvoice.edit_url : selectedExistingInvoice.show_url"
+                                   class="btn-apple-filled !h-8 !px-3 !text-[11.5px] shrink-0">
+                                    <span x-text="selectedExistingInvoice.is_editable ? ('Edit ' + selectedExistingInvoice.invoice_no) : ('Buka ' + selectedExistingInvoice.invoice_no)"></span>
+                                </a>
+                            </div>
+                        </template>
 
                         <template x-if="projectMeta && projectMeta.doc_review_blocked">
                             <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-700 dark:text-rose-300 text-[12px] font-medium" x-text="projectMeta.doc_review_message"></div>
@@ -550,11 +587,11 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                             <label for="inv_invoice_type" class="block text-[12px] font-semibold text-slate-700 dark:text-slate-200 mb-1">
                                 Klasifikasi Invoice <span class="font-normal text-slate-400">(Internal)</span>
                             </label>
-                            <select id="inv_invoice_type" name="invoice_type" x-model="invoiceType"
+                            <select id="inv_invoice_type" name="invoice_type" x-model="invoiceType" @change="onInvoiceTypeChange()"
                                     class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[12px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
-                                <option value="GABUNGAN">Gabungan (Jasa + Rembes)</option>
-                                <option value="JASA">Jasa (PPN {{ $taxConfig['ppn_jasa_pct'] ?? 1.1 }}% + PPh)</option>
-                                <option value="REMBES">Rembes (Bebas PPN)</option>
+                                <option value="GABUNGAN">Gabungan (Invoice Jasa + Debit Note Rembes)</option>
+                                <option value="JASA">Invoice Jasa (PPN {{ $taxConfig['ppn_jasa_pct'] ?? 1.1 }}% + PPh)</option>
+                                <option value="REMBES">Debit Note / Rembes (Tanpa PPN)</option>
                             </select>
                         </div>
                         <div class="sm:col-span-4">
@@ -562,6 +599,8 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 Potongan PPh <span class="font-normal text-slate-400">(Internal)</span>
                             </label>
                             <select id="inv_pph_type" name="pph_type" x-model="pphType"
+                                    :disabled="invoiceType === 'REMBES'"
+                                    :class="invoiceType === 'REMBES' ? 'opacity-60 cursor-not-allowed' : ''"
                                     class="w-full h-9 px-3 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-[12px] focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
                                 <option value="NONE">Tanpa PPh (0%)</option>
                                 <option value="PPH_23">PPh Pasal 23 ({{ $taxConfig['pph23_pct'] ?? 2.0 }}%)</option>
@@ -614,13 +653,36 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                     </div>
                 </div>
 
+                <style>
+                    .invoice-item-header-grid {
+                        display: none;
+                    }
+                    .invoice-item-row-grid {
+                        display: grid;
+                        grid-template-columns: minmax(0, 1fr);
+                        gap: 0.5rem;
+                    }
+                    @media (min-width: 768px) {
+                        .invoice-item-header-grid {
+                            display: grid;
+                            grid-template-columns: minmax(0, 1fr) 72px 136px 100px 168px;
+                            gap: 0.5rem;
+                            align-items: center;
+                        }
+                        .invoice-item-row-grid {
+                            grid-template-columns: minmax(0, 1fr) 72px 136px 100px 168px;
+                            align-items: center;
+                        }
+                    }
+                </style>
+
                 {{-- Desktop Column Headers --}}
-                <div class="hidden md:grid md:grid-cols-12 gap-2 px-4 py-2.5 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08] text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    <div class="col-span-5">Deskripsi Item</div>
-                    <div class="col-span-1 text-right">Qty</div>
-                    <div class="col-span-2 text-right">Harga</div>
-                    <div class="col-span-2">Jenis</div>
-                    <div class="col-span-2 text-right">Subtotal</div>
+                <div class="invoice-item-header-grid px-4 py-2.5 bg-slate-50/80 dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08] text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    <div class="min-w-0">Deskripsi Item</div>
+                    <div class="text-right">Qty</div>
+                    <div class="text-right">Harga</div>
+                    <div>Jenis</div>
+                    <div class="text-right">Subtotal</div>
                 </div>
 
                 <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
@@ -632,9 +694,9 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 <input type="hidden" :name="'items[' + idx + '][hpp_idr]'" :value="item.hpp_idr">
                             </template>
 
-                            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                            <div class="invoice-item-row-grid">
                                 {{-- Deskripsi --}}
-                                <div class="md:col-span-5 flex items-center gap-2 min-w-0">
+                                <div class="flex items-center gap-2 min-w-0">
                                     <span class="w-5 text-center font-mono text-[11px] text-slate-400 shrink-0" x-text="idx + 1"></span>
                                     <div class="flex-1 min-w-0">
                                         <label :for="'inv_item_desc_' + item.uid" class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">Deskripsi Item</label>
@@ -649,7 +711,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 </div>
 
                                 {{-- Qty --}}
-                                <div class="md:col-span-1">
+                                <div>
                                     <label :for="'inv_item_qty_' + item.uid" class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">Qty</label>
                                     <input :id="'inv_item_qty_' + item.uid"
                                            type="number"
@@ -662,7 +724,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 </div>
 
                                 {{-- Harga --}}
-                                <div class="md:col-span-2">
+                                <div>
                                     <label :for="'inv_item_price_' + item.uid" class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">Harga (IDR)</label>
                                     <input :id="'inv_item_price_' + item.uid"
                                            type="number"
@@ -676,7 +738,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 </div>
 
                                 {{-- Jenis (Internal) --}}
-                                <div class="md:col-span-2">
+                                <div>
                                     <label :for="'inv_item_kind_' + item.uid" class="md:hidden block text-[11px] font-semibold text-slate-500 mb-0.5">Jenis (Internal)</label>
                                     <select :id="'inv_item_kind_' + item.uid"
                                             :name="'items[' + idx + '][line_kind]'"
@@ -689,7 +751,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                                 </div>
 
                                 {{-- Subtotal + Hapus --}}
-                                <div class="md:col-span-2 flex items-center justify-between md:justify-end gap-2">
+                                <div class="flex items-center justify-between md:justify-end gap-2 min-w-0">
                                     <span class="md:hidden text-[11px] text-slate-500">Subtotal:</span>
                                     <span class="font-mono text-[12.5px] font-semibold text-slate-900 dark:text-white tabular-nums truncate" x-text="'Rp ' + lineAmount(item).toLocaleString('id-ID')"></span>
                                     <button type="button"
@@ -718,7 +780,7 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                 </div>
 
                 <div class="px-5 py-3 bg-slate-50/50 dark:bg-white/[0.02] border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[12px]">
-                    <span class="text-slate-500 dark:text-slate-400">Klasifikasi JASA/REMBES hanya untuk pendataan pajak &amp; akuntansi internal.</span>
+                    <span class="text-slate-500 dark:text-slate-400">1 Proyek = 1 Nomor Invoice yang sama untuk cetak Invoice Jasa (PPN) dan Debit Note / Rembes (Tanpa PPN).</span>
                     <button type="button" @click="addEmptyItem()" class="font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline cursor-pointer shrink-0">
                         + Tambah Baris Baru
                     </button>
@@ -765,9 +827,13 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
                         <span class="font-sans">Subtotal Item (<span x-text="items.length"></span>):</span>
                         <span class="font-semibold text-slate-900 dark:text-white tabular-nums" x-text="'Rp ' + subtotal.toLocaleString('id-ID')"></span>
                     </div>
-                    <div class="flex items-center justify-between text-slate-600 dark:text-slate-300">
-                        <span class="font-sans">PPN (<span x-text="invoiceType === 'REMBES' ? '0' : ppnRatePct"></span>%):</span>
+                    <div class="flex items-center justify-between text-slate-600 dark:text-slate-300" x-show="invoiceType !== 'REMBES'">
+                        <span class="font-sans">PPN (<span x-text="ppnRatePct"></span>%):</span>
                         <span class="font-semibold text-sky-600 dark:text-sky-400 tabular-nums" x-text="'Rp ' + ppn.toLocaleString('id-ID')"></span>
+                    </div>
+                    <div class="flex items-center justify-between text-amber-700 dark:text-amber-300 text-[12px]" x-show="invoiceType === 'REMBES'" x-cloak>
+                        <span class="font-sans font-medium">Pajak (PPN):</span>
+                        <span class="font-sans font-semibold">Tanpa PPN (Rembes)</span>
                     </div>
                     <div class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
                         <span class="font-sans text-[13px] font-semibold text-slate-900 dark:text-white">Total Tagihan (IDR)</span>
@@ -804,12 +870,12 @@ window.invoiceBuilderApp = function invoiceBuilderApp() {
 
                 {{-- Action Buttons --}}
                 <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col gap-2">
-                    <button type="submit" name="save_mode" value="issue" class="btn-apple-filled w-full justify-center !h-10 !text-[12.5px] cursor-pointer">
+                    <button type="submit" name="save_mode" value="issue" :disabled="!!selectedExistingInvoice" class="btn-apple-filled w-full justify-center !h-10 !text-[12.5px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                         <i data-lucide="check-circle" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
                         <span>{{ $isEditingDraft ? 'Terbitkan Invoice' : ($isEditing ? 'Simpan Perubahan Invoice' : 'Terbitkan Invoice Klien') }}</span>
                     </button>
                     @if(!$isEditing || $isEditingDraft)
-                        <button type="submit" name="save_mode" value="draft" class="btn-apple-tinted w-full justify-center !h-9 !text-[12px] cursor-pointer">
+                        <button type="submit" name="save_mode" value="draft" :disabled="!!selectedExistingInvoice" class="btn-apple-tinted w-full justify-center !h-9 !text-[12px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                             <i data-lucide="save" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                             <span>{{ $isEditingDraft ? 'Simpan Perubahan Draft' : 'Simpan sebagai Draft' }}</span>
                         </button>

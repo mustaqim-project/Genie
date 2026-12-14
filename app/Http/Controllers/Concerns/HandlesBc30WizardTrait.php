@@ -670,6 +670,8 @@ trait HandlesBc30WizardTrait
         $bc30->raw_payload = $payload;
         $bc30->save();
         $shipment->save();
+
+        $this->workflowService->syncShipmentFromCeisaDocument($bc30->fresh(), $shipment->fresh(), false);
     }
 
     protected function buildReferenceOptions(): array

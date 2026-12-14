@@ -446,13 +446,16 @@
                             $etaInputVal = $shp->eta_date ? $shp->eta_date->format('Y-m-d\TH:i') : now()->addDays(2)->format('Y-m-d\TH:i');
                             $isSpjm = (bool) $shp->spjm_received || strtoupper((string) $shp->customs_channel) === 'MERAH';
                             $vesselLabel = trim(($shp->nama_kapal ?? '') . ($shp->voyage_no ? ' / ' . $shp->voyage_no : '')) ?: ($shp->vessel_name ?? '-');
+                            $doScheduleLabel = $shp->eta_date
+                                ? ('ETA ' . $shp->eta_date->format('d/m/Y H:i'))
+                                : ($shp->etd_date ? ('ETD ' . $shp->etd_date->format('d/m/Y')) : 'ETA TBA');
                             $doEmailPayload = [
                                 'id' => (string) $shp->id,
                                 'project_no' => (string) ($shp->project_no ?? '-'),
                                 'recipient' => (string) $defaultRecipient,
                                 'bl' => (string) ($shp->nomor_bl_awb ?? ''),
                                 'eta' => (string) $etaInputVal,
-                                'eta_display' => $shp->eta_date ? $shp->eta_date->format('d/m/Y H:i') : '-',
+                                'eta_display' => $shp->eta_date ? $shp->eta_date->format('d/m/Y H:i') : ($shp->etd_date ? ('ETD ' . $shp->etd_date->format('d/m/Y')) : '-'),
                                 'vendor_name' => (string) ($shp->shippingVendor?->name ?? 'Pelayaran'),
                                 'vessel' => (string) $vesselLabel,
                                 'container' => (string) ($shp->nomor_kontainer ?? '-'),
@@ -560,7 +563,7 @@
                                 'vessel' => (string) $vesselLabel,
                                 'vendor_name' => (string) ($shp->shippingVendor?->name ?? ($shp->nama_kapal ?? 'Pelayaran')),
                                 'recipient' => (string) $defaultRecipient,
-                                'eta_display' => $shp->eta_date?->format('d/m/Y H:i') ?? 'TBA',
+                                'eta_display' => $shp->eta_date?->format('d/m/Y H:i') ?? ($shp->etd_date ? ('ETD ' . $shp->etd_date->format('d/m/Y')) : 'TBA'),
                                 'eta_input' => (string) $etaInputVal,
                                 'eta_alert_level' => (string) ($doEtaInfo['alert_level'] ?? ''),
                                 'eta_h_label' => (string) ($doEtaInfo['h_label'] ?? ''),
@@ -629,7 +632,11 @@
                                     {{ $shp->shippingVendor?->name ?? ($shp->nama_kapal ?? 'Pelayaran') }}
                                 </div>
                                 <div class="text-[12px] mt-0.5 flex items-center gap-1.5 flex-wrap">
-                                    <span class="font-mono text-slate-600 dark:text-slate-300 tabular-nums">ETA <span id="do_row_eta_{{ $shp->id }}">{{ $shp->eta_date?->format('d/m/Y H:i') ?? 'TBA' }}</span></span>
+                                    @if($shp->shippingVendor?->name && $vesselLabel !== '-')
+                                        <span class="text-slate-500 dark:text-slate-400 truncate max-w-[140px]" title="{{ $vesselLabel }}">{{ $vesselLabel }}</span>
+                                        <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                                    @endif
+                                    <span class="font-mono text-slate-600 dark:text-slate-300 tabular-nums"><span id="do_row_eta_{{ $shp->id }}">{{ $doScheduleLabel }}</span></span>
                                     @if(($doEtaInfo['alert_level'] ?? '') === 'HIGH')
                                         <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 text-[10.5px] font-semibold tabular-nums">
                                             HIGH &bull; {{ $doEtaInfo['h_label'] }}

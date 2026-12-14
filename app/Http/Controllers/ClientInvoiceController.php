@@ -116,7 +116,35 @@ class ClientInvoiceController extends Controller implements HasMiddleware
 
         $masterCostItems = MasterCostItem::where('is_active', true)->orderBy('category')->orderBy('name')->get();
 
-        return compact('clients', 'shipments', 'taxConfig', 'masterCostItems');
+        $shipmentIds = $shipments->pluck('id')->filter()->values()->all();
+        $activeProjectInvoices = [];
+        if (!empty($shipmentIds)) {
+            $primaryInvoices = ClientInvoice::whereIn('shipment_id', $shipmentIds)
+                ->whereNotIn('status', [ClientInvoice::STATUS_VOID, 'CANCELLED'])
+                ->where(function ($q) {
+                    $q->whereNull('note_type')->orWhere('note_type', 'INVOICE');
+                })
+                ->when($editingInvoice, fn ($q) => $q->where('id', '!=', $editingInvoice->id))
+                ->latest('created_at')
+                ->get(['id', 'shipment_id', 'invoice_no', 'status', 'paid_amount_idr', 'deposit_deducted_idr', 'note_type']);
+
+            foreach ($primaryInvoices as $pi) {
+                $sid = (string) $pi->shipment_id;
+                if (isset($activeProjectInvoices[$sid])) {
+                    continue;
+                }
+                $activeProjectInvoices[$sid] = [
+                    'id' => $pi->id,
+                    'invoice_no' => $pi->invoice_no,
+                    'status' => $pi->status,
+                    'is_editable' => $pi->isEditableBeforePayment(),
+                    'edit_url' => route('finance.invoices.edit', $pi->id),
+                    'show_url' => route('finance.invoices.show', $pi->id),
+                ];
+            }
+        }
+
+        return compact('clients', 'shipments', 'taxConfig', 'masterCostItems', 'activeProjectInvoices');
     }
 
     /**
@@ -124,7 +152,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
      *
      * @return array<string, mixed>|\Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
      */
-    protected function prepareInvoiceSubmission(Request $request, bool $enforceDocBlocking)
+    protected function prepareInvoiceSubmission(Request $request, bool $enforceDocBlocking, ?ClientInvoice $editingInvoice = null)
     {
         // Bersihkan baris item yang benar-benar kosong sebelum validasi
         if (is_array($request->input('items'))) {
@@ -170,6 +198,14 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         $linkedShipment = null;
         if (!empty($validated['shipment_id'])) {
             $linkedShipment = Shipment::find($validated['shipment_id']);
+            $existingPrimary = ClientInvoice::findActivePrimaryForShipment((string) $validated['shipment_id'], $editingInvoice?->id);
+            if ($existingPrimary) {
+                $projLabel = $linkedShipment?->project_no ?? (string) $validated['shipment_id'];
+                $msg = "Proyek {$projLabel} sudah memiliki nomor invoice aktif {$existingPrimary->invoice_no} (1 Proyek = 1 Nomor Invoice untuk Invoice Jasa & Debit Note Rembes). Silakan edit atau tambah item pada invoice {$existingPrimary->invoice_no}.";
+                return $request->expectsJson()
+                    ? response()->json(['message' => $msg], 422)
+                    : back()->withInput()->with('error', $msg);
+            }
             if ($enforceDocBlocking && $linkedShipment && $linkedShipment->requiresDocReviewApprovalBlocking()) {
                 $msg = 'Penerbitan Invoice diblokir: Draft PIB/PEB untuk proyek ' . $linkedShipment->project_no . ' wajib disetujui (Approve) oleh Customer atau SPV/Manager terlebih dahulu.';
                 return $request->expectsJson()
@@ -238,6 +274,12 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             if ($invoiceType === ClientInvoice::TYPE_REMBES && ($pelayaran + $jasaPpjk + $trucking) > 0 && $talangan <= 0) {
                 $talangan = $pelayaran + $jasaPpjk + $trucking;
                 $pelayaran = $jasaPpjk = $trucking = 0.0;
+            }
+        }
+
+        if (!empty($rawItems) && $invoiceType !== ClientInvoice::TYPE_REMBES) {
+            if ($talangan > 0 && ($pelayaran + $jasaPpjk + $trucking) > 0) {
+                $invoiceType = ClientInvoice::TYPE_GABUNGAN;
             }
         }
 
@@ -364,6 +406,13 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 ->orWhere('project_no', $preselectedProjectId)
                 ->first();
             if ($preShipment) {
+                $existingPrimary = ClientInvoice::findActivePrimaryForShipment($preShipment->id);
+                if ($existingPrimary) {
+                    $canEdit = $existingPrimary->isEditableBeforePayment() && auth()->user()?->can('update', $existingPrimary);
+                    $targetRoute = $canEdit ? 'finance.invoices.edit' : 'finance.invoices.show';
+                    return redirect()->route($targetRoute, $existingPrimary->id)
+                        ->with('info', "Proyek {$preShipment->project_no} sudah memiliki Invoice {$existingPrimary->invoice_no} (1 Proyek = 1 Nomor Invoice untuk Jasa & Debit Note Rembes). Anda diarahkan ke invoice tersebut.");
+                }
                 $preselectedProjectId = $preShipment->id;
                 $preselectedProjectData = app(ProjectExpenseCollectorService::class)->collectForShipment($preShipment);
             } else {
@@ -453,6 +502,12 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         try {
             $invoice = DB::transaction(function () use ($prepared, $proofPath, $isDraft) {
                 $v = $prepared['validated'];
+                if (!empty($v['shipment_id'])) {
+                    $existingPrimary = ClientInvoice::findActivePrimaryForShipment((string) $v['shipment_id'], null, true);
+                    if ($existingPrimary) {
+                        throw new \DomainException("Proyek ini sudah memiliki nomor invoice aktif {$existingPrimary->invoice_no} (1 Proyek = 1 Nomor Invoice untuk Invoice Jasa & Debit Note Rembes). Silakan edit invoice tersebut.");
+                    }
+                }
                 $invoice = ClientInvoice::create([
                     'invoice_no' => ClientInvoice::generateInvoiceNo(),
                     'invoice_type' => $prepared['invoiceType'],
@@ -542,7 +597,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         $saveMode = strtolower((string) $request->input('save_mode', $wasDraft ? 'draft' : 'issue'));
         $isIssuing = !$wasDraft || $saveMode === 'issue';
 
-        $prepared = $this->prepareInvoiceSubmission($request, $isIssuing);
+        $prepared = $this->prepareInvoiceSubmission($request, $isIssuing, $invoice);
         if (!is_array($prepared)) {
             return $prepared;
         }
@@ -560,6 +615,12 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 }
 
                 $v = $prepared['validated'];
+                if (!empty($v['shipment_id'])) {
+                    $existingPrimary = ClientInvoice::findActivePrimaryForShipment((string) $v['shipment_id'], $locked->id, true);
+                    if ($existingPrimary) {
+                        throw new \DomainException("Proyek ini sudah memiliki nomor invoice aktif {$existingPrimary->invoice_no} (1 Proyek = 1 Nomor Invoice untuk Invoice Jasa & Debit Note Rembes). Silakan edit invoice tersebut.");
+                    }
+                }
                 $targetStatus = $wasDraft
                     ? ($isIssuing ? ClientInvoice::STATUS_UNPAID : ClientInvoice::STATUS_DRAFT)
                     : $locked->status;
@@ -1368,6 +1429,12 @@ class ClientInvoiceController extends Controller implements HasMiddleware
 
         $ppnAmount = $dppJasa > 0 ? round($dppJasa * ($ppnRate / 100), 2) : 0.0;
         $pphAmount = $dppJasa > 0 && $pphRate > 0 ? round($dppJasa * ($pphRate / 100), 2) : 0.0;
+        if (!empty($rawItems) && $invoiceType !== ClientInvoice::TYPE_REMBES) {
+            if ($talangan > 0 && ($pelayaran + $jasaPpjk + $trucking) > 0) {
+                $invoiceType = ClientInvoice::TYPE_GABUNGAN;
+            }
+        }
+
         $subtotal = $talangan + $pelayaran + $jasaPpjk + $trucking;
         $total = $subtotal + $ppnAmount;
 

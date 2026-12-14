@@ -1477,6 +1477,23 @@ class Shipment extends Model
             ];
         }
 
+        if ($this->etd_date) {
+            return [
+                'status' => 'ETD_SCHEDULED',
+                'label' => 'ETD EKSPOR',
+                'alert_level' => null,
+                'alert_label' => null,
+                'h_label' => '-',
+                'days_until_eta' => null,
+                'in_todo' => false,
+                'color' => 'indigo',
+                'badge_class' => 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25',
+                'date_formatted' => $this->etd_date->format('d/m/Y'),
+                'detail' => 'ETD ' . $this->etd_date->format('d M Y'),
+                'is_arrived' => false,
+            ];
+        }
+
         return [
             'status' => 'UNKNOWN',
             'label' => 'BELUM DISET',

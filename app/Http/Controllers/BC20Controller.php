@@ -259,8 +259,7 @@ class BC20Controller extends Controller implements HasMiddleware
 
         $cif = $payload['header']['cif'];
         $cifRupiah = $payload['header']['cifRupiah'];
-        $kantorName = (\App\Models\CeisaReference::options('kantor_pabean')[$validated['kode_kantor']] ?? null)
-            ?? config('ceisa.kantor_pabean.' . $validated['kode_kantor'], 'KPU Tanjung Priok');
+        $kantorName = \App\Models\CeisaReference::resolveKantorName($validated['kode_kantor']);
         $totalKemasan = (int) collect($payload['kemasan'] ?? [])->sum('jumlahKemasan') ?: (int) ($validated['jumlah_kemasan'] ?? 1);
         $totalKontainer = count($payload['kontainer'] ?? []);
         $totalPungutan = (float) ($payload['header']['totalPungutan'] ?? 0);
@@ -302,7 +301,7 @@ class BC20Controller extends Controller implements HasMiddleware
                     'ceisa_document_id' => $doc->id,
                     'status_tahap' => 'DRAFT_REVIEW',
                 ]);
-                $this->workflowService->ensureDoInitializedForShipment($shipment);
+                $this->workflowService->syncShipmentFromCeisaDocument($doc->fresh(), $shipment);
             }
         } else {
             $this->workflowService->ensureShipmentForCeisaDocument($doc);
@@ -567,6 +566,10 @@ class BC20Controller extends Controller implements HasMiddleware
         }
 
         $kantorList = \App\Models\CeisaReference::options('kantor_pabean') ?: config('ceisa.kantor_pabean', []);
+        $docKantor = \App\Models\CeisaReference::normalizeKodeKantor($bc20->kode_kantor);
+        if ($docKantor !== null && !array_key_exists($docKantor, $kantorList)) {
+            $kantorList[$docKantor] = \App\Models\CeisaReference::resolveKantorName($docKantor, $bc20->nama_kantor);
+        }
         $activeValuta = $bc20->kode_valuta ?? 'USD';
         $activeKurs = $this->kursService->getActiveKurs($activeValuta);
         $payload = $bc20->raw_payload ?? [];
@@ -625,6 +628,8 @@ class BC20Controller extends Controller implements HasMiddleware
             $wizardInput = is_array($decoded) ? $decoded : null;
         }
 
+        $priorPayload = is_array($bc20->raw_payload) ? $bc20->raw_payload : [];
+
         if (is_array($wizardInput)) {
             $inputData = $this->mergeWizardPayloadToBuildInput($wizardInput, $bc20);
             $barangArray = $inputData['barang'];
@@ -643,6 +648,8 @@ class BC20Controller extends Controller implements HasMiddleware
                 'invoice_no' => 'required|string|max:100',
                 'invoice_date' => 'required|date',
                 'nama_sarana_pengangkut' => 'required|string|max:255',
+                'nomor_voyage' => 'nullable|string|max:50',
+                'cara_angkut' => 'nullable|string|max:5',
                 'pelabuhan_muat' => 'required|string|max:10',
                 'pelabuhan_bongkar' => 'required|string|max:10',
                 'nomor_bc11' => 'nullable|string|max:50',
@@ -651,10 +658,32 @@ class BC20Controller extends Controller implements HasMiddleware
                 'subpos_bc11' => 'nullable|string|max:20',
                 'kode_tps' => 'nullable|string|max:20',
                 'tanggal_tiba' => 'nullable|date',
+                'bl_no' => 'nullable|string|max:100',
+                'bl_date' => 'nullable|date',
+                'nomor_kontainer' => 'nullable|string|max:500',
+                'kontainer' => 'nullable|array',
+                'kemasan' => 'nullable|array',
+                'dokumen' => 'nullable|array',
+                'importir_nama' => 'nullable|string|max:255',
+                'importir_npwp' => 'nullable|string|max:30',
+                'importir_alamat' => 'nullable|string|max:500',
+                'importir_nib' => 'nullable|string|max:50',
                 'barang' => 'required|array|min:1',
             ]);
             $inputData = $validated;
             $inputData['jumlah_kemasan'] = $request->input('jumlah_kemasan', $bc20->total_kemasan);
+            if (!isset($inputData['dokumen']) && empty($inputData['bl_no']) && !empty($priorPayload['dokumen']) && is_array($priorPayload['dokumen'])) {
+                $existingBlDoc = collect($priorPayload['dokumen'])->first(
+                    fn ($d) => is_array($d) && in_array((string) ($d['kodeDokumen'] ?? ''), ['705', '740', '704', '741'], true) && trim((string) ($d['nomorDokumen'] ?? '')) !== ''
+                );
+                if (is_array($existingBlDoc)) {
+                    $inputData['bl_no'] = $existingBlDoc['nomorDokumen'];
+                    $inputData['bl_date'] = $existingBlDoc['tanggalDokumen'] ?? null;
+                }
+            }
+            if (!isset($inputData['kontainer']) && empty($inputData['nomor_kontainer']) && !empty($priorPayload['kontainer']) && is_array($priorPayload['kontainer'])) {
+                $inputData['kontainer'] = $priorPayload['kontainer'];
+            }
             $barangArray = $validated['barang'];
         }
 
@@ -663,7 +692,6 @@ class BC20Controller extends Controller implements HasMiddleware
 
         // Susun Payload CEISA 9 Tahap
         $payload = DocumentBC20Service::buildPayload($inputData);
-        $priorPayload = is_array($bc20->raw_payload) ? $bc20->raw_payload : [];
         $schemaLabel = is_array($wizardInput) ? ($wizardInput['header']['detected_schema_label'] ?? null) : null;
         $schemaBadges = is_array($wizardInput) ? ($wizardInput['header']['detected_schema_badges'] ?? null) : null;
         if (!empty($schemaLabel ?? ($priorPayload['detectedSchemaLabel'] ?? null))) {
@@ -676,9 +704,8 @@ class BC20Controller extends Controller implements HasMiddleware
 
         $cif = $payload['header']['cif'];
         $cifRupiah = $payload['header']['cifRupiah'];
-        $kodeKantor = $inputData['kode_kantor'] ?? $bc20->kode_kantor;
-        $kantorName = (\App\Models\CeisaReference::options('kantor_pabean')[$kodeKantor] ?? null)
-            ?? config('ceisa.kantor_pabean.' . $kodeKantor, $bc20->nama_kantor);
+        $kodeKantor = \App\Models\CeisaReference::normalizeKodeKantor($inputData['kode_kantor'] ?? $bc20->kode_kantor) ?? $bc20->kode_kantor;
+        $kantorName = \App\Models\CeisaReference::resolveKantorName($kodeKantor, $bc20->nama_kantor);
 
         $desc = $isDraft
             ? 'Draft dokumen pabean BC 2.0 (PIB) diperbarui oleh ' . $user->name . '.'
@@ -730,21 +757,9 @@ class BC20Controller extends Controller implements HasMiddleware
             'is_success' => true,
         ]);
 
-        // Sinkronkan ke shipment jika ada relasi
+        // Sinkronkan lengkap ke shipment (/core/do & /core/traffic) jika ada relasi
         if ($bc20->shipment) {
-            $bc20->shipment->update([
-                'kode_valuta' => $inputData['kode_valuta'] ?? $bc20->kode_valuta,
-                'ndbm_kurs' => $inputData['ndbm_kurs'] ?? $bc20->ndbm_kurs,
-                'total_nilai_valuta' => $cif,
-                'total_nilai_idr' => $cifRupiah,
-                'total_bruto' => $inputData['bruto'] ?? $bc20->total_bruto,
-                'total_netto' => $inputData['netto'] ?? $bc20->total_netto,
-                'total_kemasan' => $totalKemasan,
-                'total_kontainer' => $totalKontainer,
-                'pelabuhan_muat' => $inputData['pelabuhan_muat'] ?? $bc20->shipment->pelabuhan_muat,
-                'pelabuhan_bongkar' => $inputData['pelabuhan_bongkar'] ?? $bc20->shipment->pelabuhan_bongkar,
-            ]);
-            \App\Services\Ceisa\ShipmentItemSyncService::syncFromPayload($bc20->shipment, $payload, 'BC20');
+            $this->workflowService->syncShipmentFromCeisaDocument($bc20->fresh(), $bc20->shipment, true);
         }
 
         $this->recordWizardDraftKpi($bc20->fresh(), $request, true);

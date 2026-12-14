@@ -738,7 +738,7 @@
                                     Tgl: {{ $inv->tanggal?->format('d/m/Y') ?? '-' }} · Jatuh Tempo: {{ $inv->jatuh_tempo?->format('d/m/Y') ?? '-' }}
                                 </div>
                             </div>
-                            <div class="flex items-center gap-3 shrink-0">
+                            <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
                                 <div class="text-right">
                                     <div class="font-mono font-bold tabular-nums {{ $isCreditNote ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white' }}">
                                         {{ $isCreditNote ? '- ' : '' }}Rp {{ number_format($invGross, 0, ',', '.') }}
@@ -750,6 +750,20 @@
                                         @endif
                                     </div>
                                 </div>
+                                @if($inv->hasJasaItems() && $inv->hasRembesItems())
+                                    <a href="{{ route('portal.invoice-pdf', ['token' => $portalReviewToken, 'invoiceId' => $inv->id, 'scope' => 'jasa', 'download' => 1]) }}"
+                                       target="_blank"
+                                       class="min-h-[36px] px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-[#0284c7] dark:text-[#0A84FF] hover:bg-[#0284c7] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors" rel="noopener noreferrer">
+                                        <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                                        <span>Invoice Jasa</span>
+                                    </a>
+                                    <a href="{{ route('portal.invoice-pdf', ['token' => $portalReviewToken, 'invoiceId' => $inv->id, 'scope' => 'rembes', 'download' => 1]) }}"
+                                       target="_blank"
+                                       class="min-h-[36px] px-2.5 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors" rel="noopener noreferrer">
+                                        <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                                        <span>Debit Note</span>
+                                    </a>
+                                @endif
                                 <a href="{{ route('portal.invoice-pdf', ['token' => $portalReviewToken, 'invoiceId' => $inv->id, 'download' => 1]) }}"
                                    target="_blank"
                                    class="min-h-[36px] px-3 rounded-xl border border-black/10 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-[#0284c7] dark:text-[#0A84FF] hover:bg-[#0284c7] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors" rel="noopener noreferrer">

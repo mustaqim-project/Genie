@@ -159,6 +159,46 @@ class CeisaReference extends Model
     }
 
     /**
+     * Normalisasi kode Kantor Pabean CEISA menjadi string 6 digit (memulihkan leading zero Excel seperti 50100 -> 050100)
+     * dan menolak nilai tidak valid seperti 000000.
+     */
+    public static function normalizeKodeKantor(mixed $raw): ?string
+    {
+        $digits = preg_replace('/[^0-9]/', '', (string) $raw);
+        if ($digits === '' || (int) $digits === 0) {
+            return null;
+        }
+        if (strlen($digits) >= 4 && strlen($digits) < 6) {
+            $digits = str_pad($digits, 6, '0', STR_PAD_LEFT);
+        }
+
+        return strlen($digits) === 6 ? $digits : null;
+    }
+
+    /**
+     * Selesaikan nama resmi Kantor Pabean DJBC dari tabel ceisa_references atau config('ceisa.kantor_pabean').
+     */
+    public static function resolveKantorName(?string $kodeKantor, ?string $fallback = null): string
+    {
+        $normalized = static::normalizeKodeKantor($kodeKantor);
+        if ($normalized === null) {
+            return $fallback ?: 'Kantor Pelayanan Bea Cukai';
+        }
+
+        $fromDb = static::options('kantor_pabean')[$normalized] ?? null;
+        if (is_string($fromDb) && trim($fromDb) !== '') {
+            return trim($fromDb);
+        }
+
+        $fromConfig = config("ceisa.kantor_pabean.{$normalized}");
+        if (is_string($fromConfig) && trim($fromConfig) !== '') {
+            return trim($fromConfig);
+        }
+
+        return $fallback ?: "KPPBC / Kantor Pabean {$normalized}";
+    }
+
+    /**
      * Katalog standar satuan barang CEISA 4.0 (UNECE Rec 20) beserta padanan CIPL.
      *
      * @return array<string, string>

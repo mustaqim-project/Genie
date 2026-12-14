@@ -87,9 +87,9 @@ class CeisaDocumentSyncService
             $tglBillingExpired = $parsed['tgl_jatuh_tempo_billing'];
             $statusBilling = $parsed['status_billing'];
 
-            $kodeKantorSync = $ceisaData['kodeKantor'] ?? config('ceisa.company.default_kode_kantor', '040300');
-            $namaKantorSync = (\App\Models\CeisaReference::options('kantor_pabean')[$kodeKantorSync] ?? null)
-                ?? config('ceisa.kantor_pabean.' . $kodeKantorSync, 'Kantor Pelayanan Bea Cukai');
+            $kodeKantorSync = $this->extractKodeKantorFromCeisaData($ceisaData, [], $doc?->kode_kantor);
+            $namaKantorSync = \App\Models\CeisaReference::resolveKantorName($kodeKantorSync);
+            \App\Models\CeisaReference::ensureExists('kantor_pabean', $kodeKantorSync, $namaKantorSync);
 
             $documentAttributes = [
                 'nomor_aju' => $nomorAju,
@@ -272,8 +272,11 @@ class CeisaDocumentSyncService
             $existingRaw = is_array($document->raw_payload) ? $document->raw_payload : [];
             $mergedPayload = $this->mergeCeisaPayload($existingRaw, $ceisaData, $parsed, $effectiveAju);
 
-            $kodeKantor = (string) ($ceisaData['kodeKantor'] ?? ($mergedPayload['kodeKantor'] ?? ($document->kode_kantor ?: config('ceisa.company.default_kode_kantor', '040300'))));
-            $namaKantor = config("ceisa.kantor_pabean.{$kodeKantor}", $document->nama_kantor ?: 'Kantor Pelayanan Bea Cukai');
+            $kodeKantor = $this->extractKodeKantorFromCeisaData($ceisaData, $mergedPayload, $document->kode_kantor);
+            $namaKantor = \App\Models\CeisaReference::resolveKantorName($kodeKantor);
+            \App\Models\CeisaReference::ensureExists('kantor_pabean', $kodeKantor, $namaKantor);
+            $mergedPayload['kodeKantor'] = $kodeKantor;
+            $mergedPayload['header']['kodeKantor'] = $kodeKantor;
 
             [$localName, $localNpwp, $foreignName, $foreignCountry] = $this->extractEntitySummary($ceisaData, $mergedPayload, $docKind);
 
@@ -530,9 +533,9 @@ class CeisaDocumentSyncService
             $mergedPayload['kodeDokumen'] = $mergedPayload['kodeDokumen'] ?? $docKind;
             $mergedPayload['header']['kodeDokumen'] = $mergedPayload['header']['kodeDokumen'] ?? $docKind;
 
-            $kodeKantor = (string) ($ceisaData['kodeKantor'] ?? ($mergedPayload['kodeKantor'] ?? ($existing?->kode_kantor ?: config('ceisa.company.default_kode_kantor', '040300'))));
-            $namaKantor = (\App\Models\CeisaReference::options('kantor_pabean')[$kodeKantor] ?? null)
-                ?? config("ceisa.kantor_pabean.{$kodeKantor}", $existing?->nama_kantor ?: 'Kantor Pelayanan Bea Cukai');
+            $kodeKantor = $this->extractKodeKantorFromCeisaData($ceisaData, $mergedPayload, $existing?->kode_kantor);
+            $namaKantor = \App\Models\CeisaReference::resolveKantorName($kodeKantor);
+            \App\Models\CeisaReference::ensureExists('kantor_pabean', $kodeKantor, $namaKantor);
 
             [$localName, $localNpwp, $foreignName, $foreignCountry] = $this->extractEntitySummary($ceisaData, $mergedPayload, $docKind);
 
@@ -543,8 +546,8 @@ class CeisaDocumentSyncService
             }
             $ndbmKurs = $ndbmKurs > 0 ? (float) $ndbmKurs : 15850.0;
 
-            $mergedPayload['kodeKantor'] = $mergedPayload['kodeKantor'] ?? ($kodeKantor ?: '040300');
-            $mergedPayload['header']['kodeKantor'] = $mergedPayload['header']['kodeKantor'] ?? ($kodeKantor ?: '040300');
+            $mergedPayload['kodeKantor'] = $kodeKantor;
+            $mergedPayload['header']['kodeKantor'] = $kodeKantor;
             $mergedPayload['kodeValuta'] = $mergedPayload['kodeValuta'] ?? ($kodeValuta ?: 'USD');
             $mergedPayload['header']['kodeValuta'] = $mergedPayload['header']['kodeValuta'] ?? ($kodeValuta ?: 'USD');
             $mergedPayload['ndpbm'] = $mergedPayload['ndpbm'] ?? $ndbmKurs;
@@ -902,6 +905,9 @@ class CeisaDocumentSyncService
             $updates['total_nilai_idr'] = (float) $ceisaData['cifRupiah'];
         }
 
+        $shipment = app(\App\Services\Shipment\ShipmentWorkflowService::class)
+            ->syncShipmentFromCeisaDocument($doc->fresh(), $shipment, false);
+
         $shipment->update($updates);
         $shipment = $shipment->fresh();
 
@@ -964,7 +970,7 @@ class CeisaDocumentSyncService
         $merged['header']['nomorAju'] = $effectiveAju;
 
         $scalarKeys = [
-            'kodeKantor', 'nomorBc11', 'tanggalBc11', 'posBc11', 'subposBc11',
+            'nomorBc11', 'tanggalBc11', 'posBc11', 'subposBc11',
             'kodeTutupPu', 'kodeTps', 'tanggalTiba', 'kodeValuta', 'ndbm',
             'cif', 'fob', 'cifRupiah', 'fobRupiah', 'bruto', 'netto',
             'pelabuhanMuat', 'pelabuhanBongkar', 'pelabuhanTransit', 'pelabuhanTujuan',
@@ -974,6 +980,10 @@ class CeisaDocumentSyncService
             if (array_key_exists($k, $ceisaData) && $ceisaData[$k] !== null && $ceisaData[$k] !== '') {
                 $merged[$k] = $ceisaData[$k];
             }
+        }
+        $incomingKantor = $this->extractKodeKantorFromCeisaData($ceisaData, [], null, false);
+        if ($incomingKantor !== '') {
+            $merged['kodeKantor'] = $incomingKantor;
         }
 
         if (!empty($parsed['nomor_daftar'])) {
@@ -996,6 +1006,49 @@ class CeisaDocumentSyncService
         }
 
         return $merged;
+    }
+
+    /**
+     * Ekstrak & normalisasi kode Kantor Pabean 6 digit dari response CEISA (root, header, dataStatus, dataRespon)
+     * maupun payload tersimpan agar kode 5 digit atau 000000 tidak merusak mapping Kantor Pabean.
+     */
+    protected function extractKodeKantorFromCeisaData(
+        array $ceisaData,
+        array $mergedPayload = [],
+        ?string $fallback = null,
+        bool $allowDefaultFallback = true
+    ): string {
+        $candidates = [
+            $ceisaData['kodeKantor'] ?? null,
+            $ceisaData['kode_kantor'] ?? null,
+            $ceisaData['header']['kodeKantor'] ?? ($ceisaData['header']['kode_kantor'] ?? null),
+        ];
+
+        foreach (['dataStatus', 'dataRespon'] as $listKey) {
+            if (!empty($ceisaData[$listKey]) && is_array($ceisaData[$listKey])) {
+                foreach ($ceisaData[$listKey] as $row) {
+                    if (is_array($row) && !empty($row['kodeKantor'])) {
+                        $candidates[] = $row['kodeKantor'];
+                    }
+                }
+            }
+        }
+
+        $candidates[] = $mergedPayload['kodeKantor'] ?? null;
+        $candidates[] = $mergedPayload['header']['kodeKantor'] ?? null;
+        $candidates[] = $fallback;
+        if ($allowDefaultFallback) {
+            $candidates[] = config('ceisa.company.default_kode_kantor', '040300');
+        }
+
+        foreach ($candidates as $cand) {
+            $norm = \App\Models\CeisaReference::normalizeKodeKantor($cand);
+            if ($norm !== null) {
+                return $norm;
+            }
+        }
+
+        return $allowDefaultFallback ? '040300' : '';
     }
 
     /**

@@ -710,4 +710,100 @@ class CeisaPullCreateByNomorAjuTest extends TestCase
             @unlink($tmpPath);
         }
     }
+
+    public function test_kantor_pabean_mapping_normalizes_excel_leading_zeros_and_resolves_official_djbc_names(): void
+    {
+        config([
+            'ceisa.api.mock_mode' => false,
+            'ceisa.api.base_url' => 'https://apis-gw.beacukai.go.id/v2/openapi',
+            'ceisa.api.auth_url' => 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login',
+            'ceisa.api.username' => 'tester_ceisa',
+            'ceisa.api.password' => 'secret_pass',
+            'ceisa.api.api_key' => 'test-key',
+        ]);
+        Cache::forget('ceisa_access_token_' . md5('tester_ceisa'));
+
+        $ajuSoetta = '000020AGO29220261214005011';
+        $ajuPerak = '000020AGO29220261214007011';
+        $ajuBelawan = '000020AGO29220261214001071';
+        $ajuNoKantor = '000020AGO29220261214009999';
+
+        Http::fake([
+            'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login' => Http::response([
+                'status' => 'success',
+                'item' => ['access_token' => 'jwt-kantor-test'],
+            ], 200),
+            "https://apis-gw.beacukai.go.id/v2/openapi/status/{$ajuSoetta}" => Http::response([
+                'dataStatus' => [['nomorAju' => $ajuSoetta, 'kodeProses' => '001', 'waktuStatus' => '2026-12-14 12:00:00', 'keterangan' => 'Perekaman Dokumen']],
+                'dataRespon' => [],
+                'status' => 'Success',
+            ], 200),
+            "https://apis-gw.beacukai.go.id/v2/openapi/status/{$ajuPerak}" => Http::response([
+                'dataStatus' => [['nomorAju' => $ajuPerak, 'kodeProses' => '001', 'waktuStatus' => '2026-12-14 12:00:00', 'keterangan' => 'Perekaman Dokumen']],
+                'dataRespon' => [],
+                'status' => 'Success',
+            ], 200),
+            "https://apis-gw.beacukai.go.id/v2/openapi/status/{$ajuBelawan}" => Http::response([
+                'dataStatus' => [['nomorAju' => $ajuBelawan, 'kodeKantor' => '10700', 'kodeProses' => '001', 'waktuStatus' => '2026-12-14 12:00:00', 'keterangan' => 'Perekaman Dokumen']],
+                'dataRespon' => [],
+                'status' => 'Success',
+            ], 200),
+            "https://apis-gw.beacukai.go.id/v2/openapi/status/{$ajuNoKantor}" => Http::response([
+                'dataStatus' => [['nomorAju' => $ajuNoKantor, 'kodeProses' => '001', 'waktuStatus' => '2026-12-14 12:00:00', 'keterangan' => 'Perekaman Dokumen']],
+                'dataRespon' => [],
+                'status' => 'Success',
+            ], 200),
+        ]);
+
+        $buildExcel = static function (string $aju, mixed $kodeKantorCell): array {
+            $ss = new Spreadsheet();
+            $ss->getActiveSheet()->setTitle('HEADER');
+            $ss->getActiveSheet()->fromArray([
+                ['NOMOR AJU', 'KODE DOKUMEN', 'KODE KANTOR', 'KODE VALUTA', 'NDPBM', 'CIF', 'BRUTO', 'NETTO'],
+                [$aju, '20', $kodeKantorCell, 'USD', 16000, 1000, 100, 90],
+            ]);
+            $path = sys_get_temp_dir() . '/ceisa_kantor_' . uniqid() . '.xlsx';
+            (new Xlsx($ss))->save($path);
+            return [$path, new UploadedFile($path, "{$aju}.xlsx", 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true)];
+        };
+
+        // 1. Numeric Excel cell 50100 (missing leading zero) -> '050100' KPU Bea dan Cukai Tipe C Soekarno-Hatta
+        [$path1, $file1] = $buildExcel($ajuSoetta, 50100);
+        // 2. '070100' -> KPPBC TMP Tanjung Perak (NOT Ngurah Rai!)
+        [$path2, $file2] = $buildExcel($ajuPerak, '070100');
+
+        try {
+            $this->actingAs($this->docUser)->post(route('bc20.pull-by-aju'), ['ceisa_file' => $file1])->assertRedirect();
+            $doc1 = CeisaDocument::where('nomor_aju', $ajuSoetta)->firstOrFail();
+            $this->assertSame('050100', $doc1->kode_kantor);
+            $this->assertSame('KPU Bea dan Cukai Tipe C Soekarno-Hatta', $doc1->nama_kantor);
+            $this->assertSame('050100', $doc1->raw_payload['kodeKantor'] ?? null);
+            $this->actingAs($this->docUser)
+                ->get(route('bc20.edit', $doc1->id))
+                ->assertOk()
+                ->assertSee('value="050100"', false)
+                ->assertSee('050100 - KPU BEA DAN CUKAI TIPE C SOEKARNO-HATTA');
+
+            $this->actingAs($this->docUser)->post(route('bc20.pull-by-aju'), ['ceisa_file' => $file2])->assertRedirect();
+            $doc2 = CeisaDocument::where('nomor_aju', $ajuPerak)->firstOrFail();
+            $this->assertSame('070100', $doc2->kode_kantor);
+            $this->assertSame('KPPBC TMP Tanjung Perak', $doc2->nama_kantor);
+
+            // 3. API pull with kodeKantor inside dataStatus[0] as 5-digit '10700' -> '010700' KPPBC TMP Belawan
+            $this->actingAs($this->docUser)->post(route('bc20.pull-by-aju'), ['nomor_aju' => $ajuBelawan])->assertRedirect();
+            $doc3 = CeisaDocument::where('nomor_aju', $ajuBelawan)->firstOrFail();
+            $this->assertSame('010700', $doc3->kode_kantor);
+            $this->assertSame('KPPBC TMP Belawan', $doc3->nama_kantor);
+
+            // 4. Missing kodeKantor on 000020... AJU never becomes '000000'
+            $this->actingAs($this->docUser)->post(route('bc20.pull-by-aju'), ['nomor_aju' => $ajuNoKantor])->assertRedirect();
+            $doc4 = CeisaDocument::where('nomor_aju', $ajuNoKantor)->firstOrFail();
+            $this->assertNotSame('000000', $doc4->kode_kantor);
+            $this->assertSame('040300', $doc4->kode_kantor);
+            $this->assertSame('KPU Bea dan Cukai Tipe A Tanjung Priok', $doc4->nama_kantor);
+        } finally {
+            @unlink($path1);
+            @unlink($path2);
+        }
+    }
 }

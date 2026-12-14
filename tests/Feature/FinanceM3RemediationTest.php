@@ -419,7 +419,15 @@ class FinanceM3RemediationTest extends TestCase
         $finUser = $this->userByRole('R-FIN');
         $client = Client::firstOrFail();
         $client->update(['surat_kuasa_expired_at' => now()->addDays(60)]);
-        $shipment = Shipment::firstOrFail();
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-M3-R35-01',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-M3-R35-01',
+            'doc_review_status' => 'APPROVED',
+            'status_tahap' => 'BILLING_ISSUED',
+            'created_by_user_id' => $finUser->id,
+        ]);
         $bca = CashBankAccount::where('bank', 'like', '%BCA%')->firstOrFail();
         $mandiri = CashBankAccount::where('bank', 'like', '%Mandiri%')->firstOrFail();
 

@@ -345,8 +345,22 @@ class ClientInvoiceTest extends TestCase
             ->assertSee('Qty');
 
         $this->get(route('finance.invoices.create', ['create_from_project' => $shipment->id]))
+            ->assertRedirect(route('finance.invoices.edit', $inv->id))
+            ->assertSessionHas('info');
+
+        $freshShipment = Shipment::create([
+            'project_no' => 'SHP-INV-PROJ-FRESH',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-FRESH-01',
+            'doc_review_status' => 'APPROVED',
+            'status_tahap' => 'BILLING_ISSUED',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        $this->get(route('finance.invoices.create', ['create_from_project' => $freshShipment->id]))
             ->assertOk()
-            ->assertSee('SHP-INV-PROJ-01');
+            ->assertSee('SHP-INV-PROJ-FRESH');
 
         $this->get(route('finance.invoices.index', ['create_from_project' => $shipment->id]))
             ->assertRedirect(route('finance.invoices.create', ['create_from_project' => $shipment->id]));
@@ -540,7 +554,7 @@ class ClientInvoiceTest extends TestCase
         $showRes->assertDontSee('<th class="py-3 px-4 text-center">Satuan</th>', false);
         $showRes->assertSee('Edit Invoice');
         $showRes->assertSee('Download Invoice Jasa (PDF)');
-        $showRes->assertSee('Download Invoice Rembes (PDF)');
+        $showRes->assertSee('Download Debit Note / Rembes (PDF)');
         $showRes->assertSee('Pendataan Internal');
         $showRes->assertDontSee('<th class="py-3 px-4 text-center">Kategori</th>', false);
         $showRes->assertDontSee('Rembes (Non-PPN)</span>', false);
@@ -846,7 +860,7 @@ class ClientInvoiceTest extends TestCase
         $previewAll = $this->get(route('pdf.invoice', $invoice->id))->assertOk();
         $previewAll->assertSee('Edit Invoice');
         $previewAll->assertSee('Download Invoice Jasa');
-        $previewAll->assertSee('Download Invoice Rembes');
+        $previewAll->assertSee('Download Debit Note (Rembes)');
         $previewAll->assertSee('Jasa Customs Clearance PIB');
         $previewAll->assertSee('Bea Masuk &amp; PDRI Talangan', false);
         $previewAll->assertDontSee('Shipment');
@@ -865,17 +879,21 @@ class ClientInvoiceTest extends TestCase
         $this->assertStringContainsString('INVOICE-JASA-', (string) $jasaPdf->headers->get('content-disposition'));
         $this->assertStringStartsWith('%PDF-', (string) $jasaPdf->getContent());
 
-        // 3. Download / Preview khusus INVOICE REMBES (?scope=rembes)
+        // 3. Download / Preview khusus DEBIT NOTE / REMBES (?scope=rembes) -> TANPA PPN, tanpa kolom Taxes / baris Untaxed Amount
         $rembesHtml = $this->get(route('pdf.invoice', [$invoice->id, 'scope' => 'rembes']))->assertOk();
-        $rembesHtml->assertSee('Invoice Reimbursement ' . $invoice->invoice_no);
+        $rembesHtml->assertSee('Debit Note ' . $invoice->invoice_no);
         $rembesHtml->assertSee('Bea Masuk &amp; PDRI Talangan', false);
         $rembesHtml->assertDontSee('Jasa Customs Clearance PIB');
         $rembesHtml->assertSee('5,000,000.00');
-        $rembesHtml->assertSee('Rp 0.00');
+        $rembesClean = preg_replace('/data:image\/[^"]+/', '', (string) $rembesHtml->getContent());
+        $this->assertStringNotContainsString('<th>Taxes</th>', $rembesClean);
+        $this->assertStringNotContainsString('>Taxes<', $rembesClean);
+        $this->assertStringNotContainsString('Untaxed Amount', $rembesClean);
+        $this->assertStringNotContainsString('PPN', $rembesClean);
 
         $rembesPdf = $this->get(route('pdf.invoice', [$invoice->id, 'scope' => 'rembes', 'download' => 1]))->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $rembesPdf->headers->get('content-type'));
-        $this->assertStringContainsString('INVOICE-REMBES-', (string) $rembesPdf->headers->get('content-disposition'));
+        $this->assertStringContainsString('DEBIT-NOTE-', (string) $rembesPdf->headers->get('content-disposition'));
         $this->assertStringStartsWith('%PDF-', (string) $rembesPdf->getContent());
 
         // 4. Invoice khusus JASA saja harus menolak ?scope=rembes dengan redirect + pesan error
@@ -898,5 +916,212 @@ class ClientInvoiceTest extends TestCase
         $this->get(route('pdf.invoice', [$jasaOnly->id, 'scope' => 'rembes']))
             ->assertRedirect(route('finance.invoices.show', $jasaOnly->id))
             ->assertSessionHas('error');
+
+        // 5. Standalone Invoice bertipe REMBES harus 0 PPN, 0 PPh, & PDF tanpa Taxes / Untaxed Amount
+        $this->post(route('finance.invoices.store'), [
+            'client_id' => $client->id,
+            'invoice_type' => 'REMBES',
+            'pph_type' => 'PPH_23',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                [
+                    'description' => 'Penebusan DO Pelayaran Cost-to-Cost',
+                    'line_kind' => 'JASA', // Diabaikan saat invoice_type=REMBES
+                    'qty' => 1,
+                    'unit_price_idr' => 3000000,
+                ],
+            ],
+        ])->assertStatus(302);
+
+        $rembesOnly = ClientInvoice::where('client_id', $client->id)->where('invoice_type', 'REMBES')->firstOrFail();
+        $this->assertEqualsWithDelta(0.0, (float) $rembesOnly->ppn_jasa_idr, 0.01);
+        $this->assertEqualsWithDelta(0.0, (float) $rembesOnly->ppn_rate_pct, 0.01);
+        $this->assertEqualsWithDelta(0.0, (float) $rembesOnly->pph_amount_idr, 0.01);
+        $this->assertEqualsWithDelta(3000000.0, (float) $rembesOnly->total_tagihan_idr, 0.01);
+
+        $this->get(route('finance.invoices.show', $rembesOnly->id))
+            ->assertOk()
+            ->assertSee('Tanpa PPN (Rembes)');
+
+        $rembesOnlyPdfHtml = $this->get(route('pdf.invoice', $rembesOnly->id))->assertOk();
+        $rembesOnlyPdfHtml->assertSee('Debit Note ' . $rembesOnly->invoice_no);
+        $rembesOnlyPdfHtml->assertSee('Rp 3,000,000.00');
+        $rembesOnlyClean = preg_replace('/data:image\/[^"]+/', '', (string) $rembesOnlyPdfHtml->getContent());
+        $this->assertStringNotContainsString('>Taxes<', $rembesOnlyClean);
+        $this->assertStringNotContainsString('Untaxed Amount', $rembesOnlyClean);
+        $this->assertStringNotContainsString('PPN', $rembesOnlyClean);
+    }
+
+    public function test_enforces_one_invoice_per_project_and_shares_single_number_for_jasa_and_debit_note(): void
+    {
+        $admin = User::where('email', 'admin@agungtrans.co.id')->firstOrFail();
+        $this->actingAs($admin);
+
+        $client = Client::create([
+            'code' => 'CL-1INV-01',
+            'name' => 'PT Satu Nomor Invoice Indonesia',
+            'client_type' => 'IMPORTIR_UMUM',
+        ]);
+
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-ONE-INV-01',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-ONE-INV-01',
+            'doc_review_status' => 'APPROVED',
+            'status_tahap' => 'BILLING_ISSUED',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        // 1. Buat invoice pertama untuk proyek (berisi Jasa & Rembes -> otomatis GABUNGAN, 1 nomor invoice)
+        $this->post(route('finance.invoices.store'), [
+            'shipment_id' => $shipment->id,
+            'client_id' => $client->id,
+            'invoice_type' => 'JASA',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                [
+                    'description' => 'Jasa Handling Customs PIB',
+                    'line_kind' => 'JASA',
+                    'qty' => 1,
+                    'unit_price_idr' => 2000000,
+                ],
+                [
+                    'description' => 'Talangan Bea Masuk & PDRI',
+                    'line_kind' => 'REMBES',
+                    'qty' => 1,
+                    'unit_price_idr' => 6000000,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $primaryInv = ClientInvoice::where('shipment_id', $shipment->id)->firstOrFail();
+        $this->assertSame(ClientInvoice::TYPE_GABUNGAN, $primaryInv->invoice_type);
+
+        // 2. Jasa & Debit Note Rembes memakai 1 NOMOR INVOICE yang sama
+        $jasaView = $this->get(route('pdf.invoice', [$primaryInv->id, 'scope' => 'jasa']))->assertOk();
+        $jasaView->assertSee('Invoice Jasa ' . $primaryInv->invoice_no);
+        $jasaView->assertSee('Payment Communication: <strong>' . $primaryInv->invoice_no . '</strong>', false);
+        $jasaView->assertSee('22,000.00'); // PPN 1.1% atas Jasa 2jt
+
+        $dnView = $this->get(route('pdf.invoice', [$primaryInv->id, 'scope' => 'rembes']))->assertOk();
+        $dnView->assertSee('Debit Note ' . $primaryInv->invoice_no);
+        $dnView->assertSee('Debit Note Date');
+        $dnView->assertSee('Payment Communication: <strong>' . $primaryInv->invoice_no . '</strong>', false);
+        $dnView->assertSee('Rp 6,000,000.00');
+
+        // Portal klien juga mendukung unduh Invoice Jasa & Debit Note dengan nomor invoice yang sama
+        $portalToken = $shipment->generatePortalToken(7);
+        $portalRes = $this->get(route('portal.track', $portalToken))->assertOk();
+        $portalRes->assertSee($primaryInv->invoice_no);
+        $portalRes->assertSee('Invoice Jasa');
+        $portalRes->assertSee('Debit Note');
+
+        $portalDnPdf = $this->get(route('portal.invoice-pdf', [
+            'token' => $portalToken,
+            'invoiceId' => $primaryInv->id,
+            'scope' => 'rembes',
+            'download' => 1,
+        ]))->assertOk();
+        $this->assertStringContainsString('DEBIT-NOTE-', (string) $portalDnPdf->headers->get('content-disposition'));
+
+        // 3. Tolak pembuatan invoice kedua untuk proyek yang sama (HTML form, JSON, & MCP)
+        $this->post(route('finance.invoices.store'), [
+            'shipment_id' => $shipment->id,
+            'client_id' => $client->id,
+            'invoice_type' => 'REMBES',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                ['description' => 'Rembes Tambahan', 'line_kind' => 'REMBES', 'qty' => 1, 'unit_price_idr' => 500000],
+            ],
+        ])->assertRedirect()->assertSessionHas('error');
+
+        $this->postJson(route('finance.invoices.store'), [
+            'shipment_id' => $shipment->id,
+            'client_id' => $client->id,
+            'invoice_type' => 'REMBES',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                ['description' => 'Rembes Tambahan JSON', 'line_kind' => 'REMBES', 'qty' => 1, 'unit_price_idr' => 500000],
+            ],
+        ])->assertStatus(422);
+
+        $this->assertSame(1, ClientInvoice::where('shipment_id', $shipment->id)->count());
+
+        // 4. Mengedit invoice lain agar menautkan shipment_id yang sudah berinvoice juga harus ditolak
+        $this->post(route('finance.invoices.store'), [
+            'client_id' => $client->id,
+            'invoice_type' => 'JASA',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                ['description' => 'Standalone Sementara', 'line_kind' => 'JASA', 'qty' => 1, 'unit_price_idr' => 1000000],
+            ],
+        ])->assertRedirect();
+        $standaloneInv = ClientInvoice::whereNull('shipment_id')->where('client_id', $client->id)->firstOrFail();
+
+        $this->putJson(route('finance.invoices.update', $standaloneInv->id), [
+            'shipment_id' => $shipment->id,
+            'client_id' => $client->id,
+            'invoice_type' => 'JASA',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                ['description' => 'Pindah Ke Project Sudah Ada Invoice', 'line_kind' => 'JASA', 'qty' => 1, 'unit_price_idr' => 1000000],
+            ],
+        ])->assertStatus(422);
+
+        // 5. MCP tool create untuk project yang sudah punya invoice ditolak
+        $token = McpCredential::generateToken($admin, 'One Project One Inv MCP', ['*'])['token'];
+        $this->withToken($token)->postJson('/api/mcp/execute', [
+            'jsonrpc' => '2.0',
+            'id' => 901,
+            'method' => 'tools/call',
+            'params' => [
+                'name' => 'finance_manage_invoice',
+                'arguments' => [
+                    'action' => 'create',
+                    'shipment_id' => $shipment->id,
+                    'invoice_type' => 'REMBES',
+                    'items' => [['description' => 'Duplicate MCP', 'line_kind' => 'REMBES', 'qty' => 1, 'unit_price_idr' => 100000]],
+                ],
+            ],
+        ])->assertOk()
+            ->assertJsonPath('result.structured_data.success', false)
+            ->assertJsonPath('result.structured_data.existing_invoice.invoice_no', $primaryInv->invoice_no);
+
+        // 6. Akses create?create_from_project mengarahkan ke edit (saat belum bayar) atau show (saat sudah lunas)
+        $this->get(route('finance.invoices.create', ['create_from_project' => $shipment->id]))
+            ->assertRedirect(route('finance.invoices.edit', $primaryInv->id));
+
+        $this->post(route('finance.invoices.pay', $primaryInv->id), [
+            'payment_date' => now()->format('Y-m-d'),
+            'payment_method' => 'Bank Transfer BCA',
+        ])->assertRedirect();
+
+        $this->get(route('finance.invoices.create', ['create_from_project' => $shipment->id]))
+            ->assertRedirect(route('finance.invoices.show', $primaryInv->id));
+
+        // 7. Setelah invoice induk di-VOID, proyek boleh membuat invoice pengganti baru
+        $primaryInv->update(['status' => ClientInvoice::STATUS_VOID, 'sisa_tagihan_idr' => 0]);
+
+        $this->post(route('finance.invoices.store'), [
+            'shipment_id' => $shipment->id,
+            'client_id' => $client->id,
+            'invoice_type' => 'GABUNGAN',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'items' => [
+                ['description' => 'Invoice Pengganti Baru', 'line_kind' => 'JASA', 'qty' => 1, 'unit_price_idr' => 1500000],
+            ],
+        ])->assertRedirect();
+
+        $replacement = ClientInvoice::findActivePrimaryForShipment($shipment->id);
+        $this->assertNotNull($replacement);
+        $this->assertNotSame($primaryInv->id, $replacement->id);
     }
 }

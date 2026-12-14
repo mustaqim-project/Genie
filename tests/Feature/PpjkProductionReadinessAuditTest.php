@@ -365,7 +365,10 @@ class PpjkProductionReadinessAuditTest extends TestCase
     public function test_djbc_office_codes_belawan_and_batam_are_accurate(): void
     {
         $offices = config('ceisa.kantor_pabean', []);
-        $this->assertSame('KPPBC TMP Belawan', $offices['020100'] ?? null);
+        $this->assertSame('KPPBC TMP Belawan', $offices['010700'] ?? null);
         $this->assertSame('KPU Bea dan Cukai Tipe B Batam', $offices['020400'] ?? null);
+        $this->assertSame('KPU Bea dan Cukai Tipe A Tanjung Priok', $offices['040300'] ?? null);
+        $this->assertSame('KPU Bea dan Cukai Tipe C Soekarno-Hatta', $offices['050100'] ?? null);
+        $this->assertSame('KPPBC TMP Tanjung Perak', $offices['070100'] ?? null);
     }
 }

@@ -1382,10 +1382,8 @@ class ShipmentWorkflowService
         }
 
         return DB::transaction(function () use ($shipment, $userId) {
-            // BR-13 Idempotency: jangan terbitkan invoice ganda untuk shipment yang sama
-            $existing = ClientInvoice::where('shipment_id', $shipment->id)
-                ->where('status', '!=', 'VOID')
-                ->first();
+            // BR-13 Idempotency: jangan terbitkan invoice ganda untuk shipment yang sama (1 Project = 1 Nomor Invoice)
+            $existing = ClientInvoice::findActivePrimaryForShipment($shipment->id, null, true);
 
             if ($existing) {
                 $shipment->update(['status_tahap' => 'INVOICED_P19']);
@@ -1822,6 +1820,7 @@ class ShipmentWorkflowService
         }
 
         // Tetapkan PIC 11 Pos & otomatis buat antrian Delivery Order (DO)
+        $shipment = $this->syncShipmentFromCeisaDocument($doc, $shipment, false);
         $this->autoAssignPics($shipment);
         $this->ensureDoInitializedForShipment($shipment);
 
@@ -2054,5 +2053,324 @@ class ShipmentWorkflowService
                 'deleted_files' => 0,
             ];
         });
+    }
+
+    /**
+     * Sinkronisasi lengkap data operasional dari CeisaDocument (BC 2.0 / BC 3.0) ke Shipment
+     * agar setiap perubahan di modul /bc-20 maupun /bc-30 langsung tercermin di /core/do & /core/traffic.
+     */
+    public function syncShipmentFromCeisaDocument(CeisaDocument $doc, ?Shipment $shipment = null, bool $syncItems = true): Shipment
+    {
+        if ($shipment === null) {
+            $shipment = Shipment::withoutGlobalScope('client_access')
+                ->where('ceisa_document_id', $doc->id)
+                ->first();
+
+            if (!$shipment) {
+                return $this->ensureShipmentForCeisaDocument($doc);
+            }
+        }
+
+        $payload = is_array($doc->raw_payload) ? $doc->raw_payload : [];
+        $header = is_array($payload['header'] ?? null) ? $payload['header'] : [];
+        $firstCarrier = is_array($payload['pengangkut'][0] ?? null) ? $payload['pengangkut'][0] : [];
+        $isExport = ((string) $doc->jenis_dokumen === '30');
+
+        $updates = ['ceisa_document_id' => $doc->id];
+
+        // 1. Jenis Layanan (BC 3.0 Eksport vs BC 2.0 Impor Laut/Udara)
+        $caraAngkut = trim((string) ($firstCarrier['kodeCaraAngkut'] ?? ($payload['kodeCaraAngkut'] ?? ($payload['kodeJenisPengangkutan'] ?? ''))));
+        if ($isExport) {
+            $updates['jenis_layanan'] = 'EKSPORT_BC30';
+        } elseif ($caraAngkut === '4') {
+            $updates['jenis_layanan'] = 'IMPORT_AIR';
+        } elseif ($caraAngkut !== '') {
+            $updates['jenis_layanan'] = 'IMPORT_BC20';
+        }
+
+        // 2. Nomor & Tanggal B/L atau AWB (prioritas tab Dokumen 705/740/704/741, fallback header/payload)
+        $blInfo = $this->extractBlFromCeisaPayload($payload, $header, (string) ($shipment->nomor_bl_awb ?? ''));
+        if (!empty($blInfo['nomor'])) {
+            $updates['nomor_bl_awb'] = $blInfo['nomor'];
+        }
+        if (!empty($blInfo['tanggal'])) {
+            $updates['tgl_bl_awb'] = $blInfo['tanggal'];
+        }
+
+        // 3. Sarana Pengangkut (Kapal/Pesawat & Voyage/Flight)
+        $vessel = trim((string) ($firstCarrier['namaPengangkut'] ?? ($header['namaSaranaPengangkut'] ?? ($payload['namaSaranaPengangkut'] ?? ''))));
+        if ($vessel !== '') {
+            $updates['nama_kapal'] = $vessel;
+        }
+        $voyage = trim((string) ($firstCarrier['nomorPengangkut'] ?? ($header['nomorVoyFlight'] ?? ($payload['nomorVoyFlight'] ?? ''))));
+        if ($voyage !== '') {
+            $updates['voyage_no'] = $voyage;
+        }
+
+        // 4. Pelabuhan Muat, Pelabuhan Bongkar, & Kode TPS
+        $pol = strtoupper(trim((string) ($payload['kodePelMuat'] ?? ($header['kodePelMuat'] ?? ($payload['kodePelEkspor'] ?? ($header['kodePelEkspor'] ?? ''))))));
+        if ($pol !== '') {
+            $updates['pelabuhan_muat'] = $pol;
+        }
+        $pod = strtoupper(trim((string) ($payload['kodePelBongkar'] ?? ($header['kodePelBongkar'] ?? ($payload['kodePelTujuan'] ?? ($header['kodePelTujuan'] ?? ''))))));
+        if ($pod !== '') {
+            $updates['pelabuhan_bongkar'] = $pod;
+        }
+
+        $tps = strtoupper(trim((string) ($doc->kode_tps ?: ($payload['kodeTps'] ?? ($header['kodeTps'] ?? '')))));
+        $isSyntheticExportTps = $isExport && $tps === 'TPS1' && trim((string) ($shipment->tps_location ?? '')) !== '';
+        if ($tps !== '' && !$isSyntheticExportTps) {
+            $updates['tps_location'] = $tps;
+        }
+
+        // 5. Tanggal Tiba (ETA untuk BC 2.0 + Free Time) & Tanggal Ekspor (ETD untuk BC 3.0)
+        $rawTiba = $doc->tanggal_tiba ?: ($payload['tanggalTiba'] ?? ($header['tanggalTiba'] ?? null));
+        $parsedEta = $this->parseCeisaSyncDate($rawTiba);
+        if ($parsedEta) {
+            if ($shipment->eta_date && $shipment->eta_date->format('Y-m-d') === $parsedEta->format('Y-m-d')) {
+                $updates['eta_date'] = $shipment->eta_date;
+            } else {
+                $updates['eta_date'] = $parsedEta;
+                if (empty($shipment->closed_at) && empty($shipment->gate_out_at)) {
+                    $freeDays = max(1, (int) ($shipment->free_time_days ?: 7));
+                    $updates['free_time_expired_at'] = $parsedEta->copy()->addDays($freeDays);
+                }
+            }
+        }
+
+        $rawEkspor = $payload['tanggalEkspor'] ?? ($firstCarrier['tanggalKeberangkatan'] ?? ($header['tanggalEkspor'] ?? null));
+        $parsedEtd = $this->parseCeisaSyncDate($rawEkspor);
+        if ($parsedEtd) {
+            $updates['etd_date'] = $parsedEtd;
+        }
+
+        // 6. Kontainer, Kemasan, Berat, & Nilai Pabean
+        if (array_key_exists('kontainer', $payload) && is_array($payload['kontainer'])) {
+            $containerNos = collect($payload['kontainer'])
+                ->map(fn ($c) => strtoupper(trim((string) (is_array($c) ? ($c['nomorKontainer'] ?? ($c['nomor'] ?? '')) : ''))))
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+            $updates['total_kontainer'] = count($payload['kontainer']);
+            $updates['nomor_kontainer'] = !empty($containerNos) ? implode(', ', $containerNos) : null;
+        } elseif ((int) ($doc->total_kontainer ?? 0) > 0) {
+            $updates['total_kontainer'] = (int) $doc->total_kontainer;
+        }
+
+        if (!empty($payload['kemasan']) && is_array($payload['kemasan'])) {
+            $sumKemasan = (int) collect($payload['kemasan'])->sum(fn ($k) => (int) ($k['jumlahKemasan'] ?? ($k['jumlah'] ?? 0)));
+            $jenisList = collect($payload['kemasan'])
+                ->map(fn ($k) => strtoupper(trim((string) ($k['kodeJenisKemasan'] ?? ($k['jenis'] ?? '')))))
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+            if ($sumKemasan > 0) {
+                $updates['total_kemasan'] = $sumKemasan;
+            }
+            if (!empty($jenisList)) {
+                $updates['jenis_kemasan'] = mb_substr(implode(', ', $jenisList), 0, 50);
+            }
+        } elseif ((int) ($doc->total_kemasan ?? 0) > 0) {
+            $updates['total_kemasan'] = (int) $doc->total_kemasan;
+        }
+
+        if ((float) ($doc->total_bruto ?? 0) > 0) {
+            $updates['total_bruto'] = (float) $doc->total_bruto;
+        }
+        if ((float) ($doc->total_netto ?? 0) > 0) {
+            $updates['total_netto'] = (float) $doc->total_netto;
+        }
+        if (!empty($doc->kode_valuta)) {
+            $updates['kode_valuta'] = strtoupper((string) $doc->kode_valuta);
+        }
+        if ((float) ($doc->ndbm_kurs ?? 0) > 0) {
+            $updates['ndbm_kurs'] = (float) $doc->ndbm_kurs;
+        }
+        if ($doc->total_nilai !== null) {
+            $updates['total_nilai_valuta'] = (float) $doc->total_nilai;
+        }
+        if ($doc->total_nilai_idr !== null) {
+            $updates['total_nilai_idr'] = (float) $doc->total_nilai_idr;
+        }
+
+        // 7. Ringkasan Komoditas
+        if (!empty($payload['barang']) && is_array($payload['barang'])) {
+            $uraians = collect($payload['barang'])
+                ->map(fn ($b) => trim((string) (is_array($b) ? ($b['uraian'] ?? ($b['uraianBarang'] ?? ($b['uraian_barang'] ?? ''))) : '')))
+                ->filter()
+                ->unique()
+                ->take(3)
+                ->values()
+                ->all();
+            if (!empty($uraians)) {
+                $updates['commodity_summary'] = mb_substr(implode(', ', $uraians), 0, 250);
+            }
+        }
+
+        // 8. Sinkronisasi Klien (Importir/Eksportir) dengan Client master tanpa menimpa bila masih default PPJK
+        $matchedClient = $this->resolveExistingClientFromCeisa($doc, $payload, $isExport, !empty($shipment->client_id));
+        if ($matchedClient && (string) $matchedClient->id !== (string) $shipment->client_id) {
+            $updates['client_id'] = $matchedClient->id;
+        }
+
+        // 9. Deteksi Vendor Pelayaran/Maskapai saat data kapal/BL/kontainer berubah atau vendor belum terisi
+        $effBl = (string) ($updates['nomor_bl_awb'] ?? ($shipment->nomor_bl_awb ?? ''));
+        $effVessel = (string) ($updates['nama_kapal'] ?? ($shipment->nama_kapal ?? ''));
+        $effCont = (string) ($updates['nomor_kontainer'] ?? ($shipment->nomor_kontainer ?? ''));
+        $blChanged = isset($updates['nomor_bl_awb']) && $updates['nomor_bl_awb'] !== $shipment->nomor_bl_awb;
+        $vesselChanged = isset($updates['nama_kapal']) && $updates['nama_kapal'] !== $shipment->nama_kapal;
+        $contChanged = array_key_exists('nomor_kontainer', $updates) && $updates['nomor_kontainer'] !== $shipment->nomor_kontainer;
+
+        if (empty($shipment->shipping_vendor_id) || $blChanged || $vesselChanged || $contChanged) {
+            $vendorSignal = trim($effBl . ' ' . $effVessel . ' ' . $effCont);
+            if ($vendorSignal !== '') {
+                $matchedVendor = $this->extractionService->matchShippingVendorFromText($vendorSignal);
+                if ($matchedVendor) {
+                    $prevVendor = $shipment->shipping_vendor_id ? ShippingVendor::find($shipment->shipping_vendor_id) : null;
+                    $prevEmail = $prevVendor?->pic_email ?: $prevVendor?->email;
+                    $updates['shipping_vendor_id'] = $matchedVendor->id;
+                    $newVendorEmail = $matchedVendor->pic_email ?: $matchedVendor->email;
+                    if (!empty($newVendorEmail) && (empty($shipment->do_email_recipient) || ($prevEmail && strcasecmp((string) $shipment->do_email_recipient, $prevEmail) === 0))) {
+                        $updates['do_email_recipient'] = $newVendorEmail;
+                    }
+                }
+            }
+        }
+
+        // 10. Status Jalur / SPPB (non-regressive)
+        if (!empty($doc->jalur)) {
+            $jalurUp = strtoupper((string) $doc->jalur);
+            $updates['customs_channel'] = $jalurUp;
+            if ($jalurUp === 'MERAH') {
+                $updates['spjm_received'] = true;
+            }
+        }
+        if (strtoupper((string) $doc->status) === 'SPPB') {
+            $updates['sppb_received'] = true;
+        }
+
+        $shipment->update($updates);
+        $shipment = $shipment->fresh();
+
+        if ($syncItems && !empty($payload['barang']) && is_array($payload['barang'])) {
+            \App\Services\Ceisa\ShipmentItemSyncService::syncFromPayload($shipment, $payload, $isExport ? 'BC30' : 'BC20');
+        }
+
+        $this->ensureDoInitializedForShipment($shipment);
+
+        return $shipment->fresh();
+    }
+
+    /**
+     * Ekstrak Nomor & Tanggal B/L / AWB terbaik dari payload CEISA tanpa menimpa B/L asli dengan placeholder sintetik.
+     *
+     * @return array{nomor:?string,tanggal:?string}
+     */
+    protected function extractBlFromCeisaPayload(array $payload, array $header, string $currentShipmentBl = ''): array
+    {
+        $priorityCodes = ['705', '740', '704', '741'];
+        $docs = is_array($payload['dokumen'] ?? null) ? $payload['dokumen'] : [];
+        $matchedNo = null;
+        $matchedDate = null;
+
+        foreach ($priorityCodes as $targetCode) {
+            foreach ($docs as $d) {
+                if (!is_array($d) || (string) ($d['kodeDokumen'] ?? '') !== $targetCode) {
+                    continue;
+                }
+                $cand = trim((string) ($d['nomorDokumen'] ?? ''));
+                if ($cand !== '' && $cand !== '-') {
+                    $matchedNo = $cand;
+                    $matchedDate = $this->parseCeisaSyncDate($d['tanggalDokumen'] ?? null)?->toDateString();
+                    break 2;
+                }
+            }
+        }
+
+        if ($matchedNo === null) {
+            $fallback = trim((string) ($header['nomorBl'] ?? ($payload['nomorBl'] ?? ($payload['blNumber'] ?? ''))));
+            if ($fallback !== '' && $fallback !== '-') {
+                $matchedNo = $fallback;
+            }
+        }
+
+        if ($matchedDate === null) {
+            $matchedDate = $this->parseCeisaSyncDate($header['tanggalBl'] ?? ($payload['tanggalBl'] ?? null))?->toDateString();
+        }
+
+        // Hindari menimpa nomor B/L riil dengan placeholder bawaan DocumentBC20Service ('BL-YYYYMMDD-01')
+        $isSyntheticPlaceholder = $matchedNo !== null && (bool) preg_match('/^BL-\d{8}-01$/', $matchedNo);
+        $hasRealCurrentBl = $currentShipmentBl !== ''
+            && !preg_match('/^(AJU-[A-Z0-9]+|BL-[A-Z0-9]{8}|BL-\d{8}-01)$/', $currentShipmentBl);
+
+        if ($isSyntheticPlaceholder && $hasRealCurrentBl) {
+            $matchedNo = null;
+        }
+
+        return [
+            'nomor' => $matchedNo,
+            'tanggal' => $matchedDate,
+        ];
+    }
+
+    protected function parseCeisaSyncDate(mixed $raw): ?Carbon
+    {
+        $val = trim((string) ($raw ?? ''));
+        if ($val === '' || $val === '-' || str_starts_with($val, '0000-00-00')) {
+            return null;
+        }
+
+        try {
+            if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $val)) {
+                return Carbon::createFromFormat('d-m-Y', $val)->startOfDay();
+            }
+            if (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $val)) {
+                return Carbon::createFromFormat('d/m/Y', $val)->startOfDay();
+            }
+
+            return Carbon::parse($val);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    protected function resolveExistingClientFromCeisa(CeisaDocument $doc, array $payload, bool $isExport, bool $hasExistingClient): ?Client
+    {
+        $targetKode = $isExport ? '2' : '1';
+        $entitasList = is_array($payload['entitas'] ?? null) ? $payload['entitas'] : [];
+        $targetEntity = collect($entitasList)->first(fn ($e) => is_array($e) && (string) ($e['kodeEntitas'] ?? '') === $targetKode);
+
+        $rawName = trim((string) ($targetEntity['namaEntitas'] ?? ($doc->nama_perusahaan_lokal ?? '')));
+        $rawNpwp = preg_replace('/[^0-9]/', '', (string) ($targetEntity['nomorIdentitas'] ?? ($doc->npwp_perusahaan_lokal ?? '')));
+
+        $defaultPpjkName = trim((string) config('ceisa.company.name', ''));
+        $defaultPpjkNpwp = preg_replace('/[^0-9]/', '', (string) config('ceisa.company.npwp', ''));
+
+        $isFallbackPpjk = ($rawNpwp !== '' && $defaultPpjkNpwp !== '' && $rawNpwp === $defaultPpjkNpwp)
+            && ($rawName === '' || ($defaultPpjkName !== '' && strcasecmp($rawName, $defaultPpjkName) === 0));
+        if ($hasExistingClient && $isFallbackPpjk) {
+            return null;
+        }
+
+        if ($rawNpwp !== '' && !preg_match('/^0+$/', $rawNpwp)) {
+            $byNpwp = Client::where('npwp', $rawNpwp)->first();
+            if (!$byNpwp && strlen($rawNpwp) === 22) {
+                $npwp16 = substr($rawNpwp, 0, 16);
+                $byNpwp = Client::where('npwp', $npwp16)
+                    ->orWhere('npwp', 'like', $npwp16 . '%')
+                    ->first();
+            }
+            if ($byNpwp) {
+                return $byNpwp;
+            }
+        }
+
+        if ($rawName !== '' && !($hasExistingClient && $defaultPpjkName !== '' && strcasecmp($rawName, $defaultPpjkName) === 0)) {
+            return Client::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($rawName)])->first();
+        }
+
+        return null;
     }
 }

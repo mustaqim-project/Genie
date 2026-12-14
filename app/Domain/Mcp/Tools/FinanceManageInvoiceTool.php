@@ -304,6 +304,18 @@ class FinanceManageInvoiceTool implements McpToolInterface
                 if (!$shipment) {
                     return ['success' => false, 'error' => "Shipment '{$shipmentId}' tidak ditemukan."];
                 }
+                $existingPrimary = ClientInvoice::findActivePrimaryForShipment($shipment->id);
+                if ($existingPrimary) {
+                    return [
+                        'success' => false,
+                        'error' => "Proyek {$shipment->project_no} sudah memiliki nomor invoice aktif {$existingPrimary->invoice_no} (1 Proyek = 1 Nomor Invoice untuk Invoice Jasa & Debit Note Rembes). Gunakan action add_item/update_item pada invoice {$existingPrimary->invoice_no}.",
+                        'existing_invoice' => [
+                            'id' => $existingPrimary->id,
+                            'invoice_no' => $existingPrimary->invoice_no,
+                            'status' => $existingPrimary->status,
+                        ],
+                    ];
+                }
             }
 
             $clientId = $arguments['client_id'] ?? $shipment?->client_id;
@@ -399,6 +411,13 @@ class FinanceManageInvoiceTool implements McpToolInterface
                     $ppnJasa, $ppnRatePct, $pphType, $pphRatePct, $pphAmount, $total,
                     $customItems, $arguments, $actorId
                 ) {
+                    if ($shipment) {
+                        $existingLocked = ClientInvoice::findActivePrimaryForShipment($shipment->id, null, true);
+                        if ($existingLocked) {
+                            throw new \DomainException("Proyek {$shipment->project_no} sudah memiliki nomor invoice aktif {$existingLocked->invoice_no} (1 Proyek = 1 Nomor Invoice untuk Invoice Jasa & Debit Note Rembes).");
+                        }
+                    }
+
                     $invoice = ClientInvoice::create([
                         'invoice_no' => ClientInvoice::generateInvoiceNo(),
                         'invoice_type' => $invoiceType,
