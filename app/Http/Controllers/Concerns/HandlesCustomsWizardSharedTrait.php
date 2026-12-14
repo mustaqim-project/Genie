@@ -476,7 +476,8 @@ trait HandlesCustomsWizardSharedTrait
     }
 
     /**
-     * Tarik data dari CEISA berdasarkan Nomor Aju dan buat langsung dokumen BC 2.0 / BC 3.0 & Shipment ke GENIE.
+     * Tarik data dari CEISA berdasarkan Nomor Aju (atau + file ekspor Portal CEISA opsional)
+     * dan buat langsung dokumen BC 2.0 / BC 3.0 & Shipment ke GENIE.
      */
     protected function handlePullByNomorAju(Request $request, string $expectedJenisDokumen)
     {
@@ -484,17 +485,40 @@ trait HandlesCustomsWizardSharedTrait
             'nomor_aju' => 'required|string|min:10|max:35',
             'client_id' => 'nullable|uuid|exists:clients,id',
             'after_action' => 'nullable|in:show,edit,index',
+            'ceisa_file' => 'nullable|file|mimes:xlsx,xls,json,pdf,txt|max:20480',
         ]);
 
         $actorId = $request->user()?->id ? (string) $request->user()->id : null;
-        $res = app(\App\Services\Ceisa\CeisaDocumentSyncService::class)->pullOrCreateByNomorAju(
-            (string) $validated['nomor_aju'],
-            $expectedJenisDokumen,
-            $validated['client_id'] ?? null,
-            $actorId
-        );
-
         $routePrefix = $expectedJenisDokumen === '30' ? 'bc30' : 'bc20';
+
+        if ($request->hasFile('ceisa_file')) {
+            $cleanAju = preg_replace('/[^0-9A-Za-z]/', '', (string) $validated['nomor_aju']);
+            $prefixDoc = strlen((string) $cleanAju) >= 6 ? substr((string) $cleanAju, 4, 2) : '';
+            if ($expectedJenisDokumen === '20' && $prefixDoc === '30') {
+                return back()->withInput()->with('error', "Nomor Aju {$validated['nomor_aju']} teridentifikasi sebagai PEB (BC 3.0), bukan BC 2.0.");
+            }
+            if ($expectedJenisDokumen === '30' && $prefixDoc === '20') {
+                return back()->withInput()->with('error', "Nomor Aju {$validated['nomor_aju']} teridentifikasi sebagai PIB (BC 2.0), bukan BC 3.0.");
+            }
+
+            $res = app(\App\Services\Ceisa\CeisaExportImportService::class)->importFromUploadedFile(
+                $request->file('ceisa_file'),
+                (string) $validated['nomor_aju'],
+                true
+            );
+
+            if (!empty($res['success']) && !empty($validated['client_id']) && !empty($res['shipment'])) {
+                $res['shipment']->update(['client_id' => $validated['client_id']]);
+            }
+        } else {
+            $res = app(\App\Services\Ceisa\CeisaDocumentSyncService::class)->pullOrCreateByNomorAju(
+                (string) $validated['nomor_aju'],
+                $expectedJenisDokumen,
+                $validated['client_id'] ?? null,
+                $actorId
+            );
+        }
+
         $afterAction = $validated['after_action'] ?? 'show';
         $doc = $res['document'] ?? null;
 
@@ -516,6 +540,48 @@ trait HandlesCustomsWizardSharedTrait
         }
 
         return redirect($redirectUrl)->with('success', $res['message']);
+    }
+
+    /**
+     * Unduh PDF lampiran respon resmi CEISA (/download-respon?path=...) yang tercatat pada dataRespon dokumen.
+     */
+    protected function handleDownloadCeisaResponPdf(Request $request, \App\Models\CeisaDocument $doc)
+    {
+        $index = (int) $request->query('index', -1);
+        $lastResponse = is_array($doc->last_response) ? $doc->last_response : [];
+        $dataRespon = is_array($lastResponse['dataRespon'] ?? null) ? $lastResponse['dataRespon'] : [];
+
+        if ($index < 0 || !isset($dataRespon[$index]) || !is_array($dataRespon[$index])) {
+            abort(404, 'Item respon CEISA tidak ditemukan.');
+        }
+
+        $pdfPath = trim((string) ($dataRespon[$index]['pdf'] ?? ''));
+        if ($pdfPath === '') {
+            abort(404, 'Lampiran PDF tidak tersedia pada item respon CEISA ini.');
+        }
+
+        $dlEndpoint = config('ceisa.endpoints.download_respon', '/download-respon');
+        $res = app(\App\Services\Ceisa\CeisaClientService::class)->downloadBinary(
+            $dlEndpoint,
+            ['path' => $pdfPath],
+            $doc->nomor_aju
+        );
+
+        if (empty($res['success']) || empty($res['content'])) {
+            return back()->with('error', $res['message'] ?? 'Gagal mengunduh file PDF respon dari gateway CEISA 4.0.');
+        }
+
+        $kodeResp = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($dataRespon[$index]['kodeRespon'] ?? 'RESPON'));
+        $filename = \App\Services\Security\CsvSanitizer::sanitizeFilename(
+            "CEISA_{$kodeResp}_{$doc->nomor_aju}.pdf",
+            'CEISA_RESPON.pdf'
+        );
+
+        return response($res['content'], 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "inline; filename=\"{$filename}\"",
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**

@@ -335,6 +335,12 @@
         'pullRoute' => route('bc30.pull-ceisa', $bc30->id),
     ])
 
+    {{-- Linimasa Status & Respon Resmi CEISA 4.0 (termasuk Billing / PDF Respon) --}}
+    @include('bc20.components.ceisa_status_respon_panel', [
+        'doc' => $bc30,
+        'downloadResponRoute' => route('bc30.ceisa-respon-pdf', $bc30->id),
+    ])
+
     <!-- 4. Skema Alur Waterfall Pabean & Tracking Dokumen Terpadu (Match BC 2.0) -->
     @php
         $waterfallStage = 4;
@@ -354,24 +360,27 @@
     ])
 
     <!-- 5. Billing & NPE Official Response Cards (Match BC 2.0 2-Col Bento) -->
-    @if($bc30->kode_billing || $bc30->nomor_sppb_npe)
-    <div class="grid grid-cols-1 {{ ($bc30->kode_billing && $bc30->nomor_sppb_npe) ? 'md:grid-cols-2' : '' }} gap-5">
-        @if($bc30->kode_billing)
+    @php $showBillingCard30 = !empty($bc30->kode_billing) || strtoupper((string) $bc30->status) === 'BILLING'; @endphp
+    @if($showBillingCard30 || $bc30->nomor_sppb_npe)
+    <div class="grid grid-cols-1 {{ ($showBillingCard30 && $bc30->nomor_sppb_npe) ? 'md:grid-cols-2' : '' }} gap-5">
+        @if($showBillingCard30)
             <div id="billing-card" class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-amber-500/35 border-l-4 border-l-amber-500">
                 <div class="flex items-center justify-between mb-4">
                     <span class="px-2.5 py-0.5 rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-300 font-semibold text-xs">
-                        Kode Billing Ekspor MPN G3
+                        Kode Billing Ekspor MPN G3 ({{ $bc30->status_billing ?? 'UNPAID' }})
                     </span>
                     <span class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">Batas: {{ $bc30->tgl_jatuh_tempo_billing?->format('d/m/Y H:i') ?? '3 Hari' }}</span>
                 </div>
                 <div class="font-mono text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-wide mb-2 tabular-nums">
-                    {{ $bc30->kode_billing }}
+                    {{ $bc30->kode_billing ?: 'Menunggu Kode Billing dari Respon CEISA' }}
                 </div>
                 <div class="text-sm font-medium text-slate-600 dark:text-slate-300 mb-3">
                     Total Bea Keluar / Pungutan: <strong class="text-slate-900 dark:text-white text-lg tabular-nums">Rp {{ number_format($bc30->total_billing ?? 0, 0, ',', '.') }}</strong>
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                    Dapat dibayarkan melalui Teller, ATM, atau Internet Banking via menu Penerimaan Negara / MPN G3 sebelum gate-in CY.
+                    {{ $bc30->kode_billing
+                        ? 'Dapat dibayarkan melalui Teller, ATM, atau Internet Banking via menu Penerimaan Negara / MPN G3 sebelum gate-in CY.'
+                        : 'Status di CEISA sudah tahap Billing. Silakan cek panel Respon Resmi CEISA di atas atau unduh lampiran PDF respon Billing.' }}
                 </p>
             </div>
         @endif

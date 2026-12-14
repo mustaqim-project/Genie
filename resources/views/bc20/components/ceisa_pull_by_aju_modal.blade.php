@@ -53,6 +53,7 @@
 
         <form action="{{ $actionRoute }}"
               method="POST"
+              enctype="multipart/form-data"
               @submit="submitting = true"
               class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
             @csrf
@@ -84,6 +85,20 @@
                 @if($shouldAutoOpen && $errors->has('nomor_aju'))
                     <p class="mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">{{ $errors->first('nomor_aju') }}</p>
                 @endif
+            </div>
+
+            <div>
+                <label for="{{ $modalId }}_ceisa_file" class="block font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                    File Ekspor Portal CEISA <span class="text-slate-400 font-normal">(Opsional: .xlsx / .json / .pdf)</span>
+                </label>
+                <input id="{{ $modalId }}_ceisa_file"
+                       type="file"
+                       name="ceisa_file"
+                       accept=".xlsx,.xls,.json,.pdf"
+                       class="w-full px-3 py-2 rounded-xl border border-dashed border-black/15 dark:border-white/15 bg-black/[0.015] dark:bg-white/[0.03] text-slate-700 dark:text-slate-200 text-[11px] file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7]">
+                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Open API status CEISA hanya mengembalikan status &amp; respon resmi. Unggah file ekspor dari Portal CEISA 4.0 jika ingin mengisi otomatis entitas, dokumen, nilai CIF/FOB, &amp; rincian barang.
+                </p>
             </div>
 
             <div>

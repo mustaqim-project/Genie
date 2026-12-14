@@ -55,6 +55,145 @@ class CeisaClientService
     }
 
     /**
+     * Unduh file biner/PDF resmi dari CEISA 4.0 (mis. /download-respon?path=... atau /respon/billing/{nomorAju})
+     * dengan auto-refresh JWT sekali bila menerima HTTP 401.
+     */
+    public function downloadBinary(string $endpoint, array $query = [], ?string $nomorAju = null): array
+    {
+        $baseUrl = rtrim((string) (config('ceisa.api.base_url') ?: $this->baseUrl), '/');
+        $url = $baseUrl . '/' . ltrim($endpoint, '/');
+        if (!empty($query)) {
+            $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($query);
+        }
+
+        $correlationId = (string) Str::uuid();
+        $startTime = microtime(true);
+
+        if ($this->authService->isMockMode()) {
+            return [
+                'success' => false,
+                'status_code' => 0,
+                'message' => 'Mode simulasi CEISA aktif.',
+                'content' => null,
+                'content_type' => null,
+            ];
+        }
+
+        $apiKey = (string) (config('ceisa.api.api_key') ?? $this->apiKey);
+        $username = (string) (config('ceisa.api.username') ?? '');
+        $password = (string) (config('ceisa.api.password') ?? '');
+        if (trim($apiKey) === '' || trim($username) === '' || trim($password) === '') {
+            return [
+                'success' => false,
+                'status_code' => 503,
+                'message' => 'Kredensial CEISA 4.0 belum lengkap untuk mengunduh file respon.',
+                'content' => null,
+                'content_type' => null,
+            ];
+        }
+
+        if (!\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($url)) {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message' => 'URL unduhan CEISA ditolak oleh proteksi SSRF.',
+                'content' => null,
+                'content_type' => null,
+            ];
+        }
+
+        $baseHeaders = [
+            'Accept' => 'application/pdf, application/json, application/octet-stream, */*',
+            'beacukai-api-key' => $apiKey,
+            'X-Correlation-ID' => $correlationId,
+        ];
+        $appId = config('ceisa.api.application_id', $this->applicationId);
+        if (!empty($appId)) {
+            $baseHeaders['Application-ID'] = $appId;
+        }
+
+        try {
+            $token = $this->authService->getAccessToken();
+            $headers = array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $token]);
+            $response = Http::withHeaders($headers)->timeout((int) config('ceisa.api.timeout', 30))->get($url);
+
+            if ($response->status() === 401) {
+                $this->authService->clearToken();
+                $freshToken = $this->authService->getAccessToken();
+                $headers = array_merge($baseHeaders, ['Authorization' => 'Bearer ' . $freshToken]);
+                $response = Http::withHeaders($headers)->timeout((int) config('ceisa.api.timeout', 30))->get($url);
+            }
+
+            $duration = (int) ((microtime(true) - $startTime) * 1000);
+            $statusCode = $response->status();
+            $contentType = strtolower((string) $response->header('Content-Type', ''));
+            $rawBody = $response->body();
+
+            $binary = null;
+            $jsonData = null;
+
+            if ($response->successful() && $rawBody !== '') {
+                if (str_starts_with($rawBody, '%PDF-') || str_contains($contentType, 'pdf') || str_contains($contentType, 'octet-stream')) {
+                    $binary = $rawBody;
+                } else {
+                    $decoded = json_decode($rawBody, true);
+                    if (is_array($decoded)) {
+                        $jsonData = $decoded;
+                        $b64 = $decoded['data']['file']
+                            ?? $decoded['data']['pdf']
+                            ?? $decoded['item']['file']
+                            ?? $decoded['file']
+                            ?? $decoded['pdf']
+                            ?? null;
+                        if (is_string($b64) && $b64 !== '') {
+                            $cleanB64 = preg_replace('/^data:application\/pdf;base64,/i', '', trim($b64));
+                            $decodedBytes = base64_decode((string) $cleanB64, true);
+                            if (is_string($decodedBytes) && $decodedBytes !== '') {
+                                $binary = $decodedBytes;
+                                $contentType = 'application/pdf';
+                            }
+                        }
+                    }
+                }
+            }
+
+            $isSuccess = $response->successful() && ($binary !== null || is_array($jsonData));
+            $this->logRequest(
+                $nomorAju,
+                $endpoint,
+                'GET',
+                $statusCode,
+                $headers,
+                $query,
+                ['content_type' => $contentType, 'bytes' => strlen($binary ?? $rawBody)],
+                $duration,
+                $isSuccess,
+                $correlationId
+            );
+
+            return [
+                'success' => $isSuccess,
+                'status_code' => $statusCode,
+                'message' => $isSuccess ? 'OK' : "Gagal mengunduh respon CEISA (HTTP {$statusCode}).",
+                'content' => $binary,
+                'data' => $jsonData,
+                'content_type' => $contentType ?: 'application/pdf',
+            ];
+        } catch (\Throwable $e) {
+            $duration = (int) ((microtime(true) - $startTime) * 1000);
+            $this->logRequest($nomorAju, $endpoint, 'GET', 0, $baseHeaders, $query, ['error' => $e->getMessage()], $duration, false, $correlationId);
+
+            return [
+                'success' => false,
+                'status_code' => 0,
+                'message' => 'Gagal mengunduh file respon CEISA: ' . $e->getMessage(),
+                'content' => null,
+                'content_type' => null,
+            ];
+        }
+    }
+
+    /**
      * Kirim request ke CEISA 4.0 DJBC
      */
     public function send(string $method, string $endpoint, array $payload = [], ?string $nomorAju = null, ?string $correlationId = null): array

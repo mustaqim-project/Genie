@@ -25,7 +25,7 @@ class BC20Controller extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view', only: ['index', 'show']),
+            new Middleware('permission:document.view', only: ['index', 'show', 'downloadCeisaResponPdf']),
             new Middleware('permission:document.export|document.view', only: ['exportJson']),
             new Middleware('permission:document.create', only: ['create', 'store', 'cloneDraft']),
             new Middleware('permission:document.create|document.edit|document.delete', only: ['destroy']),
@@ -525,6 +525,16 @@ class BC20Controller extends Controller implements HasMiddleware
     public function pullByNomorAju(Request $request)
     {
         return $this->handlePullByNomorAju($request, '20');
+    }
+
+    /**
+     * Unduh file PDF lampiran respon resmi CEISA berdasarkan index item `dataRespon` tersimpan.
+     */
+    public function downloadCeisaResponPdf(Request $request, CeisaDocument $bc20)
+    {
+        $this->ensureBc20($bc20);
+
+        return $this->handleDownloadCeisaResponPdf($request, $bc20);
     }
 
     /**

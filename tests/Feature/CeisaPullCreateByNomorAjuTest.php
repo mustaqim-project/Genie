@@ -363,4 +363,150 @@ class CeisaPullCreateByNomorAjuTest extends TestCase
         $this->assertNotNull($shipment);
         $this->assertSame('IMPORT_BC20', $shipment->jenis_layanan);
     }
+
+    public function test_bc20_billing_waiting_payment_210_and_2020_parses_as_billing_unpaid_extracts_pesan_and_renders_respon_panel(): void
+    {
+        $aju = '000020AGO29220261208001645';
+
+        config([
+            'ceisa.api.mock_mode' => false,
+            'ceisa.api.base_url' => 'https://apis-gw.beacukai.go.id/v2/openapi',
+            'ceisa.api.auth_url' => 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login',
+            'ceisa.api.username' => 'tester_ceisa',
+            'ceisa.api.password' => 'secret_pass',
+            'ceisa.api.api_key' => 'test-key',
+        ]);
+        Cache::forget('ceisa_access_token_' . md5('tester_ceisa'));
+
+        $fakePdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+
+        Http::fake([
+            'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login' => Http::response([
+                'status' => 'success',
+                'item' => ['access_token' => 'jwt-bc20-billing-waiting'],
+            ], 200),
+            "https://apis-gw.beacukai.go.id/v2/openapi/status/{$aju}" => Http::response([
+                'dataStatus' => [
+                    [
+                        'nomorAju' => $aju,
+                        'nomorDaftar' => '554433',
+                        'tanggalDaftar' => '2026-12-08',
+                        'kodeProses' => '210',
+                        'waktuStatus' => '2026-12-14 11:30:00',
+                        'keterangan' => 'Payment Verification',
+                        'kodeDokumen' => '20',
+                    ],
+                ],
+                'dataRespon' => [
+                    [
+                        'kodeRespon' => '2020',
+                        'nomorRespon' => null,
+                        'waktuRespon' => '2026-12-14 11:30:05',
+                        'keterangan' => 'BILLING',
+                        'pesan' => [
+                            'Kode Billing : 820261208991122',
+                            'Total Tagihan : Rp 18.500.000',
+                        ],
+                        'pdf' => 'respon/2020/bill.pdf',
+                    ],
+                ],
+                'status' => 'Success',
+                'message' => 'Data Ditemukan',
+            ], 200),
+            'https://apis-gw.beacukai.go.id/v2/openapi/download-respon*' => Http::response($fakePdf, 200, [
+                'Content-Type' => 'application/pdf',
+            ]),
+        ]);
+
+        $res = $this->actingAs($this->docUser)->post(route('bc20.pull-by-aju'), [
+            'nomor_aju' => $aju,
+            'after_action' => 'show',
+        ]);
+
+        $doc = CeisaDocument::where('nomor_aju', $aju)->first();
+        $this->assertNotNull($doc);
+        $res->assertRedirect(route('bc20.show', $doc->id));
+
+        $this->assertSame('BILLING', $doc->status);
+        $this->assertSame('UNPAID', $doc->status_billing);
+        $this->assertSame('820261208991122', $doc->kode_billing);
+        $this->assertSame(18500000.0, (float) $doc->total_billing);
+
+        $shipment = Shipment::where('ceisa_document_id', $doc->id)->first();
+        $this->assertNotNull($shipment);
+        $this->assertSame('BILLING_ISSUED', $shipment->status_tahap);
+
+        // Compliance validator must accept 26-char alphanumeric Nomor Aju + mirrored header kantor/valuta/kurs
+        $compliance = \App\Services\Ceisa\DocumentBC20Service::validateCompliance($doc->raw_payload ?? []);
+        $failedCodes = array_column($compliance['blockers'] ?? [], 'code');
+        $this->assertNotContains('AJU_LENGTH', $failedCodes);
+        $this->assertNotContains('KANTOR_CODE', $failedCodes);
+        $this->assertNotContains('VALUTA_CODE', $failedCodes);
+
+        // Detail page renders Billing Card, Status & Respon panel, and Respon PDF download route
+        $this->actingAs($this->docUser)
+            ->get(route('bc20.show', $doc->id))
+            ->assertStatus(200)
+            ->assertSee('820261208991122')
+            ->assertSee('Riwayat Status')
+            ->assertSee('Payment Verification')
+            ->assertSee(route('bc20.ceisa-respon-pdf', $doc->id), false);
+
+        // Safe PDF Respon download works
+        $pdfResp = $this->actingAs($this->docUser)
+            ->get(route('bc20.ceisa-respon-pdf', ['bc20' => $doc->id, 'index' => 0]));
+        $pdfResp->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $pdfResp->headers->get('Content-Type'));
+        $this->assertSame('nosniff', $pdfResp->headers->get('X-Content-Type-Options'));
+        $this->assertSame($fakePdf, $pdfResp->getContent());
+    }
+
+    public function test_bc20_billing_enrichment_falls_back_to_respon_billing_endpoint_when_pesan_empty(): void
+    {
+        $aju = '000020AGO29220261208001999';
+
+        config([
+            'ceisa.api.mock_mode' => false,
+            'ceisa.api.base_url' => 'https://apis-gw.beacukai.go.id/v2/openapi',
+            'ceisa.api.auth_url' => 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login',
+            'ceisa.api.username' => 'tester_ceisa',
+            'ceisa.api.password' => 'secret_pass',
+            'ceisa.api.api_key' => 'test-key',
+        ]);
+        Cache::forget('ceisa_access_token_' . md5('tester_ceisa'));
+
+        Http::fake([
+            'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login' => Http::response([
+                'status' => 'success',
+                'item' => ['access_token' => 'jwt-bc20-billing-fallback'],
+            ], 200),
+            "https://apis-gw.beacukai.go.id/v2/openapi/status/{$aju}" => Http::response([
+                'dataStatus' => [
+                    ['nomorAju' => $aju, 'kodeProses' => '210', 'waktuStatus' => '2026-12-14 11:32:00', 'keterangan' => 'Payment Verification', 'kodeDokumen' => '20'],
+                ],
+                'dataRespon' => [
+                    ['kodeRespon' => '2020', 'nomorRespon' => null, 'waktuRespon' => '2026-12-14 11:32:05', 'keterangan' => 'BILLING'],
+                ],
+                'status' => 'Success',
+            ], 200),
+            "https://apis-gw.beacukai.go.id/v2/openapi/respon/billing/{$aju}" => Http::response([
+                'status' => 'Success',
+                'data' => [
+                    'kodeBilling' => '820261208777888',
+                    'totalNominal' => 12345000,
+                    'tglKadaluarsa' => '2026-12-17 23:59:59',
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($this->docUser)->post(route('bc20.pull-by-aju'), [
+            'nomor_aju' => $aju,
+        ])->assertRedirect();
+
+        $doc = CeisaDocument::where('nomor_aju', $aju)->firstOrFail();
+        $this->assertSame('BILLING', $doc->status);
+        $this->assertSame('UNPAID', $doc->status_billing);
+        $this->assertSame('820261208777888', $doc->kode_billing);
+        $this->assertSame(12345000.0, (float) $doc->total_billing);
+    }
 }

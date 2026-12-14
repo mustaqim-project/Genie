@@ -691,7 +691,7 @@ class DocumentBC20Service
         $netto = (float) ($payload['netto'] ?? ($header['netto'] ?? 0));
 
         // 1. Header Checks
-        $addCheck(strlen(preg_replace('/[^0-9]/', '', $nomorAju)) === 26, 1, 'AJU_LENGTH', 'nomorAju', 'Nomor Aju harus 26 digit standar DJBC.');
+        $addCheck(strlen(preg_replace('/[^0-9A-Za-z]/', '', $nomorAju)) === 26, 1, 'AJU_LENGTH', 'nomorAju', 'Nomor Aju harus 26 karakter standar DJBC.');
         $addCheck(preg_match('/^\d{6}$/', trim($kodeKantor)) === 1, 1, 'KANTOR_CODE', 'kodeKantor', 'Kode Kantor Pabean wajib 6 digit angka (misal: 040300).');
 
         // 2. Entitas Checks
