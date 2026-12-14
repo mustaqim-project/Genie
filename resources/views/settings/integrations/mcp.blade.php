@@ -142,7 +142,7 @@ window.mcpIntegrationApp = function mcpIntegrationApp() {
         selectedScopes: ['customs:read'],
         scopePresets: {
             admin: ['*'],
-            ops: ['customs:read', 'customs:create', 'customs:write', 'shipment:read', 'shipment:create', 'shipment:update', 'do:read', 'do:manage', 'traffic:read', 'traffic:update', 'crm:read', 'crm:communicate'],
+            ops: ['customs:read', 'customs:create', 'customs:write', 'shipment:read', 'shipment:create', 'shipment:update', 'do:read', 'do:manage', 'traffic:read', 'traffic:update'],
             finance: ['finance:read', 'finance:create', 'finance:approve', 'accounting:read', 'tax:read'],
             readonly: ['customs:read', 'shipment:read', 'do:read', 'traffic:read', 'finance:read', 'accounting:read', 'tax:read', 'crm:read', 'hrm:read', 'approval:read']
         },
@@ -667,7 +667,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
                             <td class="p-3.5">
                                 <div class="font-bold text-slate-900 dark:text-white">{{ $t->name }}</div>
-                                <div class="mt-0.5">
+                                <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                     <span class="px-2 py-0.5 rounded text-[11px] font-mono uppercase font-bold
                                         @if($t->provider_hint === 'claude') bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80
                                         @elseif($t->provider_hint === 'cursor') bg-[#0284c7]/10 text-[#0284c7] border border-[#0284c7]/20
@@ -675,6 +675,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                         @else bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 @endif">
                                         {{ $t->provider_hint }}
                                     </span>
+                                    @if($t->user)
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60">
+                                            {{ $t->user->name }}
+                                            @if($t->user->roles->isNotEmpty())
+                                                ({{ $t->user->roles->pluck('code')->implode(', ') }})
+                                            @endif
+                                        </span>
+                                    @endif
                                 </div>
                             </td>
                             <td class="p-3.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
@@ -1180,6 +1188,27 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
                 </div>
 
+                @if(auth()->user()?->isSuperAdmin() && isset($assignableUsers) && $assignableUsers->isNotEmpty())
+                    <div>
+                        <label for="mcp_target_user_id" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                            Ikat Token ke Akun / Role RBAC Pengguna (Opsional)
+                        </label>
+                        <select id="mcp_target_user_id" name="target_user_id" class="w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-[#0284c7]">
+                            <option value="">Akun Saya Sendiri ({{ auth()->user()->name }} - SuperAdmin / Owner)</option>
+                            @foreach($assignableUsers as $u)
+                                @if($u->id !== auth()->id())
+                                    <option value="{{ $u->id }}">
+                                        {{ $u->name }}@if($u->roles->isNotEmpty()) — Role: {{ $u->roles->pluck('code')->implode(', ') }}@endif
+                                    </option>
+                                @endif
+                            @endforeach
+                        </select>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                            Jika diikat ke akun staf/role tertentu, token otomatis mewarisi batasan izin RBAC role tersebut sekaligus scope di bawah.
+                        </p>
+                    </div>
+                @endif
+
                 <!-- Hak Akses & Matriks Izin Granular (RBAC Selector) -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
@@ -1519,6 +1548,15 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                     <span class="text-[11px] text-slate-700 dark:text-slate-300">
                                         <strong>crm:communicate</strong>
                                         <span class="block text-[11px] text-slate-500 dark:text-slate-400">Kirim Notifikasi WhatsApp Status Kargo</span>
+                                    </span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">
+                                    <input type="checkbox" name="scope_roles[]" value="crm:sales" 
+                                           :checked="isScopeChecked('crm:sales')" @change="toggleScope('crm:sales')"
+                                           class="rounded text-teal-600 focus:ring-teal-500 mt-0.5">
+                                    <span class="text-[11px] text-slate-700 dark:text-slate-300">
+                                        <strong>crm:sales</strong>
+                                        <span class="block text-[11px] text-slate-500 dark:text-slate-400">Sales Tracking GPS &amp; Target Kinerja Sales</span>
                                     </span>
                                 </label>
                                 <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-black/[0.02] dark:hover:bg-white/[0.04] transition-colors">

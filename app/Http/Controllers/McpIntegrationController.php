@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\McpCustomsAgentController;
 use App\Models\McpCallLog;
 use App\Models\McpCredential;
 use App\Models\Shipment;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -56,12 +57,16 @@ class McpIntegrationController extends Controller implements HasMiddleware
         // Daftar Token Akses MCP (hanya pemilik atau SuperAdmin/Setting Manager)
         $canSeeAllMcp = $currentUser && ($currentUser->isSuperAdmin() || $currentUser->hasPermission('setting.manage'));
 
-        $tokensQuery = McpCredential::with('user')->latest();
+        $tokensQuery = McpCredential::with(['user.roles:id,code,name'])->latest();
         if (!$canSeeAllMcp && $currentUser) {
             $tokensQuery->where('user_id', $currentUser->id);
         }
         $tokens = $tokensQuery->get();
         $activeTokensCount = $tokens->filter(fn($t) => $t->isValid())->count();
+
+        $assignableUsers = ($currentUser && $currentUser->isSuperAdmin())
+            ? User::with('roles:id,code,name')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email'])
+            : collect();
 
         // Audit Logs Pemanggilan MCP (scoped ke token user kecuali SuperAdmin/setting.manage)
         $logsQuery = McpCallLog::with('credential')->latest('created_at');
@@ -113,6 +118,7 @@ COMMODITY & PACKING LIST:
             'recentShipments',
             'tokens',
             'activeTokensCount',
+            'assignableUsers',
             'logs',
             'totalCallsThisMonth'
         ));
@@ -124,15 +130,21 @@ COMMODITY & PACKING LIST:
     public function storeToken(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'name'          => ['required', 'string', 'max:100'],
-            'provider_hint' => ['required', 'string', 'in:all,claude,cursor,antigravity,openai,gemini,python,custom'],
-            'scope_roles'   => ['required', 'array', 'min:1'],
-            'scope_roles.*' => ['string', 'max:50'],
-            'expires_in'    => ['nullable', 'string', 'in:never,30_days,90_days,1_year'],
+            'name'           => ['required', 'string', 'max:100'],
+            'provider_hint'  => ['required', 'string', 'in:all,claude,cursor,antigravity,openai,gemini,python,custom'],
+            'target_user_id' => ['nullable', 'uuid', 'exists:users,id'],
+            'scope_roles'    => ['required', 'array', 'min:1'],
+            'scope_roles.*'  => ['string', 'max:50'],
+            'expires_in'     => ['nullable', 'string', 'in:never,30_days,90_days,1_year'],
         ]);
 
         abort_unless(auth()->check(), 401);
         $user = auth()->user();
+
+        $tokenOwner = $user;
+        if ($user->isSuperAdmin() && !empty($validated['target_user_id'])) {
+            $tokenOwner = User::with('roles.permissions')->findOrFail($validated['target_user_id']);
+        }
 
         $allowedScopes = [
             '*', 'governance:approve', 'governance:delete', 'approval:read',
@@ -143,7 +155,7 @@ COMMODITY & PACKING LIST:
             'traffic:read', 'traffic:update', 'traffic:write', 'traffic:*',
             'finance:read', 'finance:create', 'finance:pay', 'finance:write', 'finance:approve', 'finance:delete', 'finance:*',
             'accounting:read', 'accounting:*', 'tax:read', 'tax:*',
-            'crm:read', 'crm:communicate', 'crm:write', 'crm:delete', 'crm:*',
+            'crm:read', 'crm:sales', 'crm:communicate', 'crm:write', 'crm:delete', 'crm:*',
             'hrm:read', 'hrm:payroll', 'hrm:write', 'hrm:approve', 'hrm:*',
             'asset:read', 'asset:write', 'asset:*',
             'project:read', 'project:write', 'project:*',
@@ -160,7 +172,7 @@ COMMODITY & PACKING LIST:
             }
         }
 
-        if (!$user->isSuperAdmin()) {
+        if (!$tokenOwner->isSuperAdmin()) {
             $scopePermissionMap = [
                 'customs:read' => ['document.view'],
                 'customs:create' => ['document.create'],
@@ -190,6 +202,7 @@ COMMODITY & PACKING LIST:
                 'accounting:read' => ['accounting.view', 'finance.view'],
                 'tax:read' => ['accounting.view', 'finance.view'],
                 'crm:read' => ['crm.view'],
+                'crm:sales' => ['crm.view', 'crm.manage'],
                 'crm:communicate' => ['crm.manage'],
                 'crm:write' => ['crm.manage'],
                 'crm:delete' => ['crm.manage', 'crm.deal'],
@@ -213,11 +226,11 @@ COMMODITY & PACKING LIST:
 
             foreach ($requestedScopes as $scope) {
                 if ($scope === '*' || str_ends_with($scope, ':*') || str_starts_with($scope, 'governance:')) {
-                    abort(403, "Forbidden: Hanya SuperAdmin yang boleh membuat token MCP dengan scope wildcard atau governance ({$scope}).");
+                    abort(403, "Forbidden: Hanya SuperAdmin yang boleh mengikat token MCP dengan scope wildcard atau governance ({$scope}).");
                 }
                 $requiredPerms = $scopePermissionMap[$scope] ?? null;
-                if (!$requiredPerms || !$user->hasAnyPermission($requiredPerms)) {
-                    abort(403, "Forbidden: Anda tidak memiliki izin RBAC yang sesuai untuk menerbitkan token dengan scope '{$scope}'.");
+                if (!$requiredPerms || !$tokenOwner->hasAnyPermission($requiredPerms)) {
+                    abort(403, "Forbidden: Akun '{$tokenOwner->name}' tidak memiliki izin RBAC yang sesuai untuk scope '{$scope}'.");
                 }
             }
         }
@@ -232,7 +245,7 @@ COMMODITY & PACKING LIST:
         };
 
         $result = McpCredential::generateToken(
-            user: $user,
+            user: $tokenOwner,
             name: $validated['name'],
             scopes: $validated['scope_roles'],
             providerHint: $validated['provider_hint'],
@@ -244,7 +257,12 @@ COMMODITY & PACKING LIST:
             McpCredential::class,
             $result['model']->id,
             null,
-            ['name' => $result['model']->name, 'scopes' => $result['model']->scope_roles],
+            [
+                'name' => $result['model']->name,
+                'owner_user_id' => $tokenOwner->id,
+                'owner_name' => $tokenOwner->name,
+                'scopes' => $result['model']->scope_roles,
+            ],
             $user->id
         );
 

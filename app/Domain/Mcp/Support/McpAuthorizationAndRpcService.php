@@ -42,9 +42,9 @@ class McpAuthorizationAndRpcService
     /**
      * @return array<string, mixed>
      */
-    public function getToolsPayload(?McpCredential $credential = null, ?User $user = null): array
+    public function getToolsPayload(?McpCredential $credential = null, ?User $user = null, bool $includeAliases = true): array
     {
-        $allFormatted = $this->toolRegistry->getFormattedTools();
+        $allFormatted = $this->toolRegistry->getFormattedTools($includeAliases);
         $enforceFilter = $credential !== null || $user !== null;
 
         $visibleTools = $enforceFilter
@@ -142,6 +142,7 @@ class McpAuthorizationAndRpcService
                 ['action' => 'log_visit'],
             ],
             'core_risk_and_pull' => [
+                ['action' => 'assess_risk'],
                 ['action' => 'system_sources'],
                 ['action' => 'advance_stage'],
             ],
@@ -281,11 +282,12 @@ class McpAuthorizationAndRpcService
 
             // Enterprise Expansion Tools (dipisahkan ketat antara aksi read dan write)
             'sales_tracking_manage' => match ($action) {
-                'live_status', 'targets', 'targets_summary', 'daily_route', 'activity_report', 'summary', 'dashboard', '' => ['crm:read', 'crm:*', '*'],
+                'live_status', 'targets', 'targets_summary', 'daily_route', 'activity_report', 'summary', 'dashboard', '' => ['crm:sales', 'crm:write', 'crm:*', '*'],
                 default => ['crm:write', 'crm:*', '*'],
             },
             'core_risk_and_pull' => match ($action) {
-                'system_sources', 'risk_overview', 'assess_risk', 'pull_preview', 'audit_summary', '' => ['shipment:read', 'shipment:*', '*'],
+                'risk_overview', 'assess_risk', 'audit_summary', '' => ['shipment:read', 'shipment:*', '*'],
+                'system_sources', 'pull_preview' => ['shipment:create', 'shipment:write', 'shipment:*', '*'],
                 default => ['shipment:update', 'shipment:write', 'shipment:*', '*'],
             },
             'accounting_reports' => ['accounting:read', 'accounting:*', '*'],
@@ -403,7 +405,8 @@ class McpAuthorizationAndRpcService
                 default => ['crm.manage'],
             },
             'core_risk_and_pull' => match ($action) {
-                'system_sources', 'risk_overview', 'assess_risk', 'pull_preview', 'audit_summary', '' => ['document.view'],
+                'risk_overview', 'assess_risk', 'audit_summary', '' => ['document.view'],
+                'system_sources', 'pull_preview' => ['document.create', 'document.edit'],
                 default => ['document.edit'],
             },
             'asset_manage' => match ($action) {
@@ -563,7 +566,7 @@ class McpAuthorizationAndRpcService
         }
 
         if ($method === 'tools/list') {
-            $toolsData = $this->getToolsPayload($credential, $user);
+            $toolsData = $this->getToolsPayload($credential, $user, false);
             return [
                 'status' => 200,
                 'body' => [

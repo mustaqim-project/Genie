@@ -137,7 +137,7 @@ class McpToolRegistry
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getFormattedTools(): array
+    public function getFormattedTools(bool $includeAliases = true): array
     {
         $formatted = [];
         foreach ($this->tools as $tool) {
@@ -149,16 +149,18 @@ class McpToolRegistry
             ];
         }
 
-        // Include legacy aliases for backward compatibility in list
-        foreach ($this->aliases as $alias => $target) {
-            if (isset($this->tools[$target])) {
-                $targetTool = $this->tools[$target];
-                $formatted[] = [
-                    'name' => $alias,
-                    'description' => "[Legacy Alias] " . $targetTool->getDescription(),
-                    'category' => $targetTool->getCategory(),
-                    'inputSchema' => $this->normalizeInputSchema($targetTool->getInputSchema()),
-                ];
+        if ($includeAliases) {
+            // Include legacy aliases for backward compatibility in list
+            foreach ($this->aliases as $alias => $target) {
+                if (isset($this->tools[$target])) {
+                    $targetTool = $this->tools[$target];
+                    $formatted[] = [
+                        'name' => $alias,
+                        'description' => "[Legacy Alias] " . $targetTool->getDescription(),
+                        'category' => $targetTool->getCategory(),
+                        'inputSchema' => $this->normalizeInputSchema($targetTool->getInputSchema()),
+                    ];
+                }
             }
         }
 
