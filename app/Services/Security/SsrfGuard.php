@@ -73,7 +73,10 @@ class SsrfGuard
             return false;
         }
 
-        foreach (['.local', '.internal', '.localhost', '.localdomain'] as $suffix) {
+        $blockedSuffixes = app()->isProduction()
+            ? ['.local', '.internal', '.localhost', '.localdomain']
+            : ['.internal', '.localhost', '.localdomain'];
+        foreach ($blockedSuffixes as $suffix) {
             if (str_ends_with($normalized, $suffix)) {
                 return false;
             }

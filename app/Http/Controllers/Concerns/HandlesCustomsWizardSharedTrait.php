@@ -476,6 +476,49 @@ trait HandlesCustomsWizardSharedTrait
     }
 
     /**
+     * Tarik data dari CEISA berdasarkan Nomor Aju dan buat langsung dokumen BC 2.0 / BC 3.0 & Shipment ke GENIE.
+     */
+    protected function handlePullByNomorAju(Request $request, string $expectedJenisDokumen)
+    {
+        $validated = $request->validate([
+            'nomor_aju' => 'required|string|min:10|max:35',
+            'client_id' => 'nullable|uuid|exists:clients,id',
+            'after_action' => 'nullable|in:show,edit,index',
+        ]);
+
+        $actorId = $request->user()?->id ? (string) $request->user()->id : null;
+        $res = app(\App\Services\Ceisa\CeisaDocumentSyncService::class)->pullOrCreateByNomorAju(
+            (string) $validated['nomor_aju'],
+            $expectedJenisDokumen,
+            $validated['client_id'] ?? null,
+            $actorId
+        );
+
+        $routePrefix = $expectedJenisDokumen === '30' ? 'bc30' : 'bc20';
+        $afterAction = $validated['after_action'] ?? 'show';
+        $doc = $res['document'] ?? null;
+
+        $redirectUrl = route($routePrefix . '.index');
+        if ($doc && $afterAction === 'edit') {
+            $redirectUrl = route($routePrefix . '.edit', $doc->id);
+        } elseif ($doc && $afterAction === 'show') {
+            $redirectUrl = route($routePrefix . '.show', $doc->id);
+        }
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(array_merge($res, [
+                'redirect_url' => $redirectUrl,
+            ]), ($res['success'] ?? false) ? 200 : 422);
+        }
+
+        if (!($res['success'] ?? false)) {
+            return back()->withInput()->with('error', $res['message']);
+        }
+
+        return redirect($redirectUrl)->with('success', $res['message']);
+    }
+
+    /**
      * Kumpulkan peta persyaratan dokumen Lartas dari `CeisaHsCodeService` untuk seluruh HS Code pada barang wizard.
      *
      * @param  array<int, array<string, mixed>>  $barangList

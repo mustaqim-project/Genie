@@ -34,6 +34,7 @@ class BC20Controller extends Controller implements HasMiddleware
             new Middleware('permission:document.edit_after_ceisa', only: ['reopenDraft']),
             new Middleware('permission:ceisa.submit|document.verify', only: ['verifyCeisaSubmission']),
             new Middleware('permission:document.edit|document.edit_after_ceisa|ceisa.submit', only: ['pullFromCeisa']),
+            new Middleware('permission:document.create|ceisa.submit', only: ['pullByNomorAju']),
             new Middleware('permission:ceisa.submit', only: ['submit', 'retrySubmit', 'checkSchema', 'checkStatus', 'fetchResponse', 'submitFinal']),
         ];
     }
@@ -516,6 +517,14 @@ class BC20Controller extends Controller implements HasMiddleware
         $this->ensureBc20($bc20);
 
         return $this->handlePullFromCeisa($request, $bc20);
+    }
+
+    /**
+     * Tarik data CEISA berdasarkan Nomor Aju dan buat langsung dokumen BC 2.0 + Shipment ke GENIE.
+     */
+    public function pullByNomorAju(Request $request)
+    {
+        return $this->handlePullByNomorAju($request, '20');
     }
 
     /**

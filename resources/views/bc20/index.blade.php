@@ -116,6 +116,16 @@
                 @endcan
             </x-action-menu>
 
+            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'ceisa.submit']))
+            <button type="button"
+                    onclick="document.getElementById('modal-pull-ceisa-bc20').classList.remove('hidden')"
+                    class="btn-apple-gray !h-9 !px-3.5 !text-xs cursor-pointer"
+                    title="Tarik data dari CEISA berdasarkan Nomor Aju dan buat langsung ke GENIE">
+                <i data-lucide="download-cloud" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
+                <span>Tarik Nomor Aju</span>
+            </button>
+            @endif
+
             @can('document.create')
             <button type="button"
                     onclick="document.getElementById('modal-create-bc20').classList.remove('hidden')"
@@ -635,6 +645,14 @@
     'subtitle' => 'Unggah bundle dokumen kargo (Multi-File / ZIP). Sistem mengekstrak informasi dan membuat draft dokumen PIB BC 2.0 secara otomatis.',
     'clients' => $clients,
     'vendors' => $vendors
+])
+@include('bc20.components.ceisa_pull_by_aju_modal', [
+    'modalId' => 'modal-pull-ceisa-bc20',
+    'docCode' => '20',
+    'docTitle' => 'BC 2.0 (PIB)',
+    'actionRoute' => route('bc20.pull-by-aju'),
+    'sampleAju' => '00002001020320261214000001',
+    'clients' => $clients,
 ])
 @includeIf('core.components.portal_share_modal')
 @endsection

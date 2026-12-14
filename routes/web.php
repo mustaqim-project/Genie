@@ -107,6 +107,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('bc-20')->name('bc20.')->group(function () {
         Route::get('/', [BC20Controller::class, 'index'])->name('index');
         Route::get('/create', [BC20Controller::class, 'create'])->name('create');
+        Route::post('/pull-by-aju', [BC20Controller::class, 'pullByNomorAju'])->name('pull-by-aju');
         Route::post('/detect-carrier', [BC20Controller::class, 'detectCarrier'])->name('detect-carrier');
         Route::post('/', [BC20Controller::class, 'store'])->name('store');
         Route::get('/{bc20}', [BC20Controller::class, 'show'])->name('show');
@@ -134,6 +135,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('bc-30')->name('bc30.')->group(function () {
         Route::get('/', [BC30Controller::class, 'index'])->name('index');
         Route::get('/create', [BC30Controller::class, 'create'])->name('create');
+        Route::post('/pull-by-aju', [BC30Controller::class, 'pullByNomorAju'])->name('pull-by-aju');
         Route::post('/detect-carrier', [BC30Controller::class, 'detectCarrier'])->name('detect-carrier');
         Route::post('/', [BC30Controller::class, 'store'])->name('store');
         Route::get('/{bc30}', [BC30Controller::class, 'show'])->name('show');
