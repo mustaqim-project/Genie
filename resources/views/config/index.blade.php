@@ -13,7 +13,7 @@
         ]"
     >
         <x-slot name="actions">
-            @can('setting.manage')
+            @canany(['ceisa.config', 'setting.manage'])
             <form action="{{ route('config.sync-all') }}" method="POST" class="w-full sm:w-auto">
                 @csrf
                 <button type="submit" class="btn-apple-filled w-full sm:w-auto" title="Tarik semua dokumen pabean, kurs pajak, dan master BTKI ke Genie">
@@ -62,7 +62,7 @@
                     </button>
                 </form>
             </x-action-menu>
-            @endcan
+            @endcanany
         </x-slot>
     </x-module-header>
 
@@ -154,7 +154,7 @@
             </div>
         </div>
 
-        @can('setting.manage')
+        @canany(['ceisa.config', 'setting.manage'])
         <form action="{{ route('config.sync-document') }}" method="POST" class="space-y-4">
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
@@ -188,7 +188,7 @@
         <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] text-xs text-slate-500 dark:text-slate-400">
             Mode Baca: Penarikan dokumen CEISA 4.0 langsung memerlukan izin <code class="font-mono">setting.manage</code>.
         </div>
-        @endcan
+        @endcanany
     </div>
 
     <!-- Unified Seamless Metric Strip -->
@@ -250,7 +250,7 @@
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white">Simulator Tarif &amp; Lartas Pos HS</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ketik 8-digit Pos Tarif untuk menguji query database lokal dan verifikasi API DJBC.</p>
             </div>
-            @can('setting.manage')
+            @canany(['ceisa.config', 'setting.manage'])
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <form action="{{ route('config.test-hs') }}" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     @csrf
@@ -264,7 +264,7 @@
                     <span>Impor JSON INSW</span>
                 </button>
             </div>
-            @endcan
+            @endcanany
         </div>
 
         <!-- Filter Search Table & Impor Excel/CSV/JSON Tarif HS -->
@@ -294,7 +294,7 @@
                 </div>
             </form>
 
-            @can('setting.manage')
+            @canany(['ceisa.config', 'setting.manage'])
             <form action="{{ route('config.import-hs-tariffs') }}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 pt-2 xl:pt-0 xl:pl-3 xl:border-l border-black/[0.06] dark:border-white/[0.08]">
                 @csrf
                 <input type="file" name="hs_file" aria-label="Unggah berkas Excel, CSV, atau JSON INSW tarif HS" accept=".xlsx,.xls,.csv,.json" required class="text-[11px] text-slate-600 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 dark:file:bg-sky-950/60 dark:file:text-sky-300 max-w-[230px]">
@@ -303,7 +303,7 @@
                     <span>Impor Tarif / JSON</span>
                 </button>
             </form>
-            @endcan
+            @endcanany
         </div>
     </div>
 
@@ -597,7 +597,7 @@
                         <span class="text-slate-400 dark:text-slate-500 block font-medium font-sans">Application ID</span>
                         <span class="text-slate-700 dark:text-slate-300 font-bold block truncate">{{ $config['api']['application_id'] ?: '-' }}</span>
                     </div>
-                    @can('setting.manage')
+                    @canany(['ceisa.config', 'setting.manage'])
                     <div>
                         <span class="text-slate-400 dark:text-slate-500 block font-medium font-sans">API Key Header</span>
                         <span class="text-slate-500 dark:text-slate-400 truncate block">beacukai-api-key: {{ !empty($ceisaSecretStatus['api_key']) ? '•••••••• (Tersimpan aman)' : 'Belum dikonfigurasi' }}</span>
@@ -630,7 +630,7 @@
                     <div class="pt-2 border-t border-slate-100 dark:border-white/10 text-[11px] text-slate-400 font-sans">
                         Kredensial API Key &amp; Webhook Secret disembunyikan (khusus izin <code class="font-mono">setting.manage</code>).
                     </div>
-                    @endcan
+                    @endcanany
                 </div>
             </div>
         </div>
@@ -752,7 +752,7 @@
         @endif
     </div>
 
-    @can('setting.manage')
+    @canany(['ceisa.config', 'setting.manage'])
     <!-- FORM SETTING API GATEWAY CEISA 4.0 & PROFIL ENTITAS DJBC -->
     <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-5 sm:p-6 border border-black/[0.06] dark:border-white/[0.08]" id="api-setting-form">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-white/10">
@@ -912,7 +912,7 @@
             </div>
         </form>
     </div>
-    @endcan
+    @endcanany
 
     <!-- Master Referensi Kepabeanan & Logistik -->
     <div id="master-ceisa-references" x-data="{ showAddRefModal: false, editRef: null }" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden text-xs">
@@ -921,7 +921,7 @@
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white">Master Tabel Referensi CEISA 4.0 &amp; Operasional</h2>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Kelola Pelabuhan UN/LOCODE, KPPBC, Valuta, Negara, Kemasan, Kontainer, Incoterm, Jalur &amp; Hold Type langsung dari database</p>
             </div>
-            @canany(['setting.manage', 'document.edit'])
+            @canany(['ceisa.config', 'setting.manage', 'document.edit'])
             <button type="button" @click="showAddRefModal = true" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] !px-3.5 !text-xs cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
                 <span>Tambah Referensi</span>
@@ -963,7 +963,7 @@
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $ref->is_active ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">{{ $ref->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
                         </td>
                         <td class="px-4 py-2.5 text-right whitespace-nowrap">
-                            @canany(['setting.manage', 'document.edit'])
+                            @canany(['ceisa.config', 'setting.manage', 'document.edit'])
                             <div class="inline-flex items-center justify-end gap-1.5">
                                 <button type="button" @click="editRef = {{ \Illuminate\Support\Js::from(['id'=>$ref->id,'category'=>$ref->category,'code'=>$ref->code,'name'=>$ref->name]) }}" class="btn-apple-gray !h-8 !px-2.5 !text-[11px] cursor-pointer">Edit</button>
                                 <x-action-menu size="sm" :width="180" title="Opsi Referensi">

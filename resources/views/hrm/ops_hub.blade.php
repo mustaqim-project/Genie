@@ -28,12 +28,12 @@
                 <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Kontrak PKWT Segera Berakhir (&le; 14 Hari)</h2>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ $expiringContracts->count() }} kontrak aktif berakhir dalam 14 hari ke depan.</p>
             </div>
-            @can('hrm.manage')
+            @canany(['hrm.ops.manage', 'hrm.manage'])
             <form action="{{ route('hrm.ops.pkwt-reminder') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="btn-apple-filled !h-9 text-xs cursor-pointer">Kirim Pengingat PKWT via Email HRM</button>
             </form>
-            @endcan
+            @endcanany
         </div>
         <div class="table-responsive">
             <table class="w-full text-left">
@@ -60,7 +60,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4">
             <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Exit Clearance Karyawan</h2>
-            @can('hrm.manage')
+            @canany(['hrm.ops.manage', 'hrm.manage'])
             <form action="{{ route('hrm.ops.exit.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 @csrf
                 <div>
@@ -87,7 +87,7 @@
                     <button type="submit" class="btn-apple-filled !h-9 cursor-pointer">Buat Exit Clearance</button>
                 </div>
             </form>
-            @endcan
+            @endcanany
 
             <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08] pt-2">
                 @forelse($exitClearances as $exc)
@@ -97,11 +97,11 @@
                             <div class="text-[11px] text-slate-500 dark:text-slate-400">Hari Terakhir: {{ $exc->last_working_date?->format('d/m/Y') }} &bull; Status: <strong class="text-slate-700 dark:text-slate-200">{{ $exc->status }}</strong></div>
                         </div>
                         @if($exc->status !== 'CLEARED')
-                            @can('hrm.manage')
+                            @canany(['hrm.ops.manage', 'hrm.manage'])
                             <form action="{{ route('hrm.ops.exit.clear', $exc->id) }}" method="POST">@csrf
                                 <button type="submit" class="btn-apple-gray !h-8 !px-2.5 !text-[11px] text-emerald-700 dark:text-emerald-300 cursor-pointer">Tandai Cleared</button>
                             </form>
-                            @endcan
+                            @endcanany
                         @endif
                     </div>
                 @empty
@@ -123,11 +123,11 @@
                             </div>
                         </div>
                         @if(!$pr->requested_to_finance_at && $pr->status !== 'DISBURSED')
-                            @can('hrm.manage')
+                            @canany(['hrm.ops.manage', 'hrm.manage'])
                             <form action="{{ route('hrm.ops.payroll.request-finance', $pr->id) }}" method="POST">@csrf
                                 <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-[11px] cursor-pointer">Ajukan ke Finance</button>
                             </form>
-                            @endcan
+                            @endcanany
                         @endif
                     </div>
                 @empty
@@ -141,7 +141,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-4">
             <h2 class="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">Kalender Hari Libur Nasional &amp; Pelabuhan ({{ ($holidays ?? collect())->count() }})</h2>
-            @can('hrm.manage')
+            @canany(['hrm.ops.manage', 'hrm.manage'])
             <form action="{{ route('hrm.ops.holidays.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
                 @csrf
                 <input type="date" name="date" required aria-label="Tanggal hari libur" class="input-apple !h-9 !text-xs">
@@ -160,7 +160,7 @@
                     </button>
                 </div>
             </form>
-            @endcan
+            @endcanany
             <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08] max-h-64 overflow-y-auto">
                 @forelse($holidays ?? [] as $hd)
                     <div class="py-2 flex items-center justify-between gap-2">
@@ -168,9 +168,9 @@
                             <span class="font-mono font-bold text-slate-900 dark:text-white tabular-nums">{{ $hd->date?->format('d/m/Y') }}</span> - {{ $hd->name }}
                             <span class="ml-1 px-1.5 py-0.5 rounded bg-black/[0.05] dark:bg-white/10 text-slate-600 dark:text-slate-300 text-[11px]">{{ $hd->kind }}</span>
                         </div>
-                        @can('hrm.manage')
+                        @canany(['hrm.ops.manage', 'hrm.manage'])
                         <form action="{{ route('hrm.ops.holidays.destroy', $hd->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus hari libur {{ $hd->name }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">@csrf @method('DELETE')<button type="submit" class="text-rose-600 dark:text-rose-400 font-semibold text-[11px] hover:underline cursor-pointer">Hapus</button></form>
-                        @endcan
+                        @endcanany
                     </div>
                 @empty
                     <div class="py-4 text-center text-slate-400 dark:text-slate-500">Belum ada hari libur terdaftar.</div>
@@ -204,9 +204,9 @@
                         </div>
                     @endforeach
                 </div>
-                @can('hrm.manage')
+                @canany(['hrm.ops.manage', 'hrm.manage'])
                 <div class="flex justify-end"><button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">Simpan Parameter Pajak Payroll</button></div>
-                @endcan
+                @endcanany
             </form>
         </div>
     </div>
@@ -215,7 +215,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3">
             <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Master Kuota Saldo Cuti Karyawan</h2>
-            @can('hrm.manage')
+            @canany(['hrm.ops.manage', 'hrm.manage'])
             <form action="{{ route('hrm.ops.leave-balances.upsert') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
                 @csrf
                 <select name="employee_id" required aria-label="Pilih karyawan untuk kuota cuti" class="input-apple !h-9 !py-1 !text-xs sm:col-span-2">
@@ -230,14 +230,14 @@
                     <button type="submit" class="btn-apple-filled !h-9 !px-3 !text-xs flex-1 cursor-pointer">Set</button>
                 </div>
             </form>
-            @endcan
+            @endcanany
             <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08] max-h-48 overflow-y-auto">
                 @foreach($leaveBalances ?? [] as $lb)
                 <div class="py-1.5 flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
                     <span><strong class="text-slate-900 dark:text-white">{{ $lb->employee?->full_name ?? '-' }}</strong> ({{ $lb->year }} - {{ $lb->kind }}): <strong class="font-mono tabular-nums">{{ $lb->balance }} hari</strong></span>
-                    @can('hrm.manage')
+                    @canany(['hrm.ops.manage', 'hrm.manage'])
                     <form action="{{ route('hrm.ops.leave-balances.destroy', $lb->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus kuota cuti ini?', { isDanger: true, confirmText: 'Ya, Hapus' });">@csrf @method('DELETE')<button type="submit" class="text-rose-600 dark:text-rose-400 text-[11px] font-semibold hover:underline cursor-pointer">Hapus</button></form>
-                    @endcan
+                    @endcanany
                 </div>
                 @endforeach
             </div>
@@ -245,7 +245,7 @@
 
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3">
             <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Manajemen Kontrak PKWT / PKWTT</h2>
-            @can('hrm.manage')
+            @canany(['hrm.ops.manage', 'hrm.manage'])
             <form action="{{ route('hrm.ops.contracts.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
                 @csrf
                 <select name="employee_id" required aria-label="Pilih karyawan untuk kontrak" class="input-apple !h-9 !py-1 !text-xs sm:col-span-2">
@@ -259,14 +259,14 @@
                 <input type="date" name="start_date" value="{{ now()->toDateString() }}" required aria-label="Tanggal mulai kontrak" class="input-apple !h-9 !text-xs sm:col-span-2">
                 <input type="date" name="end_date" aria-label="Tanggal berakhir kontrak" class="input-apple !h-9 !text-xs sm:col-span-3">
             </form>
-            @endcan
+            @endcanany
             <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08] max-h-48 overflow-y-auto">
                 @foreach($contracts ?? [] as $ct)
                 <div class="py-1.5 flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
                     <span><strong class="font-mono text-slate-900 dark:text-white">{{ $ct->number }}</strong> ({{ $ct->kind }}) - {{ $ct->employee?->full_name ?? '-' }}</span>
-                    @can('hrm.manage')
+                    @canany(['hrm.ops.manage', 'hrm.manage'])
                     <form action="{{ route('hrm.ops.contracts.destroy', $ct->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus kontrak {{ $ct->number }}?', { isDanger: true, confirmText: 'Ya, Hapus' });">@csrf @method('DELETE')<button type="submit" class="text-rose-600 dark:text-rose-400 text-[11px] font-semibold hover:underline cursor-pointer">Hapus</button></form>
-                    @endcan
+                    @endcanany
                 </div>
                 @endforeach
             </div>

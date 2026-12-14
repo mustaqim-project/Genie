@@ -20,8 +20,11 @@ class VendorController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:do.view|setting.view|crm.view|traffic.view', only: ['index', 'show', 'export', 'lookupRates']),
-            new Middleware('permission:do.manage|setting.manage|crm.manage|traffic.process', except: ['index', 'show', 'export', 'lookupRates']),
+            new Middleware('permission:vendor.view|vendor.create|vendor.edit|do.view|setting.view|crm.view|traffic.view', only: ['index', 'show', 'lookupRates']),
+            new Middleware('permission:vendor.export|vendor.view|do.view|setting.view|crm.view|traffic.view', only: ['export']),
+            new Middleware('permission:vendor.create|do.manage|setting.manage|crm.manage|traffic.process', only: ['store', 'storeRate']),
+            new Middleware('permission:vendor.edit|do.manage|setting.manage|crm.manage|traffic.process', only: ['update', 'toggleStatus', 'updateRate', 'toggleRate']),
+            new Middleware('permission:vendor.delete|do.manage|setting.manage|crm.manage|traffic.process', only: ['destroy', 'destroyRate']),
         ];
     }
 

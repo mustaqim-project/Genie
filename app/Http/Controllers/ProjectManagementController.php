@@ -15,8 +15,9 @@ class ProjectManagementController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:project.view|dashboard.view|document.view|hrm.view|crm.view', only: ['index']),
-            new Middleware('permission:project.manage|document.create|hrm.manage|crm.manage|setting.manage', except: ['index']),
+            new Middleware('permission:project.view|project.create|project.edit|project.manage|dashboard.view|document.view|hrm.view|crm.view', only: ['index']),
+            new Middleware('permission:project.create|project.manage|document.create|hrm.manage|crm.manage|setting.manage', only: ['store', 'addTask']),
+            new Middleware('permission:project.edit|project.manage|document.create|hrm.manage|crm.manage|setting.manage', only: ['updateStatus']),
         ];
     }
 

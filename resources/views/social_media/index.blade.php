@@ -123,12 +123,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         ]"
     >
         <x-slot name="actions">
-            @can('crm.manage')
+            @canany(['crm.inbox.manage', 'crm.manage'])
             <button type="button" @click="openComposerModal = true" class="btn-apple-filled cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Buat Postingan Baru</span>
             </button>
-            @endcan
+            @endcanany
 
             <x-action-menu label="Lainnya" size="md" :width="210" title="Navigasi Media Sosial">
                 <a href="{{ route('inbox.index') }}" role="menuitem" class="action-menu-item">
@@ -262,17 +262,17 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <div class="flex items-center gap-1.5">
                             @if($post->status === 'scheduled')
-                                @can('crm.manage')
+                                @canany(['crm.inbox.manage', 'crm.manage'])
                                 <form action="{{ route('social-media.posts.publish-now', $post->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Publikasikan postingan ini ke kanal sekarang juga?', { isDanger: false, confirmText: 'Ya, Tayangkan', icon: 'question' })">
                                     @csrf
                                     <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 font-semibold text-[11px] transition-colors cursor-pointer">
                                         Tayangkan
                                     </button>
                                 </form>
-                                @endcan
+                                @endcanany
                             @endif
 
-                            @can('crm.manage')
+                            @canany(['crm.inbox.manage', 'crm.manage'])
                             <x-action-menu :width="170" title="Opsi Postingan">
                                 <form action="{{ route('social-media.posts.destroy', $post->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin menghapus postingan ini?', { isDanger: true, confirmText: 'Ya, Hapus' })">
                                     @csrf
@@ -283,7 +283,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                     </button>
                                 </form>
                             </x-action-menu>
-                            @endcan
+                            @endcanany
                         </div>
                     </div>
                 </div>

@@ -20,12 +20,12 @@
                 <i data-lucide="radar" class="w-4 h-4"></i>
                 <span>Live Tracking</span>
             </a>
-            @can('crm.manage')
+            @canany(['crm.visit.manage', 'crm.manage', 'crm.deal'])
             <button type="button" onclick="openCheckInModal()" class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-500 cursor-pointer">
                 <i data-lucide="map-pin" class="w-4 h-4"></i>
                 <span>Check-in Lokasi Klien</span>
             </button>
-            @endcan
+            @endcanany
         </x-slot>
     </x-module-header>
 
@@ -105,13 +105,13 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             @if(!$v->check_out_time)
-                                @can('crm.manage')
+                                @canany(['crm.visit.manage', 'crm.manage', 'crm.deal'])
                                 <button type="button" onclick="openCheckOutModal('{{ $v->id }}')" class="btn-apple-filled !h-8 !px-3 !text-xs !bg-indigo-600 hover:!bg-indigo-500 cursor-pointer">
                                     Check-out
                                 </button>
                                 @else
                                 <span class="text-[11px] text-amber-600 dark:text-amber-400 font-mono">Aktif</span>
-                                @endcan
+                                @endcanany
                             @else
                                 <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">Selesai ({{ $v->check_out_time->format('H:i') }})</span>
                             @endif

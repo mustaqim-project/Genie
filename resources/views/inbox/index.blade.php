@@ -207,7 +207,7 @@
                 </div>
 
                 <!-- Input Balasan WhatsApp -->
-                @can('crm.manage')
+                @canany(['crm.inbox.manage', 'crm.manage'])
                 <div class="p-3.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1E]">
                     <form action="{{ route('inbox.whatsapp.send') }}" method="POST" class="flex items-center space-x-2">
                         @csrf
@@ -221,7 +221,7 @@
                         </button>
                     </form>
                 </div>
-                @endcan
+                @endcanany
             </div>
 
             <!-- Mode 2: Social Media Interaction Active -->
@@ -256,7 +256,7 @@
                         @endif
                     </div>
 
-                    @can('crm.manage')
+                    @canany(['crm.inbox.manage', 'crm.manage'])
                     <form action="{{ route('inbox.social.reply', $firstSocial->id) }}" method="POST" class="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
                         @csrf
                         <label for="social_reply_message" class="block text-xs font-bold text-slate-800 dark:text-slate-200">Tulis Balasan Langsung ke {{ ucfirst($firstSocial->platform) }}</label>
@@ -269,7 +269,7 @@
                             </button>
                         </div>
                     </form>
-                    @endcan
+                    @endcanany
                 @else
                     <div class="p-12 text-center text-slate-500 dark:text-slate-400 text-xs">
                         Pilih interaksi di kolom kiri untuk meninjau dan membalas.

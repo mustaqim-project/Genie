@@ -43,29 +43,31 @@ class HrmController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:hrm.view', only: [
-                'index', 'showEmployee', 'showPayslip', 'exportEmployees', 
-                'employeeTemplate', 'exportAttendance', 'attendanceTemplate', 'exportMonthlyAttendanceRecap',
-                'showPayroll', 'exportPayrollExcel', 'exportPayrollBankCsv', 'printPayslip'
+            new Middleware('permission:hrm.view', only: ['index', 'showEmployee', 'showPayslip', 'showPayroll']),
+            new Middleware('permission:hrm.employee.export|hrm.view', only: [
+                'exportEmployees', 'employeeTemplate', 'exportAttendance', 'attendanceTemplate', 'exportMonthlyAttendanceRecap',
             ]),
-            new Middleware('permission:hrm.manage', except: [
-                'index',
-                'showEmployee',
-                'showPayslip',
-                'showPayroll',
-                'printPayslip',
-                'clockAttendance',
-                'storeConsent',
-                'storeLeave',
-                'storeOvertime',
-                'exportEmployees',
-                'employeeTemplate',
-                'exportAttendance',
-                'exportMonthlyAttendanceRecap',
-                'attendanceTemplate',
-                'exportPayrollExcel',
-                'exportPayrollBankCsv',
+            new Middleware('permission:hrm.payroll.export|hrm.view', only: [
+                'exportPayrollExcel', 'exportPayrollBankCsv', 'printPayslip',
             ]),
+            new Middleware('permission:hrm.employee.create|hrm.manage', only: ['storeEmployee', 'previewEmployeeImport', 'executeEmployeeImport']),
+            new Middleware('permission:hrm.employee.edit|hrm.manage', only: ['updateEmployee', 'updateEmployeeAttendanceMode', 'bulkUpdateAttendanceMode']),
+            new Middleware('permission:hrm.employee.delete|hrm.manage', only: ['destroyEmployee']),
+            new Middleware('permission:hrm.attendance.manage|hrm.manage', only: [
+                'storeLocation', 'updateLocation', 'destroyLocation',
+                'storeShift', 'updateShift', 'destroyShift',
+                'storeSchedule', 'destroySchedule', 'previewAttendanceImport', 'executeAttendanceImport',
+            ]),
+            new Middleware('permission:hrm.leave.approve|hrm.manage', only: [
+                'approveLeave', 'rejectLeave', 'approveOvertime', 'rejectOvertime',
+                'approveCorrection', 'rejectCorrection', 'approveCashAdvance', 'rejectCashAdvance', 'cancelLoan',
+            ]),
+            new Middleware('permission:hrm.payroll.create|hrm.manage', only: ['createPayroll', 'storePayroll', 'generatePayrollRun']),
+            new Middleware('permission:hrm.payroll.approve|hrm.manage', only: ['approvePayrollRun']),
+            new Middleware('permission:hrm.payroll.disburse|hrm.manage', only: ['disbursePayrollRun']),
+            new Middleware('permission:asset.create|hrm.manage', only: ['storeAsset']),
+            new Middleware('permission:asset.edit|hrm.manage', only: ['assignAsset', 'returnAsset']),
+            new Middleware('permission:hrm.manage', only: ['storeCashAdvance']),
         ];
     }
 

@@ -26,9 +26,11 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view|finance.invoice', only: ['index', 'show', 'projectExpenses']),
+            new Middleware('permission:finance.view|finance.invoice|finance.invoice.create|finance.invoice.edit|finance.manage', only: ['index', 'show', 'projectExpenses']),
+            new Middleware('permission:finance.invoice.create|finance.invoice|finance.manage', only: ['create', 'store']),
+            new Middleware('permission:finance.invoice.edit|finance.invoice|finance.manage', only: ['edit', 'update', 'publish', 'addItem', 'updateItem', 'deleteItem', 'revise', 'issueNote']),
+            new Middleware('permission:finance.invoice.void|finance.invoice|finance.manage', only: ['voidInvoice']),
             new Middleware('permission:finance.manage|finance.pay', only: ['markAsPaid', 'recordPayment']),
-            new Middleware('permission:finance.manage|finance.invoice', except: ['index', 'show', 'projectExpenses', 'markAsPaid', 'recordPayment']),
         ];
     }
     /**
@@ -37,7 +39,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        Gate::authorize('finance.view');
+        Gate::authorize('viewAny', ClientInvoice::class);
 
         if ($request->filled('create_from_project')) {
             return redirect()->route('finance.invoices.create', [
@@ -408,7 +410,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
      */
     public function projectExpenses(string $shipmentId)
     {
-        Gate::authorize('finance.view');
+        Gate::authorize('viewAny', ClientInvoice::class);
 
         $shipment = Shipment::where('id', $shipmentId)
             ->orWhere('project_no', $shipmentId)
@@ -614,7 +616,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
      */
     public function show(string $id)
     {
-        Gate::authorize('finance.view');
+        Gate::authorize('viewAny', ClientInvoice::class);
 
         $invoice = ClientInvoice::with(['client', 'lines.costItem', 'shipment.ceisaDocument', 'shipment.items', 'taxInvoices'])->findOrFail($id);
         $bankAccounts = CashBankAccount::all();
@@ -633,7 +635,10 @@ class ClientInvoiceController extends Controller implements HasMiddleware
      */
     public function markAsPaid(string $id, Request $request)
     {
-        Gate::authorize('finance.pay');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['finance.pay', 'finance.manage'])),
+            403
+        );
 
         $request->validate([
             'payment_date' => 'required|date',
@@ -1053,7 +1058,10 @@ class ClientInvoiceController extends Controller implements HasMiddleware
      */
     public function recordPayment(Request $request, string $id)
     {
-        Gate::authorize('finance.pay');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['finance.pay', 'finance.manage'])),
+            403
+        );
 
         $validated = $request->validate([
             'payment_date' => 'required|date',
@@ -1252,7 +1260,10 @@ class ClientInvoiceController extends Controller implements HasMiddleware
      */
     public function issueNote(Request $request, string $id)
     {
-        Gate::authorize('finance.invoice');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['finance.invoice.edit', 'finance.invoice', 'finance.manage'])),
+            403
+        );
 
         $validated = $request->validate([
             'note_type' => 'required|in:CREDIT_NOTE,DEBIT_NOTE',
@@ -1337,7 +1348,10 @@ class ClientInvoiceController extends Controller implements HasMiddleware
      */
     public function voidInvoice(Request $request, string $id)
     {
-        Gate::authorize('finance.invoice');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['finance.invoice.void', 'finance.invoice', 'finance.manage'])),
+            403
+        );
 
         $validated = $request->validate([
             'reason' => 'required|string|max:500',

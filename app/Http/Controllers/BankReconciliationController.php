@@ -17,8 +17,9 @@ class BankReconciliationController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.manage|finance.view', only: ['index', 'exportReport']),
-            new Middleware('permission:finance.manage|finance.pay', only: ['import', 'manualMatch', 'unmatch']),
+            new Middleware('permission:finance.manage|finance.view|finance.cash_bank.manage', only: ['index']),
+            new Middleware('permission:finance.export|finance.manage|finance.view|finance.cash_bank.manage', only: ['exportReport']),
+            new Middleware('permission:finance.cash_bank.manage|finance.manage|finance.pay', only: ['import', 'manualMatch', 'unmatch']),
         ];
     }
 
@@ -49,8 +50,8 @@ class BankReconciliationController extends Controller implements HasMiddleware
 
     public function import(Request $request, BankReconciliationService $reconService)
     {
-        if (!Gate::any(['finance.manage', 'finance.pay'])) {
-            abort(403, 'Akses ditolak: Anda memerlukan izin finance.manage atau finance.pay.');
+        if (!Gate::any(['finance.cash_bank.manage', 'finance.manage', 'finance.pay'])) {
+            abort(403, 'Akses ditolak: Anda memerlukan izin finance.cash_bank.manage, finance.manage, atau finance.pay.');
         }
 
         $validated = $request->validate([

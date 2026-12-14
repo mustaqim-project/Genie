@@ -413,12 +413,12 @@
                 <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
                 <span>HR Compliance &amp; Contracts</span>
             </a>
-            @can('hrm.manage')
+            @canany(['hrm.employee.create', 'hrm.manage'])
             <button type="button" @click="showCreateEmployeeModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Tambah Pegawai</span>
             </button>
-            @endcan
+            @endcanany
             <x-action-menu label="Lainnya" size="md" :width="225">
                 <a href="{{ route('hrm.portal') }}" target="_blank" rel="noopener noreferrer" class="action-menu-item">
                     <i data-lucide="external-link" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
@@ -496,11 +496,11 @@
                 </div>
                 <div class="flex items-center justify-between gap-2 text-[11px]">
                     <span class="text-slate-500 dark:text-slate-400 tabular-nums">THP: Rp {{ number_format($latestPayrollNet, 0, ',', '.') }}</span>
-                    @can('hrm.manage')
+                    @canany(['hrm.payroll.create', 'hrm.manage'])
                     <a href="{{ route('hrm.payrolls.create') }}" class="text-[#0284c7] dark:text-[#0A84FF] font-semibold hover:underline shrink-0">
                         Buat Batch &rarr;
                     </a>
-                    @endcan
+                    @endcanany
                 </div>
             </div>
         </div>
@@ -621,7 +621,7 @@
 
             <!-- Export / Import / Bulk Kebijakan Lokasi Absen Actions -->
             <div class="flex items-center flex-wrap gap-2">
-                @can('hrm.manage')
+                @canany(['hrm.employee.edit', 'hrm.manage'])
                 <form method="POST" action="{{ route('hrm.employees.bulk-attendance-mode') }}" class="inline" onsubmit="return confirmSweetAlert(event, 'Ubah kebijakan absensi SELURUH pegawai aktif menjadi Bebas Lokasi (Dimana Saja)?');">
                     @csrf
                     <input type="hidden" name="work_mode" value="ANYWHERE">
@@ -641,9 +641,11 @@
                         Set Semua: Lokasi Kantor
                     </button>
                 </form>
-                @endcan
+                @endcanany
 
+                @canany(['hrm.employee.export', 'hrm.employee.create', 'hrm.view', 'hrm.manage'])
                 <x-action-menu label="Impor / Ekspor" size="md" :width="215" title="Impor dan Ekspor Data Pegawai">
+                    @canany(['hrm.employee.export', 'hrm.view'])
                     <a href="{{ route('hrm.employees.export') }}" role="menuitem" class="action-menu-item">
                         <i data-lucide="download" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
                         <span>Export Excel / CSV</span>
@@ -652,13 +654,15 @@
                         <i data-lucide="file-spreadsheet" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0"></i>
                         <span>Unduh Template CSV</span>
                     </a>
-                    @can('hrm.manage')
+                    @endcanany
+                    @canany(['hrm.employee.create', 'hrm.manage'])
                     <button type="button" @click="showImportEmployeeModal = true" role="menuitem" class="action-menu-item">
                         <i data-lucide="upload-cloud" class="w-4 h-4 text-[#0284c7] dark:text-[#0A84FF] shrink-0"></i>
                         <span>Import Excel / CSV</span>
                     </button>
-                    @endcan
+                    @endcanany
                 </x-action-menu>
+                @endcanany
             </div>
         </div>
 
@@ -722,7 +726,7 @@
                                     <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $emp->position }}</div>
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    @can('hrm.manage')
+                                    @canany(['hrm.employee.edit', 'hrm.manage'])
                                     <form method="POST" action="{{ route('hrm.employees.attendance-mode', $emp->id) }}" class="inline">
                                         @csrf
                                         <input type="hidden" name="work_mode" value="{{ $isAnywhere ? 'OFFICE' : 'ANYWHERE' }}">
@@ -738,7 +742,7 @@
                                         <span class="w-1.5 h-1.5 rounded-full {{ $isAnywhere ? 'bg-emerald-500' : 'bg-slate-500 dark:bg-slate-400' }}"></span>
                                         <span>{{ $emp->attendance_location_label }}</span>
                                     </span>
-                                    @endcan
+                                    @endcanany
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-500/12 text-sky-700 dark:text-sky-300">
@@ -765,8 +769,9 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">
-                                    @can('hrm.manage')
+                                    @canany(['hrm.employee.edit', 'hrm.employee.delete', 'hrm.manage'])
                                     <div class="inline-flex items-center justify-end gap-1.5">
+                                        @canany(['hrm.employee.edit', 'hrm.manage'])
                                         <button type="button"
                                                 @click="openEditEmployeeModal({{ \Illuminate\Support\Js::from($empEditPayload) }})"
                                                 class="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 text-[#0284c7] dark:text-[#0A84FF] text-[11px] font-semibold transition inline-flex items-center gap-1 cursor-pointer"
@@ -774,6 +779,8 @@
                                             <i data-lucide="pencil" class="w-3.5 h-3.5" aria-hidden="true"></i>
                                             <span>Edit</span>
                                         </button>
+                                        @endcanany
+                                        @canany(['hrm.employee.delete', 'hrm.manage'])
                                         <x-action-menu label="Aksi lainnya" size="sm" :width="190" title="Aksi Pegawai">
                                             <form method="POST" action="{{ route('hrm.employees.destroy', $emp->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus/nonaktifkan pegawai ini?');">
                                                 @csrf
@@ -784,8 +791,9 @@
                                                 </button>
                                             </form>
                                         </x-action-menu>
+                                        @endcanany
                                     </div>
-                                    @endcan
+                                    @endcanany
                                 </td>
                             </tr>
                         @empty
@@ -821,12 +829,12 @@
                     <span>Export Presensi</span>
                 </a>
 
-                @can('hrm.manage')
+                @canany(['hrm.attendance.manage', 'hrm.manage'])
                 <button type="button" @click="showImportAttendanceModal = true" class="btn-apple-filled !h-10 sm:!h-9 !px-3.5 !text-xs cursor-pointer">
                     <i data-lucide="upload-cloud" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                     <span>Import Mesin Absensi</span>
                 </button>
-                @endcan
+                @endcanany
             </div>
         </div>
 
@@ -957,7 +965,7 @@
                                 </td>
                                 <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">
                                     @if($corr->status === 'PENDING')
-                                        @can('hrm.manage')
+                                        @canany(['hrm.leave.approve', 'hrm.manage'])
                                         <div class="inline-flex items-center justify-end gap-1.5">
                                             <form method="POST" action="{{ route('hrm.attendance.corrections.approve', $corr->id) }}">
                                                 @csrf
@@ -972,7 +980,7 @@
                                                 </button>
                                             </form>
                                         </div>
-                                        @endcan
+                                        @endcanany
                                     @else
                                         <span class="text-slate-400 dark:text-slate-500 text-[11px]">Selesai ditinjau</span>
                                     @endif
@@ -1003,13 +1011,13 @@
                 <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white">Titik Geofencing &amp; Peta GPS Kehadiran</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pilih titik kantor, TPS JICT Tanjung Priok, Bandara Soetta, atau depo kontainer langsung dari peta interaktif.</p>
             </div>
-            @can('hrm.manage')
+            @canany(['hrm.attendance.manage', 'hrm.manage'])
             <button type="button" @click="openCreateLocationModal()"
                     class="btn-apple-filled !h-10 sm:!h-9 !px-4 !text-xs cursor-pointer shrink-0">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Tambah Lokasi Baru</span>
             </button>
-            @endcan
+            @endcanany
         </div>
 
         <!-- PETA INTERAKTIF SEMUA TITIK GEOFENCE -->
@@ -1056,7 +1064,7 @@
                             Fokus Peta
                         </button>
                         <div class="flex items-center gap-1.5">
-                            @can('hrm.manage')
+                            @canany(['hrm.attendance.manage', 'hrm.manage'])
                             <button type="button"
                                     @click="openEditLocationModal({{ \Illuminate\Support\Js::from(['id' => $loc->id, 'name' => $loc->name, 'address' => $loc->address, 'lat' => $loc->lat, 'lng' => $loc->lng, 'radius_m' => $loc->radius_m, 'is_active' => (bool) $loc->is_active]) }})"
                                     class="min-h-[36px] px-3 py-1.5 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 text-[#0284c7] dark:text-[#0A84FF] text-[11px] font-semibold transition cursor-pointer inline-flex items-center gap-1"
@@ -1071,7 +1079,7 @@
                                     <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
                                 </button>
                             </form>
-                            @endcan
+                            @endcanany
                         </div>
                     </div>
                 </div>
@@ -1088,12 +1096,12 @@
                 <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white">Master Shift Jam Kerja</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Atur jam masuk, jam pulang, toleransi keterlambatan, dan shift 24 jam operasional.</p>
             </div>
-            @can('hrm.manage')
+            @canany(['hrm.attendance.manage', 'hrm.manage'])
             <button type="button" @click="showCreateShiftModal = true" class="btn-apple-filled !h-10 sm:!h-9 !px-4 !text-xs cursor-pointer shrink-0">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Tambah Shift Baru</span>
             </button>
-            @endcan
+            @endcanany
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1120,7 +1128,7 @@
                     </div>
 
                     <div class="flex items-center justify-end pt-1">
-                        @can('hrm.manage')
+                        @canany(['hrm.attendance.manage', 'hrm.manage'])
                         <form method="POST" action="{{ route('hrm.shifts.destroy', $sh->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus shift ini?');">
                             @csrf
                             @method('DELETE')
@@ -1128,7 +1136,7 @@
                                 <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
                             </button>
                         </form>
-                        @endcan
+                        @endcanany
                     </div>
                 </div>
             @endforeach
@@ -1144,12 +1152,12 @@
                 <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white">Jadwal Kerja Karyawan</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tugaskan shift khusus untuk petugas lapangan, checker dokumen, dan tim traffic.</p>
             </div>
-            @can('hrm.manage')
+            @canany(['hrm.attendance.manage', 'hrm.manage'])
             <button type="button" @click="showCreateScheduleModal = true" class="btn-apple-filled !h-10 sm:!h-9 !px-4 !text-xs cursor-pointer shrink-0">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Tugaskan Jadwal</span>
             </button>
-            @endcan
+            @endcanany
         </div>
 
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
@@ -1185,7 +1193,7 @@
                                     {{ $sch->notes ?: '-' }}
                                 </td>
                                 <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">
-                                    @can('hrm.manage')
+                                    @canany(['hrm.attendance.manage', 'hrm.manage'])
                                     <form method="POST" action="{{ route('hrm.schedules.destroy', $sch->id) }}" onsubmit="return confirmSweetAlert(event, 'Hapus jadwal kerja ini?');">
                                         @csrf
                                         @method('DELETE')
@@ -1193,7 +1201,7 @@
                                             <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
                                         </button>
                                     </form>
-                                    @endcan
+                                    @endcanany
                                 </td>
                             </tr>
                         @empty
@@ -1221,12 +1229,12 @@
                 <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white">Riwayat Batch Penggajian (Payroll Engine)</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Kalkulasi bulanan kompensasi staf, cetak slip gaji digital, dan ekspor transfer BCA/Mandiri.</p>
             </div>
-            @can('hrm.manage')
+            @canany(['hrm.payroll.create', 'hrm.manage'])
             <a href="{{ route('hrm.payrolls.create') }}" class="btn-apple-filled !h-10 sm:!h-9 !px-4 !text-xs shrink-0">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Buat Batch Payroll Baru</span>
             </a>
-            @endcan
+            @endcanany
         </div>
 
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
@@ -1354,7 +1362,7 @@
                                     </span>
                                 </td>
                                 <td class="px-4 py-3.5 text-right whitespace-nowrap sticky right-0 z-10 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.08] table-freeze-right">
-                                    @can('hrm.manage')
+                                    @canany(['hrm.leave.approve', 'hrm.manage'])
                                     @if($loan->status === 'PENDING_APPROVAL')
                                         <div class="inline-flex items-center justify-end gap-1.5">
                                             <form method="POST" action="{{ route('hrm.loans.approve', $loan->id) }}">
@@ -1384,7 +1392,7 @@
                                     @endif
                                     @else
                                     <span class="text-slate-400 dark:text-slate-500 text-[11px]">{{ $loan->status }}</span>
-                                    @endcan
+                                    @endcanany
                                 </td>
                             </tr>
                         @empty
@@ -1412,12 +1420,12 @@
                 <h2 class="text-[15px] font-semibold text-slate-900 dark:text-white">Aset &amp; Inventaris Staf Lapangan</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Laptop kantor, Handy Talkie (HT) TPS Pelabuhan, ID Card Pass Bandara, dan perlengkapan dinas.</p>
             </div>
-            @can('hrm.manage')
+            @canany(['asset.create', 'hrm.manage'])
             <button type="button" @click="showCreateAssetModal = true" class="btn-apple-filled !h-10 sm:!h-9 !px-4 !text-xs cursor-pointer shrink-0">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Tambah Aset Baru</span>
             </button>
-            @endcan
+            @endcanany
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1446,7 +1454,7 @@
                         @endif
                     </div>
 
-                    @can('hrm.manage')
+                    @canany(['asset.edit', 'hrm.manage'])
                     <div class="flex items-center justify-end gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
                         @if($asset->status === 'AVAILABLE')
                             <button type="button" @click="selectedAssetId = '{{ $asset->id }}'; selectedAssetName = '{{ $asset->name }}'; showAssignAssetModal = true"
@@ -1462,7 +1470,7 @@
                             </form>
                         @endif
                     </div>
-                    @endcan
+                    @endcanany
                 </div>
             @empty
                 <div class="col-span-full py-12 text-center text-slate-500 dark:text-slate-400">
@@ -1698,6 +1706,7 @@
     <!-- ============================================================== -->
     <!-- MODAL: TAMBAH PEGAWAI BARU                                     -->
     <!-- ============================================================== -->
+    @canany(['hrm.employee.create', 'hrm.manage'])
     <div x-show="showCreateEmployeeModal" x-cloak
          class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6"
          role="dialog" aria-modal="true" aria-labelledby="hrm-modal-create-emp-title">
@@ -1791,6 +1800,7 @@
             </form>
         </div>
     </div>
+    @endcanany
 
     <!-- ============================================================== -->
     <!-- MODAL: EDIT DATA PEGAWAI & KEBIJAKAN LOKASI ABSEN             -->

@@ -22,11 +22,15 @@ class EmailCenterController extends Controller implements HasMiddleware
     {
         return [
             new Middleware(
-                'permission:finance.view|document.view|traffic.view|hrm.view|do.view|crm.view|setting.manage',
-                only: ['index', 'send', 'updateDraft', 'sendDraft', 'deleteDraft', 'reply', 'messageAction', 'bulkAction', 'downloadAttachment', 'inlineAttachment', 'syncAccount', 'markAllRead', 'poll', 'threadHistory']
+                'permission:email.view|email.send|finance.view|document.view|traffic.view|hrm.view|do.view|crm.view|setting.manage',
+                only: ['index', 'downloadAttachment', 'inlineAttachment', 'poll', 'threadHistory']
             ),
             new Middleware(
-                'permission:setting.manage',
+                'permission:email.send|finance.view|document.view|traffic.view|hrm.view|do.view|crm.view|setting.manage',
+                only: ['send', 'updateDraft', 'sendDraft', 'deleteDraft', 'reply', 'messageAction', 'bulkAction', 'syncAccount', 'markAllRead']
+            ),
+            new Middleware(
+                'permission:email.manage|setting.manage',
                 only: [
                     'accounts', 'storeAccount', 'updateAccount', 'toggleAccount', 'destroyAccount', 'testAccountSmtp', 'testAccountImap',
                     'automations', 'storeAutomation', 'updateAutomation', 'destroyAutomation', 'toggleAutomation',

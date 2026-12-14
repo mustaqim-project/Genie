@@ -56,7 +56,7 @@
     </section>
 
     <!-- Form Import Rekening Koran -->
-    @canany(['finance.manage', 'finance.pay'])
+    @canany(['finance.cash_bank.manage', 'finance.manage', 'finance.pay'])
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/[0.08]">
         <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Impor Rekening Koran (CSV / XLSX)</h2>
         <form action="{{ route('finance.cash-bank.recon.import') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end text-xs">
@@ -130,7 +130,9 @@
                         <h3 class="text-sm font-bold text-slate-900 dark:text-white">Hasil Rekonsiliasi: {{ $activeBatch->bank_code }} ({{ $activeBatch->date_from->format('d/m/Y') }} – {{ $activeBatch->date_to->format('d/m/Y') }})</h3>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">Kredit: Rp {{ number_format((float) $activeBatch->total_credit_idr, 0, ',', '.') }} &bull; Debit: Rp {{ number_format((float) $activeBatch->total_debit_idr, 0, ',', '.') }}</p>
                     </div>
+                    @canany(['finance.export', 'finance.view', 'finance.manage'])
                     <a href="{{ route('finance.cash-bank.recon.export', $activeBatch->id) }}" class="btn-apple-gray !h-8 text-xs">Download CSV Laporan</a>
+                    @endcanany
                 </div>
                 <div class="table-responsive">
                     <table class="w-full text-left text-xs">
@@ -159,14 +161,14 @@
                                     <td class="p-3">
                                         @if($line->matched_trx_id)
                                             <div class="text-[11px] text-slate-600 dark:text-slate-300">{{ $line->matched_ref_label }}</div>
-                                            @canany(['finance.manage', 'finance.pay'])
+                                            @canany(['finance.cash_bank.manage', 'finance.manage', 'finance.pay'])
                                             <form action="{{ route('finance.cash-bank.recon.unmatch', $line->id) }}" method="POST" class="inline">
                                                 @csrf
                                                 <button type="submit" class="text-[11px] text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Unmatch</button>
                                             </form>
                                             @endcanany
                                         @else
-                                            @canany(['finance.manage', 'finance.pay'])
+                                            @canany(['finance.cash_bank.manage', 'finance.manage', 'finance.pay'])
                                             <form action="{{ route('finance.cash-bank.recon.match', $line->id) }}" method="POST" class="flex items-center gap-1">
                                                 @csrf
                                                 <select name="trx_id" aria-label="Pilih mutasi sistem untuk dicocokkan" required class="text-[11px] px-2 py-1 rounded border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white max-w-[180px]">

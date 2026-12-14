@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Ceisa\DocumentBC20Service;
 use App\Services\Ceisa\DocumentBC30Service;
+use App\Services\Security\RbacPermissionCatalog;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -22,232 +23,29 @@ class DatabaseSeeder extends Seeder
         // 0. SYSTEM SETTINGS SEEDER (ZERO HARDCODING PARAMETERIZATION)
         $this->call(SystemSettingSeeder::class);
 
-        // 1. SEED 12 ROLES SESUAI PRD
-        $rolesData = [
-            ['code' => 'R-ADM', 'name' => 'Admin Sistem', 'description' => 'Master data, hak akses, konfigurasi SLA dan integrasi'],
-            ['code' => 'R-OWN', 'name' => 'Pimpinan (Owner)', 'description' => 'Dashboard eksekutif, KPI, laporan semua tim, approval strategis'],
-            ['code' => 'R-AM', 'name' => 'Account Manager', 'description' => 'Komunikasi klien; memantau seluruh shipment kliennya'],
-            ['code' => 'R-DOC', 'name' => 'Staff Dokumen', 'description' => 'Kelola dokumen, verifikasi HS, susun dokumen pabean BC 2.0 & BC 3.0'],
-            ['code' => 'R-DOC-SPV', 'name' => 'Supervisor Dokumen', 'description' => 'Approve dokumen pabean sebelum kirim ke CEISA 4.0'],
-            ['code' => 'R-DO', 'name' => 'Staff Delivery Order', 'description' => 'Pelayaran, invoice pelayaran, penebusan DO'],
-            ['code' => 'R-TRF', 'name' => 'Staff Traffic', 'description' => 'Kedatangan, jalur, hold, notul, gate out, vendor kirim'],
-            ['code' => 'R-FLD', 'name' => 'Staff Lapangan', 'description' => 'Pemeriksaan fisik (behandle) dan urusan lapangan di TPS pelabuhan'],
-            ['code' => 'R-MGR', 'name' => 'Manager Tim', 'description' => 'Approve operasional, eskalasi hold/SLA, KPI timnya'],
-            ['code' => 'R-FIN', 'name' => 'Finance', 'description' => 'Pembayaran billing pabean, invoice pelayaran, penagihan invoice klien'],
-            ['code' => 'R-HR', 'name' => 'HR', 'description' => 'Karyawan, kontrak PKWT/PKWTT, absensi GPS/wajah, cuti, payroll'],
-            ['code' => 'R-CS', 'name' => 'Customer Service', 'description' => 'Inbox percakapan WhatsApp Omnichannel dan pipeline'],
-        ];
+        // 1. SEED 12 ROLES SESUAI PRD (terpusat di RbacPermissionCatalog)
+        $rolesData = RbacPermissionCatalog::roles();
 
         $roles = [];
         foreach ($rolesData as $r) {
             $roles[$r['code']] = Role::updateOrCreate(['code' => $r['code']], $r);
         }
 
-        // 2. SEED PERMISSIONS PER KELOMPOK MENU
-        $permissionsData = [
-            // Dashboard
-            ['code' => 'dashboard.view', 'name' => 'Melihat Dashboard', 'module' => 'Dashboard'],
-            ['code' => 'dashboard.financial', 'name' => 'Melihat Metrik Finansial Dashboard', 'module' => 'Dashboard'],
-            
-            // Core Bisnis - Document
-            ['code' => 'document.view', 'name' => 'Melihat Dokumen Pabean & Proyek', 'module' => 'Core Bisnis - Document'],
-            ['code' => 'document.create', 'name' => 'Membuat Dokumen PIB/PEB', 'module' => 'Core Bisnis - Document'],
-            ['code' => 'document.edit', 'name' => 'Mengedit Dokumen Pabean (Draft)', 'module' => 'Core Bisnis - Document'],
-            ['code' => 'document.edit_after_ceisa', 'name' => 'Mengedit Dokumen Pabean Pasca-CEISA', 'module' => 'Core Bisnis - Document'],
-            ['code' => 'document.delete', 'name' => 'Menghapus Draft Dokumen Pabean', 'module' => 'Core Bisnis - Document'],
-            ['code' => 'document.approve', 'name' => 'Menyetujui Dokumen Pabean', 'module' => 'Core Bisnis - Document'],
-            ['code' => 'document.verify', 'name' => 'Memverifikasi Berkas Dokumen (OCR Split)', 'module' => 'Core Bisnis - Document'],
-            ['code' => 'document.submit', 'name' => 'Mengirim Dokumen ke CEISA 4.0', 'module' => 'Core Bisnis - Document'],
-            ['code' => 'ceisa.submit', 'name' => 'Mengirim Dokumen ke CEISA 4.0 (API)', 'module' => 'Core Bisnis - Document'],
-            ['code' => 'workflow.rollback_stage', 'name' => 'Membuka & Mengembalikan Pos Alur Sebelumnya', 'module' => 'Core Bisnis - Document'],
-
-            // Core Bisnis - DO
-            ['code' => 'do.view', 'name' => 'Melihat Data Delivery Order', 'module' => 'Core Bisnis - DO'],
-            ['code' => 'do.manage', 'name' => 'Mengelola DO & Pelayaran', 'module' => 'Core Bisnis - DO'],
-            ['code' => 'do.process', 'name' => 'Memproses Penebusan DO Pelayaran', 'module' => 'Core Bisnis - DO'],
-            ['code' => 'do.release', 'name' => 'Validasi Rilis DO & SP2', 'module' => 'Core Bisnis - DO'],
-
-            // Core Bisnis - Traffic
-            ['code' => 'traffic.view', 'name' => 'Melihat Data Traffic & Pelabuhan', 'module' => 'Core Bisnis - Traffic'],
-            ['code' => 'traffic.manage', 'name' => 'Mengelola Gate Out & Vendor Trucking', 'module' => 'Core Bisnis - Traffic'],
-            ['code' => 'traffic.process', 'name' => 'Memproses Surat Jalan & Jadwal Pengiriman', 'module' => 'Core Bisnis - Traffic'],
-            ['code' => 'traffic.behandle', 'name' => 'Eksekusi Pemeriksaan Lapangan (Behandle)', 'module' => 'Core Bisnis - Traffic'],
-            ['code' => 'traffic.gateout', 'name' => 'Perekaman Gate Out TPS & Bukti Serah Terima (POD)', 'module' => 'Core Bisnis - Traffic'],
-
-            // HRM
-            ['code' => 'hrm.portal', 'name' => 'Akses Absen & Portal Karyawan (ESS)', 'module' => 'HRM'],
-            ['code' => 'hrm.view', 'name' => 'Melihat Data Karyawan & Absensi', 'module' => 'HRM'],
-            ['code' => 'hrm.manage', 'name' => 'Mengelola Pegawai, Cuti & Payroll', 'module' => 'HRM'],
-
-            // CRM
-            ['code' => 'crm.view', 'name' => 'Melihat CRM, Klien & Kotak Masuk', 'module' => 'CRM'],
-            ['code' => 'crm.manage', 'name' => 'Membalas Pesan, Kelola Klien & Media Sosial', 'module' => 'CRM'],
-            ['code' => 'crm.deal', 'name' => 'Menyetujui Penawaran & Konversi ke Sales Order', 'module' => 'CRM'],
-
-            // Finance
-            ['code' => 'finance.view', 'name' => 'Melihat Tagihan & Pembayaran', 'module' => 'Finance'],
-            ['code' => 'finance.manage', 'name' => 'Mengelola Keuangan & Penagihan', 'module' => 'Finance'],
-            ['code' => 'finance.invoice', 'name' => 'Membuat & Mengelola Invoice Klien', 'module' => 'Finance'],
-            ['code' => 'finance.pay', 'name' => 'Mencatat Pelunasan Tagihan Klien', 'module' => 'Finance'],
-            ['code' => 'finance.bill', 'name' => 'Mengelola Tagihan Vendor Pelayaran & Ekspedisi', 'module' => 'Finance'],
-            ['code' => 'finance.ap_approve', 'name' => 'Menyetujui Tagihan Hutang Vendor (AP Approval)', 'module' => 'Finance'],
-
-            // Accounting
-            ['code' => 'accounting.view', 'name' => 'Melihat Laporan Laba Rugi, Neraca & GL', 'module' => 'Accounting'],
-            ['code' => 'accounting.manage', 'name' => 'Mengelola COA & Jurnal Manual', 'module' => 'Accounting'],
-
-            // AI Agent
-            ['code' => 'ai.view', 'name' => 'Melihat Laporan Proaktif AI & Asisten HS', 'module' => 'AI Agent'],
-            ['code' => 'ai.approve', 'name' => 'Menyetujui Usulan Aksi AI Agent', 'module' => 'AI Agent'],
-
-            // Setting
-            ['code' => 'setting.view', 'name' => 'Melihat Pengaturan Sistem', 'module' => 'Setting'],
-            ['code' => 'setting.manage', 'name' => 'Mengelola Pengguna & Hak Akses RBAC', 'module' => 'Setting'],
-
-            // Project & Approval Center
-            ['code' => 'project.view', 'name' => 'Melihat Proyek & Tugas Operasional', 'module' => 'Proyek & Tugas'],
-            ['code' => 'project.manage', 'name' => 'Mengelola Proyek & Delegasi Tugas', 'module' => 'Proyek & Tugas'],
-            ['code' => 'approval.view', 'name' => 'Melihat Pusat Persetujuan Terpadu', 'module' => 'Approval Center'],
-            ['code' => 'approval.manage', 'name' => 'Memproses & Delegasi Persetujuan Terpadu', 'module' => 'Approval Center'],
-        ];
+        // 2. SEED PERMISSIONS GRANULAR PER MENU, CRUD & FUNGSI CONTROLLER
+        $permissionsData = RbacPermissionCatalog::permissions();
 
         $permissions = [];
         foreach ($permissionsData as $p) {
             $permissions[$p['code']] = Permission::updateOrCreate(['code' => $p['code']], $p);
         }
 
-        // Hubungkan Permission ke Role
-        // R-ADM & R-OWN get all
-        $allPermissionIds = array_map(fn($p) => $p->id, $permissions);
-        $roles['R-ADM']->permissions()->sync($allPermissionIds);
-        $roles['R-OWN']->permissions()->sync($allPermissionIds);
-
-        // R-DOC & R-DOC-SPV
-        $roles['R-DOC']->permissions()->sync([
-            $permissions['dashboard.view']->id,
-            $permissions['document.view']->id,
-            $permissions['document.create']->id,
-            $permissions['document.edit']->id,
-            $permissions['document.verify']->id,
-            $permissions['hrm.portal']->id,
-            $permissions['project.view']->id,
-            $permissions['approval.view']->id,
-        ]);
-        $roles['R-DOC-SPV']->permissions()->sync([
-            $permissions['dashboard.view']->id,
-            $permissions['document.view']->id,
-            $permissions['document.create']->id,
-            $permissions['document.edit']->id,
-            $permissions['document.edit_after_ceisa']->id,
-            $permissions['document.delete']->id,
-            $permissions['document.approve']->id,
-            $permissions['document.verify']->id,
-            $permissions['document.submit']->id,
-            $permissions['ceisa.submit']->id,
-            $permissions['workflow.rollback_stage']->id,
-            $permissions['hrm.portal']->id,
-            $permissions['project.view']->id,
-            $permissions['project.manage']->id,
-            $permissions['approval.view']->id,
-            $permissions['approval.manage']->id,
-        ]);
-
-        // R-DO
-        $roles['R-DO']->permissions()->sync([
-            $permissions['dashboard.view']->id,
-            $permissions['do.view']->id,
-            $permissions['do.manage']->id,
-            $permissions['do.process']->id,
-            $permissions['do.release']->id,
-            $permissions['hrm.portal']->id,
-            $permissions['project.view']->id,
-            $permissions['approval.view']->id,
-        ]);
-
-        // R-TRF & R-FLD
-        $roles['R-TRF']->permissions()->sync([
-            $permissions['dashboard.view']->id,
-            $permissions['traffic.view']->id,
-            $permissions['traffic.manage']->id,
-            $permissions['traffic.process']->id,
-            $permissions['traffic.gateout']->id,
-            $permissions['hrm.portal']->id,
-            $permissions['project.view']->id,
-            $permissions['approval.view']->id,
-        ]);
-        $roles['R-FLD']->permissions()->sync([
-            $permissions['traffic.view']->id,
-            $permissions['traffic.behandle']->id,
-            $permissions['traffic.gateout']->id,
-            $permissions['hrm.portal']->id,
-        ]);
-
-        // R-FIN
-        $roles['R-FIN']->permissions()->sync([
-            $permissions['dashboard.view']->id,
-            $permissions['dashboard.financial']->id,
-            $permissions['finance.view']->id,
-            $permissions['finance.manage']->id,
-            $permissions['finance.invoice']->id,
-            $permissions['finance.pay']->id,
-            $permissions['finance.bill']->id,
-            $permissions['accounting.view']->id,
-            $permissions['accounting.manage']->id,
-            $permissions['hrm.portal']->id,
-            $permissions['project.view']->id,
-            $permissions['approval.view']->id,
-            $permissions['approval.manage']->id,
-        ]);
-
-        // R-HR
-        $roles['R-HR']->permissions()->sync([
-            $permissions['dashboard.view']->id,
-            $permissions['hrm.portal']->id,
-            $permissions['hrm.view']->id,
-            $permissions['hrm.manage']->id,
-            $permissions['project.view']->id,
-            $permissions['approval.view']->id,
-            $permissions['approval.manage']->id,
-        ]);
-
-        // R-CS & R-AM
-        $roles['R-CS']->permissions()->sync([
-            $permissions['dashboard.view']->id,
-            $permissions['crm.view']->id,
-            $permissions['crm.manage']->id,
-            $permissions['hrm.portal']->id,
-            $permissions['project.view']->id,
-        ]);
-        $roles['R-AM']->permissions()->sync([
-            $permissions['dashboard.view']->id,
-            $permissions['document.view']->id,
-            $permissions['crm.view']->id,
-            $permissions['crm.manage']->id,
-            $permissions['crm.deal']->id,
-            $permissions['hrm.portal']->id,
-            $permissions['project.view']->id,
-            $permissions['approval.view']->id,
-        ]);
-
-        if (isset($roles['R-MGR'])) {
-            $roles['R-MGR']->permissions()->sync([
-                $permissions['dashboard.view']->id,
-                $permissions['dashboard.financial']->id,
-                $permissions['document.view']->id,
-                $permissions['document.approve']->id,
-                $permissions['do.view']->id,
-                $permissions['traffic.view']->id,
-                $permissions['hrm.portal']->id,
-                $permissions['hrm.view']->id,
-                $permissions['crm.view']->id,
-                $permissions['finance.view']->id,
-                $permissions['accounting.view']->id,
-                $permissions['ai.view']->id,
-                $permissions['project.view']->id,
-                $permissions['project.manage']->id,
-                $permissions['approval.view']->id,
-                $permissions['approval.manage']->id,
-            ]);
+        $roleMatrix = RbacPermissionCatalog::rolePermissionMatrix(array_keys($permissions));
+        foreach ($roleMatrix as $roleCode => $permCodes) {
+            if (!isset($roles[$roleCode])) {
+                continue;
+            }
+            $ids = array_values(array_filter(array_map(fn(string $c) => $permissions[$c]->id ?? null, $permCodes)));
+            $roles[$roleCode]->permissions()->sync($ids);
         }
 
         // 3. SEED AKUN PENGGUNA RESMI PER PERAN

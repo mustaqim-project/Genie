@@ -76,7 +76,7 @@
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white">Jalankan Penyusutan Bulanan Aset Perusahaan</h2>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Menghitung penyusutan Garis Lurus / Saldo Menurun ke tabel riwayat penyusutan secara idempoten.</p>
             </div>
-            @canany(['accounting.manage', 'finance.manage'])
+            @canany(['accounting.governance.manage', 'accounting.manage', 'finance.manage'])
             <form action="{{ route('accounting.governance.depreciate') }}" method="POST" class="flex flex-wrap items-center gap-2">
                 @csrf
                 <label for="gov_period_ym" class="sr-only">Periode Penyusutan</label>
@@ -116,7 +116,7 @@
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white">Revaluasi &amp; Penyesuaian Nilai Aset (Naik / Turun)</h2>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Catat kenaikan nilai pasar (tanah/properti) atau penurunan nilai (impairment) secara otomatis dengan jurnal berpasangan.</p>
             </div>
-            @canany(['accounting.manage', 'finance.manage'])
+            @canany(['accounting.governance.manage', 'accounting.manage', 'finance.manage'])
             <form action="{{ route('accounting.governance.valuations.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                 @csrf
                 <div>
@@ -189,7 +189,7 @@
                                 <td class="p-3 text-right font-mono font-bold text-[#0284c7] dark:text-[#38bdf8] tabular-nums">Rp {{ number_format((float) $vl->book_value_after_idr, 0, ',', '.') }}</td>
                                 <td class="p-3">{{ $vl->reason }} @if($vl->appraisal_ref)<span class="font-mono text-[11px] text-slate-400">({{ $vl->appraisal_ref }})</span>@endif</td>
                                 <td class="p-3 text-right">
-                                    @canany(['accounting.manage', 'finance.manage'])
+                                    @canany(['accounting.governance.manage', 'accounting.manage', 'finance.manage'])
                                     <form action="{{ route('accounting.governance.valuations.reverse', $vl->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Batalkan penyesuaian nilai ini dengan jurnal pembalik?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                         @csrf
                                         <button type="submit" class="inline-flex items-center min-h-[44px] sm:min-h-0 px-2 py-1 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Reversal</button>
@@ -210,7 +210,7 @@
     <div x-show="tab === 'deeds'" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
             <h2 class="text-sm font-bold text-slate-900 dark:text-white">Akta Perusahaan &amp; Riwayat Perubahan</h2>
-            @canany(['accounting.manage', 'finance.manage'])
+            @canany(['accounting.governance.manage', 'accounting.manage', 'finance.manage'])
             <form action="{{ route('accounting.governance.deeds.store') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 @csrf
                 <div>
@@ -247,7 +247,7 @@
                             <div class="font-bold text-slate-900 dark:text-white">{{ $d->deed_number }} - {{ $d->deed_title }}</div>
                             <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Notaris: {{ $d->notary_name }} • {{ $d->deed_date?->format('d/m/Y') }} • Modal Disetor: Rp {{ number_format((float) $d->paid_up_capital_idr, 0, ',', '.') }}</div>
                         </div>
-                        @canany(['accounting.manage', 'finance.manage'])
+                        @canany(['accounting.governance.manage', 'accounting.manage', 'finance.manage'])
                         <div class="shrink-0">
                             <x-action-menu label="Aksi Akta {{ $d->deed_number }}" size="sm">
                                 <button type="button" @click="editDeed = {{ \Illuminate\Support\Js::from(['id'=>$d->id,'deed_number'=>$d->deed_number,'deed_title'=>$d->deed_title,'deed_date'=>$d->deed_date?->format('Y-m-d'),'notary_name'=>$d->notary_name,'authorized_capital_idr'=>(float)$d->authorized_capital_idr,'paid_up_capital_idr'=>(float)$d->paid_up_capital_idr]) }}" class="action-menu-item">
@@ -275,7 +275,7 @@
 
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/[0.08] space-y-4">
             <h2 class="text-sm font-bold text-slate-900 dark:text-white">Pemegang Saham &amp; Porsi Kepemilikan</h2>
-            @canany(['accounting.manage', 'finance.manage'])
+            @canany(['accounting.governance.manage', 'accounting.manage', 'finance.manage'])
             <form action="{{ route('accounting.governance.shareholders.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 @csrf
                 <div>
@@ -314,7 +314,7 @@
                             </div>
                             <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{{ number_format($sh->share_count) }} lbr • Modal: Rp {{ number_format((float) $sh->total_capital_idr, 0, ',', '.') }} • {{ $sh->is_active ? 'Aktif' : 'Histori Nonaktif' }}</div>
                         </div>
-                        @canany(['accounting.manage', 'finance.manage'])
+                        @canany(['accounting.governance.manage', 'accounting.manage', 'finance.manage'])
                         <div class="shrink-0">
                             <x-action-menu label="Aksi Pemegang Saham {{ $sh->shareholder_name }}" size="sm">
                                 <button type="button" @click="editSh = {{ \Illuminate\Support\Js::from(['id'=>$sh->id,'shareholder_name'=>$sh->shareholder_name,'role_title'=>$sh->role_title,'share_count'=>(int)$sh->share_count,'nominal_per_share_idr'=>(float)$sh->nominal_per_share_idr,'ownership_pct'=>(float)$sh->ownership_pct,'effective_date'=>$sh->effective_date?->format('Y-m-d')]) }}" class="action-menu-item">
@@ -350,7 +350,7 @@
 
     <!-- TAB 3: Independent Annual Budget -->
     <div x-show="tab === 'budget'" x-cloak class="space-y-4 text-xs">
-        @canany(['accounting.manage', 'finance.manage'])
+        @canany(['accounting.governance.manage', 'accounting.manage', 'finance.manage'])
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/[0.08]">
             <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Annual Budget Manajemen (Independen dari Ledger Finance/Accounting)</h2>
             <form action="{{ route('accounting.governance.budgets.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
@@ -379,7 +379,7 @@
                                 <td class="p-3 text-right font-mono tabular-nums">Rp {{ number_format((float) $bg->realized_amount_idr, 0, ',', '.') }}</td>
                                 <td class="p-3 text-right font-mono font-bold tabular-nums {{ $bg->utilization_pct > 100 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}">{{ $bg->utilization_pct }}%</td>
                                 <td class="p-3 text-right whitespace-nowrap">
-                                    @canany(['accounting.manage', 'finance.manage'])
+                                    @canany(['accounting.governance.manage', 'accounting.manage', 'finance.manage'])
                                     <div class="inline-flex items-center justify-end gap-1.5">
                                         <form action="{{ route('accounting.governance.budgets.realization', $bg->id) }}" method="POST" class="inline-flex items-center gap-1">
                                             @csrf

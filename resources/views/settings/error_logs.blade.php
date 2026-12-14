@@ -430,6 +430,7 @@
 
                     <!-- Modal Actions -->
                     <div class="pt-2 flex flex-col gap-2.5">
+                        @canany(['setting.error_log.manage', 'setting.manage'])
                         <form method="POST" action="{{ route('settings.error-logs.clear') }}">
                             @csrf
                             @method('DELETE')
@@ -446,6 +447,7 @@
                             <i data-lucide="download" class="w-4 h-4" stroke-width="2"></i>
                             <span>Unduh Salinan Cadangan</span>
                         </a>
+                        @endcanany
 
                         <button type="button" @click="showClearModal = false"
                             class="w-full h-11 rounded-[14px] bg-black/[0.05] dark:bg-white/[0.08] text-black/70 dark:text-white/70 font-semibold text-[13px] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] active:scale-[0.98] transition-all cursor-pointer">

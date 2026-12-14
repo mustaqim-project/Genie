@@ -31,12 +31,12 @@
                     <span>General Ledger (GL)</span>
                 </a>
             </x-action-menu>
-            @can('accounting.manage')
+            @canany(['accounting.coa.manage', 'accounting.manage'])
             <button type="button" @click="showAddModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus" class="w-4 h-4"></i>
                 <span>Tambah Akun COA</span>
             </button>
-            @endcan
+            @endcanany
         </x-slot>
     </x-module-header>
 
@@ -128,7 +128,7 @@
                             </span>
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
-                            @can('accounting.manage')
+                            @canany(['accounting.coa.manage', 'accounting.manage'])
                             <x-action-menu :width="185" :title="'Opsi Akun ' . $acc->code">
                                 <button type="button"
                                         @click="editCoa = {{ \Illuminate\Support\Js::from([
@@ -162,7 +162,7 @@
                                     </button>
                                 </form>
                             </x-action-menu>
-                            @endcan
+                            @endcanany
                         </td>
                     </tr>
                     @empty

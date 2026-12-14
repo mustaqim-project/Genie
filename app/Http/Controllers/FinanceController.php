@@ -21,7 +21,8 @@ class FinanceController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view', only: ['index', 'pnlReport', 'exportPnl']),
+            new Middleware('permission:finance.view', only: ['index', 'pnlReport']),
+            new Middleware('permission:finance.export|finance.view', only: ['exportPnl']),
             new Middleware('permission:finance.pay|finance.manage', only: ['payCustomsBilling']),
             new Middleware('permission:finance.manage', except: ['index', 'pnlReport', 'exportPnl', 'payCustomsBilling']),
         ];

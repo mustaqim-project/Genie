@@ -21,9 +21,11 @@ class QuotationController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:crm.view', only: ['index', 'show']),
+            new Middleware('permission:crm.view|crm.quotation.create|crm.quotation.edit', only: ['index', 'show']),
+            new Middleware('permission:crm.quotation.create|crm.manage|crm.deal', only: ['store']),
+            new Middleware('permission:crm.quotation.edit|crm.manage|crm.deal', only: ['update', 'updateStatus', 'convertToSalesOrder', 'convertToProject', 'convertToInvoice']),
+            new Middleware('permission:crm.quotation.delete|crm.manage|crm.deal', only: ['destroy']),
             new Middleware('permission:crm.manage|crm.deal|approval.manage', only: ['approveDiscount']),
-            new Middleware('permission:crm.manage', except: ['index', 'show', 'approveDiscount']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;
@@ -38,7 +40,10 @@ class QuotationController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        Gate::authorize('crm.view');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.view', 'crm.quotation.create', 'crm.quotation.edit'])),
+            403
+        );
 
         $query = Quotation::with(['client', 'lines', 'approver']);
 
@@ -82,7 +87,10 @@ class QuotationController extends Controller implements HasMiddleware
      */
     public function store(Request $request)
     {
-        Gate::authorize('crm.deal');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.quotation.create', 'crm.manage', 'crm.deal'])),
+            403
+        );
 
         $validated = $request->validate([
             'client_id' => 'required|uuid|exists:clients,id',
@@ -243,7 +251,10 @@ class QuotationController extends Controller implements HasMiddleware
      */
     public function convertToSalesOrder(string $id)
     {
-        Gate::authorize('crm.deal');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.quotation.edit', 'crm.manage', 'crm.deal'])),
+            403
+        );
 
         $quotation = Quotation::with('client')->findOrFail($id);
 
@@ -287,7 +298,10 @@ class QuotationController extends Controller implements HasMiddleware
      */
     public function updateStatus(string $id, Request $request)
     {
-        Gate::authorize('crm.deal');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.quotation.edit', 'crm.manage', 'crm.deal'])),
+            403
+        );
 
         $request->validate([
             'status' => 'required|in:DRAFT,SENT,ACCEPTED,REJECTED,EXPIRED',
@@ -311,7 +325,10 @@ class QuotationController extends Controller implements HasMiddleware
      */
     public function convertToProject(string $id, Request $request)
     {
-        Gate::authorize('crm.deal');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.quotation.edit', 'crm.manage', 'crm.deal'])),
+            403
+        );
 
         $quotation = Quotation::with('client')->findOrFail($id);
         if (in_array($quotation->discount_approval_status, ['PENDING_APPROVAL', 'REJECTED'], true)) {
@@ -362,7 +379,10 @@ class QuotationController extends Controller implements HasMiddleware
      */
     public function convertToInvoice(string $id, Request $request)
     {
-        Gate::authorize('crm.deal');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.quotation.edit', 'crm.manage', 'crm.deal'])),
+            403
+        );
 
         try {
             $quotation = null;
@@ -455,7 +475,10 @@ class QuotationController extends Controller implements HasMiddleware
      */
     public function update(Request $request, string $id)
     {
-        Gate::authorize('crm.deal');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.quotation.edit', 'crm.manage', 'crm.deal'])),
+            403
+        );
 
         $quotation = Quotation::with('lines')->findOrFail($id);
         if (
@@ -557,7 +580,10 @@ class QuotationController extends Controller implements HasMiddleware
      */
     public function destroy(string $id)
     {
-        Gate::authorize('crm.deal');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.quotation.delete', 'crm.manage', 'crm.deal'])),
+            403
+        );
 
         $quotation = Quotation::findOrFail($id);
         if (

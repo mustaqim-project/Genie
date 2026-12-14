@@ -16,7 +16,7 @@ class MasterCostItemController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:finance.view|accounting.view|crm.view|setting.view|setting.manage', only: ['index']),
             new Middleware('permission:finance.view|accounting.view|crm.view|traffic.view|do.view|setting.view|setting.manage', only: ['lookup']),
-            new Middleware('permission:finance.manage|accounting.manage|setting.manage', except: ['index', 'lookup']),
+            new Middleware('permission:cost_item.manage|finance.manage|accounting.manage|setting.manage', except: ['index', 'lookup']),
         ];
     }
 

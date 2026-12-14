@@ -27,7 +27,8 @@ class FinanceOpsController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view|finance.manage', only: ['approvals', 'reports', 'exportReports']),
+            new Middleware('permission:finance.view|finance.manage', only: ['approvals', 'reports']),
+            new Middleware('permission:finance.export|finance.view|finance.manage', only: ['exportReports']),
             new Middleware('permission:finance.view|finance.manage|finance.pay|finance.ap_approve|do.view', only: ['downloadDoPaymentFile']),
             new Middleware('permission:finance.view|finance.manage|finance.pay|finance.ap_approve|traffic.view|do.view|document.view', only: ['downloadExpenseFile']),
             new Middleware('permission:finance.manage|finance.pay|traffic.process|do.process|document.create', only: ['storeExpense']),

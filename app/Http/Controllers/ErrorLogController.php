@@ -19,9 +19,8 @@ class ErrorLogController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:setting.view|setting.manage', only: ['index']),
-            new Middleware('permission:setting.manage', only: ['download']),
-            new Middleware('permission:setting.manage', only: ['clear']),
+            new Middleware('permission:setting.error_log.view|setting.error_log.manage|setting.view|setting.manage', only: ['index']),
+            new Middleware('permission:setting.error_log.manage|setting.manage', only: ['download', 'clear']),
         ];
     }
 
@@ -107,7 +106,7 @@ class ErrorLogController extends Controller implements HasMiddleware
         }
 
         $user = $request->user();
-        $canManageErrorLogs = $user !== null && ($user->isSuperAdmin() || $user->hasPermission('setting.manage'));
+        $canManageErrorLogs = $user !== null && ($user->isSuperAdmin() || $user->hasAnyPermission(['setting.error_log.manage', 'setting.manage']));
 
         return view('settings.error_logs', [
             'logs' => $filteredLogs,

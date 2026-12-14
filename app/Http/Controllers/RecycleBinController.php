@@ -48,7 +48,7 @@ class RecycleBinController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:setting.manage'),
+            new Middleware('permission:setting.recycle_bin.manage|setting.manage'),
         ];
     }
 

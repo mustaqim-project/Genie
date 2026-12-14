@@ -26,8 +26,10 @@ class SettingController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:setting.view|setting.manage', only: ['index']),
-            new Middleware('permission:setting.manage', except: ['index']),
+            new Middleware('permission:setting.view|setting.manage|setting.user.manage|setting.role.manage|setting.system.configure', only: ['index']),
+            new Middleware('permission:setting.user.manage|setting.manage', only: ['storeUser', 'updateUser', 'toggleUserStatus', 'resetUserPassword', 'destroyUser']),
+            new Middleware('permission:setting.role.manage|setting.manage', only: ['updateRolePermissions', 'updateUserRole']),
+            new Middleware('permission:setting.system.configure|setting.manage', except: ['index', 'storeUser', 'updateUser', 'toggleUserStatus', 'resetUserPassword', 'destroyUser', 'updateRolePermissions', 'updateUserRole']),
         ];
     }
 

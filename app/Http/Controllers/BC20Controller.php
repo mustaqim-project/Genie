@@ -25,7 +25,8 @@ class BC20Controller extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view', only: ['index', 'show', 'exportJson']),
+            new Middleware('permission:document.view', only: ['index', 'show']),
+            new Middleware('permission:document.export|document.view', only: ['exportJson']),
             new Middleware('permission:document.create', only: ['create', 'store', 'cloneDraft']),
             new Middleware('permission:document.create|document.edit|document.delete', only: ['destroy']),
             new Middleware('permission:document.create|document.edit|document.edit_after_ceisa', only: ['detectCarrier']),

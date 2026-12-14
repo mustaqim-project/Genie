@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Security;
 
+use App\Models\Asset;
 use App\Models\AttendanceLog;
 use App\Models\Client;
 use App\Models\Employee;
@@ -513,5 +514,145 @@ class CoocaComprehensiveAuthorizationAuditTest extends TestCase
             ->get(route('bc30.index'))
             ->assertStatus(200)
             ->assertDontSee('Buat Dokumen BC 3.0');
+    }
+
+    public function test_standalone_granular_permissions_enforce_sidebar_ui_and_controller_crud_boundaries(): void
+    {
+        $dummyUuid = '00000000-0000-0000-0000-000000000001';
+
+        $sampleAsset = Asset::create([
+            'code' => 'AST-RBAC-001',
+            'name' => 'Laptop Audit RBAC',
+            'category' => 'IT_EQUIPMENT',
+            'ownership_scope' => 'COMPANY',
+            'status' => 'AVAILABLE',
+            'condition' => 'GOOD',
+            'purchase_value' => 12000000,
+        ]);
+
+        // 1. Standalone Asset Viewer
+        $assetViewer = $this->makeCustomUser('asset.viewer@agungtrans.test', ['asset.view']);
+        $this->actingAs($assetViewer)
+            ->get(route('assets.index'))
+            ->assertStatus(200)
+            ->assertSee('Master Aset & Kategori')
+            ->assertDontSee('Vendor Pelayaran & Truk');
+
+        $this->actingAs($assetViewer)->post(route('assets.store'), ['name' => 'Denied'])->assertStatus(403);
+        $this->actingAs($assetViewer)->post(route('assets.categories.store'), ['code' => 'NEW_CAT', 'label' => 'Denied'])->assertStatus(403);
+        $this->actingAs($assetViewer)->delete(route('assets.destroy', $sampleAsset->id))->assertStatus(403);
+        $this->actingAs($assetViewer)->get(route('vendors.index'))->assertStatus(403);
+
+        // 2. Standalone Vendor Viewer
+        $vendorViewer = $this->makeCustomUser('vendor.viewer@agungtrans.test', ['vendor.view']);
+        $this->actingAs($vendorViewer)
+            ->get(route('vendors.index'))
+            ->assertStatus(200)
+            ->assertSee('Vendor Pelayaran & Truk')
+            ->assertDontSee('Master Aset & Kategori');
+
+        $this->actingAs($vendorViewer)->post(route('vendors.store'), ['name' => 'Denied Vendor'])->assertStatus(403);
+        $this->actingAs($vendorViewer)->delete(route('vendors.destroy', $dummyUuid))->assertStatus(403);
+        $this->actingAs($vendorViewer)->get(route('assets.index'))->assertStatus(403);
+
+        // 3. Standalone Tax Viewer
+        $taxViewer = $this->makeCustomUser('tax.viewer@agungtrans.test', ['tax.view']);
+        $this->actingAs($taxViewer)
+            ->get(route('finance.tax.index'))
+            ->assertStatus(200)
+            ->assertSee('Aturan Pajak & Kurs CEISA')
+            ->assertDontSee('Akuntansi & Jurnal')
+            ->assertDontSee('Tambah Aturan Pajak');
+
+        $this->actingAs($taxViewer)->post(route('finance.tax.rules.store'), ['name' => 'Denied Tax'])->assertStatus(403);
+        $this->actingAs($taxViewer)->post(route('finance.tax.exchange-rates.store'), ['currency_code' => 'USD'])->assertStatus(403);
+        $this->actingAs($taxViewer)->get(route('accounting.index'))->assertStatus(403);
+
+        // 4. Email Center Mailbox Isolation & Granular Email Manage Boundary
+        $emailNoScope = $this->makeCustomUser('email.noscope@agungtrans.test', ['email.view']);
+        $this->actingAs($emailNoScope)->get(route('email-center.index'))->assertStatus(403);
+        $this->actingAs($emailNoScope)->post(route('email-center.send'), ['subject' => 'Blocked'])->assertStatus(403);
+        $this->actingAs($emailNoScope)->post(route('email-center.messages.bulk-action'), ['action' => 'trash'])->assertStatus(403);
+        $this->actingAs($emailNoScope)->post(route('email-center.accounts.mark-all-read', 'finance'))->assertStatus(403);
+        $this->actingAs($emailNoScope)->get(route('email-center.accounts'))->assertStatus(403);
+
+        $emailDocScoped = $this->makeCustomUser('email.docscoped@agungtrans.test', ['email.view', 'document.view']);
+        $this->actingAs($emailDocScoped)
+            ->get(route('email-center.index', ['account' => 'document']))
+            ->assertStatus(200)
+            ->assertSee('Email Center')
+            ->assertDontSee('Akun Email Divisi (IMAP/SMTP)');
+        $this->actingAs($emailDocScoped)->get(route('email-center.index', ['account' => 'finance']))->assertStatus(403);
+        $this->actingAs($emailDocScoped)->get(route('email-center.accounts'))->assertStatus(403);
+
+        $emailAdmin = $this->makeCustomUser('email.admin@agungtrans.test', ['email.manage']);
+        $this->actingAs($emailAdmin)->get(route('email-center.accounts'))->assertStatus(200);
+
+        // 5. CRM Quotation Creator (can create quotation, cannot approve discount / convert / delete / create client)
+        $quotationCreator = $this->makeCustomUser('crm.quote.create@agungtrans.test', ['crm.view', 'crm.quotation.create']);
+        $this->actingAs($quotationCreator)
+            ->get(route('crm.quotations.index'))
+            ->assertStatus(200)
+            ->assertSee('Penawaran (Quotation & SO)')
+            ->assertSee('Buat Penawaran Baru');
+
+        $this->actingAs($quotationCreator)->delete(route('crm.quotations.destroy', $dummyUuid))->assertStatus(403);
+        $this->actingAs($quotationCreator)->post(route('crm.quotations.approve-discount', $dummyUuid))->assertStatus(403);
+        $this->actingAs($quotationCreator)->post(route('crm.quotations.convert-to-so', $dummyUuid))->assertStatus(403);
+        $this->actingAs($quotationCreator)->post(route('crm.clients.store'), ['name' => 'Denied Client'])->assertStatus(403);
+
+        // 6. Standalone HRM Employee Viewer
+        $sampleEmployee = Employee::create([
+            'nik' => 'EMP-RBAC-001',
+            'full_name' => 'Pegawai Audit RBAC',
+            'start_date' => '2025-01-01',
+            'base_salary' => 6000000,
+            'status' => 'ACTIVE',
+        ]);
+
+        $hrmViewer = $this->makeCustomUser('hrm.viewer@agungtrans.test', ['hrm.view']);
+        $this->actingAs($hrmViewer)
+            ->get(route('hrm.index'))
+            ->assertStatus(200)
+            ->assertSee('Karyawan, Absensi & Shift')
+            ->assertDontSee('Proses Payroll Bulanan')
+            ->assertDontSee('Tambah Pegawai')
+            ->assertDontSee('Buat Batch Payroll Baru');
+
+        $this->actingAs($hrmViewer)->post(route('hrm.employees.store'), ['full_name' => 'Denied Employee'])->assertStatus(403);
+        $this->actingAs($hrmViewer)->delete(route('hrm.employees.destroy', $sampleEmployee->id))->assertStatus(403);
+        $this->actingAs($hrmViewer)->get(route('hrm.payrolls.create'))->assertStatus(403);
+        $this->actingAs($hrmViewer)->post(route('hrm.shifts.store'), ['name' => 'Denied Shift'])->assertStatus(403);
+
+        // 7. Finance Invoice Creator (can list & create invoices, cannot publish / void / pay / access cash-bank or finance treasury)
+        $invoiceCreator = $this->makeCustomUser('fin.inv.create@agungtrans.test', ['finance.invoice.create']);
+        $this->actingAs($invoiceCreator)
+            ->get(route('finance.invoices.index'))
+            ->assertStatus(200)
+            ->assertSee('Piutang & Invoice Klien')
+            ->assertDontSee('Kas & Rekening Bank')
+            ->assertDontSee('Ringkasan Finance & Treasury Korporasi')
+            ->assertDontSee('Finance Overview');
+
+        $this->actingAs($invoiceCreator)->get(route('finance.invoices.create'))->assertStatus(200);
+        $this->actingAs($invoiceCreator)->post(route('finance.invoices.void', $dummyUuid))->assertStatus(403);
+        $this->actingAs($invoiceCreator)->post(route('finance.invoices.pay', $dummyUuid))->assertStatus(403);
+        $this->actingAs($invoiceCreator)->post(route('finance.invoices.publish', $dummyUuid))->assertStatus(403);
+        $this->actingAs($invoiceCreator)->get(route('finance.cash-bank.index'))->assertStatus(403);
+        $this->actingAs($invoiceCreator)->get(route('finance.index'))->assertStatus(403);
+
+        // 8. Standalone Setting Template Viewer
+        $templateViewer = $this->makeCustomUser('template.viewer@agungtrans.test', ['setting.template.view']);
+        $this->actingAs($templateViewer)
+            ->get(route('settings.templates.index'))
+            ->assertStatus(200)
+            ->assertSee('Template Surat & Dokumen')
+            ->assertDontSee('Master Peran & Akses (RBAC)')
+            ->assertDontSee('Tambah Template Baru');
+
+        $this->actingAs($templateViewer)->post(route('settings.templates.store'), ['name' => 'Denied Template'])->assertStatus(403);
+        $this->actingAs($templateViewer)->delete(route('settings.templates.destroy', $dummyUuid))->assertStatus(403);
+        $this->actingAs($templateViewer)->get(route('settings.roles.index'))->assertStatus(403);
+        $this->actingAs($templateViewer)->get(route('setting.index'))->assertStatus(403);
     }
 }

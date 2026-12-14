@@ -17,8 +17,8 @@ class WhatsAppController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:crm.view', only: ['index']),
-            new Middleware('permission:crm.manage', except: ['index', 'verifyWebhook', 'handleWebhook']),
+            new Middleware('permission:crm.view|crm.inbox.manage', only: ['index']),
+            new Middleware('permission:crm.inbox.manage|crm.manage', except: ['index', 'verifyWebhook', 'handleWebhook']),
         ];
     }
 

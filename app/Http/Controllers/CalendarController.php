@@ -18,7 +18,8 @@ class CalendarController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:dashboard.view|document.view|hrm.view|crm.view'),
+            new Middleware('permission:calendar.view|calendar.manage|dashboard.view|document.view|hrm.view|crm.view', only: ['index', 'exportIcs']),
+            new Middleware('permission:calendar.manage|dashboard.view|document.view|hrm.view|crm.view', except: ['index', 'exportIcs']),
         ];
     }
 
@@ -50,7 +51,7 @@ class CalendarController extends Controller implements HasMiddleware
                 ->get()
             : collect();
 
-        $canViewAssets = $user->isSuperAdmin() || $user->hasAnyPermission(['hrm.view', 'hrm.manage']);
+        $canViewAssets = $user->isSuperAdmin() || $user->hasAnyPermission(['asset.view', 'asset.create', 'asset.edit', 'hrm.view', 'hrm.manage']);
         $assetMaintenances = $canViewAssets
             ? Asset::whereBetween('maintenance_due_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])->get()
             : collect();

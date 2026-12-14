@@ -34,7 +34,7 @@ class AiAgentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:ai.view', only: ['index', 'matchPackingList', 'classifyHs', 'models']),
-            new Middleware('permission:setting.manage', only: ['updateSettings', 'testConnection']),
+            new Middleware('permission:setting.system.configure|setting.manage', only: ['updateSettings', 'testConnection']),
         ];
     }
 

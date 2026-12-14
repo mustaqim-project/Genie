@@ -10,7 +10,8 @@
     ];
     $ptiShipments = $availableShipments ?? collect();
     $ptiInvoices = $availableInvoices ?? collect();
-    $canManageTax = auth()->user()?->hasAnyPermission(['finance.manage', 'accounting.manage']) ?? false;
+    $canManageTax = auth()->user()?->hasAnyPermission(['tax.manage', 'finance.manage', 'accounting.manage']) ?? false;
+    $canExportTax = auth()->user()?->hasAnyPermission(['tax.export', 'tax.view', 'finance.view', 'accounting.view']) ?? false;
 @endphp
 
 <div class="space-y-5" x-data="{
@@ -93,11 +94,13 @@
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
+                @if($canExportTax)
                 <a href="{{ route('finance.tax.export-coretax-xml', ['source' => 'project_faktur', 'year' => $year ?? now()->year, 'month' => $month ?? now()->month]) }}"
                    class="btn-apple-tinted !h-9 !px-3.5 !text-xs shrink-0 whitespace-nowrap">
                     <i data-lucide="file-code-2" class="w-4 h-4 shrink-0"></i>
                     <span>Export XML Coretax</span>
                 </a>
+                @endif
                 @if($canManageTax)
                     <button type="button" @click="showCreateTaxModal = true"
                             class="btn-apple-filled !h-9 !px-4 !text-xs shrink-0 whitespace-nowrap cursor-pointer">

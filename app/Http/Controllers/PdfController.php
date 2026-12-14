@@ -19,9 +19,9 @@ class PdfController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:document.view', only: ['pib', 'peb']),
-            new Middleware('permission:document.view|finance.view|finance.pay', only: ['billingMpn']),
-            new Middleware('permission:finance.view|finance.invoice|accounting.view', only: ['invoice']),
+            new Middleware('permission:document.export|document.view', only: ['pib', 'peb']),
+            new Middleware('permission:document.export|document.view|finance.view|finance.pay', only: ['billingMpn']),
+            new Middleware('permission:finance.export|finance.view|finance.invoice|accounting.view', only: ['invoice']),
             new Middleware('permission:crm.view', only: ['quotation']),
             new Middleware('permission:do.view|do.manage|document.view', only: ['doRequest', 'suratTugasDo', 'suratTugasSpjm']),
             new Middleware('permission:traffic.view|traffic.process|traffic.manage|document.view', only: ['suratJalan']),
@@ -32,7 +32,10 @@ class PdfController extends Controller implements HasMiddleware
      */
     public function pib(string $id, Request $request)
     {
-        Gate::authorize('document.view');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.export', 'document.view'])),
+            403
+        );
 
         $relations = ['client', 'ceisaDocument', 'items.customsDocuments', 'itemCustomsDocuments', 'documents'];
         $shipment = Shipment::with($relations)->find($id);
@@ -62,7 +65,10 @@ class PdfController extends Controller implements HasMiddleware
      */
     public function peb(string $id, Request $request)
     {
-        Gate::authorize('document.view');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.export', 'document.view'])),
+            403
+        );
 
         $relations = ['client', 'ceisaDocument', 'items.customsDocuments', 'itemCustomsDocuments', 'documents'];
         $shipment = Shipment::with($relations)->find($id);
@@ -93,7 +99,7 @@ class PdfController extends Controller implements HasMiddleware
      */
     public function invoice(string $id, Request $request)
     {
-        if (!Gate::any(['finance.view', 'finance.invoice', 'accounting.view'])) {
+        if (!Gate::any(['finance.view', 'finance.invoice', 'finance.invoice.create', 'finance.invoice.edit', 'accounting.view'])) {
             abort(403);
         }
 

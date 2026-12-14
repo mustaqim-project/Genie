@@ -31,21 +31,21 @@ class ClientPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermission('crm.manage') || $user->hasPermission('document.create');
+        return $user->hasAnyPermission(['crm.client.create', 'crm.manage', 'document.create']);
     }
 
     public function update(User $user, Client $client): bool
     {
-        return $user->hasPermission('crm.manage');
+        return $user->hasAnyPermission(['crm.client.edit', 'crm.manage']);
     }
 
     public function downloadLegal(User $user, Client $client): bool
     {
-        return $user->hasPermission('crm.view') || $user->hasPermission('crm.manage');
+        return $user->hasAnyPermission(['crm.view', 'crm.manage', 'crm.client.create', 'crm.client.edit']);
     }
 
     public function delete(User $user, Client $client): bool
     {
-        return $user->hasRole('R-OWN') || $user->hasPermission('crm.manage');
+        return $user->hasRole('R-OWN') || $user->hasAnyPermission(['crm.client.delete', 'crm.manage']);
     }
 }

@@ -16,7 +16,7 @@
         :breadcrumbs="[$vendorCrumb, ['label' => 'Vendor Master']]"
     >
         <x-slot name="actions">
-            @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
+            @canany(['vendor.create', 'do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
             <button type="button" @click="openAdd('TRUCKING')"
                     class="btn-apple-gray !h-9 !px-3.5 !text-xs !text-amber-700 dark:!text-amber-300 cursor-pointer">
                 <i data-lucide="truck" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
@@ -28,6 +28,7 @@
                 <span>+ Vendor Pelayaran</span>
             </button>
             @endcanany
+            @canany(['vendor.export', 'vendor.view', 'do.view', 'setting.view', 'crm.view', 'traffic.view'])
             <x-action-menu label="Lainnya" size="md" :width="200">
                 <a href="{{ route('vendors.export', ['vendor_type' => $vendorType, 'search' => $search]) }}"
                    class="action-menu-item">
@@ -35,6 +36,7 @@
                     <span>Export CSV</span>
                 </a>
             </x-action-menu>
+            @endcanany
         </x-slot>
     </x-module-header>
 
@@ -178,7 +180,7 @@
                                     </a>
 
                                     <x-action-menu :width="205" :title="'Opsi ' . $vendor->name">
-                                        @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
+                                        @canany(['vendor.edit', 'do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
                                         <button type="button" @click="openEdit('{{ $vendor->id }}'); open = false" class="action-menu-item">
                                             <i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true"></i>
                                             <span>Edit Vendor</span>
@@ -191,7 +193,7 @@
                                                 <span>Kirim Email</span>
                                             </a>
                                         @endif
-                                        @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
+                                        @canany(['vendor.edit', 'do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
                                         <form action="{{ route('vendors.toggle-status', $vendor->id) }}" method="POST">
                                             @csrf
                                             @method('PATCH')
@@ -200,7 +202,9 @@
                                                 <span>{{ $vendor->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</span>
                                             </button>
                                         </form>
+                                        @endcanany
 
+                                        @canany(['vendor.delete', 'do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
                                         <div class="action-menu-divider"></div>
 
                                         <form action="{{ route('vendors.destroy', $vendor->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus vendor {{ addslashes($vendor->name) }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">

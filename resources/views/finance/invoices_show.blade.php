@@ -133,7 +133,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                     </a>
                     @endcan
                 @elseif($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
-                    @canany(['finance.manage', 'finance.invoice'])
+                    @canany(['finance.invoice.edit', 'finance.manage', 'finance.invoice'])
                     <button type="button" @click="showSendMailModal = true; open = false" class="action-menu-item">
                         <i data-lucide="send" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
                         <span>Kirim Email Tagihan</span>
@@ -144,7 +144,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                     <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                     <span>Pratinjau Email Tagihan</span>
                 </a>
-                @canany(['finance.manage', 'finance.invoice'])
+                @canany(['finance.invoice.edit', 'finance.manage', 'finance.invoice'])
                 @if($invoice->isEditableBeforePayment())
                     <button type="button" @click="showAddItemModal = true; open = false" class="action-menu-item">
                         <i data-lucide="plus" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
@@ -196,7 +196,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                 </button>
                 @endcan
             @else
-                @canany(['finance.manage', 'finance.invoice'])
+                @canany(['finance.invoice.edit', 'finance.manage', 'finance.invoice'])
                 <button type="button" @click="showSendMailModal = true"
                         class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
                     <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
@@ -571,14 +571,14 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <span>Faktur Pajak &amp; Coretax</span>
                     </h3>
                     <div class="flex items-center gap-2">
-                        @if(auth()->user()?->hasAnyPermission(['finance.view', 'accounting.view']) && !in_array($invoice->status, [\App\Models\ClientInvoice::STATUS_DRAFT, \App\Models\ClientInvoice::STATUS_VOID], true) && (float) $invoice->ppn_jasa_idr > 0)
+                        @if(auth()->user()?->hasAnyPermission(['tax.view', 'tax.export', 'finance.view', 'accounting.view']) && !in_array($invoice->status, [\App\Models\ClientInvoice::STATUS_DRAFT, \App\Models\ClientInvoice::STATUS_VOID], true) && (float) $invoice->ppn_jasa_idr > 0)
                             <a href="{{ route('finance.tax.export-coretax-xml', ['invoice_id' => $invoice->id]) }}"
                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 text-[#0284c7] dark:text-[#38bdf8] border border-sky-200 dark:border-sky-800/50 text-[11px] font-semibold">
                                 <i data-lucide="file-code-2" class="w-3 h-3 shrink-0"></i>
                                 <span>XML Coretax</span>
                             </a>
                         @endif
-                        @canany(['finance.view', 'accounting.view'])
+                        @canany(['tax.view', 'tax.manage', 'tax.export', 'finance.view', 'accounting.view'])
                         <a href="{{ route('finance.tax.index', ['tab' => 'pelaporan_project']) }}" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline">Buka Pajak</a>
                         @endcanany
                     </div>
@@ -603,7 +603,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                     @endforelse
                 </div>
 
-                @if(auth()->user()?->hasAnyPermission(['finance.manage', 'accounting.manage']))
+                @if(auth()->user()?->hasAnyPermission(['tax.manage', 'finance.manage', 'accounting.manage']))
                     <form action="{{ route('finance.tax.project-faktur.store') }}" method="POST" enctype="multipart/form-data" class="pt-3 border-t border-black/[0.06] dark:border-white/10 space-y-2.5">
                         @csrf
                         <input type="hidden" name="shipment_id" value="{{ $invoice->shipment_id }}">

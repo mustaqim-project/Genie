@@ -15,8 +15,11 @@ class AssetManagementController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:hrm.view', only: ['index', 'export']),
-            new Middleware('permission:hrm.manage', except: ['index', 'export']),
+            new Middleware('permission:asset.view|asset.create|asset.edit|hrm.view', only: ['index']),
+            new Middleware('permission:asset.export|asset.view|hrm.view', only: ['export']),
+            new Middleware('permission:asset.create|hrm.manage', only: ['store', 'storeCategory']),
+            new Middleware('permission:asset.edit|hrm.manage', only: ['update', 'assign', 'returnAsset']),
+            new Middleware('permission:asset.delete|hrm.manage', only: ['destroy', 'destroyCategory']),
         ];
     }
 

@@ -22,7 +22,7 @@ class AccountingGovernanceController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:accounting.view', only: ['index']),
-            new Middleware('permission:accounting.manage|finance.manage', except: ['index']),
+            new Middleware('permission:accounting.governance.manage|accounting.manage|finance.manage', except: ['index']),
         ];
     }
 

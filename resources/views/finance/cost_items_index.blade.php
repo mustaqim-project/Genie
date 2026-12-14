@@ -27,7 +27,7 @@
                 <span>Chart of Accounts (COA)</span>
             </a>
             @endcan
-            @canany(['finance.manage', 'accounting.manage'])
+            @canany(['cost_item.manage', 'finance.manage', 'accounting.manage', 'setting.manage'])
             <button type="button" @click="showAddModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus" class="w-4 h-4"></i>
                 <span>Tambah Komponen Biaya</span>
@@ -125,7 +125,7 @@
                             <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold {{ $it->is_active ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-400' }}">{{ $it->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
-                            @canany(['finance.manage', 'accounting.manage'])
+                            @canany(['cost_item.manage', 'finance.manage', 'accounting.manage', 'setting.manage'])
                             <x-action-menu :width="190" :title="'Opsi ' . $it->code">
                                 <button type="button"
                                         @click="editItem = {{ \Illuminate\Support\Js::from([

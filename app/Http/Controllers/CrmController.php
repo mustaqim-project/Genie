@@ -29,10 +29,12 @@ class CrmController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:crm.view|document.view|document.create|document.edit', only: ['showClient', 'downloadClientLegal']),
-            new Middleware('permission:crm.view', only: ['index', 'exportClients']),
-            new Middleware('permission:crm.manage|document.create|document.edit', only: ['storeClient', 'uploadClientLegal']),
-            new Middleware('permission:crm.manage', except: ['index', 'exportClients', 'showClient', 'storeClient', 'uploadClientLegal', 'downloadClientLegal']),
+            new Middleware('permission:crm.view|crm.client.create|crm.client.edit|document.view|document.create|document.edit', only: ['showClient', 'downloadClientLegal']),
+            new Middleware('permission:crm.view|crm.client.create|crm.client.edit', only: ['index']),
+            new Middleware('permission:crm.client.export|crm.view', only: ['exportClients']),
+            new Middleware('permission:crm.client.create|crm.manage|document.create|document.edit', only: ['storeClient', 'uploadClientLegal', 'storeContact', 'storeWarehouse']),
+            new Middleware('permission:crm.client.edit|crm.manage', only: ['updateClient', 'toggleClientStatus', 'updateContact', 'updateWarehouse']),
+            new Middleware('permission:crm.client.delete|crm.manage', only: ['destroyClient', 'destroyContact', 'destroyWarehouse']),
         ];
     }
 

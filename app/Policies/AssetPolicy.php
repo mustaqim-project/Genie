@@ -21,7 +21,7 @@ class AssetPolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->hasPermission('hrm.view') || $user->hasPermission('hrm.manage');
+        return $user->hasAnyPermission(['asset.view', 'asset.create', 'asset.edit', 'asset.export', 'hrm.view', 'hrm.manage']);
     }
 
     public function view(User $user, Asset $asset): bool
@@ -31,26 +31,26 @@ class AssetPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermission('hrm.manage');
+        return $user->hasAnyPermission(['asset.create', 'hrm.manage']);
     }
 
     public function update(User $user, Asset $asset): bool
     {
-        return $user->hasPermission('hrm.manage');
+        return $user->hasAnyPermission(['asset.edit', 'hrm.manage']);
     }
 
     public function assign(User $user, Asset $asset): bool
     {
-        return $user->hasPermission('hrm.manage');
+        return $user->hasAnyPermission(['asset.edit', 'hrm.manage']);
     }
 
     public function returnAsset(User $user, Asset $asset): bool
     {
-        return $user->hasPermission('hrm.manage');
+        return $user->hasAnyPermission(['asset.edit', 'hrm.manage']);
     }
 
     public function delete(User $user, Asset $asset): bool
     {
-        return $user->hasPermission('hrm.manage');
+        return $user->hasAnyPermission(['asset.delete', 'hrm.manage']);
     }
 }

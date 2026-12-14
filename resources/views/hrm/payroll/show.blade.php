@@ -26,23 +26,25 @@
                 <span>Export Excel</span>
             </a>
 
-            @can('hrm.manage')
             @if($payrollRun->status === 'DRAFT')
+                @canany(['hrm.payroll.approve', 'hrm.manage'])
                 <form method="POST" action="{{ route('hrm.payroll.approve', $payrollRun->id) }}" onsubmit="return confirmSweetAlert(event, 'Setujui batch payroll ini?', { isDanger: false, confirmText: 'Ya, Setujui', icon: 'question' });">
                     @csrf
                     <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
                         Setujui Batch
                     </button>
                 </form>
+                @endcanany
             @elseif($payrollRun->status === 'APPROVED')
+                @canany(['hrm.payroll.disburse', 'hrm.manage'])
                 <form method="POST" action="{{ route('hrm.payroll.disburse', $payrollRun->id) }}" onsubmit="return confirmSweetAlert(event, 'Cairkan dan selesaikan pemotongan kasbon?', { isDanger: false, confirmText: 'Ya, Cairkan', icon: 'question' });">
                     @csrf
                     <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
                         Cairkan Payroll
                     </button>
                 </form>
+                @endcanany
             @endif
-            @endcan
 
             <x-action-menu label="Lainnya" size="md" :width="200">
                 <a href="{{ route('hrm.payrolls.export-bank', $payrollRun->id) }}" class="action-menu-item">

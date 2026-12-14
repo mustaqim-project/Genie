@@ -32,7 +32,7 @@
                     <span>Buka Portal</span>
                 </a>
             @endif
-            @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
+            @canany(['vendor.edit', 'do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
             <button type="button" @click="showEditModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="edit-3" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Edit Vendor</span>
@@ -123,7 +123,7 @@
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white">Daftar Tarif Layanan Vendor</h2>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Referensi tarif kontrak untuk Quotation, Penebusan DO, dan Surat Jalan Trucking</p>
             </div>
-            @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
+            @canany(['vendor.create', 'do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
             <button type="button" @click="showAddRateModal = true" class="btn-apple-filled !h-9 !px-3.5 !text-xs cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                 <span>Tambah Tarif</span>
@@ -158,7 +158,9 @@
                             <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold {{ $rate->is_active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300' }}">{{ $rate->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
+                            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['vendor.edit', 'vendor.delete', 'do.manage', 'setting.manage', 'crm.manage', 'traffic.process']))
                             <x-action-menu label="Aksi Tarif {{ $rate->rate_code }}" size="sm">
+                                @canany(['vendor.edit', 'do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
                                 <button type="button"
                                         @click="editRate = {{ \Illuminate\Support\Js::from([
                                             'id' => $rate->id,
@@ -186,6 +188,8 @@
                                         <span>{{ $rate->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</span>
                                     </button>
                                 </form>
+                                @endcanany
+                                @canany(['vendor.delete', 'do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
                                 <div class="action-menu-divider"></div>
                                 <form action="{{ route('vendors.rates.destroy', $rate->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus tarif {{ $rate->rate_code }}?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                     @csrf
@@ -195,7 +199,9 @@
                                         <span>Hapus Tarif</span>
                                     </button>
                                 </form>
+                                @endcanany
                             </x-action-menu>
+                            @endif
                         </td>
                     </tr>
                     @empty

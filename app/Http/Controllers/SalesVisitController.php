@@ -19,8 +19,8 @@ class SalesVisitController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:crm.view', only: ['index', 'show', 'showPhoto']),
-            new Middleware('permission:crm.manage', except: ['index', 'show', 'showPhoto']),
+            new Middleware('permission:crm.view|crm.visit.manage', only: ['index', 'show', 'showPhoto']),
+            new Middleware('permission:crm.visit.manage|crm.manage|crm.deal', except: ['index', 'show', 'showPhoto']),
         ];
     }
     /**
@@ -28,7 +28,10 @@ class SalesVisitController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        Gate::authorize('crm.view');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.view', 'crm.visit.manage'])),
+            403
+        );
 
         $user = auth()->user();
         $isSalesManager = $user->isSuperAdmin() || $user->hasRole(['R-OWN', 'R-MGR']) || $user->hasPermission('crm.manage');
@@ -69,7 +72,10 @@ class SalesVisitController extends Controller implements HasMiddleware
      */
     public function checkIn(Request $request)
     {
-        Gate::authorize('crm.deal');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.visit.manage', 'crm.manage', 'crm.deal'])),
+            403
+        );
 
         $validated = $request->validate([
             'client_id' => 'required|uuid|exists:clients,id',
@@ -154,7 +160,10 @@ class SalesVisitController extends Controller implements HasMiddleware
      */
     public function checkOut(Request $request, string $id)
     {
-        Gate::authorize('crm.deal');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.visit.manage', 'crm.manage', 'crm.deal'])),
+            403
+        );
 
         $validated = $request->validate([
             'result_status' => 'required|in:INTERESTED,DEAL_CLOSE,FOLLOW_UP_REQUIRED,REJECTED,NEEDS_QUOTATION',

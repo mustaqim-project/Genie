@@ -20,8 +20,10 @@ class DivisionReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:dashboard.financial|finance.view|accounting.view', except: ['workflowKpi', 'exportWorkflowKpi']),
-            new Middleware('permission:dashboard.financial|finance.view|accounting.view|document.view|do.view', only: ['workflowKpi', 'exportWorkflowKpi']),
+            new Middleware('permission:report.view|dashboard.financial|finance.view|accounting.view', only: ['index']),
+            new Middleware('permission:report.export|report.view|dashboard.financial|finance.view|accounting.view', only: ['export']),
+            new Middleware('permission:report.view|dashboard.financial|finance.view|accounting.view|document.view|do.view', only: ['workflowKpi']),
+            new Middleware('permission:report.export|report.view|dashboard.financial|finance.view|accounting.view|document.view|do.view', only: ['exportWorkflowKpi']),
         ];
     }
     /**

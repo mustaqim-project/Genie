@@ -31,17 +31,17 @@ class JournalEntryPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermission('accounting.manage');
+        return $user->hasAnyPermission(['accounting.journal.manage', 'accounting.manage']);
     }
 
     public function update(User $user, JournalEntry $entry): bool
     {
-        return $user->hasPermission('accounting.manage');
+        return $user->hasAnyPermission(['accounting.journal.manage', 'accounting.manage']);
     }
 
     public function reverse(User $user, JournalEntry $entry): bool
     {
-        return $user->hasPermission('accounting.manage');
+        return $user->hasAnyPermission(['accounting.journal.manage', 'accounting.manage']);
     }
 
     public function delete(User $user, JournalEntry $entry): bool

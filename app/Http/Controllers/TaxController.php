@@ -27,8 +27,9 @@ class TaxController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view|accounting.view', only: ['index', 'show', 'exportEfaktur', 'exportCoretaxXml', 'downloadCoretaxEfaktur']),
-            new Middleware('permission:finance.manage|accounting.manage', except: ['index', 'show', 'exportEfaktur', 'exportCoretaxXml', 'downloadCoretaxEfaktur']),
+            new Middleware('permission:tax.view|tax.manage|tax.export|finance.view|accounting.view', only: ['index', 'show']),
+            new Middleware('permission:tax.export|tax.view|finance.view|accounting.view', only: ['exportEfaktur', 'exportCoretaxXml', 'downloadCoretaxEfaktur']),
+            new Middleware('permission:tax.manage|finance.manage|accounting.manage', except: ['index', 'show', 'exportEfaktur', 'exportCoretaxXml', 'downloadCoretaxEfaktur']),
         ];
     }
 
@@ -115,7 +116,7 @@ class TaxController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        if (!Gate::any(['finance.view', 'accounting.view'])) {
+        if (!Gate::any(['tax.view', 'tax.manage', 'tax.export', 'finance.view', 'accounting.view'])) {
             abort(403);
         }
 
@@ -223,7 +224,7 @@ class TaxController extends Controller implements HasMiddleware
      */
     public function exportEfaktur(Request $request)
     {
-        if (!Gate::any(['finance.view', 'accounting.view'])) {
+        if (!Gate::any(['tax.export', 'tax.view', 'finance.view', 'accounting.view'])) {
             abort(403);
         }
 
@@ -291,7 +292,7 @@ class TaxController extends Controller implements HasMiddleware
      */
     public function exportCoretaxXml(Request $request, CoretaxXmlExportService $exporter)
     {
-        if (!Gate::any(['finance.view', 'accounting.view'])) {
+        if (!Gate::any(['tax.export', 'tax.view', 'finance.view', 'accounting.view'])) {
             abort(403);
         }
 
@@ -389,7 +390,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function storeRule(Request $request)
     {
-        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
+        Gate::any(['tax.manage', 'finance.manage', 'accounting.manage']) ?: abort(403);
 
         $validated = $request->validate([
             'tax_type' => 'required|string|max:40',
@@ -423,7 +424,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function updateRule(Request $request, string $id)
     {
-        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
+        Gate::any(['tax.manage', 'finance.manage', 'accounting.manage']) ?: abort(403);
 
         $rule = TaxRule::findOrFail($id);
         $validated = $request->validate([
@@ -460,7 +461,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function toggleRule(string $id)
     {
-        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
+        Gate::any(['tax.manage', 'finance.manage', 'accounting.manage']) ?: abort(403);
 
         $rule = TaxRule::findOrFail($id);
         $rule->update(['is_active' => !$rule->is_active]);
@@ -474,7 +475,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function destroyRule(string $id)
     {
-        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
+        Gate::any(['tax.manage', 'finance.manage', 'accounting.manage']) ?: abort(403);
 
         $rule = TaxRule::findOrFail($id);
         $rule->delete();
@@ -489,7 +490,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function storeExchangeRate(Request $request)
     {
-        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
+        Gate::any(['tax.manage', 'finance.manage', 'accounting.manage']) ?: abort(403);
 
         $validated = $request->validate([
             'kode_valuta' => 'required|string|max:10',
@@ -518,7 +519,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function updateExchangeRate(Request $request, string $id)
     {
-        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
+        Gate::any(['tax.manage', 'finance.manage', 'accounting.manage']) ?: abort(403);
 
         $rate = CeisaExchangeRate::findOrFail($id);
         $validated = $request->validate([
@@ -546,7 +547,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function destroyExchangeRate(string $id)
     {
-        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
+        Gate::any(['tax.manage', 'finance.manage', 'accounting.manage']) ?: abort(403);
 
         $rate = CeisaExchangeRate::findOrFail($id);
         $rate->delete();
@@ -564,7 +565,7 @@ class TaxController extends Controller implements HasMiddleware
      */
     public function storeProjectTaxInvoice(Request $request, CoretaxEfakturParserService $parser)
     {
-        if (!Gate::any(['finance.manage', 'accounting.manage'])) {
+        if (!Gate::any(['tax.manage', 'finance.manage', 'accounting.manage'])) {
             abort(403);
         }
 
@@ -687,7 +688,7 @@ class TaxController extends Controller implements HasMiddleware
      */
     public function updateProjectTaxInvoice(string $id, Request $request, CoretaxEfakturParserService $parser)
     {
-        if (!Gate::any(['finance.manage', 'accounting.manage'])) {
+        if (!Gate::any(['tax.manage', 'finance.manage', 'accounting.manage'])) {
             abort(403);
         }
 
@@ -760,7 +761,7 @@ class TaxController extends Controller implements HasMiddleware
      */
     public function uploadCoretaxEfaktur(string $id, Request $request, CoretaxEfakturParserService $parser)
     {
-        if (!Gate::any(['finance.manage', 'accounting.manage'])) {
+        if (!Gate::any(['tax.manage', 'finance.manage', 'accounting.manage'])) {
             abort(403);
         }
 
@@ -836,7 +837,7 @@ class TaxController extends Controller implements HasMiddleware
      */
     public function markProjectTaxReported(string $id, Request $request)
     {
-        if (!Gate::any(['finance.manage', 'accounting.manage'])) {
+        if (!Gate::any(['tax.manage', 'finance.manage', 'accounting.manage'])) {
             abort(403);
         }
 
@@ -869,7 +870,7 @@ class TaxController extends Controller implements HasMiddleware
      */
     public function downloadCoretaxEfaktur(string $id)
     {
-        if (!Gate::any(['finance.view', 'accounting.view'])) {
+        if (!Gate::any(['tax.export', 'tax.view', 'finance.view', 'accounting.view'])) {
             abort(403);
         }
 
@@ -889,7 +890,7 @@ class TaxController extends Controller implements HasMiddleware
      */
     public function destroyProjectTaxInvoice(string $id)
     {
-        if (!Gate::any(['finance.manage', 'accounting.manage'])) {
+        if (!Gate::any(['tax.manage', 'finance.manage', 'accounting.manage'])) {
             abort(403);
         }
 

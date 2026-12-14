@@ -33,6 +33,7 @@
                     @endfor
                 </select>
             </form>
+            @canany(['tax.export', 'tax.view', 'finance.view', 'accounting.view'])
             <a href="{{ route('finance.tax.export', ['year' => $year, 'month' => $month]) }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
                 <span>Export CSV</span>
@@ -41,6 +42,7 @@
                 <i data-lucide="file-code-2" class="w-4 h-4 shrink-0"></i>
                 <span>Export XML Coretax</span>
             </button>
+            @endcanany
         </x-slot>
     </x-module-header>
 
@@ -171,11 +173,13 @@
             </div>
             <div class="flex items-center gap-3">
                 <span class="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 tabular-nums">Total PPN: Rp {{ number_format($totalPpnKeluaran, 0, ',', '.') }}</span>
+                @canany(['tax.export', 'tax.view', 'finance.view', 'accounting.view'])
                 <a href="{{ route('finance.tax.export-coretax-xml', ['year' => $year, 'month' => $month, 'source' => 'invoices']) }}"
                    class="btn-apple-tinted !min-h-[30px] !px-3 !text-[11px] shrink-0">
                     <i data-lucide="file-code-2" class="w-3.5 h-3.5 shrink-0"></i>
                     <span>Unduh XML Coretax</span>
                 </a>
+                @endcanany
             </div>
         </div>
         <div class="table-responsive">
@@ -323,7 +327,7 @@
 
     <!-- TAB 3: Master Tarif Pajak (tax_rules CRUD) -->
     <div x-show="activeTab === 'tax_rules'" x-cloak class="space-y-4">
-        @canany(['finance.manage', 'accounting.manage'])
+        @canany(['tax.manage', 'finance.manage', 'accounting.manage'])
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 text-xs">
             <h3 class="font-bold text-slate-900 dark:text-white mb-3">Tambah Aturan Tarif Pajak Baru</h3>
             <form action="{{ route('finance.tax.rules.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
@@ -370,7 +374,7 @@
                                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $tr->is_active ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-400' }}">{{ $tr->is_active ? 'AKTIF' : 'NONAKTIF' }}</span>
                             </td>
                             <td class="py-3 px-4 text-right whitespace-nowrap">
-                                @canany(['finance.manage', 'accounting.manage'])
+                                @canany(['tax.manage', 'finance.manage', 'accounting.manage'])
                                 <x-action-menu :width="185" :title="'Opsi ' . $tr->tax_type">
                                     <button type="button" @click="editTaxRule = {{ \Illuminate\Support\Js::from(['id'=>$tr->id,'tax_type'=>$tr->tax_type,'rate_pct'=>(float)$tr->rate_pct,'tax_base_description'=>$tr->tax_base_description,'effective_from'=>$tr->effective_from?->format('Y-m-d'),'effective_until'=>$tr->effective_until?->format('Y-m-d') ?? '','regulatory_reference'=>$tr->regulatory_reference]) }}; open = false" class="action-menu-item">
                                         <i data-lucide="edit-3" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
@@ -406,7 +410,7 @@
 
     <!-- TAB 4: Kurs Pajak KMK (ceisa_exchange_rates CRUD) -->
     <div x-show="activeTab === 'exchange_rates'" x-cloak class="space-y-4">
-        @canany(['finance.manage', 'accounting.manage'])
+        @canany(['tax.manage', 'finance.manage', 'accounting.manage'])
         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 text-xs">
             <h3 class="font-bold text-slate-900 dark:text-white mb-3">Input / Koreksi Kurs Pajak KMK Manual</h3>
             <form action="{{ route('finance.tax.exchange-rates.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
@@ -441,7 +445,7 @@
                             <td class="py-3 px-4 font-mono text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">{{ $er->tanggal_mulai?->format('d/m/Y') }} s/d {{ $er->tanggal_selesai?->format('d/m/Y') }}</td>
                             <td class="py-3 px-4 text-[11px] text-slate-600 dark:text-slate-300">{{ $er->nomor_kmk ?: '-' }} ({{ $er->sumber ?? 'CEISA' }})</td>
                             <td class="py-3 px-4 text-right whitespace-nowrap">
-                                @canany(['finance.manage', 'accounting.manage'])
+                                @canany(['tax.manage', 'finance.manage', 'accounting.manage'])
                                 <x-action-menu :width="180" :title="'Opsi Kurs ' . $er->kode_valuta">
                                     <button type="button" @click="editExRate = {{ \Illuminate\Support\Js::from(['id'=>$er->id,'kode_valuta'=>$er->kode_valuta,'nilai_kurs'=>(float)$er->nilai_kurs,'tanggal_mulai'=>$er->tanggal_mulai?->format('Y-m-d'),'tanggal_selesai'=>$er->tanggal_selesai?->format('Y-m-d'),'nomor_kmk'=>$er->nomor_kmk ?? '']) }}; open = false" class="action-menu-item">
                                         <i data-lucide="edit-3" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>

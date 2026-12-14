@@ -18,7 +18,7 @@
                 <i data-lucide="check-square" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Papan To-Do</span>
             </a>
-            @canany(['project.manage', 'document.create', 'hrm.manage', 'crm.manage', 'setting.manage'])
+            @canany(['project.create', 'project.manage', 'document.create', 'hrm.manage', 'crm.manage', 'setting.manage'])
             <button type="button" @click="showCreateModal = true" class="btn-apple-filled w-full sm:w-auto">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Buat Proyek</span>
@@ -95,7 +95,7 @@
                         <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $selectedProject->code }} &bull; PIC: {{ $selectedProject->manager?->name ?? '-' }}</div>
                         <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ $selectedProject->name }}</h2>
                     </div>
-                    @canany(['project.manage', 'document.create', 'hrm.manage', 'crm.manage', 'setting.manage'])
+                    @canany(['project.edit', 'project.manage', 'document.create', 'hrm.manage', 'crm.manage', 'setting.manage'])
                     <form method="POST" action="{{ route('projects.status', $selectedProject->id) }}" class="flex items-center gap-2">
                         @csrf
                         <select name="status" aria-label="Status Proyek {{ $selectedProject->name }}" onchange="this.form.submit()" class="h-10 sm:h-9 px-3 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-semibold">
@@ -114,7 +114,7 @@
                 @endif
 
                 <!-- Tambah Tugas ke Proyek -->
-                @canany(['project.manage', 'document.create', 'hrm.manage', 'crm.manage', 'setting.manage'])
+                @canany(['project.create', 'project.manage', 'document.create', 'hrm.manage', 'crm.manage', 'setting.manage'])
                 <form method="POST" action="{{ route('projects.tasks.store', $selectedProject->id) }}" class="flex flex-wrap items-center gap-2 pt-2">
                     @csrf
                     <input type="text" name="title" required aria-label="Judul tugas baru" placeholder="Tambah tugas baru ke proyek ini..." class="flex-1 min-w-[200px] h-10 sm:h-9 px-3 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white">

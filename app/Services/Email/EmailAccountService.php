@@ -145,7 +145,7 @@ class EmailAccountService
 
     public function canAccessAccount(User $user, EmailAccount $account): bool
     {
-        return $user->hasPermission($account->required_permission);
+        return $user->hasAnyPermission([$account->required_permission, 'email.manage']);
     }
 
     public function authorizeAccount(User $user, EmailAccount $account): void

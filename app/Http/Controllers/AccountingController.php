@@ -18,8 +18,11 @@ class AccountingController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:accounting.view', only: ['index', 'exportLedger', 'exportTrialBalance', 'exportCashFlow', 'coaIndex']),
-            new Middleware('permission:accounting.manage', except: ['index', 'exportLedger', 'exportTrialBalance', 'exportCashFlow', 'coaIndex']),
+            new Middleware('permission:accounting.view', only: ['index', 'coaIndex']),
+            new Middleware('permission:accounting.export|accounting.view', only: ['exportLedger', 'exportTrialBalance', 'exportCashFlow']),
+            new Middleware('permission:accounting.journal.manage|accounting.manage', only: ['storeManualEntry', 'reverseEntry', 'syncHistorical']),
+            new Middleware('permission:accounting.period.manage|accounting.manage', only: ['closePeriod', 'reopenPeriod']),
+            new Middleware('permission:accounting.coa.manage|accounting.manage', only: ['storeCoa', 'updateCoa', 'toggleCoa', 'destroyCoa']),
         ];
     }
 

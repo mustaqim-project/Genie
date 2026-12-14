@@ -16,12 +16,12 @@
         ]"
     >
         <x-slot name="actions">
-            @can('setting.manage')
+            @canany(['setting.user.manage', 'setting.manage'])
                 <button type="button" @click="showAddUserModal = true" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
                     <i data-lucide="user-plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                     <span>Tambah Pengguna</span>
                 </button>
-            @endcan
+            @endcanany
             <x-action-menu label="Lainnya" size="md" :width="235">
                 <a href="{{ route('settings.roles.index') }}" class="action-menu-item">
                     <i data-lucide="shield" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
@@ -140,7 +140,7 @@
                                     {{ $u->phone ?? '-' }}
                                 </td>
                                 <td class="py-3.5 px-4">
-                                    @can('setting.manage')
+                                    @canany(['setting.role.manage', 'setting.manage'])
                                         <form action="{{ route('setting.user-role', $u->id) }}" method="POST" class="flex items-center space-x-1.5">
                                             @csrf
                                             <select name="role_id" aria-label="Pilih peran untuk {{ $u->name }}" onchange="this.form.submit()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] font-semibold font-mono text-slate-700 dark:text-slate-200 focus:ring-1 focus:ring-[#0284c7]">
@@ -157,7 +157,7 @@
                                                 <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-white/10 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-200">[{{ $ur->code }}] {{ $ur->name }}</span>
                                             @endforeach
                                         </div>
-                                    @endcan
+                                    @endcanany
                                 </td>
                                 <td class="py-3.5 px-4 text-center">
                                     @if($u->is_active)
@@ -173,7 +173,7 @@
                                 <td class="py-3.5 px-4 text-right">
                                     @php
                                         $canQuickLogin = app()->environment(['local', 'testing']) && \Illuminate\Support\Facades\Route::has('quick-login') && $u->roles->isNotEmpty() && $u->is_active;
-                                        $canManageUsers = auth()->user()?->hasPermission('setting.manage');
+                                        $canManageUsers = auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['setting.user.manage', 'setting.manage']);
                                     @endphp
                                     @if($canQuickLogin || ($canManageUsers && $u->id !== auth()->id()))
                                         <x-action-menu size="sm" :width="195" title="Opsi Pengguna">
@@ -307,13 +307,13 @@
                             @endforeach
                         </div>
 
-                        @can('setting.manage')
+                        @canany(['setting.role.manage', 'setting.manage'])
                             <div class="mt-6 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] flex justify-end">
                                 <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-5 text-xs cursor-pointer">
                                     Simpan Perubahan Matriks Izin [<span x-text="currentRole.code"></span>]
                                 </button>
                             </div>
-                        @endcan
+                        @endcanany
                     </form>
                 </div>
             </div>
@@ -329,7 +329,7 @@
                     <h2 class="text-base font-bold text-slate-900 dark:text-white">Tarik &amp; Sinkronkan Data dari CEISA 4.0 ke Sistem Genie</h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tarik status terbaru, respon DJBC (SPPB/NPE/Billing), dan data PIB/PEB berdasarkan Nomor Aju ke database Genie, atau sinkronkan seluruh dokumen aktif sekaligus.</p>
                 </div>
-                @can('setting.manage')
+                @canany(['setting.system.configure', 'ceisa.config', 'setting.manage'])
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <form action="{{ route('config.sync-all-active') }}" method="POST">
                             @csrf
@@ -346,10 +346,10 @@
                             </button>
                         </form>
                     </div>
-                @endcan
+                @endcanany
             </div>
 
-            @can('setting.manage')
+            @canany(['setting.system.configure', 'ceisa.config', 'setting.manage'])
                 <form action="{{ route('config.sync-document') }}" method="POST" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                 @csrf
                 <div class="md:col-span-6">
@@ -369,7 +369,7 @@
                     </button>
                 </div>
             </form>
-            @endcan
+            @endcanany
         </div>
 
         <!-- Gateway Configuration Form (Saved to Database, Independent from .env) -->
@@ -382,7 +382,7 @@
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Seluruh pengaturan tersimpan aman di basis data (<code class="font-mono text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-white/10 px-1 py-0.5 rounded">system_settings</code>) tanpa bergantung pada file <code class="font-mono text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-white/10 px-1 py-0.5 rounded">.env</code>. Anda dapat mengganti ke Live Production kapan saja.</p>
                 </div>
-                @can('setting.manage')
+                @canany(['setting.system.configure', 'ceisa.config', 'setting.manage'])
                     <div class="flex items-center space-x-2 shrink-0">
                         <form action="{{ route('config.test-auth') }}" method="POST">
                             @csrf
@@ -392,7 +392,7 @@
                             </button>
                         </form>
                     </div>
-                @endcan
+                @endcanany
             </div>
 
             <form action="{{ route('setting.ceisa.update') }}" method="POST" class="space-y-6">
@@ -614,14 +614,14 @@
                 </div>
 
                 <!-- Submit Button -->
-                @can('setting.manage')
+                @canany(['setting.system.configure', 'ceisa.config', 'setting.manage'])
                     <div class="flex items-center justify-end space-x-3 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
                         <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-6 text-xs flex items-center space-x-2 cursor-pointer">
                             <i data-lucide="check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                             <span>Simpan Seluruh Pengaturan ke Database</span>
                         </button>
                     </div>
-                @endcan
+                @endcanany
             </form>
         </div>
 
@@ -845,12 +845,12 @@
 
                 <div class="pt-5 mt-5 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p class="text-xs text-slate-500 dark:text-slate-400">Template pesan resmi yang dikirimkan mengacu pada template yang disetujui Meta di menu WhatsApp WABA.</p>
-                    @can('setting.manage')
+                    @canany(['setting.system.configure', 'setting.manage'])
                         <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-5 text-xs flex items-center space-x-2 cursor-pointer shrink-0">
                             <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
                             <span>Simpan Konfigurasi WhatsApp WABA</span>
                         </button>
-                    @endcan
+                    @endcanany
                 </div>
             </div>
         </form>
@@ -868,12 +868,12 @@
                     <span>Buka Komposer &amp; Feed</span>
                     <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
                 </a>
-                @can('setting.manage')
+                @canany(['setting.system.configure', 'setting.manage'])
                     <button type="button" @click="showAddSocialModal = true" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] text-xs flex items-center space-x-1.5 cursor-pointer">
                         <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
                         <span>Hubungkan Saluran Baru</span>
                     </button>
-                @endcan
+                @endcanany
             </div>
         </div>
 
@@ -924,7 +924,7 @@
                         </div>
                     </div>
 
-                    @can('setting.manage')
+                    @canany(['setting.system.configure', 'setting.manage'])
                     <div class="pt-4 mt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
                         @if($isLinked)
                             <form action="{{ route('setting.social.disconnect', $acc->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin memutuskan integrasi akun ini?');">
@@ -939,7 +939,7 @@
                             </button>
                         @endif
                     </div>
-                    @endcan
+                    @endcanany
                 </div>
             @empty
                 <div class="col-span-4 bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-8 text-center">
@@ -1033,18 +1033,18 @@
                     </div>
                 </div>
 
-                @can('setting.manage')
+                @canany(['setting.system.configure', 'setting.manage'])
                     <div class="pt-4 flex items-center justify-end border-t border-black/[0.06] dark:border-white/[0.08]">
                         <button type="submit" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-5 text-xs cursor-pointer">
                             Simpan Kebijakan Sesi ke Database
                         </button>
                     </div>
-                @endcan
+                @endcanany
             </form>
         </div>
 
         <!-- Emergency Force Reset Sessions -->
-        @can('setting.manage')
+        @canany(['setting.system.configure', 'setting.manage'])
         <div class="bg-rose-50/70 dark:bg-rose-950/25 rounded-2xl p-5 sm:p-6 border border-rose-200/80 dark:border-rose-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
                 <h4 class="text-sm font-bold text-rose-900 dark:text-rose-200 flex items-center gap-2">
@@ -1063,7 +1063,7 @@
                 </button>
             </form>
         </div>
-        @endcan
+        @endcanany
     </div>
 
     <!-- MODAL TAMBAH PENGGUNA BARU -->
@@ -1244,11 +1244,11 @@
                                             <label for="{{ $paramFieldId }}" class="font-mono text-xs font-bold text-slate-800 dark:text-white cursor-pointer">{{ $item->key }}</label>
                                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ $item->description ?? 'Tidak ada deskripsi' }}</p>
                                         </div>
-                                        @can('setting.manage')
+                                        @canany(['setting.system.configure', 'setting.manage'])
                                             <button type="submit" class="btn-apple-filled !min-h-[38px] !px-3.5 !text-xs self-start sm:self-auto shrink-0">
                                                 Simpan Perubahan
                                             </button>
-                                        @endcan
+                                        @endcanany
                                     </div>
 
                                     <div>
@@ -1578,13 +1578,13 @@
                                                 <label for="div_test_recipient_{{ $loop->index }}" class="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">Tes Kirim Ke:</label>
                                                 <input id="div_test_recipient_{{ $loop->index }}" type="email" x-model="testRecipient" placeholder="Email tujuan uji coba" class="flex-1 max-w-xs px-2 py-1 rounded border border-slate-200 dark:border-white/15 font-mono text-[11px] bg-white dark:bg-[#2C2C2E] dark:text-white focus:outline-none">
                                             </div>
-                                            @can('setting.manage')
+                                            @canany(['setting.system.configure', 'setting.manage'])
                                                 <button type="button" @click="testConn()" :disabled="isTesting" aria-label="Tes koneksi SMTP" class="btn-apple-filled !h-7 !px-3 !text-[11px] shrink-0">
                                                     <span x-show="isTesting" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                                                     <i data-lucide="send" class="w-3 h-3" x-show="!isTesting" aria-hidden="true"></i>
                                                     <span x-text="isTesting ? 'Menguji...' : 'Tes Koneksi SMTP'"></span>
                                                 </button>
-                                            @endcan
+                                            @endcanany
                                         </div>
                                         <div x-show="testMsg" x-transition class="p-2.5 rounded-lg text-[11px] leading-relaxed" :class="testSuccess ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40' : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40'">
                                             <p class="font-bold" x-text="testSuccess ? '✓ Koneksi SMTP Sukses' : '✗ Gagal Terhubung ke SMTP'"></p>
@@ -1669,14 +1669,14 @@
             </div>
 
             <!-- Tombol Simpan -->
-            @can('setting.manage')
+            @canany(['setting.system.configure', 'setting.manage'])
                 <div class="flex items-center justify-end gap-3 pt-2">
                     <button type="submit" class="btn-apple-filled !min-h-[44px] flex items-center gap-2">
                         <i data-lucide="save" class="w-4 h-4"></i>
                         <span>Simpan Konfigurasi Operasional</span>
                     </button>
                 </div>
-            @endcan
+            @endcanany
         </form>
 
         <!-- Eksekusi Snapshot Manual Backup 10 Tahun (Emergency / On-Demand Action) -->
@@ -1691,7 +1691,7 @@
                 </p>
             </div>
 
-            @can('setting.manage')
+            @canany(['setting.system.configure', 'setting.manage'])
                 <form action="{{ route('setting.backup-now') }}" method="POST" data-confirm="Mulai proses backup database dan pengindeksan dokumen 10 tahun sekarang?">
                     @csrf
                     <button type="submit" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs transition-colors active:scale-95 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
@@ -1699,7 +1699,7 @@
                         <span>Backup Database Sekarang</span>
                     </button>
                 </form>
-            @endcan
+            @endcanany
         </div>
     </div>
 
@@ -1919,13 +1919,13 @@
                 </div>
             </div>
 
-            @can('setting.manage')
+            @canany(['setting.system.configure', 'setting.manage'])
                 <div class="flex justify-end pt-2">
                     <button type="submit" class="btn-apple-filled !min-h-[44px]">
                         Simpan Pengaturan Seluruh Fitur
                     </button>
                 </div>
-            @endcan
+            @endcanany
         </form>
     </div>
 </div>

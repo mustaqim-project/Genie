@@ -18,9 +18,9 @@ class EmailPreviewController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:crm.view', only: ['previewQuotation']),
-            new Middleware('permission:crm.manage', only: ['sendQuotation']),
-            new Middleware('permission:finance.view|finance.invoice', only: ['previewInvoice']),
-            new Middleware('permission:finance.manage|finance.invoice', only: ['sendInvoice']),
+            new Middleware('permission:crm.quotation.edit|crm.manage', only: ['sendQuotation']),
+            new Middleware('permission:finance.view|finance.invoice|finance.invoice.create|finance.invoice.edit', only: ['previewInvoice']),
+            new Middleware('permission:finance.invoice.edit|finance.manage|finance.invoice', only: ['sendInvoice']),
             new Middleware('permission:document.view', only: ['previewDocument']),
             new Middleware('permission:document.create|document.edit|document.approve', only: ['sendDocumentDraft']),
             new Middleware('permission:traffic.view|traffic.process|traffic.manage|document.view', only: ['previewTraffic']),

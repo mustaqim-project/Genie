@@ -17,9 +17,9 @@ class SalesTrackingController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:crm.view', only: ['index', 'liveData', 'routeData', 'exportReport']),
-            new Middleware('permission:crm.deal', only: ['pingLocation']),
-            new Middleware('permission:crm.manage', only: ['storeTarget']),
+            new Middleware('permission:crm.view|crm.visit.manage', only: ['index', 'liveData', 'routeData', 'exportReport']),
+            new Middleware('permission:crm.visit.manage|crm.deal', only: ['pingLocation']),
+            new Middleware('permission:crm.visit.manage|crm.manage', only: ['storeTarget']),
         ];
     }
 
@@ -28,7 +28,10 @@ class SalesTrackingController extends Controller implements HasMiddleware
      */
     public function index(Request $request, FieldTrackingService $trackingService)
     {
-        Gate::authorize('crm.view');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.view', 'crm.visit.manage'])),
+            403
+        );
 
         $tab = $request->get('tab', 'live');
         $date = $request->get('date', now()->toDateString());
@@ -83,7 +86,10 @@ class SalesTrackingController extends Controller implements HasMiddleware
      */
     public function pingLocation(Request $request)
     {
-        Gate::authorize('crm.deal');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.visit.manage', 'crm.deal'])),
+            403
+        );
 
         $validated = $request->validate([
             'latitude' => 'required|numeric|between:-90,90',
@@ -172,7 +178,10 @@ class SalesTrackingController extends Controller implements HasMiddleware
      */
     public function storeTarget(Request $request)
     {
-        Gate::authorize('crm.manage');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['crm.visit.manage', 'crm.manage'])),
+            403
+        );
 
         $validated = $request->validate([
             'sales_user_id' => 'required|uuid|exists:users,id',

@@ -21,7 +21,10 @@ class ClientInvoicePolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->hasPermission('finance.view') || $user->hasPermission('accounting.view') || $user->hasPermission('finance.manage');
+        return $user->hasAnyPermission([
+            'finance.view', 'accounting.view', 'finance.manage',
+            'finance.invoice', 'finance.invoice.create', 'finance.invoice.edit',
+        ]);
     }
 
     public function view(User $user, ClientInvoice $invoice): bool
@@ -31,12 +34,12 @@ class ClientInvoicePolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermission('finance.invoice') || $user->hasPermission('finance.manage');
+        return $user->hasAnyPermission(['finance.invoice.create', 'finance.invoice', 'finance.manage']);
     }
 
     public function update(User $user, ClientInvoice $invoice): bool
     {
-        return $user->hasPermission('finance.invoice') || $user->hasPermission('finance.manage');
+        return $user->hasAnyPermission(['finance.invoice.edit', 'finance.invoice', 'finance.manage']);
     }
 
     public function delete(User $user, ClientInvoice $invoice): bool

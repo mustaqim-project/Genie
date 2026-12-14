@@ -18,8 +18,8 @@ class CashBankController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:finance.view|accounting.view', only: ['index', 'show']),
-            new Middleware('permission:finance.manage|accounting.manage', except: ['index', 'show']),
+            new Middleware('permission:finance.view|accounting.view|finance.cash_bank.manage', only: ['index', 'show']),
+            new Middleware('permission:finance.cash_bank.manage|finance.manage|accounting.manage', except: ['index', 'show']),
         ];
     }
     /**
@@ -28,7 +28,7 @@ class CashBankController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        Gate::authorize('finance.view');
+        Gate::authorize('viewAny', CashBankAccount::class);
 
         $accounts = CashBankAccount::with('coaAccount:id,code,name')
             ->withSum('transactions as transactions_sum', 'amount')
@@ -97,7 +97,7 @@ class CashBankController extends Controller implements HasMiddleware
      */
     public function storeAccount(Request $request)
     {
-        Gate::authorize('finance.manage');
+        Gate::authorize('create', CashBankAccount::class);
 
         $request->validate([
             'name' => 'required|string|max:100',
@@ -143,7 +143,7 @@ class CashBankController extends Controller implements HasMiddleware
      */
     public function storeTransaction(Request $request)
     {
-        Gate::authorize('finance.manage');
+        Gate::authorize('create', CashBankAccount::class);
 
         $request->validate([
             'account_id' => 'required|exists:cash_bank_accounts,id',
@@ -200,7 +200,7 @@ class CashBankController extends Controller implements HasMiddleware
      */
     public function transfer(Request $request)
     {
-        Gate::authorize('finance.manage');
+        Gate::authorize('create', CashBankAccount::class);
 
         $request->validate([
             'from_account_id' => 'required|exists:cash_bank_accounts,id|different:to_account_id',
@@ -289,7 +289,7 @@ class CashBankController extends Controller implements HasMiddleware
      */
     public function reconcile(string $id)
     {
-        Gate::authorize('finance.manage');
+        Gate::authorize('create', CashBankAccount::class);
 
         $trx = CashBankTransaction::findOrFail($id);
         $trx->update([
@@ -305,7 +305,7 @@ class CashBankController extends Controller implements HasMiddleware
      */
     public function updateAccount(Request $request, string $id)
     {
-        Gate::authorize('finance.manage');
+        Gate::authorize('create', CashBankAccount::class);
 
         $account = CashBankAccount::findOrFail($id);
         $validated = $request->validate([
@@ -339,7 +339,7 @@ class CashBankController extends Controller implements HasMiddleware
      */
     public function toggleAccount(string $id)
     {
-        Gate::authorize('finance.manage');
+        Gate::authorize('create', CashBankAccount::class);
 
         $account = CashBankAccount::findOrFail($id);
         $account->update(['is_active' => !$account->is_active]);

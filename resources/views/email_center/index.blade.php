@@ -5,7 +5,11 @@
 
 @section('content')
 @php
-    $canManageAccounts = !auth()->check() || auth()->user()->hasPermission('setting.manage');
+    $ecUser = auth()->user();
+    $canManageAccounts = !$ecUser || $ecUser->isSuperAdmin() || $ecUser->hasAnyPermission(['email.manage', 'setting.manage']);
+    $canSendEmail = !$ecUser || $ecUser->isSuperAdmin() || $ecUser->hasAnyPermission([
+        'email.send', 'email.manage', 'finance.view', 'document.view', 'traffic.view', 'hrm.view', 'do.view', 'crm.view', 'setting.manage',
+    ]);
     $folders = [
         'inbox' => ['label' => 'Inbox', 'icon' => 'inbox'],
         'unread' => ['label' => 'Belum Dibaca', 'icon' => 'mail'],
@@ -34,10 +38,12 @@
         ]"
     >
         <x-slot name="actions">
-            <button type="button" @click="openCompose()" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
-                <i data-lucide="pen-square" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-                <span>Tulis Email</span>
-            </button>
+            @if($canSendEmail)
+                <button type="button" @click="openCompose()" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
+                    <i data-lucide="pen-square" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <span>Tulis Email</span>
+                </button>
+            @endif
             <button type="button"
                     @click="syncImapNow()"
                     :disabled="syncingImap"
@@ -212,7 +218,7 @@
                             </a>
                         @endforeach
                     </div>
-                    @if(($folderCounts['unread'] ?? 0) > 0)
+                    @if($canSendEmail && ($folderCounts['unread'] ?? 0) > 0)
                         <form action="{{ route('email-center.accounts.mark-all-read', $activeAccount->code) }}" method="POST" class="inline">
                             @csrf
                             <button type="submit" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-[#0284c7] hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors cursor-pointer" title="Tandai semua email masuk di akun ini sudah dibaca">
@@ -223,7 +229,7 @@
                 </div>
 
                 <!-- Bulk Action Bar -->
-                @if($messages->isNotEmpty())
+                @if($canSendEmail && $messages->isNotEmpty())
                     <form id="emailBulkActionForm" action="{{ route('email-center.messages.bulk-action') }}" method="POST"
                           class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-black/[0.05] dark:border-white/[0.06] text-[11px]">
                         @csrf
@@ -342,6 +348,7 @@
                     </div>
 
                     <!-- Message Action Toolbar (2 Quick Icons + Contextual Action Menu) -->
+                    @if($canSendEmail)
                     <div class="flex items-center gap-1.5 shrink-0">
                         <form action="{{ route('email-center.messages.action', $selectedMessage->id) }}" method="POST" class="inline">
                             @csrf
@@ -397,10 +404,11 @@
                             </form>
                         </x-action-menu>
                     </div>
+                    @endif
                 </div>
 
                 <!-- Draft Editor Mode with WYSIWYG Rich Editor -->
-                @if($selectedMessage->status === 'DRAFT')
+                @if($selectedMessage->status === 'DRAFT' && $canSendEmail)
                     @php
                         $draftToStr = collect($selectedMessage->to_addresses ?? [])->map(fn ($x) => is_array($x) ? ($x['email'] ?? '') : $x)->filter()->implode(', ');
                         $draftCcStr = collect($selectedMessage->cc_addresses ?? [])->map(fn ($x) => is_array($x) ? ($x['email'] ?? '') : $x)->filter()->implode(', ');
@@ -603,7 +611,7 @@
                 </div>
 
                 <!-- Gmail-Style Quick Action Strip & Inline WYSIWYG Reply / Reply-All / Forward Composer -->
-                @if($selectedMessage->status !== 'DRAFT')
+                @if($selectedMessage->status !== 'DRAFT' && $canSendEmail)
                     <form action="{{ route('email-center.messages.reply', $selectedMessage->id) }}"
                           method="POST"
                           enctype="multipart/form-data"
@@ -709,15 +717,18 @@
                     <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                         Setiap akun email divisi ({{ $accounts->pluck('code')->map(fn($c) => strtoupper($c))->implode(', ') }}) terisolasi dengan thread, template, dan lampiran masing-masing.
                     </p>
+                    @if($canSendEmail)
                     <button type="button" @click="openCompose()" class="btn-apple-filled !mt-2 !text-xs cursor-pointer">
                         <i data-lucide="pen-square" class="w-3.5 h-3.5"></i> Tulis Email Baru
                     </button>
+                    @endif
                 </div>
             @endif
         </div>
     </div>
 
     <!-- Compose Email Modal (Max-Large Centered Gmail/Webmail Rich-Text Composer + Live Preview) -->
+    @if($canSendEmail)
     <div x-show="showComposeModal" x-cloak @keydown.escape.window="showComposeModal = false" class="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="compose-modal-title">
         <div class="fixed inset-0 bg-black/60" @click="showComposeModal = false"></div>
         <div class="relative z-10 w-full app-modal-dialog-xl max-h-[92vh] rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 sm:p-8 overflow-y-auto flex flex-col gap-5 pb-24 sm:pb-8 shadow-2xl border border-black/[0.08] dark:border-white/[0.12]">
@@ -989,6 +1000,7 @@
             </form>
         </div>
     </div>
+    @endif
 </div>
 
 <script>

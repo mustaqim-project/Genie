@@ -13,8 +13,8 @@ class DocumentTemplateController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:setting.view', only: ['index', 'preview']),
-            new Middleware('permission:setting.manage', except: ['index', 'preview']),
+            new Middleware('permission:setting.template.view|setting.template.manage|setting.view', only: ['index', 'preview']),
+            new Middleware('permission:setting.template.manage|setting.manage', except: ['index', 'preview']),
         ];
     }
     /**

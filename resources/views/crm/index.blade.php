@@ -40,12 +40,14 @@
                     <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
                     <span>Kotak Masuk Terpadu</span>
                 </a>
+                @canany(['crm.client.export', 'crm.view'])
                 <div class="action-menu-divider" role="separator"></div>
                 <a href="{{ route('crm.clients.export', ['search' => request('search'), 'client_status' => request('client_status'), 'client_type' => request('client_type')]) }}"
                    role="menuitem" class="action-menu-item">
                     <i data-lucide="download" class="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true"></i>
                     <span>Export CSV Klien</span>
                 </a>
+                @endcanany
             </x-action-menu>
         </x-slot>
     </x-module-header>

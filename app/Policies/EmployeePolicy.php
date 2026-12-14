@@ -31,16 +31,16 @@ class EmployeePolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermission('hrm.manage');
+        return $user->hasAnyPermission(['hrm.employee.create', 'hrm.manage']);
     }
 
     public function update(User $user, Employee $employee): bool
     {
-        return $user->hasPermission('hrm.manage');
+        return $user->hasAnyPermission(['hrm.employee.edit', 'hrm.manage']);
     }
 
     public function delete(User $user, Employee $employee): bool
     {
-        return $user->hasPermission('hrm.manage');
+        return $user->hasAnyPermission(['hrm.employee.delete', 'hrm.manage']);
     }
 }

@@ -33,25 +33,25 @@
         ]"
     >
         <x-slot name="actions">
-            @can('crm.manage')
+            @canany(['crm.inbox.manage', 'crm.manage'])
             <button type="button" @click="openBroadcastModal = true"
                 class="btn-apple-filled !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
                 <i data-lucide="megaphone" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Kirim Siaran</span>
             </button>
-            @endcan
+            @endcanany
 
             <x-action-menu label="Lainnya" size="md" :width="210" title="Opsi WhatsApp Business">
                 <a href="{{ route('inbox.index', ['channel' => 'whatsapp']) }}" role="menuitem" class="action-menu-item">
                     <i data-lucide="message-square" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
                     <span>Buka Live Chat</span>
                 </a>
-                @can('crm.manage')
+                @canany(['crm.inbox.manage', 'crm.manage'])
                 <button type="button" role="menuitem" @click="openTestModal = true" class="action-menu-item">
                     <i data-lucide="smartphone" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true"></i>
                     <span>Uji Kirim WA</span>
                 </button>
-                @endcan
+                @endcanany
                 @canany(['setting.view', 'setting.manage'])
                 <a href="{{ route('setting.index', ['tab' => 'waba']) }}" role="menuitem" class="action-menu-item">
                     <i data-lucide="settings" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true"></i>
@@ -185,13 +185,13 @@
                 <h2 class="font-semibold text-slate-900 dark:text-white text-[15px]">Template Pesan WhatsApp Resmi (Meta Approved)</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Template notifikasi pabean dengan parameter dinamis (Nomor Aju PIB/PEB, SPPB, NPE, Kode Billing MPN).</p>
             </div>
-            @can('crm.manage')
+            @canany(['crm.inbox.manage', 'crm.manage'])
             <button type="button" @click="openTemplateModal = true"
                 class="btn-apple-filled !bg-purple-600 hover:!bg-purple-700 cursor-pointer shrink-0">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Daftarkan Template Baru</span>
             </button>
-            @endcan
+            @endcanany
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -232,7 +232,7 @@
 
                     <div class="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
                         <span>Bahasa: {{ strtoupper($tmpl->language) }}</span>
-                        @can('crm.manage')
+                        @canany(['crm.inbox.manage', 'crm.manage'])
                         <x-action-menu :width="175" title="Opsi Template">
                             <button type="button" role="menuitem" @click="editWaTpl = {{ \Illuminate\Support\Js::from(['id'=>$tmpl->id,'name'=>$tmpl->name,'category'=>$tmpl->category ?: 'UTILITY','header_text'=>$tmpl->header_text ?? '','body'=>$tmpl->body,'footer_text'=>$tmpl->footer_text ?? '']) }}" class="action-menu-item">
                                 <i data-lucide="edit-3" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
@@ -246,7 +246,7 @@
                                 </button>
                             </form>
                         </x-action-menu>
-                        @endcan
+                        @endcanany
                     </div>
                 </div>
             @empty

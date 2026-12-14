@@ -21,9 +21,7 @@ class CashBankAccountPolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->hasPermission('finance.view')
-            || $user->hasPermission('accounting.view')
-            || $user->hasPermission('finance.manage');
+        return $user->hasAnyPermission(['finance.view', 'accounting.view', 'finance.manage', 'finance.cash_bank.manage']);
     }
 
     public function view(User $user, CashBankAccount $account): bool
@@ -33,22 +31,22 @@ class CashBankAccountPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermission('finance.manage') || $user->hasPermission('accounting.manage');
+        return $user->hasAnyPermission(['finance.cash_bank.manage', 'finance.manage', 'accounting.manage']);
     }
 
     public function update(User $user, CashBankAccount $account): bool
     {
-        return $user->hasPermission('finance.manage') || $user->hasPermission('accounting.manage');
+        return $user->hasAnyPermission(['finance.cash_bank.manage', 'finance.manage', 'accounting.manage']);
     }
 
     public function mutate(User $user, CashBankAccount $account): bool
     {
-        return $user->hasPermission('finance.manage') || $user->hasPermission('accounting.manage');
+        return $user->hasAnyPermission(['finance.cash_bank.manage', 'finance.manage', 'accounting.manage']);
     }
 
     public function reconcile(User $user, CashBankAccount $account): bool
     {
-        return $user->hasPermission('finance.manage') || $user->hasPermission('accounting.manage');
+        return $user->hasAnyPermission(['finance.cash_bank.manage', 'finance.manage', 'accounting.manage']);
     }
 
     public function delete(User $user, CashBankAccount $account): bool

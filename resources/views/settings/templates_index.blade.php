@@ -44,7 +44,7 @@
         ]"
     >
         <x-slot name="actions">
-            @can('setting.manage')
+            @canany(['setting.template.manage', 'setting.manage'])
             <a href="{{ route('setting.index', ['tab' => 'mom_config']) }}" class="btn-apple-gray min-h-[44px] sm:min-h-[38px]">
                 <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Konfigurasi Pengirim Email</span>
@@ -53,7 +53,7 @@
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Tambah Template Baru</span>
             </button>
-            @endcan
+            @endcanany
         </x-slot>
     </x-module-header>
 
@@ -252,7 +252,7 @@
                                         <span>Preview</span>
                                     </button>
 
-                                    @can('setting.manage')
+                                    @canany(['setting.template.manage', 'setting.manage'])
                                     <button type="button"
                                             @click="openEdit({{ json_encode($tpl) }})"
                                             class="btn-apple-gray !py-1 !px-2.5 text-sky-600 dark:text-sky-400"
@@ -293,7 +293,7 @@
                                             </form>
                                         @endif
                                     </x-action-menu>
-                                    @endcan
+                                    @endcanany
                                 </div>
                             </td>
                         </tr>

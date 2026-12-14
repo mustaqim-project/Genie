@@ -21,7 +21,7 @@ class ClientDepositPolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->hasPermission('finance.view') || $user->hasPermission('finance.manage');
+        return $user->hasAnyPermission(['finance.view', 'finance.manage', 'finance.deposit.manage']);
     }
 
     public function view(User $user, ClientDeposit $deposit): bool
@@ -31,21 +31,17 @@ class ClientDepositPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermission('finance.manage')
-            || $user->hasPermission('finance.pay')
-            || $user->hasPermission('finance.invoice');
+        return $user->hasAnyPermission(['finance.deposit.manage', 'finance.manage', 'finance.pay', 'finance.invoice']);
     }
 
     public function confirm(User $user, ClientDeposit $deposit): bool
     {
-        return $user->hasPermission('finance.manage') || $user->hasPermission('finance.pay');
+        return $user->hasAnyPermission(['finance.deposit.manage', 'finance.manage', 'finance.pay']);
     }
 
     public function deduct(User $user, ClientDeposit $deposit): bool
     {
-        return $user->hasPermission('finance.manage')
-            || $user->hasPermission('finance.pay')
-            || $user->hasPermission('finance.invoice');
+        return $user->hasAnyPermission(['finance.deposit.manage', 'finance.manage', 'finance.pay', 'finance.invoice']);
     }
 
     public function delete(User $user, ClientDeposit $deposit): bool

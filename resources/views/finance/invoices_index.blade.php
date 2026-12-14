@@ -16,20 +16,28 @@
         ]"
     >
         <x-slot name="actions">
+            @canany(['finance.view', 'finance.manage', 'finance.deposit.manage'])
             <x-action-menu label="Lainnya" size="md" :width="215">
+                @canany(['finance.view', 'finance.manage'])
                 <a href="{{ route('finance.index') }}" class="action-menu-item">
                     <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                     <span>Finance Overview</span>
                 </a>
+                @endcanany
+                @canany(['finance.view', 'finance.deposit.manage', 'finance.manage'])
                 <a href="{{ route('finance.deposits.index') }}" class="action-menu-item">
                     <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
                     <span>Customer Deposits</span>
                 </a>
+                @endcanany
+                @canany(['finance.view', 'email.view', 'email.send'])
                 <a href="{{ route('email-center.index', ['account' => 'finance', 'compose' => 1, 'linked_module' => 'finance']) }}" class="action-menu-item">
                     <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
                     <span>Email Center Finance</span>
                 </a>
+                @endcanany
             </x-action-menu>
+            @endcanany
             @can('create', \App\Models\ClientInvoice::class)
             <a href="{{ route('finance.invoices.create') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
@@ -255,7 +263,7 @@
                                             </form>
                                             @endcan
                                         @else
-                                            @canany(['finance.manage', 'finance.invoice'])
+                                            @canany(['finance.invoice.edit', 'finance.manage', 'finance.invoice'])
                                             <button type="button"
                                                     @click="showSendMailModal = true; mailTarget = { id: '{{ $inv->id }}', no: '{{ $inv->invoice_number ?? $inv->invoice_no }}', client: '{{ addslashes($inv->client?->name ?? '') }}', email: '{{ addslashes($inv->client?->email ?? '') }}', total: 'Rp {{ number_format($inv->total_tagihan ?? $inv->total_amount ?? 0, 0, ',', '.') }}', previewUrl: '{{ route('emails.preview.invoice', $inv->id) }}', sendUrl: '{{ route('finance.invoices.send-email', $inv->id) }}' }; open = false"
                                                     class="action-menu-item text-emerald-700 dark:text-emerald-400">
@@ -275,7 +283,7 @@
                                             <span>Cetak PDF Invoice</span>
                                         </a>
                                         @if(!$inv->isDraft() && $inv->status !== 'PAID' && $inv->status !== 'VOID' && $inv->client && $inv->client->saldo_deposit_aktif > 0)
-                                            @canany(['finance.manage', 'finance.invoice'])
+                                            @canany(['finance.invoice.edit', 'finance.manage', 'finance.invoice'])
                                             <div class="action-menu-divider"></div>
                                             <a href="{{ route('finance.deposits.index', ['client_id' => $inv->client_id]) }}"
                                                class="action-menu-item text-emerald-700 dark:text-emerald-400"

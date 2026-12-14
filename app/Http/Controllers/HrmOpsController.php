@@ -18,8 +18,8 @@ class HrmOpsController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:hrm.view', only: ['index']),
-            new Middleware('permission:hrm.manage', except: ['index']),
+            new Middleware('permission:hrm.view|hrm.ops.manage', only: ['index']),
+            new Middleware('permission:hrm.ops.manage|hrm.manage', except: ['index']),
         ];
     }
 
