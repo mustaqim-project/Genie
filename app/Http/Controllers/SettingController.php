@@ -124,6 +124,61 @@ class SettingController extends Controller implements HasMiddleware
             'radar_opensky_password' => '',
         ];
 
+        $parameterEntries = [];
+        $dbSettingRecords = \App\Models\SystemSetting::orderBy('group')->orderBy('key')->get()->keyBy('key');
+        $catalogKeys = \App\Support\SystemParameterCatalog::keys();
+
+        foreach (\App\Support\SystemParameterCatalog::all() as $catalogItem) {
+            $paramKey = (string) $catalogItem['key'];
+            $dbRecord = $dbSettingRecords->get($paramKey);
+            $rawVal = $dbRecord
+                ? \App\Models\SystemSetting::get($paramKey, $catalogItem['value'])
+                : $catalogItem['value'];
+            $safeVal = \App\Support\SystemParameterCatalog::sanitizeForView($paramKey, $rawVal);
+
+            $parameterEntries[] = [
+                'key' => $paramKey,
+                'group' => (string) $catalogItem['group'],
+                'title' => (string) $catalogItem['title'],
+                'description' => (string) ($dbRecord?->description ?: $catalogItem['description']),
+                'superadmin_only' => (bool) ($catalogItem['superadmin_only'] ?? false),
+                'is_catalog' => true,
+                'exists_in_db' => $dbRecord !== null,
+                'fields' => $catalogItem['fields'],
+                'value' => $safeVal,
+                'is_json' => is_array($safeVal),
+            ];
+        }
+
+        foreach ($dbSettingRecords as $extraKey => $dbRecord) {
+            $extraKeyStr = (string) $extraKey;
+            if (in_array($extraKeyStr, $catalogKeys, true)) {
+                continue;
+            }
+            if (\App\Models\SystemSetting::isSecretKey($extraKeyStr)) {
+                continue;
+            }
+            $decodedExtra = \App\Models\SystemSetting::get($extraKeyStr, $dbRecord->value);
+            $parameterEntries[] = [
+                'key' => $extraKeyStr,
+                'group' => (string) ($dbRecord->group ?: 'general'),
+                'title' => $extraKeyStr,
+                'description' => (string) ($dbRecord->description ?? 'Tidak ada deskripsi'),
+                'superadmin_only' => (string) $dbRecord->group === 'security' || in_array($extraKeyStr, [
+                    'ceisa_base_url', 'ceisa_auth_url', 'ceisa_refresh_token_url', 'ceisa_manifest_url', 'ceisa_tps_url',
+                    'ai_endpoint', 'radar_ais_api_url', 'radar_flight_api_url',
+                    'session_weekly_monday_reset', 'session_lifetime_minutes',
+                ], true),
+                'is_catalog' => false,
+                'exists_in_db' => true,
+                'fields' => [],
+                'value' => $decodedExtra,
+                'is_json' => is_array($decodedExtra) || is_object($decodedExtra),
+            ];
+        }
+
+        $parameterGroups = collect($parameterEntries)->groupBy('group');
+
         return view('settings.index', compact(
             'users',
             'roles',
@@ -136,7 +191,8 @@ class SettingController extends Controller implements HasMiddleware
             'settings',
             'featureSettings',
             'emailAccounts',
-            'secretStatus'
+            'secretStatus',
+            'parameterGroups'
         ));
     }
 
@@ -497,6 +553,20 @@ class SettingController extends Controller implements HasMiddleware
         \App\Models\SystemSetting::set('company_kode_kantor', $validated['company_kode_kantor'], 'company', 'Kode Kantor Pabean Default');
         \App\Models\SystemSetting::set('company_id_perusahaan', $validated['company_id_perusahaan'], 'company', 'ID Unik Perusahaan untuk Nomor Aju');
 
+        $existingProfile = \App\Models\SystemSetting::get('company_profile', []);
+        $syncedProfile = is_array($existingProfile) ? $existingProfile : [];
+        $syncedProfile['name'] = $validated['company_name'];
+        $syncedProfile['nib'] = $validated['company_nib'];
+        $syncedProfile['npwp'] = $validated['company_npwp'];
+        $syncedProfile['address'] = $validated['company_address'];
+        $syncedProfile['kode_kantor_default'] = $validated['company_kode_kantor'];
+        \App\Models\SystemSetting::set(
+            'company_profile',
+            $syncedProfile,
+            'company',
+            'Identitas resmi perusahaan, legalitas PPJK, NPWP, dan kontak operasional'
+        );
+
         // Reload configuration into runtime immediately
         \App\Models\SystemSetting::loadIntoConfig();
 
@@ -548,49 +618,112 @@ class SettingController extends Controller implements HasMiddleware
     public function updateSystemParameters(Request $request)
     {
         $validated = $request->validate([
-            'group' => 'required|string|in:ceisa,accounting,shipment,tax,crm,company,template,document,security',
+            'group' => 'required|string|in:ceisa,accounting,shipment,tax,crm,company,template,document,security,hrm,features,ai,finance,email,backup,logistics,general',
             'key' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9_]+$/'],
-            'value' => 'required',
+            'input_mode' => 'nullable|string|in:form,json',
+            'fields' => 'nullable|array',
+            'value' => 'nullable',
             'description' => 'nullable|string',
+            'redirect_tab' => 'nullable|string|max:50',
         ]);
 
         $actor = $request->user();
         $key = trim((string) $validated['key']);
         $group = (string) $validated['group'];
+        $catalogItem = \App\Support\SystemParameterCatalog::find($key);
 
         // Parameter keamanan & endpoint integrasi kritikal hanya boleh diubah SuperAdmin
         if (
-            ($group === 'security' || in_array($key, ['ceisa_base_url', 'ceisa_auth_url', 'ceisa_refresh_token_url', 'ceisa_manifest_url', 'ceisa_tps_url', 'ceisa_api_key', 'ceisa_password', 'ceisa_webhook_secret', 'ai_endpoint', 'ai_api_key', 'whatsapp_meta_config', 'radar_ais_api_url', 'radar_flight_api_url', 'session_weekly_monday_reset', 'session_lifetime_minutes'], true))
+            (
+                $group === 'security'
+                || ($catalogItem && !empty($catalogItem['superadmin_only']))
+                || in_array($key, ['ceisa_base_url', 'ceisa_auth_url', 'ceisa_refresh_token_url', 'ceisa_manifest_url', 'ceisa_tps_url', 'ceisa_api_key', 'ceisa_password', 'ceisa_webhook_secret', 'ai_endpoint', 'ai_api_key', 'whatsapp_meta_config', 'radar_ais_api_url', 'radar_flight_api_url', 'session_weekly_monday_reset', 'session_lifetime_minutes'], true)
+            )
             && !$actor->isSuperAdmin()
         ) {
             abort(403, 'Forbidden: Parameter keamanan & kredensial integrasi hanya boleh diubah oleh SuperAdmin / Pimpinan.');
         }
 
-        $val = $validated['value'];
-        if (is_string($val) && (str_starts_with(trim($val), '{') || str_starts_with(trim($val), '['))) {
-            $decoded = json_decode($val, true);
-            if (json_last_error() === JSON_ERROR_NONE) {
+        $inputMode = (string) ($validated['input_mode'] ?? 'json');
+        if ($inputMode === 'form' && $catalogItem !== null) {
+            $existing = \App\Models\SystemSetting::get($key, $catalogItem['value'] ?? []);
+            $val = \App\Support\SystemParameterCatalog::normalizeFields(
+                $key,
+                is_array($validated['fields'] ?? null) ? $validated['fields'] : [],
+                $existing
+            );
+        } else {
+            $val = $validated['value'] ?? null;
+            if ($val === null || (is_string($val) && trim($val) === '')) {
+                return back()->withInput()->withErrors(['value' => "Nilai parameter [{$key}] wajib diisi."]);
+            }
+            if (is_string($val) && (str_starts_with(trim($val), '{') || str_starts_with(trim($val), '['))) {
+                $decoded = json_decode($val, true);
+                if (json_last_error() !== JSON_ERROR_NONE) {
+                    return back()->withInput()->withErrors(['value' => "Format JSON untuk [{$key}] tidak valid: " . json_last_error_msg()]);
+                }
                 $val = $decoded;
+            }
+            if ($key === 'whatsapp_meta_config' && is_array($val)) {
+                $existingWa = \App\Models\SystemSetting::get('whatsapp_meta_config', []);
+                if (is_array($existingWa)) {
+                    foreach (['webhook_verify_token', 'api_token'] as $secretSubKey) {
+                        $incoming = trim((string) ($val[$secretSubKey] ?? ''));
+                        if ($incoming === '' || preg_match('/^[*•]+/', $incoming)) {
+                            if (array_key_exists($secretSubKey, $existingWa)) {
+                                $val[$secretSubKey] = $existingWa[$secretSubKey];
+                            }
+                        }
+                    }
+                }
             }
         }
 
         if (in_array($key, ['ceisa_base_url', 'ceisa_auth_url', 'ceisa_refresh_token_url', 'ceisa_manifest_url', 'ceisa_tps_url', 'ai_endpoint', 'radar_ais_api_url', 'radar_flight_api_url'], true)) {
             if (!is_string($val) || !\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($val)) {
-                return back()->withErrors(['value' => 'URL endpoint tidak valid atau ditolak oleh proteksi SSRF.']);
+                return back()->withInput()->withErrors(['value' => 'URL endpoint tidak valid atau ditolak oleh proteksi SSRF.']);
             }
         }
         if ($key === 'whatsapp_meta_config' && is_array($val) && !empty($val['base_url'])) {
             if (!is_string($val['base_url']) || !\App\Services\Security\SsrfGuard::isSafeExternalEndpoint($val['base_url'])) {
-                return back()->withErrors(['value' => 'URL base_url Meta WABA ditolak oleh proteksi SSRF.']);
+                return back()->withInput()->withErrors(['value' => 'URL base_url Meta WABA ditolak oleh proteksi SSRF.']);
             }
         }
+
+        $description = $validated['description'] ?? ($catalogItem['description'] ?? null);
 
         \App\Models\SystemSetting::set(
             $key,
             $val,
             $group,
-            $validated['description'] ?? null
+            $description
         );
+
+        if ($key === 'company_profile' && is_array($val)) {
+            if (!empty($val['name'])) {
+                \App\Models\SystemSetting::set('company_name', (string) $val['name'], 'company', 'Nama Resmi Perusahaan');
+            }
+            if (!empty($val['nib'])) {
+                \App\Models\SystemSetting::set('company_nib', (string) $val['nib'], 'company', 'Nomor Induk Berusaha');
+            }
+            if (!empty($val['npwp'])) {
+                \App\Models\SystemSetting::set('company_npwp', (string) $val['npwp'], 'company', 'NPWP 15/16 Digit');
+            }
+            if (array_key_exists('address', $val)) {
+                \App\Models\SystemSetting::set('company_address', (string) ($val['address'] ?? ''), 'company', 'Alamat Resmi Sesuai NIB');
+            }
+            if (!empty($val['kode_kantor_default'])) {
+                \App\Models\SystemSetting::set('company_kode_kantor', (string) $val['kode_kantor_default'], 'company', 'Kode Kantor Pabean Default');
+            }
+        }
+
+        \App\Models\SystemSetting::loadIntoConfig();
+
+        $redirectTab = trim((string) ($validated['redirect_tab'] ?? ''));
+        if ($redirectTab !== '' && preg_match('/^[a-z0-9_]+$/i', $redirectTab) === 1) {
+            return redirect()->route('setting.index', ['tab' => $redirectTab])
+                ->with('success', "Parameter [{$key}] berhasil diperbarui di basis data.");
+        }
 
         return back()->with('success', "Parameter [{$key}] berhasil diperbarui di basis data.");
     }

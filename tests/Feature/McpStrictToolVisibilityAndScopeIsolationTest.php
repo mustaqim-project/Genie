@@ -217,12 +217,12 @@ class McpStrictToolVisibilityAndScopeIsolationTest extends TestCase
         $this->assertContains('crm_search_clients', $crmTools);
         $this->assertNotContains('sales_tracking_manage', $crmTools);
 
-        $this->withToken($crmReadToken)->postJson('/api/mcp/execute', [
+        $this->postJson('/api/mcp/execute', [
             'jsonrpc' => '2.0',
             'id' => 41,
             'method' => 'tools/call',
             'params' => ['name' => 'sales_tracking_manage', 'arguments' => ['action' => 'live_status']],
-        ])->assertStatus(403);
+        ], ['Authorization' => 'Bearer ' . $crmReadToken])->assertStatus(403);
 
         // crm:sales unlocks sales_tracking_manage read actions
         $crmSalesToken = McpCredential::generateToken($this->admin, 'CRM Sales', ['crm:sales'])['token'];
@@ -235,12 +235,12 @@ class McpStrictToolVisibilityAndScopeIsolationTest extends TestCase
 
         // shipment:read allows assess_risk on core_risk_and_pull but blocks system_sources (Quotations/Sales Orders)
         $shipReadToken = McpCredential::generateToken($this->admin, 'Shipment Read', ['shipment:read'])['token'];
-        $this->withToken($shipReadToken)->postJson('/api/mcp/execute', [
+        $this->postJson('/api/mcp/execute', [
             'jsonrpc' => '2.0',
             'id' => 43,
             'method' => 'tools/call',
             'params' => ['name' => 'core_risk_and_pull', 'arguments' => ['action' => 'system_sources']],
-        ])->assertStatus(403);
+        ], ['Authorization' => 'Bearer ' . $shipReadToken])->assertStatus(403);
 
         // Strict ops preset scopes (no crm:read / crm:communicate) must not see CRM tools
         $opsToken = McpCredential::generateToken($this->admin, 'Ops Strict', [

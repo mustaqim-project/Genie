@@ -39,6 +39,17 @@
         </x-slot>
     </x-module-header>
 
+    @if ($errors->any())
+        <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 text-rose-800 dark:text-rose-200 text-xs space-y-1">
+            <div class="font-bold">Gagal menyimpan perubahan pengaturan:</div>
+            <ul class="list-disc list-inside space-y-0.5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <!-- Navigation Tabs -->
     <div class="bg-black/[0.04] dark:bg-white/[0.06] p-1.5 rounded-2xl flex items-center gap-1 overflow-x-auto text-xs font-medium">
         <button type="button" @click="activeTab = 'users'" :class="activeTab === 'users' ? 'bg-white dark:bg-[#1C1C1E] text-[#0284c7] dark:text-[#38bdf8] font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'" class="min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl transition-colors whitespace-nowrap flex items-center gap-2 shrink-0 cursor-pointer">
@@ -1196,8 +1207,8 @@
     </div>
 
     <!-- TAB 7: PARAMETER SISTEM TERPUSAT -->
-    <div x-show="activeTab === 'parameters'" class="space-y-6" x-cloak>
-        <div class="bg-[#1C1C1E] border border-white/10 rounded-2xl p-5 sm:p-6 text-white">
+    <div x-show="activeTab === 'parameters'" class="space-y-6" x-cloak x-data="{ paramSearch: '', paramGroupFilter: 'ALL' }">
+        <div class="bg-[#1C1C1E] border border-white/10 rounded-2xl p-5 sm:p-6 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="max-w-2xl">
                 <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-semibold mb-3">
                     <span class="w-2 h-2 rounded-full bg-sky-400"></span>
@@ -1205,18 +1216,23 @@
                 </div>
                 <h3 class="text-lg sm:text-xl font-bold tracking-tight text-white mb-2">Parameterisasi Basis Data Terpusat</h3>
                 <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    Seluruh nilai gateway CEISA 4.0, ambang batas demurrage, neraca saldo akuntansi, lapisan pajak PPh 21 Pasal 17, dan identitas perusahaan tersimpan terpusat di tabel <code class="bg-slate-800 px-1.5 py-0.5 rounded text-sky-300 font-mono text-xs">system_settings</code> dan dapat disunting secara real-time.
+                    Seluruh 11 parameter inti <code class="bg-slate-800 px-1.5 py-0.5 rounded text-sky-300 font-mono text-xs">SystemSettingSeeder</code> (simulasi CEISA 4.0, saldo awal akuntansi, ambang demurrage, PPh 21 &amp; PTKP, estimasi biaya, Meta WABA, profil perusahaan, dan template surat DO) serta parameter tambahan tersimpan di <code class="bg-slate-800 px-1.5 py-0.5 rounded text-sky-300 font-mono text-xs">system_settings</code> dan dapat disunting langsung dari form terstruktur atau mode JSON.
                 </p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2 w-full lg:w-auto lg:min-w-[340px]">
+                <input type="text" x-model="paramSearch" placeholder="Cari key atau nama parameter..." aria-label="Cari parameter sistem" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white placeholder-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-sky-400">
+                <select x-model="paramGroupFilter" aria-label="Filter grup parameter" class="px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400">
+                    <option value="ALL" class="text-slate-900">Semua Grup</option>
+                    @foreach($parameterGroups->keys() as $grpKey)
+                        <option value="{{ $grpKey }}" class="text-slate-900">{{ strtoupper($grpKey) }}</option>
+                    @endforeach
+                </select>
             </div>
         </div>
 
-        @php
-            $rawSettings = \App\Models\SystemSetting::all()->groupBy('group');
-        @endphp
-
         <div class="space-y-5">
-            @forelse($rawSettings as $groupName => $groupItems)
-                <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6">
+            @forelse($parameterGroups as $groupName => $groupItems)
+                <div x-show="paramGroupFilter === 'ALL' || paramGroupFilter === '{{ $groupName }}'" class="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6">
                     <div class="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-3.5 mb-4">
                         <div class="flex items-center space-x-2">
                             <span class="px-2.5 py-1 rounded-lg text-xs font-bold tracking-normal bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/40">
@@ -1229,31 +1245,158 @@
                     <div class="space-y-4">
                         @foreach($groupItems as $item)
                             @php
-                                $decoded = json_decode($item->value, true);
-                                $isJson = json_last_error() === JSON_ERROR_NONE && (is_array($decoded) || is_object($decoded));
-                                $paramFieldId = 'param_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $item->group . '_' . $item->key);
+                                $paramKey = $item['key'];
+                                $isCatalog = !empty($item['is_catalog']);
+                                $isLockedBySuperadmin = !empty($item['superadmin_only']) && !auth()->user()?->isSuperAdmin();
+                                $paramFieldId = 'param_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $item['group'] . '_' . $paramKey);
+                                $val = $item['value'];
+                                $jsonEditable = is_array($val)
+                                    ? array_filter($val, fn ($v, $k) => !str_starts_with((string) $k, '_has_'), ARRAY_FILTER_USE_BOTH)
+                                    : $val;
+                                $searchHaystack = strtolower($paramKey . ' ' . $item['title'] . ' ' . $item['description'] . ' ' . $item['group']);
                             @endphp
-                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] hover:border-sky-400 dark:hover:border-sky-500/40 transition-colors">
-                                <form action="{{ route('setting.parameters.update') }}" method="POST" class="space-y-3">
+                            <div
+                                x-show="!paramSearch.trim() || {{ \Illuminate\Support\Js::from($searchHaystack) }}.includes(paramSearch.trim().toLowerCase())"
+                                x-data="{ mode: '{{ $isCatalog ? 'form' : 'json' }}' }"
+                                class="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] hover:border-sky-400 dark:hover:border-sky-500/40 transition-colors"
+                            >
+                                <form action="{{ route('setting.parameters.update') }}" method="POST" class="space-y-4">
                                     @csrf
-                                    <input type="hidden" name="group" value="{{ $item->group }}">
-                                    <input type="hidden" name="key" value="{{ $item->key }}">
+                                    <input type="hidden" name="redirect_tab" value="parameters">
+                                    <input type="hidden" name="group" value="{{ $item['group'] }}">
+                                    <input type="hidden" name="key" value="{{ $paramKey }}">
+                                    <input type="hidden" name="description" value="{{ $item['description'] }}">
+                                    <input type="hidden" name="input_mode" :value="mode">
 
-                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                        <div>
-                                            <label for="{{ $paramFieldId }}" class="font-mono text-xs font-bold text-slate-800 dark:text-white cursor-pointer">{{ $item->key }}</label>
-                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ $item->description ?? 'Tidak ada deskripsi' }}</p>
+                                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.06] pb-3">
+                                        <div class="space-y-1">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{{ $item['title'] }}</span>
+                                                <code class="px-2 py-0.5 rounded bg-slate-200/70 dark:bg-white/10 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300">{{ $paramKey }}</code>
+                                                @if(!empty($item['exists_in_db']))
+                                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50">Tersimpan DB</span>
+                                                @else
+                                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50">Default Seeder</span>
+                                                @endif
+                                                @if(!empty($item['superadmin_only']))
+                                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50">Khusus SuperAdmin</span>
+                                                @endif
+                                            </div>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400">{{ $item['description'] ?? 'Tidak ada deskripsi' }}</p>
                                         </div>
-                                        @canany(['setting.system.configure', 'setting.manage'])
-                                            <button type="submit" class="btn-apple-filled !min-h-[38px] !px-3.5 !text-xs self-start sm:self-auto shrink-0">
-                                                Simpan Perubahan
-                                            </button>
-                                        @endcanany
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            @if($isCatalog)
+                                                <button type="button" @click="mode = (mode === 'form' ? 'json' : 'form')" class="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer">
+                                                    <span x-text="mode === 'form' ? 'Mode JSON' : 'Mode Form'">Mode JSON</span>
+                                                </button>
+                                            @endif
+                                            @canany(['setting.system.configure', 'setting.manage'])
+                                                @if(!$isLockedBySuperadmin)
+                                                    <button type="submit" class="btn-apple-filled !min-h-[38px] !px-3.5 !text-xs shrink-0 cursor-pointer">
+                                                        Simpan Perubahan
+                                                    </button>
+                                                @endif
+                                            @endcanany
+                                        </div>
                                     </div>
 
-                                    <div>
-                                        <textarea id="{{ $paramFieldId }}" name="value" rows="{{ $isJson ? 6 : 2 }}" class="w-full text-xs font-mono rounded-xl border border-slate-200 dark:border-white/15 focus:border-[#0284c7] focus:ring-2 focus:ring-[#0284c7]/20 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white p-3">{{ $isJson ? json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : $item->value }}</textarea>
-                                        @if($isJson)
+                                    @if($isLockedBySuperadmin)
+                                        <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-200">
+                                            Parameter integrasi &amp; keamanan ini hanya dapat diubah oleh akun <strong>SuperAdmin / Pimpinan</strong>.
+                                        </div>
+                                    @endif
+
+                                    @if($isCatalog)
+                                        <div x-show="mode === 'form'" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+                                            @foreach($item['fields'] as $field)
+                                                @php
+                                                    $fName = $field['name'];
+                                                    $fType = $field['type'] ?? 'text';
+                                                    $fId = $paramFieldId . '_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $fName);
+                                                    $fVal = is_array($val) ? ($val[$fName] ?? null) : null;
+                                                    $colSpanClass = !empty($field['full']) ? 'md:col-span-2' : '';
+                                                @endphp
+                                                <div class="{{ $colSpanClass }}">
+                                                    @if($fType === 'bool')
+                                                        <input type="hidden" name="fields[{{ $fName }}]" value="0" :disabled="mode !== 'form'">
+                                                        <label for="{{ $fId }}" class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 cursor-pointer">
+                                                            <input id="{{ $fId }}" type="checkbox" name="fields[{{ $fName }}]" value="1" {{ !empty($fVal) ? 'checked' : '' }} :disabled="mode !== 'form'" class="rounded text-[#0284c7] focus:ring-[#0284c7]">
+                                                            <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $field['label'] }}</span>
+                                                        </label>
+                                                    @elseif($fType === 'pph21_brackets')
+                                                        <span class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1.5">{{ $field['label'] }}</span>
+                                                        @php $brackets = is_array($fVal) ? $fVal : []; @endphp
+                                                        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E]">
+                                                            <table class="w-full text-left text-xs">
+                                                                <thead class="bg-slate-100/80 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 text-[11px]">
+                                                                    <tr>
+                                                                        <th class="px-3 py-2">Lapisan</th>
+                                                                        <th class="px-3 py-2">Batas Atas PKP Tahunan (IDR — kosong = Tak Terhingga)</th>
+                                                                        <th class="px-3 py-2">Tarif Desimal (mis. 0.05 = 5%)</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody class="divide-y divide-slate-200/70 dark:divide-white/10">
+                                                                    @foreach($brackets as $idx => $br)
+                                                                        <tr>
+                                                                            <td class="px-3 py-2 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">Lapisan {{ $idx + 1 }}</td>
+                                                                            <td class="px-3 py-2">
+                                                                                <input type="number" step="1" min="0" name="fields[brackets][{{ $idx }}][max]" value="{{ $br['max'] ?? '' }}" placeholder="Tak terhingga (null)" aria-label="Batas atas PKP lapisan {{ $idx + 1 }}" :disabled="mode !== 'form'" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-mono tabular-nums">
+                                                                            </td>
+                                                                            <td class="px-3 py-2">
+                                                                                <input type="number" step="0.001" min="0" max="1" name="fields[brackets][{{ $idx }}][rate]" value="{{ $br['rate'] ?? 0 }}" aria-label="Tarif pajak lapisan {{ $idx + 1 }}" :disabled="mode !== 'form'" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-mono tabular-nums">
+                                                                            </td>
+                                                                        </tr>
+                                                                    @endforeach
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    @elseif($fType === 'textarea' || $fType === 'lines')
+                                                        <label for="{{ $fId }}" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">{{ $field['label'] }}</label>
+                                                        @php
+                                                            $areaText = $fType === 'lines'
+                                                                ? implode("\n", is_array($fVal) ? $fVal : [])
+                                                                : (string) ($fVal ?? '');
+                                                        @endphp
+                                                        <textarea id="{{ $fId }}" name="fields[{{ $fName }}]" rows="{{ $fType === 'lines' ? 4 : 3 }}" :disabled="mode !== 'form'" class="w-full text-xs rounded-xl border border-slate-200 dark:border-white/15 focus:border-[#0284c7] focus:ring-2 focus:ring-[#0284c7]/20 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white p-2.5">{{ $areaText }}</textarea>
+                                                        @if(!empty($field['help']))
+                                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ $field['help'] }}</p>
+                                                        @endif
+                                                    @elseif($fType === 'int_list')
+                                                        <label for="{{ $fId }}" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">{{ $field['label'] }}</label>
+                                                        <input id="{{ $fId }}" type="text" name="fields[{{ $fName }}]" value="{{ implode(', ', is_array($fVal) ? $fVal : []) }}" :disabled="mode !== 'form'" class="w-full text-xs font-mono rounded-xl border border-slate-200 dark:border-white/15 focus:border-[#0284c7] focus:ring-2 focus:ring-[#0284c7]/20 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white px-3 py-2">
+                                                        @if(!empty($field['help']))
+                                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ $field['help'] }}</p>
+                                                        @endif
+                                                    @elseif($fType === 'secret')
+                                                        <label for="{{ $fId }}" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">{{ $field['label'] }}</label>
+                                                        <input id="{{ $fId }}" type="password" autocomplete="new-password" name="fields[{{ $fName }}]" value="" placeholder="{{ !empty($val['_has_' . $fName]) ? '•••••••• (Tersimpan — kosongkan jika tidak diubah)' : 'Masukkan token rahasia...' }}" :disabled="mode !== 'form'" class="w-full text-xs font-mono rounded-xl border border-slate-200 dark:border-white/15 focus:border-[#0284c7] focus:ring-2 focus:ring-[#0284c7]/20 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white px-3 py-2">
+                                                        @if(!empty($field['help']))
+                                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ $field['help'] }}</p>
+                                                        @endif
+                                                    @elseif($fType === 'int' || $fType === 'float')
+                                                        <label for="{{ $fId }}" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">{{ $field['label'] }}</label>
+                                                        <input id="{{ $fId }}" type="number" step="{{ $fType === 'float' ? 'any' : '1' }}" name="fields[{{ $fName }}]" value="{{ $fVal ?? 0 }}" :disabled="mode !== 'form'" class="w-full text-xs font-mono tabular-nums rounded-xl border border-slate-200 dark:border-white/15 focus:border-[#0284c7] focus:ring-2 focus:ring-[#0284c7]/20 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white px-3 py-2">
+                                                        @if(!empty($field['help']))
+                                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ $field['help'] }}</p>
+                                                        @endif
+                                                    @else
+                                                        <label for="{{ $fId }}" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">{{ $field['label'] }}</label>
+                                                        <input id="{{ $fId }}" type="{{ $fType === 'url' ? 'url' : 'text' }}" name="fields[{{ $fName }}]" value="{{ (string) ($fVal ?? '') }}" :disabled="mode !== 'form'" class="w-full text-xs rounded-xl border border-slate-200 dark:border-white/15 focus:border-[#0284c7] focus:ring-2 focus:ring-[#0284c7]/20 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white px-3 py-2">
+                                                        @if(!empty($field['help']))
+                                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{{ $field['help'] }}</p>
+                                                        @endif
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
+                                    <div x-show="mode === 'json'" {{ $isCatalog ? 'x-cloak' : '' }}>
+                                        <label for="{{ $paramFieldId }}" class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                            Nilai Parameter ({{ !empty($item['is_json']) ? 'JSON Terstruktur' : 'Teks / Angka' }})
+                                        </label>
+                                        <textarea id="{{ $paramFieldId }}" name="value" rows="{{ !empty($item['is_json']) ? 7 : 2 }}" :disabled="mode !== 'json'" {{ $isCatalog ? 'disabled' : '' }} class="w-full text-xs font-mono rounded-xl border border-slate-200 dark:border-white/15 focus:border-[#0284c7] focus:ring-2 focus:ring-[#0284c7]/20 focus:outline-none bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white p-3">{{ !empty($item['is_json']) ? json_encode($jsonEditable, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : (is_bool($jsonEditable) ? ($jsonEditable ? 'true' : 'false') : (string) $jsonEditable) }}</textarea>
+                                        @if(!empty($item['is_json']))
                                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Format JSON terstruktur. Pastikan sintaks JSON valid saat menyimpan.</p>
                                         @endif
                                     </div>
