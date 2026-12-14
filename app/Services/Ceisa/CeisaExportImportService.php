@@ -27,7 +27,11 @@ class CeisaExportImportService
     public function importFromUploadedFile(
         UploadedFile $file,
         ?string $fallbackNomorAju = null,
-        bool $syncStatusAfter = true
+        bool $syncStatusAfter = true,
+        ?string $expectedJenisDokumen = null,
+        ?string $clientId = null,
+        ?string $actorId = null,
+        ?CeisaDocument $targetDocument = null
     ): array {
         $ext = strtolower($file->getClientOriginalExtension());
         $path = $file->getRealPath();
@@ -60,32 +64,75 @@ class CeisaExportImportService
         }
         $nomorAju = $cleanAju;
 
-        $jenisDokumen = (string) ($parsed['jenis_dokumen'] ?? '20');
+        $jenisDokumen = (string) ($parsed['jenis_dokumen'] ?? ($expectedJenisDokumen ?? '20'));
         if (strlen($nomorAju) >= 6 && in_array(substr($nomorAju, 4, 2), ['20', '30', '23', '25', '27', '40'], true)) {
             $jenisDokumen = substr($nomorAju, 4, 2);
         }
 
-        $result = DB::transaction(function () use ($nomorAju, $jenisDokumen, $parsed) {
-            $doc = CeisaDocument::where('nomor_aju', $nomorAju)
+        if ($expectedJenisDokumen !== null && in_array($jenisDokumen, ['20', '30'], true) && $jenisDokumen !== $expectedJenisDokumen) {
+            $docLabel = $jenisDokumen === '30' ? 'PEB (BC 3.0)' : 'PIB (BC 2.0)';
+            $expectedLabel = $expectedJenisDokumen === '30' ? 'BC 3.0' : 'BC 2.0';
+            return [
+                'success' => false,
+                'message' => "Dokumen {$nomorAju} di file teridentifikasi sebagai {$docLabel}, bukan {$expectedLabel}.",
+            ];
+        }
+
+        if ($targetDocument) {
+            $conflict = CeisaDocument::where('id', '!=', $targetDocument->id)
+                ->where(function ($q) use ($nomorAju) {
+                    $q->where('nomor_aju', $nomorAju)
+                        ->orWhereRaw("REPLACE(nomor_aju, '-', '') = ?", [$nomorAju]);
+                })
+                ->first();
+
+            if ($conflict) {
+                return [
+                    'success' => false,
+                    'message' => "Nomor Aju {$nomorAju} di dalam file sudah terdaftar pada dokumen lain ({$conflict->id}).",
+                ];
+            }
+        }
+
+        $result = DB::transaction(function () use ($nomorAju, $jenisDokumen, $parsed, $clientId, $targetDocument, $actorId) {
+            $doc = $targetDocument ?? CeisaDocument::where('nomor_aju', $nomorAju)
                 ->orWhereRaw("REPLACE(nomor_aju, '-', '') = ?", [$nomorAju])
                 ->first();
 
-            $valuta = strtoupper((string) ($parsed['kode_valuta'] ?? 'USD'));
+            $valuta = strtoupper(trim((string) ($parsed['kode_valuta'] ?? 'USD'))) ?: 'USD';
             $kurs = (float) ($parsed['ndbm_kurs'] ?? 0);
             if ($kurs <= 0) {
                 $kurs = (float) (CeisaExchangeRate::where('kode_valuta', $valuta)->latest('tanggal_mulai')->value('nilai_kurs') ?? 16000);
             }
             $totalNilai = (float) ($parsed['total_nilai'] ?? 0);
-            $totalNilaiIdr = (float) ($parsed['total_nilai_idr'] ?? ($totalNilai * $kurs));
+            $totalNilaiIdr = (float) ($parsed['total_nilai_idr'] ?? 0);
+            if ($totalNilaiIdr <= 0 && $totalNilai > 0 && $kurs > 0) {
+                $totalNilaiIdr = round($totalNilai * $kurs, 2);
+            }
 
             $items = $parsed['items'] ?? [];
-            $kodeKantor = $parsed['kode_kantor'] ?? (strlen($nomorAju) >= 4 ? substr($nomorAju, 0, 4) . '00' : config('ceisa.company.default_kode_kantor', '040300'));
+            usort($items, fn (array $a, array $b) => ((int) ($a['nomor_urut'] ?? 0)) <=> ((int) ($b['nomor_urut'] ?? 0)));
 
-            $docAttributes = array_filter([
+            $kodeKantor = trim((string) ($parsed['kode_kantor'] ?? ''))
+                ?: (strlen($nomorAju) >= 4 ? substr($nomorAju, 0, 4) . '00' : config('ceisa.company.default_kode_kantor', '040300'));
+
+            $rawPayload = $parsed['raw_payload'] ?? $parsed;
+            if (is_array($rawPayload)) {
+                $rawPayload['_source'] = 'CEISA_PULL';
+                $rawPayload['nomorAju'] = $nomorAju;
+                $rawPayload['kodeDokumen'] = $jenisDokumen;
+                if (!isset($rawPayload['header']) || !is_array($rawPayload['header'])) {
+                    $rawPayload['header'] = [];
+                }
+                $rawPayload['header']['nomorAju'] = $nomorAju;
+                $rawPayload['header']['kodeDokumen'] = $jenisDokumen;
+            }
+
+            $docAttributes = [
                 'nomor_aju' => $nomorAju,
                 'jenis_dokumen' => $jenisDokumen,
-                'nomor_daftar' => $parsed['nomor_daftar'] ?? null,
-                'tanggal_daftar' => $parsed['tanggal_daftar'] ?? null,
+                'nomor_daftar' => $parsed['nomor_daftar'] ?? $doc?->nomor_daftar,
+                'tanggal_daftar' => $parsed['tanggal_daftar'] ?? $doc?->tanggal_daftar,
                 'kode_kantor' => $kodeKantor,
                 'nama_kantor' => config("ceisa.kantor_pabean.{$kodeKantor}", 'Kantor Pelayanan Bea Cukai'),
                 'kode_valuta' => $valuta,
@@ -97,46 +144,62 @@ class CeisaExportImportService
                 'total_kemasan' => (int) ($parsed['total_kemasan'] ?? 0),
                 'total_kontainer' => (int) ($parsed['total_kontainer'] ?? 0),
                 'total_barang' => count($items) > 0 ? count($items) : (int) ($parsed['total_barang'] ?? 0),
-                'nama_perusahaan_lokal' => $parsed['nama_perusahaan_lokal'] ?? config('ceisa.company.name'),
-                'npwp_perusahaan_lokal' => $parsed['npwp_perusahaan_lokal'] ?? config('ceisa.company.npwp'),
-                'nama_mitra_luar_negeri' => $parsed['nama_mitra_luar_negeri'] ?? null,
-                'negara_mitra_luar_negeri' => $parsed['negara_mitra_luar_negeri'] ?? null,
-                'nomor_bc11' => $parsed['nomor_bc11'] ?? null,
-                'tanggal_bc11' => $parsed['tanggal_bc11'] ?? null,
-                'pos_bc11' => $parsed['pos_bc11'] ?? null,
-                'subpos_bc11' => $parsed['subpos_bc11'] ?? null,
-                'kode_tutup_pu' => $parsed['kode_tutup_pu'] ?? '11',
-                'kode_tps' => $parsed['kode_tps'] ?? null,
-                'raw_payload' => $parsed['raw_payload'] ?? $parsed,
-            ], fn ($v) => $v !== null);
+                'nama_perusahaan_lokal' => $parsed['nama_perusahaan_lokal'] ?? ($doc?->nama_perusahaan_lokal ?: config('ceisa.company.name')),
+                'npwp_perusahaan_lokal' => $parsed['npwp_perusahaan_lokal'] ?? ($doc?->npwp_perusahaan_lokal ?: config('ceisa.company.npwp')),
+                'nama_mitra_luar_negeri' => $parsed['nama_mitra_luar_negeri'] ?? $doc?->nama_mitra_luar_negeri,
+                'negara_mitra_luar_negeri' => $parsed['negara_mitra_luar_negeri'] ?? $doc?->negara_mitra_luar_negeri,
+                'nomor_bc11' => $parsed['nomor_bc11'] ?? $doc?->nomor_bc11,
+                'tanggal_bc11' => $parsed['tanggal_bc11'] ?? $doc?->tanggal_bc11,
+                'pos_bc11' => $parsed['pos_bc11'] ?? $doc?->pos_bc11,
+                'subpos_bc11' => $parsed['subpos_bc11'] ?? $doc?->subpos_bc11,
+                'kode_tutup_pu' => $parsed['kode_tutup_pu'] ?? ($doc?->kode_tutup_pu ?: '11'),
+                'kode_tps' => $parsed['kode_tps'] ?? $doc?->kode_tps,
+                'tanggal_tiba' => $parsed['tanggal_tiba'] ?? $doc?->tanggal_tiba,
+                'raw_payload' => $rawPayload,
+            ];
 
             if ($doc) {
                 $doc->update($docAttributes);
             } else {
                 $docAttributes['status'] = 'SUBMITTED';
+                $docAttributes['status_billing'] = 'UNPAID';
                 $docAttributes['status_description'] = 'Diimpor dari file ekspor Portal CEISA 4.0';
+                $docAttributes['created_by_user_id'] = $actorId;
                 $doc = CeisaDocument::create($docAttributes);
             }
 
-            // Hubungkan / buat Client berdasarkan Importir/Eksportir asli di dokumen
-            $clientName = trim((string) ($parsed['nama_perusahaan_lokal'] ?? ''));
-            if ($clientName === '') {
-                $clientName = config('ceisa.company.name', 'Klien CEISA');
-            }
-            $clientNpwp = preg_replace('/[^0-9]/', '', (string) ($parsed['npwp_perusahaan_lokal'] ?? ''));
-            $client = ($clientNpwp !== '')
-                ? Client::where('npwp', $clientNpwp)->first()
-                : null;
+            // Hubungkan / buat Client berdasarkan pilihan user atau Importir/Eksportir asli di dokumen
+            $client = $clientId ? Client::find($clientId) : null;
             if (!$client) {
-                $client = Client::firstOrCreate(
-                    ['name' => $clientName],
-                    [
-                        'code' => 'CLI-' . strtoupper(substr(md5($clientName), 0, 8)),
-                        'npwp' => $clientNpwp !== '' ? $clientNpwp : '0000000000000000',
-                        'email' => 'client_' . strtolower(substr(md5($clientName), 0, 6)) . '@genie.test',
-                        'address' => $parsed['alamat_perusahaan_lokal'] ?? 'Indonesia',
-                    ]
-                );
+                $clientName = trim((string) ($parsed['nama_perusahaan_lokal'] ?? ''));
+                if ($clientName === '') {
+                    $clientName = config('ceisa.company.name', 'Klien CEISA');
+                }
+                $clientNpwp = preg_replace('/[^0-9]/', '', (string) ($parsed['npwp_perusahaan_lokal'] ?? ''));
+                if ($clientNpwp !== '') {
+                    $client = Client::where('npwp', $clientNpwp)->first();
+                    if (!$client && strlen($clientNpwp) === 22) {
+                        $npwp16 = substr($clientNpwp, 0, 16);
+                        $client = Client::where('npwp', $npwp16)
+                            ->orWhere('npwp', 'like', $npwp16 . '%')
+                            ->first();
+                    }
+                }
+                if (!$client) {
+                    $client = Client::firstOrCreate(
+                        ['name' => $clientName],
+                        [
+                            'code' => 'CLI-' . strtoupper(substr(md5($clientName), 0, 8)),
+                            'npwp' => $clientNpwp !== '' ? $clientNpwp : '0000000000000000',
+                            'nib' => $parsed['nib_perusahaan_lokal'] ?? null,
+                            'email' => 'client_' . strtolower(substr(md5($clientName), 0, 6)) . '@genie.test',
+                            'address' => $parsed['alamat_perusahaan_lokal'] ?? 'Indonesia',
+                            'is_active' => true,
+                        ]
+                    );
+                } elseif (!empty($parsed['nib_perusahaan_lokal']) && empty($client->nib)) {
+                    $client->update(['nib' => $parsed['nib_perusahaan_lokal']]);
+                }
             }
 
             $shipment = $doc->shipment ?? Shipment::where('ceisa_document_id', $doc->id)->first();
@@ -153,6 +216,7 @@ class CeisaExportImportService
                 'voyage_no' => $parsed['voyage_no'] ?? $shipment?->voyage_no,
                 'pelabuhan_muat' => $parsed['pelabuhan_muat'] ?? ($shipment?->pelabuhan_muat ?? 'PORT_ORIGIN'),
                 'pelabuhan_bongkar' => $parsed['pelabuhan_bongkar'] ?? ($shipment?->pelabuhan_bongkar ?? 'IDTPP'),
+                'eta_date' => $parsed['tanggal_tiba'] ?? ($shipment?->eta_date ?? now()->addDays(2)),
                 'total_kontainer' => max(0, (int) ($parsed['total_kontainer'] ?? ($shipment?->total_kontainer ?? 0))),
                 'nomor_kontainer' => $kontainerStr ?? $shipment?->nomor_kontainer,
                 'total_kemasan' => max(0, (int) ($parsed['total_kemasan'] ?? ($shipment?->total_kemasan ?? 0))),
@@ -169,16 +233,14 @@ class CeisaExportImportService
             if ($shipment) {
                 $shipment->update($shipmentData);
             } else {
-                $prefix = ($jenisDokumen === '30') ? 'ATS-EXP-' : 'ATS-IMP-';
-                $shipmentData['project_no'] = $prefix . date('Ym') . '-' . str_pad(Shipment::count() + 1, 4, '0', STR_PAD_LEFT);
-                $shipmentData['eta_date'] = now()->addDays(2);
+                $shipmentData['project_no'] = Shipment::generateProjectNo();
                 $shipmentData['status_tahap'] = 'CEISA_SUBMITTED';
                 $shipmentData['catatan'] = "Impor file CEISA 4.0 (Aju: {$nomorAju})";
-                $shipmentData['created_by_user_id'] = auth()->id();
+                $shipmentData['created_by_user_id'] = $actorId ?? auth()->id();
                 $shipment = Shipment::create($shipmentData);
             }
 
-            // Simpan/perbarui seluruh item barang jika tersedia di file
+            // Simpan/perbarui seluruh item barang terurut sesuai seriBarang
             $itemsImported = 0;
             if (!empty($items)) {
                 ShipmentItem::where('shipment_id', $shipment->id)->delete();
@@ -209,11 +271,15 @@ class CeisaExportImportService
             ];
         });
 
-        // Gabungkan status & respon real-time dari API CEISA (/status/{nomorAju})
+        // Gabungkan status & respon real-time dari API CEISA (/status/{nomorAju}) tanpa menimpa detail Excel
         $statusMerged = false;
         if ($syncStatusAfter) {
             try {
-                $syncRes = $this->syncService->syncByNomorAju($nomorAju, false);
+                $syncRes = $this->syncService->pullIntoDocument(
+                    $result['document']->fresh(),
+                    $nomorAju,
+                    $actorId ?? (auth()->id() ? (string) auth()->id() : null)
+                );
                 $statusMerged = (bool) ($syncRes['success'] ?? false);
             } catch (\Throwable $e) {
                 Log::warning("Import CEISA berhasil, namun sinkronisasi status API gagal untuk {$nomorAju}: {$e->getMessage()}");
@@ -384,75 +450,195 @@ class CeisaExportImportService
         }
 
         $header = $sheets['HEADER'][0] ?? [];
+        $nomorAju = preg_replace('/[^A-Za-z0-9]/', '', (string) ($this->pick($header, ['nomor_aju', 'nomoraju', 'no_aju']) ?? ''));
+        $kodeDokumen = (string) ($this->pick($header, ['kode_dokumen', 'kodedokumen', 'jenis_dokumen']) ?? '20');
+        if (strlen($nomorAju) >= 6 && in_array(substr($nomorAju, 4, 2), ['20', '30', '23', '25', '27', '40'], true)) {
+            $kodeDokumen = substr($nomorAju, 4, 2);
+        }
+
+        $kodeKantor = (string) ($this->pick($header, ['kode_kantor', 'kodekantor']) ?? '');
+        $valuta = strtoupper((string) ($this->pick($header, ['kode_valuta', 'kodevaluta', 'valuta']) ?? 'USD'));
+        $ndpbm = $this->toFloat($this->pick($header, ['ndpbm', 'ndbm', 'kurs']));
+        $cif = $this->toFloat($this->pick($header, ['cif', 'nilai_barang', 'fob', 'total_nilai']));
+        $fob = $this->toFloat($this->pick($header, ['fob', 'cif', 'nilai_barang']));
+        $freight = $this->toFloat($this->pick($header, ['freight']));
+        $asuransi = $this->toFloat($this->pick($header, ['asuransi']));
+        $bruto = $this->toFloat($this->pick($header, ['bruto', 'berat_kotor', 'total_bruto']));
+        $netto = $this->toFloat($this->pick($header, ['netto', 'berat_bersih', 'total_netto']));
+        $volume = $this->toFloat($this->pick($header, ['volume']));
+        $cifRupiahHeader = $this->toFloat($this->pick($header, ['cif_rupiah', 'cifrupiah', 'nilai_idr']));
+
+        $pelMuat = strtoupper((string) ($this->pick($header, ['kode_pelabuhan_muat', 'kode_pel_muat', 'kodepelmuat', 'pelabuhan_muat']) ?? ''));
+        $pelBongkar = strtoupper((string) ($this->pick($header, ['kode_pelabuhan_bongkar', 'kode_pel_bongkar', 'kodepelbongkar', 'pelabuhan_bongkar']) ?? ''));
+        $pelTujuan = strtoupper((string) ($this->pick($header, ['kode_pelabuhan_tujuan', 'kode_pel_tujuan', 'kodepeltujuan', 'pelabuhan_tujuan']) ?? ''));
+        if ($pelBongkar === '' && $pelTujuan !== '') {
+            $pelBongkar = $pelTujuan;
+        }
+        if ($pelTujuan === '' && $pelBongkar !== '') {
+            $pelTujuan = $pelBongkar;
+        }
+        $pelTransit = strtoupper((string) ($this->pick($header, ['kode_pelabuhan_transit', 'kode_pel_transit', 'kodepeltransit']) ?? ''));
+        $pelEkspor = strtoupper((string) ($this->pick($header, ['kode_pelabuhan_ekspor', 'kode_pel_ekspor', 'kodepelekspor']) ?? ''));
+
+        $nomorBc11 = (string) ($this->pick($header, ['nomor_bc11', 'nomorbc11']) ?? '');
+        $tanggalBc11 = $this->normalizeDate($this->pick($header, ['tanggal_bc11', 'tanggalbc11']));
+        $posBc11 = (string) ($this->pick($header, ['nomor_pos', 'pos_bc11', 'posbc11']) ?? '');
+        $subposBc11 = (string) ($this->pick($header, ['nomor_sub_pos', 'subpos_bc11', 'subposbc11']) ?? '');
+        $kodeTps = strtoupper((string) ($this->pick($header, ['kode_tps', 'kodetps']) ?? ''));
+        $tanggalTiba = $this->normalizeDate($this->pick($header, ['tanggal_tiba', 'tanggaltiba']));
+        $kodeTutupPu = (string) ($this->pick($header, ['kode_tutup_pu', 'kodetutuppu']) ?? '11');
+
         $result = [
-            'nomor_aju' => $this->pick($header, ['nomor_aju', 'nomoraju', 'no_aju']),
-            'jenis_dokumen' => $this->pick($header, ['kode_dokumen', 'kodedokumen', 'jenis_dokumen']),
+            'nomor_aju' => $nomorAju !== '' ? $nomorAju : null,
+            'jenis_dokumen' => $kodeDokumen,
             'nomor_daftar' => $this->pick($header, ['nomor_daftar', 'nomordaftar', 'nopen']),
             'tanggal_daftar' => $this->normalizeDate($this->pick($header, ['tanggal_daftar', 'tanggaldaftar'])),
-            'kode_kantor' => $this->pick($header, ['kode_kantor', 'kodekantor']),
-            'kode_valuta' => $this->pick($header, ['kode_valuta', 'kodevaluta', 'valuta']) ?? 'USD',
-            'ndbm_kurs' => $this->toFloat($this->pick($header, ['ndpbm', 'ndbm', 'kurs'])),
-            'total_nilai' => $this->toFloat($this->pick($header, ['cif', 'fob', 'nilai_barang', 'total_nilai'])),
-            'total_nilai_idr' => $this->toFloat($this->pick($header, ['cif_rupiah', 'cifrupiah', 'nilai_idr'])),
-            'total_bruto' => $this->toFloat($this->pick($header, ['bruto', 'berat_kotor', 'total_bruto'])),
-            'total_netto' => $this->toFloat($this->pick($header, ['netto', 'berat_bersih', 'total_netto'])),
-            'pelabuhan_muat' => $this->pick($header, ['kode_pel_muat', 'kodepelmuat', 'pelabuhan_muat']),
-            'pelabuhan_bongkar' => $this->pick($header, ['kode_pel_tujuan', 'kodepeltujuan', 'kode_pel_bongkar', 'pelabuhan_bongkar']),
-            'nomor_bc11' => $this->pick($header, ['nomor_bc11', 'nomorbc11']),
-            'tanggal_bc11' => $this->normalizeDate($this->pick($header, ['tanggal_bc11', 'tanggalbc11'])),
-            'pos_bc11' => $this->pick($header, ['pos_bc11', 'posbc11']),
-            'subpos_bc11' => $this->pick($header, ['subpos_bc11', 'subposbc11']),
-            'kode_tps' => $this->pick($header, ['kode_tps', 'kodetps']),
-            'kode_tutup_pu' => $this->pick($header, ['kode_tutup_pu', 'kodetutuppu']) ?? '11',
+            'kode_kantor' => $kodeKantor !== '' ? $kodeKantor : null,
+            'kode_valuta' => $valuta,
+            'ndbm_kurs' => $ndpbm,
+            'total_nilai' => $kodeDokumen === '30' ? ($fob > 0 ? $fob : $cif) : $cif,
+            'total_nilai_idr' => $cifRupiahHeader,
+            'total_bruto' => $bruto,
+            'total_netto' => $netto,
+            'pelabuhan_muat' => $pelMuat !== '' ? $pelMuat : null,
+            'pelabuhan_bongkar' => $pelBongkar !== '' ? $pelBongkar : null,
+            'nomor_bc11' => $nomorBc11 !== '' ? $nomorBc11 : null,
+            'tanggal_bc11' => $tanggalBc11,
+            'pos_bc11' => $posBc11 !== '' ? $posBc11 : null,
+            'subpos_bc11' => $subposBc11 !== '' ? $subposBc11 : null,
+            'kode_tps' => $kodeTps !== '' ? $kodeTps : null,
+            'tanggal_tiba' => $tanggalTiba,
+            'kode_tutup_pu' => $kodeTutupPu,
             'items' => [],
         ];
 
         // ENTITAS
-        foreach (($sheets['ENTITAS'] ?? []) as $ent) {
+        $entitasPayload = [];
+        foreach (($sheets['ENTITAS'] ?? []) as $entIdx => $ent) {
             $kode = (string) ($this->pick($ent, ['kode_entitas', 'kodeentitas']) ?? '');
-            if (in_array($kode, ['1', '2', '7'], true) && empty($result['nama_perusahaan_lokal'])) {
-                $result['nama_perusahaan_lokal'] = $this->pick($ent, ['nama_entitas', 'namaentitas']);
-                $result['npwp_perusahaan_lokal'] = $this->pick($ent, ['nomor_identitas', 'nomoridentitas', 'npwp']);
-                $result['alamat_perusahaan_lokal'] = $this->pick($ent, ['alamat_entitas', 'alamatentitas']);
+            $nama = (string) ($this->pick($ent, ['nama_entitas', 'namaentitas']) ?? '');
+            $noId = preg_replace('/\s+/', '', (string) ($this->pick($ent, ['nomor_identitas', 'nomoridentitas', 'npwp']) ?? ''));
+            $alamat = (string) ($this->pick($ent, ['alamat_entitas', 'alamatentitas']) ?? '');
+            $nib = (string) ($this->pick($ent, ['nib_entitas', 'nibentitas', 'nib']) ?? '');
+            $kodeNegara = strtoupper((string) ($this->pick($ent, ['kode_negara', 'kodenegara']) ?? ''));
+            $kodeJenisId = (string) ($this->pick($ent, ['kode_jenis_identitas', 'kodejenisidentitas']) ?? '');
+            if ($kodeJenisId === '' && $noId !== '') {
+                $cleanId = preg_replace('/[^0-9]/', '', $noId);
+                $kodeJenisId = strlen($cleanId) >= 16 ? '6' : '5';
             }
-            if (in_array($kode, ['5', '9', '6', '10'], true) && empty($result['nama_mitra_luar_negeri'])) {
-                $result['nama_mitra_luar_negeri'] = $this->pick($ent, ['nama_entitas', 'namaentitas']);
-                $result['negara_mitra_luar_negeri'] = $this->pick($ent, ['kode_negara', 'kodenegara']);
+
+            if ($kode !== '' || $nama !== '') {
+                $entitasPayload[] = [
+                    'seriEntitas' => (int) $this->toFloat($this->pick($ent, ['seri', 'seri_entitas']) ?? ($entIdx + 1)),
+                    'kodeEntitas' => $kode,
+                    'kodeJenisIdentitas' => $kodeJenisId,
+                    'nomorIdentitas' => $noId,
+                    'namaEntitas' => $nama,
+                    'alamatEntitas' => $alamat,
+                    'nibEntitas' => $nib !== '' ? $nib : null,
+                    'kodeJenisApi' => $this->pick($ent, ['kode_jenis_api', 'kodejenisapi']),
+                    'kodeStatus' => $this->pick($ent, ['kode_status', 'kodestatus']),
+                    'nomorIjinEntitas' => $this->pick($ent, ['nomor_ijin_entitas', 'nomorijinentitas']),
+                    'tanggalIjinEntitas' => $this->normalizeDate($this->pick($ent, ['tanggal_ijin_entitas', 'tanggalijinentitas'])),
+                    'kodeNegara' => $kodeNegara !== '' ? $kodeNegara : null,
+                    'kodeAfiliasi' => $this->pick($ent, ['kode_afiliasi', 'kodeafiliasi']),
+                ];
+            }
+
+            $localCodes = $kodeDokumen === '30' ? ['2', '7'] : ['1', '7'];
+            if (in_array($kode, $localCodes, true) && empty($result['nama_perusahaan_lokal']) && $nama !== '') {
+                $result['nama_perusahaan_lokal'] = $nama;
+                $result['npwp_perusahaan_lokal'] = $noId !== '' ? $noId : null;
+                $result['alamat_perusahaan_lokal'] = $alamat !== '' ? $alamat : null;
+                $result['nib_perusahaan_lokal'] = $nib !== '' ? $nib : null;
+            }
+            if (in_array($kode, ['5', '6', '8', '9', '10'], true) && empty($result['nama_mitra_luar_negeri']) && $nama !== '') {
+                $result['nama_mitra_luar_negeri'] = $nama;
+                $result['negara_mitra_luar_negeri'] = $kodeNegara !== '' ? $kodeNegara : null;
             }
         }
 
-        // DOKUMEN (BL/AWB)
-        foreach (($sheets['DOKUMEN'] ?? []) as $dok) {
+        // DOKUMEN (BL/AWB + semua dokumen pelengkap 380/217/705/860/dll)
+        $dokumenPayload = [];
+        foreach (($sheets['DOKUMEN'] ?? []) as $dokIdx => $dok) {
             $kode = (string) ($this->pick($dok, ['kode_dokumen', 'kodedokumen']) ?? '');
-            if (in_array($kode, ['705', '740', '741'], true)) {
-                $result['nomor_bl_awb'] = $this->pick($dok, ['nomor_dokumen', 'nomordokumen']);
-                $result['tgl_bl_awb'] = $this->normalizeDate($this->pick($dok, ['tanggal_dokumen', 'tanggaldokumen']));
-                break;
+            $nomor = (string) ($this->pick($dok, ['nomor_dokumen', 'nomordokumen']) ?? '');
+            $tgl = $this->normalizeDate($this->pick($dok, ['tanggal_dokumen', 'tanggaldokumen']));
+            if ($kode !== '' || $nomor !== '') {
+                $dokumenPayload[] = [
+                    'seriDokumen' => (int) $this->toFloat($this->pick($dok, ['seri', 'seri_dokumen']) ?? ($dokIdx + 1)),
+                    'kodeDokumen' => $kode,
+                    'nomorDokumen' => $nomor,
+                    'tanggalDokumen' => $tgl ?? '',
+                    'kodeFasilitas' => $this->pick($dok, ['kode_fasilitas', 'kodefasilitas']),
+                    'kodeIjin' => $this->pick($dok, ['kode_ijin', 'kodeijin']),
+                ];
+            }
+            if (in_array($kode, ['705', '740', '741'], true) && empty($result['nomor_bl_awb'])) {
+                $result['nomor_bl_awb'] = $nomor !== '' ? $nomor : null;
+                $result['tgl_bl_awb'] = $tgl;
             }
         }
 
         // PENGANGKUT
-        if (!empty($sheets['PENGANGKUT'][0])) {
-            $result['nama_kapal'] = $this->pick($sheets['PENGANGKUT'][0], ['nama_pengangkut', 'namapengangkut']);
-            $result['voyage_no'] = $this->pick($sheets['PENGANGKUT'][0], ['nomor_pengangkut', 'nomorpengangkut']);
+        $pengangkutPayload = [];
+        foreach (($sheets['PENGANGKUT'] ?? []) as $angIdx => $ang) {
+            $namaAngkut = (string) ($this->pick($ang, ['nama_pengangkut', 'namapengangkut']) ?? '');
+            $noAngkut = (string) ($this->pick($ang, ['nomor_pengangkut', 'nomorpengangkut']) ?? '');
+            if ($namaAngkut !== '' || $noAngkut !== '') {
+                $pengangkutPayload[] = [
+                    'seriPengangkut' => (int) $this->toFloat($this->pick($ang, ['seri', 'seri_pengangkut']) ?? ($angIdx + 1)),
+                    'kodeCaraAngkut' => (string) ($this->pick($ang, ['kode_cara_angkut', 'kodecaraangkut']) ?? '1'),
+                    'namaPengangkut' => $namaAngkut,
+                    'nomorPengangkut' => $noAngkut,
+                    'kodeBendera' => strtoupper((string) ($this->pick($ang, ['kode_bendera', 'kodebendera']) ?? '')),
+                    'callSign' => $this->pick($ang, ['call_sign', 'callsign']),
+                ];
+            }
+        }
+        if (!empty($pengangkutPayload[0])) {
+            $result['nama_kapal'] = $pengangkutPayload[0]['namaPengangkut'] ?: null;
+            $result['voyage_no'] = $pengangkutPayload[0]['nomorPengangkut'] ?: null;
         }
 
         // KEMASAN
         $totalKemasan = 0;
         $jenisKemasan = null;
-        foreach (($sheets['KEMASAN'] ?? []) as $kem) {
-            $totalKemasan += (int) $this->toFloat($this->pick($kem, ['jumlah_kemasan', 'jumlahkemasan']));
-            $jenisKemasan = $jenisKemasan ?? $this->pick($kem, ['kode_jenis_kemasan', 'kodejeniskemasan', 'kode_kemasan']);
+        $kemasanPayload = [];
+        foreach (($sheets['KEMASAN'] ?? []) as $kemIdx => $kem) {
+            $jml = (int) $this->toFloat($this->pick($kem, ['jumlah_kemasan', 'jumlahkemasan']));
+            $kdKem = (string) ($this->pick($kem, ['kode_kemasan', 'kode_jenis_kemasan', 'kodejeniskemasan']) ?? '');
+            $totalKemasan += $jml;
+            $jenisKemasan = $jenisKemasan ?? ($kdKem !== '' ? $kdKem : null);
+            if ($jml > 0 || $kdKem !== '') {
+                $kemasanPayload[] = [
+                    'seriKemasan' => (int) $this->toFloat($this->pick($kem, ['seri', 'seri_kemasan']) ?? ($kemIdx + 1)),
+                    'kodeJenisKemasan' => $kdKem,
+                    'kodeKemasan' => $kdKem,
+                    'jumlahKemasan' => $jml,
+                    'merkKemasan' => $this->pick($kem, ['merek', 'merk_kemasan']),
+                    'nomorSegel' => $this->pick($kem, ['nomor_segel', 'nomorsegel']),
+                ];
+            }
         }
         $result['total_kemasan'] = $totalKemasan;
         $result['jenis_kemasan'] = $jenisKemasan;
 
-        // KONTAINER
+        // KONTAINER (dukung ejaan DJBC 'NOMOR KONTINER' maupun 'NOMOR KONTAINER')
         $kontainer = [];
-        foreach (($sheets['KONTAINER'] ?? []) as $kon) {
-            $noKon = trim((string) ($this->pick($kon, ['nomor_kontainer', 'nomorkontainer', 'no_kontainer']) ?? ''));
+        $kontainerPayload = [];
+        foreach (($sheets['KONTAINER'] ?? []) as $konIdx => $kon) {
+            $noKon = strtoupper(trim((string) ($this->pick($kon, ['nomor_kontainer', 'nomor_kontiner', 'nomorkontainer', 'no_kontainer']) ?? '')));
             if ($noKon !== '') {
                 $kontainer[] = $noKon;
+                $kontainerPayload[] = [
+                    'seriKontainer' => (int) $this->toFloat($this->pick($kon, ['seri', 'seri_kontainer']) ?? ($konIdx + 1)),
+                    'nomorKontainer' => $noKon,
+                    'kodeUkuranKontainer' => (string) ($this->pick($kon, ['kode_ukuran_kontainer', 'kodeukurankontainer']) ?? '20'),
+                    'kodeJenisKontainer' => (string) ($this->pick($kon, ['kode_jenis_kontainer', 'kodejeniskontainer']) ?? '8'),
+                    'kodeTipeKontainer' => (string) ($this->pick($kon, ['kode_tipe_kontainer', 'kodetipekontainer']) ?? '1'),
+                    'nomorSegel' => $this->pick($kon, ['nomor_segel', 'nomorsegel']),
+                ];
             }
         }
         $result['nomor_kontainer'] = $kontainer;
@@ -460,40 +646,264 @@ class CeisaExportImportService
 
         // BARANGTARIF indexed by seri_barang
         $tarifBySeri = [];
+        $barangTarifBySeri = [];
         foreach (($sheets['BARANGTARIF'] ?? []) as $bt) {
             $seri = (string) ($this->pick($bt, ['seri_barang', 'seribarang']) ?? '');
-            $jenis = strtoupper((string) ($this->pick($bt, ['kode_jenis_tarif', 'kodejenistarif', 'kode_pungutan', 'jenis_tarif']) ?? ''));
-            $tarif = $this->toFloat($this->pick($bt, ['tarif', 'tarif_fasilitas']));
+            $jenis = strtoupper((string) ($this->pick($bt, ['kode_pungutan', 'kode_jenis_tarif', 'kodejenistarif', 'jenis_tarif']) ?? ''));
+            $tarif = $this->toFloat($this->pick($bt, ['tarif']));
+            $tarifFasilitas = $this->toFloat($this->pick($bt, ['tarif_fasilitas']));
             if ($seri !== '' && $jenis !== '') {
                 $tarifBySeri[$seri][$jenis] = $tarif;
+                $barangTarifBySeri[$seri][] = [
+                    'kodeJenisTarif' => (string) ($this->pick($bt, ['kode_tarif', 'kode_jenis_tarif', 'kodejenistarif']) ?? '1'),
+                    'kodeJenisPungutan' => $jenis,
+                    'tarif' => $tarif,
+                    'kodeFasilitasTarif' => (string) ($this->pick($bt, ['kode_fasilitas', 'kode_fasilitas_tarif']) ?? '1'),
+                    'tarifFasilitas' => $tarifFasilitas,
+                    'nilaiBayar' => $this->toFloat($this->pick($bt, ['nilai_bayar'])),
+                    'nilaiFasilitas' => $this->toFloat($this->pick($bt, ['nilai_fasilitas'])),
+                    'nilaiSudahDilunasi' => $this->toFloat($this->pick($bt, ['nilai_sudah_dilunasi'])),
+                ];
             }
         }
 
-        // BARANG
+        // BARANGDOKUMEN indexed by seri_barang
+        $barangDokumenBySeri = [];
+        foreach (($sheets['BARANGDOKUMEN'] ?? []) as $bd) {
+            $seri = (string) ($this->pick($bd, ['seri_barang', 'seribarang']) ?? '');
+            $seriDok = (int) $this->toFloat($this->pick($bd, ['seri_dokumen', 'seridokumen']));
+            if ($seri !== '' && $seriDok > 0) {
+                $barangDokumenBySeri[$seri][] = [
+                    'seriDokumen' => $seriDok,
+                    'seriIzin' => (int) $this->toFloat($this->pick($bd, ['seri_izin', 'seriizin'])),
+                ];
+            }
+        }
+
+        // BARANG (mendukung kolom 'HS' v1.3 maupun 'POS TARIF', diurutkan ascending theo seriBarang)
+        $barangRows = [];
+        $sumBarangCifRupiah = 0.0;
         foreach (($sheets['BARANG'] ?? []) as $idx => $brg) {
-            $seri = (string) ($this->pick($brg, ['seri_barang', 'seribarang']) ?? ($idx + 1));
-            $hs = (string) ($this->pick($brg, ['pos_tarif', 'postarif', 'hs_code', 'kode_hs']) ?? '');
+            $seriInt = (int) $this->toFloat($this->pick($brg, ['seri_barang', 'seribarang']) ?? ($idx + 1));
+            if ($seriInt <= 0) {
+                $seriInt = $idx + 1;
+            }
+            $seriKey = (string) $seriInt;
+            $rawHs = (string) ($this->pick($brg, ['hs', 'pos_tarif', 'postarif', 'hs_code', 'kode_hs']) ?? '');
+            $cleanHs = preg_replace('/[^0-9]/', '', $rawHs);
             $uraian = (string) ($this->pick($brg, ['uraian', 'uraian_barang']) ?? '');
-            if ($hs === '' && $uraian === '') {
+            if ($cleanHs === '' && $uraian === '') {
                 continue;
             }
-            $result['items'][] = [
-                'nomor_urut' => (int) $seri,
-                'uraian_barang' => $uraian !== '' ? $uraian : "Barang Seri {$seri}",
-                'kode_hs' => $hs,
-                'negara_asal' => $this->pick($brg, ['kode_negara_asal', 'kodenegaraasal', 'negara_asal']),
-                'jumlah_kemasan' => (int) $this->toFloat($this->pick($brg, ['jumlah_kemasan', 'jumlahkemasan', 'jumlah_satuan'])),
-                'jenis_kemasan' => $this->pick($brg, ['kode_jenis_kemasan', 'kodejeniskemasan', 'kode_satuan']) ?? ($jenisKemasan ?? 'PKG'),
-                'berat_netto' => $this->toFloat($this->pick($brg, ['netto', 'berat_netto'])),
-                'berat_bruto' => $this->toFloat($this->pick($brg, ['bruto', 'berat_bruto'])),
-                'nilai_fob' => $this->toFloat($this->pick($brg, ['cif', 'fob', 'nilai_barang', 'harga_penyerahan'])),
-                'tarif_bm_persen' => $tarifBySeri[$seri]['BM'] ?? 0.0,
-                'tarif_ppn_persen' => $tarifBySeri[$seri]['PPN'] ?? 11.0,
-                'tarif_pph_persen' => $tarifBySeri[$seri]['PPH'] ?? 2.5,
+
+            $itemCif = $this->toFloat($this->pick($brg, ['cif', 'nilai_barang']));
+            $itemFob = $this->toFloat($this->pick($brg, ['fob', 'cif', 'nilai_barang']));
+            $itemCifIdr = $this->toFloat($this->pick($brg, ['cif_rupiah', 'cifrupiah']));
+            $sumBarangCifRupiah += $itemCifIdr;
+
+            $itemQty = $this->toFloat($this->pick($brg, ['jumlah_satuan', 'jumlahsatuan']));
+            $itemSatuan = (string) ($this->pick($brg, ['kode_satuan', 'kode_satuan_barang']) ?? 'PCE');
+            $itemJmlKem = (int) $this->toFloat($this->pick($brg, ['jumlah_kemasan', 'jumlahkemasan']));
+            $itemKdKem = (string) ($this->pick($brg, ['kode_kemasan', 'kode_jenis_kemasan', 'kodejeniskemasan']) ?? ($jenisKemasan ?? 'PK'));
+            $itemNetto = $this->toFloat($this->pick($brg, ['netto', 'berat_netto']));
+            $itemBruto = $this->toFloat($this->pick($brg, ['bruto', 'berat_bruto']));
+            $itemNegaraAsal = strtoupper((string) ($this->pick($brg, ['kode_negara_asal', 'kodenegaraasal', 'negara_asal']) ?? ($result['negara_mitra_luar_negeri'] ?? 'ID')));
+
+            $barangRows[] = [
+                'seri' => $seriInt,
+                'item' => [
+                    'nomor_urut' => $seriInt,
+                    'uraian_barang' => $uraian !== '' ? $uraian : "Barang Seri {$seriInt}",
+                    'kode_hs' => $cleanHs !== '' ? $cleanHs : $rawHs,
+                    'negara_asal' => $itemNegaraAsal,
+                    'jumlah_kemasan' => $itemJmlKem > 0 ? $itemJmlKem : (int) $itemQty,
+                    'jenis_kemasan' => $itemKdKem,
+                    'berat_netto' => $itemNetto,
+                    'berat_bruto' => $itemBruto > 0 ? $itemBruto : $itemNetto,
+                    'nilai_fob' => $kodeDokumen === '30' ? $itemFob : ($itemCif > 0 ? $itemCif : $itemFob),
+                    'tarif_bm_persen' => $tarifBySeri[$seriKey]['BM'] ?? 0.0,
+                    'tarif_ppn_persen' => $tarifBySeri[$seriKey]['PPN'] ?? 11.0,
+                    'tarif_pph_persen' => $tarifBySeri[$seriKey]['PPH'] ?? 2.5,
+                ],
+                'payload' => [
+                    'seriBarang' => $seriInt,
+                    'posTarif' => $cleanHs !== '' ? $cleanHs : $rawHs,
+                    'kodeBarang' => $this->pick($brg, ['kode_barang']),
+                    'uraian' => $uraian !== '' ? $uraian : "Barang Seri {$seriInt}",
+                    'merk' => $this->pick($brg, ['merek', 'merk']),
+                    'tipe' => $this->pick($brg, ['tipe']),
+                    'ukuran' => $this->pick($brg, ['ukuran']),
+                    'spesifikasiLain' => $this->pick($brg, ['spesifikasi_lain']),
+                    'kodeSatuanBarang' => $itemSatuan,
+                    'jumlahSatuan' => $itemQty,
+                    'kodeJenisKemasan' => $itemKdKem,
+                    'jumlahKemasan' => $itemJmlKem,
+                    'netto' => $itemNetto,
+                    'bruto' => $itemBruto > 0 ? $itemBruto : $itemNetto,
+                    'volume' => $this->toFloat($this->pick($brg, ['volume'])),
+                    'cif' => $itemCif,
+                    'cifRupiah' => $itemCifIdr,
+                    'ndpbm' => $this->toFloat($this->pick($brg, ['ndpbm'])) ?: $ndpbm,
+                    'fob' => $itemFob,
+                    'asuransi' => $this->toFloat($this->pick($brg, ['asuransi'])),
+                    'freight' => $this->toFloat($this->pick($brg, ['freight'])),
+                    'hargaSatuan' => $this->toFloat($this->pick($brg, ['harga_satuan'])),
+                    'nilaiBarang' => $this->toFloat($this->pick($brg, ['nilai_barang'])) ?: $itemCif,
+                    'kodeKondisiBarang' => (string) ($this->pick($brg, ['kode_kondisi_barang']) ?? '1'),
+                    'kodeNegaraAsal' => $itemNegaraAsal,
+                    'pernyataanLartas' => (string) ($this->pick($brg, ['pernyataan_lartas']) ?? 'T'),
+                    'seriIzin' => (int) $this->toFloat($this->pick($brg, ['seri_izin'])),
+                    'metodePenentuanNilai' => $this->pick($brg, ['metode_penentuan_nilai']),
+                    'barangTarif' => $barangTarifBySeri[$seriKey] ?? [],
+                    'barangDokumen' => $barangDokumenBySeri[$seriKey] ?? [],
+                ],
             ];
         }
+        usort($barangRows, fn (array $a, array $b) => $a['seri'] <=> $b['seri']);
+        $result['items'] = array_column($barangRows, 'item');
+        $barangPayload = array_column($barangRows, 'payload');
 
-        $result['raw_payload'] = $sheets;
+        if ($result['total_nilai_idr'] <= 0 && $sumBarangCifRupiah > 0) {
+            $result['total_nilai_idr'] = round($sumBarangCifRupiah, 2);
+        } elseif ($result['total_nilai_idr'] <= 0 && $result['total_nilai'] > 0 && $ndpbm > 0) {
+            $result['total_nilai_idr'] = round($result['total_nilai'] * $ndpbm, 2);
+        }
+
+        // PUNGUTAN & BANKDEVISA & KOMPONENBIAYA
+        $pungutanPayload = [];
+        foreach (($sheets['PUNGUTAN'] ?? []) as $pung) {
+            $kdPungutan = strtoupper((string) ($this->pick($pung, ['kode_jenis_pungutan', 'kodejenispungutan']) ?? ''));
+            if ($kdPungutan !== '') {
+                $pungutanPayload[] = [
+                    'kodeFasilitasTarif' => (string) ($this->pick($pung, ['kode_fasilitas_tarif', 'kodefasilitastarif']) ?? '1'),
+                    'kodeJenisPungutan' => $kdPungutan,
+                    'nilaiPungutan' => $this->toFloat($this->pick($pung, ['nilai_pungutan', 'nilaipungutan'])),
+                    'npwpBilling' => $this->pick($pung, ['npwp_billing']),
+                ];
+            }
+        }
+
+        $bankDevisaPayload = [];
+        foreach (($sheets['BANKDEVISA'] ?? []) as $bkIdx => $bk) {
+            $kdBank = (string) ($this->pick($bk, ['kode', 'kode_bank']) ?? '');
+            if ($kdBank !== '') {
+                $bankDevisaPayload[] = [
+                    'seriBank' => (int) $this->toFloat($this->pick($bk, ['seri']) ?? ($bkIdx + 1)),
+                    'kodeBank' => $kdBank,
+                    'namaBank' => $this->pick($bk, ['nama', 'nama_bank']),
+                ];
+            }
+        }
+
+        $kotaTtd = trim((string) ($this->pick($header, ['kota_pernyataan', 'kota_ttd']) ?? 'JAKARTA')) ?: 'JAKARTA';
+        $tanggalTtd = $this->normalizeDate($this->pick($header, ['tanggal_pernyataan', 'tanggal_ttd'])) ?? now()->toDateString();
+        $namaTtd = trim((string) ($this->pick($header, ['nama_pernyataan', 'nama_ttd']) ?? ''));
+        $jabatanTtd = trim((string) ($this->pick($header, ['jabatan_pernyataan', 'jabatan_ttd']) ?? 'KUASA PENGUSAHA / PPJK')) ?: 'KUASA PENGUSAHA / PPJK';
+
+        $headerPayload = array_filter([
+            'nomorAju' => $result['nomor_aju'],
+            'kodeDokumen' => $kodeDokumen,
+            'kodeKantor' => $kodeKantor ?: config('ceisa.company.default_kode_kantor', '040300'),
+            'nomorDaftar' => $result['nomor_daftar'],
+            'tanggalDaftar' => $result['tanggal_daftar'],
+            'kodeJenisImpor' => (string) ($this->pick($header, ['kode_jenis_impor']) ?? '1'),
+            'kodeJenisEkspor' => $this->pick($header, ['kode_jenis_ekspor']),
+            'kodeJenisProsedur' => (string) ($this->pick($header, ['kode_jenis_prosedur']) ?? '1'),
+            'kodeCaraDagang' => $this->pick($header, ['kode_cara_dagang']),
+            'kodeCaraBayar' => (string) ($this->pick($header, ['kode_cara_bayar']) ?? '1'),
+            'kodeTutupPu' => $kodeTutupPu,
+            'kodeNegaraTujuan' => $this->pick($header, ['kode_negara_tujuan']) ?? ($result['negara_mitra_luar_negeri'] ?? null),
+            'kodeValuta' => $valuta,
+            'ndpbm' => $ndpbm,
+            'ndbm' => $ndpbm,
+            'cif' => $cif,
+            'cifRupiah' => $result['total_nilai_idr'],
+            'fob' => $fob,
+            'freight' => $freight,
+            'asuransi' => $asuransi,
+            'bruto' => $bruto,
+            'netto' => $netto,
+            'volume' => $volume,
+            'kodePelMuat' => $pelMuat,
+            'kodePelTujuan' => $pelTujuan,
+            'kodePelBongkar' => $pelBongkar,
+            'kodePelTransit' => $pelTransit,
+            'kodePelEkspor' => $pelEkspor,
+            'nomorBc11' => $nomorBc11,
+            'tanggalBc11' => $tanggalBc11,
+            'posBc11' => $posBc11,
+            'subposBc11' => $subposBc11,
+            'kodeTps' => $kodeTps,
+            'tanggalTiba' => $tanggalTiba,
+        ], fn ($v) => $v !== null && $v !== '');
+
+        $result['raw_payload'] = [
+            '_source' => 'CEISA_PULL',
+            'asalData' => 'S',
+            'disclaimer' => '1',
+            'nomorAju' => $result['nomor_aju'],
+            'kodeDokumen' => $kodeDokumen,
+            'header' => $headerPayload,
+            'kodeKantor' => $kodeKantor ?: config('ceisa.company.default_kode_kantor', '040300'),
+            'nomorDaftar' => $result['nomor_daftar'],
+            'tanggalDaftar' => $result['tanggal_daftar'],
+            'kodeJenisImpor' => (string) ($this->pick($header, ['kode_jenis_impor']) ?? '1'),
+            'kodeJenisEkspor' => $this->pick($header, ['kode_jenis_ekspor']),
+            'kodeJenisProsedur' => (string) ($this->pick($header, ['kode_jenis_prosedur']) ?? '1'),
+            'kodeCaraDagang' => $this->pick($header, ['kode_cara_dagang']),
+            'kodeCaraBayar' => (string) ($this->pick($header, ['kode_cara_bayar']) ?? '1'),
+            'kodeTutupPu' => $kodeTutupPu,
+            'kodeNegaraTujuan' => $this->pick($header, ['kode_negara_tujuan']) ?? ($result['negara_mitra_luar_negeri'] ?? null),
+            'kodeAsuransi' => strtoupper((string) ($this->pick($header, ['kode_asuransi']) ?? 'LN')),
+            'kodeIncoterm' => strtoupper((string) ($this->pick($header, ['kode_incoterm']) ?? 'CIF')),
+            'kodeJenisNilai' => strtoupper((string) ($this->pick($header, ['kode_jenis_nilai']) ?? 'LAI')),
+            'flagVd' => strtoupper((string) ($this->pick($header, ['flag_vd']) ?? 'T')),
+            'kodeValuta' => $valuta,
+            'ndpbm' => $ndpbm,
+            'ndbm' => $ndpbm,
+            'cif' => $cif,
+            'cifRupiah' => $result['total_nilai_idr'],
+            'fob' => $fob,
+            'freight' => $freight,
+            'asuransi' => $asuransi,
+            'nilaiBarang' => $this->toFloat($this->pick($header, ['nilai_barang'])) ?: $cif,
+            'nilaiIncoterm' => $this->toFloat($this->pick($header, ['nilai_incoterm'])),
+            'biayaTambahan' => $this->toFloat($this->pick($header, ['biaya_tambahan'])),
+            'biayaPengurang' => $this->toFloat($this->pick($header, ['biaya_pengurang'])),
+            'vd' => $this->toFloat($this->pick($header, ['vd'])),
+            'bruto' => $bruto,
+            'netto' => $netto,
+            'volume' => $volume,
+            'kodePelMuat' => $pelMuat,
+            'pelabuhanMuat' => $pelMuat,
+            'kodePelTujuan' => $pelTujuan,
+            'pelabuhanTujuan' => $pelTujuan,
+            'kodePelBongkar' => $pelBongkar,
+            'pelabuhanBongkar' => $pelBongkar,
+            'kodePelTransit' => $pelTransit,
+            'kodePelEkspor' => $pelEkspor,
+            'nomorBc11' => $nomorBc11,
+            'tanggalBc11' => $tanggalBc11,
+            'posBc11' => $posBc11,
+            'subposBc11' => $subposBc11,
+            'kodeTps' => $kodeTps,
+            'tanggalTiba' => $tanggalTiba,
+            'kotaTtd' => $kotaTtd,
+            'tanggalTtd' => $tanggalTtd,
+            'namaTtd' => $namaTtd,
+            'jabatanTtd' => $jabatanTtd,
+            'entitas' => $entitasPayload,
+            'dokumen' => $dokumenPayload,
+            'pengangkut' => $pengangkutPayload,
+            'kemasan' => $kemasanPayload,
+            'kontainer' => $kontainerPayload,
+            'jumlahKontainer' => count($kontainerPayload),
+            'barang' => $barangPayload,
+            'pungutan' => $pungutanPayload,
+            'bankDevisa' => $bankDevisaPayload,
+            'komponenBiaya' => $sheets['KOMPONENBIAYA'] ?? [],
+        ];
+
         return $result;
     }
 
@@ -566,7 +976,9 @@ class CeisaExportImportService
             $assoc = [];
             foreach ($headers as $colIdx => $key) {
                 if ($key !== '') {
-                    $assoc[$key] = $row[$colIdx] ?? null;
+                    if (!array_key_exists($key, $assoc) || $assoc[$key] === null || trim((string) $assoc[$key]) === '') {
+                $assoc[$key] = $row[$colIdx] ?? null;
+            }
                 }
             }
             $out[] = $assoc;
@@ -603,6 +1015,9 @@ class CeisaExportImportService
         }
         $trimmed = trim((string) $value);
         try {
+            if (is_numeric($trimmed) && (float) $trimmed > 20000 && (float) $trimmed < 90000) {
+                return \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject((float) $trimmed)->format('Y-m-d');
+            }
             if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $trimmed)) {
                 return Carbon::createFromFormat('d-m-Y', $trimmed)->format('Y-m-d');
             }

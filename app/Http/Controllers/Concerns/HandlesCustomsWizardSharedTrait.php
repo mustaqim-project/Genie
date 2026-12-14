@@ -459,14 +459,27 @@ trait HandlesCustomsWizardSharedTrait
     {
         $validated = $request->validate([
             'nomor_aju' => 'nullable|string|min:10|max:35',
+            'ceisa_file' => 'nullable|file|mimes:xlsx,xls,json,pdf,txt|max:20480',
         ]);
 
         $actorId = $request->user()?->id ? (string) $request->user()->id : null;
-        $res = app(\App\Services\Ceisa\CeisaDocumentSyncService::class)->pullIntoDocument(
-            $doc,
-            $validated['nomor_aju'] ?? null,
-            $actorId
-        );
+        if ($request->hasFile('ceisa_file')) {
+            $res = app(\App\Services\Ceisa\CeisaExportImportService::class)->importFromUploadedFile(
+                $request->file('ceisa_file'),
+                !empty($validated['nomor_aju']) ? trim((string) $validated['nomor_aju']) : $doc->nomor_aju,
+                true,
+                (string) ($doc->jenis_dokumen ?: '20'),
+                $doc->shipment?->client_id ? (string) $doc->shipment->client_id : null,
+                $actorId,
+                $doc
+            );
+        } else {
+            $res = app(\App\Services\Ceisa\CeisaDocumentSyncService::class)->pullIntoDocument(
+                $doc,
+                $validated['nomor_aju'] ?? null,
+                $actorId
+            );
+        }
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json($res, ($res['success'] ?? false) ? 200 : 422);
@@ -482,7 +495,7 @@ trait HandlesCustomsWizardSharedTrait
     protected function handlePullByNomorAju(Request $request, string $expectedJenisDokumen)
     {
         $validated = $request->validate([
-            'nomor_aju' => 'required|string|min:10|max:35',
+            'nomor_aju' => 'nullable|required_without:ceisa_file|string|min:10|max:35',
             'client_id' => 'nullable|uuid|exists:clients,id',
             'after_action' => 'nullable|in:show,edit,index',
             'ceisa_file' => 'nullable|file|mimes:xlsx,xls,json,pdf,txt|max:20480',
@@ -492,24 +505,24 @@ trait HandlesCustomsWizardSharedTrait
         $routePrefix = $expectedJenisDokumen === '30' ? 'bc30' : 'bc20';
 
         if ($request->hasFile('ceisa_file')) {
-            $cleanAju = preg_replace('/[^0-9A-Za-z]/', '', (string) $validated['nomor_aju']);
+            $overrideAju = trim((string) ($validated['nomor_aju'] ?? ''));
+            $cleanAju = preg_replace('/[^0-9A-Za-z]/', '', $overrideAju);
             $prefixDoc = strlen((string) $cleanAju) >= 6 ? substr((string) $cleanAju, 4, 2) : '';
             if ($expectedJenisDokumen === '20' && $prefixDoc === '30') {
-                return back()->withInput()->with('error', "Nomor Aju {$validated['nomor_aju']} teridentifikasi sebagai PEB (BC 3.0), bukan BC 2.0.");
+                return back()->withInput()->with('error', "Nomor Aju {$overrideAju} teridentifikasi sebagai PEB (BC 3.0), bukan BC 2.0.");
             }
             if ($expectedJenisDokumen === '30' && $prefixDoc === '20') {
-                return back()->withInput()->with('error', "Nomor Aju {$validated['nomor_aju']} teridentifikasi sebagai PIB (BC 2.0), bukan BC 3.0.");
+                return back()->withInput()->with('error', "Nomor Aju {$overrideAju} teridentifikasi sebagai PIB (BC 2.0), bukan BC 3.0.");
             }
 
             $res = app(\App\Services\Ceisa\CeisaExportImportService::class)->importFromUploadedFile(
                 $request->file('ceisa_file'),
-                (string) $validated['nomor_aju'],
-                true
+                $overrideAju !== '' ? $overrideAju : null,
+                true,
+                $expectedJenisDokumen,
+                $validated['client_id'] ?? null,
+                $actorId
             );
-
-            if (!empty($res['success']) && !empty($validated['client_id']) && !empty($res['shipment'])) {
-                $res['shipment']->update(['client_id' => $validated['client_id']]);
-            }
         } else {
             $res = app(\App\Services\Ceisa\CeisaDocumentSyncService::class)->pullOrCreateByNomorAju(
                 (string) $validated['nomor_aju'],

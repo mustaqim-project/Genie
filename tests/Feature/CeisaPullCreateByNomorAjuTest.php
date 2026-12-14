@@ -8,9 +8,13 @@ use App\Models\Client;
 use App\Models\Shipment;
 use App\Models\ShipmentItem;
 use App\Models\User;
+use App\Services\Ceisa\DocumentBC20Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 
 class CeisaPullCreateByNomorAjuTest extends TestCase
@@ -508,5 +512,202 @@ class CeisaPullCreateByNomorAjuTest extends TestCase
         $this->assertSame('UNPAID', $doc->status_billing);
         $this->assertSame('820261208777888', $doc->kode_billing);
         $this->assertSame(12345000.0, (float) $doc->total_billing);
+    }
+
+    public function test_bc20_upload_real_ceisa_v13_excel_without_typing_aju_populates_all_9_stages_with_zero_blockers(): void
+    {
+        $aju = '000020AGO29220261208001645';
+
+        config([
+            'ceisa.api.mock_mode' => false,
+            'ceisa.api.base_url' => 'https://apis-gw.beacukai.go.id/v2/openapi',
+            'ceisa.api.auth_url' => 'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login',
+            'ceisa.api.username' => 'tester_ceisa',
+            'ceisa.api.password' => 'secret_pass',
+            'ceisa.api.api_key' => 'test-key',
+        ]);
+        Cache::forget('ceisa_access_token_' . md5('tester_ceisa'));
+
+        Http::fake([
+            'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login' => Http::response([
+                'status' => 'success',
+                'item' => ['access_token' => 'jwt-bc20-excel'],
+            ], 200),
+            "https://apis-gw.beacukai.go.id/v2/openapi/status/{$aju}" => Http::response([
+                'dataStatus' => [
+                    ['nomorAju' => $aju, 'kodeProses' => '210', 'waktuStatus' => '2026-12-14 11:32:00', 'keterangan' => 'Payment Verification', 'kodeDokumen' => '20'],
+                ],
+                'dataRespon' => [
+                    [
+                        'kodeRespon' => '2020',
+                        'nomorRespon' => null,
+                        'waktuRespon' => '2026-12-14 11:32:05',
+                        'keterangan' => 'BILLING',
+                        'pesan' => 'Kode Billing: 820261208991122 | Nilai: Rp 60.239.967',
+                    ],
+                ],
+                'status' => 'Success',
+            ], 200),
+        ]);
+
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getActiveSheet()->setTitle('HEADER');
+        $spreadsheet->getActiveSheet()->fromArray([
+            ['NOMOR AJU', 'KODE DOKUMEN', 'KODE KANTOR', 'KODE JENIS IMPOR', 'KODE JENIS PROSEDUR', 'KODE CARA BAYAR', 'KODE TUTUP PU', 'NOMOR BC11', 'TANGGAL BC11', 'NOMOR POS', 'NOMOR SUB POS', 'KODE PELABUHAN BONGKAR', 'KODE PELABUHAN MUAT', 'KODE PELABUHAN TRANSIT', 'KODE PELABUHAN TUJUAN', 'KODE TPS', 'TANGGAL TIBA', 'KODE ASURANSI', 'ASURANSI', 'NILAI BARANG', 'ASURANSI', 'FREIGHT', 'FOB', 'CIF', 'NDPBM', 'BRUTO', 'NETTO', 'VOLUME', 'KOTA PERNYATAAN', 'TANGGAL PERNYATAAN', 'NAMA PERNYATAAN', 'JABATAN PERNYATAAN', 'KODE VALUTA', 'KODE INCOTERM', 'KODE JENIS NILAI'],
+            [$aju, '20', '040300', '1', '1', '1', '11', '013672', '2026-12-10', '0405', '00000000', null, 'CNTAO', 'SGSIN', 'IDTPP', 'TPK1', '2026-12-09', 'DN', '0', '23342', '', '900', '23342', '23342', '18407', '37931', '37683', '202', 'JAKARTA', '2026-12-14', 'JOHANA MEGAWATI', 'DIREKTUR', 'USD', 'FOB', 'LAI'],
+        ]);
+
+        $entitas = $spreadsheet->createSheet();
+        $entitas->setTitle('ENTITAS');
+        $entitas->fromArray([
+            ['NOMOR AJU', 'SERI', 'KODE ENTITAS', 'KODE JENIS IDENTITAS', 'NOMOR IDENTITAS', 'NAMA ENTITAS', 'ALAMAT ENTITAS', 'NIB ENTITAS', 'KODE NEGARA'],
+            [$aju, '1', '1', '6', '1000000009696535000000', 'PT SINAR PERDAGANGAN NUSANTARA', 'JL.HAYAM WURUK NO.111 ZC JAKARTA BARAT', '1805260116729', null],
+            [$aju, '4', '4', '6', '0905566048034000000000', 'AGUNG TRANS SOLUSINDO', 'THE MANSION TOWER FONTANA JAKARTA UTARA', null, null],
+            [$aju, '9', '9', null, null, 'QINGZHOU HOJA TRADING LIMITED', 'SHANDONG PROVINCE, P.R.CHINA', null, 'CN'],
+        ]);
+
+        $dokumen = $spreadsheet->createSheet();
+        $dokumen->setTitle('DOKUMEN');
+        $dokumen->fromArray([
+            ['NOMOR AJU', 'SERI', 'KODE DOKUMEN', 'NOMOR DOKUMEN', 'TANGGAL DOKUMEN', 'KODE FASILITAS'],
+            [$aju, '1', '380', 'PRC20261020-006', '2026-09-28', null],
+            [$aju, '2', '705', 'SITTAGJT726022', '2026-12-02', null],
+            [$aju, '3', '860', 'E26MA94GD5K50026', '2026-12-03', '54'],
+            [$aju, '4', '217', 'PRC20261020-006', '2026-09-28', null],
+        ]);
+
+        $pengangkut = $spreadsheet->createSheet();
+        $pengangkut->setTitle('PENGANGKUT');
+        $pengangkut->fromArray([
+            ['NOMOR AJU', 'SERI', 'KODE CARA ANGKUT', 'NAMA PENGANGKUT', 'NOMOR PENGANGKUT', 'KODE BENDERA'],
+            [$aju, '1', '1', 'CMA CGM FORT DIAMANT', 'KCS060S', 'FR'],
+        ]);
+
+        $kemasan = $spreadsheet->createSheet();
+        $kemasan->setTitle('KEMASAN');
+        $kemasan->fromArray([
+            ['NOMOR AJU', 'SERI', 'KODE KEMASAN', 'JUMLAH KEMASAN'],
+            [$aju, '1', 'PK', '1181'],
+        ]);
+
+        $kontainer = $spreadsheet->createSheet();
+        $kontainer->setTitle('KONTAINER');
+        $kontainer->fromArray([
+            ['NOMOR AJU', 'SERI', 'NOMOR KONTINER', 'KODE UKURAN KONTAINER', 'KODE JENIS KONTAINER', 'KODE TIPE KONTAINER'],
+            [$aju, '1', 'BEAU4426162', '40', '8', '1'],
+            [$aju, '2', 'TIIU8630504', '40', '8', '1'],
+            [$aju, '3', 'TIIU8630910', '40', '8', '1'],
+        ]);
+
+        // Unsorted BARANG (seri 7 appears before seri 1 in CEISA v1.3 export!) with column 'HS' & 'KODE KEMASAN'
+        $barang = $spreadsheet->createSheet();
+        $barang->setTitle('BARANG');
+        $barang->fromArray([
+            ['NOMOR AJU', 'SERI BARANG', 'HS', 'URAIAN', 'KODE SATUAN', 'JUMLAH SATUAN', 'KODE KEMASAN', 'JUMLAH KEMASAN', 'NETTO', 'BRUTO', 'VOLUME', 'CIF', 'CIF RUPIAH', 'NDPBM', 'FOB', 'ASURANSI', 'FREIGHT', 'HARGA SATUAN', 'KODE NEGARA ASAL', 'PERNYATAAN LARTAS'],
+            [$aju, '7', '84362920', 'PART OF POULTRY EQUIPMENT: SPARE PART', 'RO', '611', 'PK', '611', '20630', '20691', '136', '13442', '256966873.96', '18407', '13442', '0', '518.28', '22', 'CN', 'T'],
+            [$aju, '1', '84362910', 'POULTRY DRINKING NIPPLE SYSTEM', 'SET', '570', 'PK', '570', '17053', '17240', '66', '9900', '182229300', '18407', '9900', '0', '381.72', '17.37', 'CN', 'T'],
+        ]);
+
+        $barangTarif = $spreadsheet->createSheet();
+        $barangTarif->setTitle('BARANGTARIF');
+        $barangTarif->fromArray([
+            ['NOMOR AJU', 'SERI BARANG', 'KODE PUNGUTAN', 'KODE TARIF', 'TARIF', 'KODE FASILITAS', 'TARIF FASILITAS', 'NILAI BAYAR'],
+            [$aju, '1', 'PPN', '1', '11', '1', '100', '20045223'],
+            [$aju, '1', 'PPH', '1', '2.5', '1', '100', '4555732'],
+            [$aju, '7', 'PPN', '1', '11', '1', '100', '29039269'],
+            [$aju, '7', 'PPH', '1', '2.5', '1', '100', '6599743'],
+        ]);
+
+        $barangDokumen = $spreadsheet->createSheet();
+        $barangDokumen->setTitle('BARANGDOKUMEN');
+        $barangDokumen->fromArray([
+            ['NOMOR AJU', 'SERI BARANG', 'SERI DOKUMEN', 'SERI IZIN'],
+            [$aju, '1', '3', '0'],
+        ]);
+
+        $pungutan = $spreadsheet->createSheet();
+        $pungutan->setTitle('PUNGUTAN');
+        $pungutan->fromArray([
+            ['NOMOR AJU', 'KODE FASILITAS TARIF', 'KODE JENIS PUNGUTAN', 'NILAI PUNGUTAN'],
+            [$aju, '1', 'PPN', '49084492'],
+            [$aju, '1', 'PPH', '11155475'],
+            [$aju, '1', 'BM', '0'],
+        ]);
+
+        $tmpPath = sys_get_temp_dir() . '/ceisa_v13_' . uniqid() . '.xlsx';
+        (new Xlsx($spreadsheet))->save($tmpPath);
+        $uploadedFile = new UploadedFile(
+            $tmpPath,
+            '000020AGO29220261208001645.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true
+        );
+
+        try {
+            // Upload Excel without typing Nomor Aju manually
+            $res = $this->actingAs($this->docUser)->post(route('bc20.pull-by-aju'), [
+                'ceisa_file' => $uploadedFile,
+                'after_action' => 'show',
+            ]);
+
+            $doc = CeisaDocument::where('nomor_aju', $aju)->firstOrFail();
+            $res->assertRedirect(route('bc20.show', $doc->id));
+            $res->assertSessionHas('success');
+
+            $this->assertSame('20', $doc->jenis_dokumen);
+            $this->assertSame('040300', $doc->kode_kantor);
+            $this->assertSame('BILLING', $doc->status);
+            $this->assertSame('820261208991122', $doc->kode_billing);
+            $this->assertSame(23342.0, (float) $doc->total_nilai);
+            $this->assertSame(18407.0, (float) $doc->ndbm_kurs);
+            $this->assertSame(37931.0, (float) $doc->total_bruto);
+            $this->assertSame(37683.0, (float) $doc->total_netto);
+            $this->assertSame(1181, (int) $doc->total_kemasan);
+            $this->assertSame(3, (int) $doc->total_kontainer);
+            $this->assertSame(2, (int) $doc->total_barang);
+            $this->assertSame('QINGZHOU HOJA TRADING LIMITED', $doc->nama_mitra_luar_negeri);
+            $this->assertSame('CN', $doc->negara_mitra_luar_negeri);
+            $this->assertSame('013672', $doc->nomor_bc11);
+            $this->assertSame('0405', $doc->pos_bc11);
+
+            $raw = $doc->raw_payload;
+            $this->assertSame('CEISA_PULL', $raw['_source'] ?? null);
+            $this->assertSame('JOHANA MEGAWATI', $raw['namaTtd'] ?? null);
+            $this->assertSame('CNTAO', $raw['kodePelMuat'] ?? null);
+            $this->assertSame('IDTPP', $raw['kodePelTujuan'] ?? null);
+            $this->assertSame(1, $raw['barang'][0]['seriBarang'] ?? null);
+            $this->assertSame(7, $raw['barang'][1]['seriBarang'] ?? null);
+            $this->assertSame('BEAU4426162', $raw['kontainer'][0]['nomorKontainer'] ?? null);
+
+            $client = Client::where('npwp', '1000000009696535000000')->firstOrFail();
+            $this->assertSame('PT SINAR PERDAGANGAN NUSANTARA', $client->name);
+            $this->assertSame('1805260116729', $client->nib);
+
+            $shipment = Shipment::where('ceisa_document_id', $doc->id)->firstOrFail();
+            $this->assertSame($client->id, $shipment->client_id);
+            $this->assertSame([1, 7], ShipmentItem::where('shipment_id', $shipment->id)->orderBy('nomor_urut')->pluck('nomor_urut')->all());
+            $this->assertSame('8436.29.10', ShipmentItem::where('shipment_id', $shipment->id)->where('nomor_urut', 1)->value('kode_hs'));
+
+            // Verify zero compliance blockers on imported payload!
+            $compliance = DocumentBC20Service::validateCompliance($raw);
+            $this->assertCount(0, $compliance['errors'], 'Expected 0 BC 2.0 blockers, got: ' . json_encode($compliance['errors']));
+
+            // Verify detail page Excel re-upload updates the existing doc in-place without duplication
+            $reuploadFile = new UploadedFile(
+                $tmpPath,
+                '000020AGO29220261208001645.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            );
+            $this->actingAs($this->docUser)
+                ->post(route('bc20.pull-ceisa', $doc->id), ['ceisa_file' => $reuploadFile])
+                ->assertRedirect();
+            $this->assertSame(1, CeisaDocument::where('nomor_aju', $aju)->count());
+            $this->assertSame(1, Shipment::where('ceisa_document_id', $doc->id)->count());
+        } finally {
+            @unlink($tmpPath);
+        }
     }
 }

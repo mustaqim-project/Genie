@@ -68,7 +68,7 @@
     </div>
 
     @if($canPullCeisa)
-        <form action="{{ $pullRoute }}" method="POST" class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-sky-200/70 dark:border-sky-800/40">
+        <form action="{{ $pullRoute }}" method="POST" enctype="multipart/form-data" x-data="{ hasExcel: false }" class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-sky-200/70 dark:border-sky-800/40">
             @csrf
             <div class="flex-1 min-w-0">
                 <label class="sr-only" for="pull_nomor_aju_{{ $doc->id }}">Nomor Aju CEISA</label>
@@ -77,13 +77,22 @@
                        name="nomor_aju"
                        value="{{ $doc->nomor_aju }}"
                        maxlength="35"
-                       required
-                       placeholder="Masukkan 26 digit Nomor Aju CEISA (contoh: 000020...)"
+                       :required="!hasExcel"
+                       placeholder="Masukkan 26 digit Nomor Aju CEISA atau unggah Excel .xlsx di sebelah..."
                        class="w-full h-9 px-3 rounded-xl border border-sky-300/80 dark:border-sky-700/60 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
             </div>
+            <label class="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-dashed border-sky-300 dark:border-sky-700 bg-white/80 dark:bg-white/[0.04] text-[11px] font-medium text-sky-700 dark:text-sky-300 cursor-pointer shrink-0 hover:bg-sky-50 dark:hover:bg-sky-900/20">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
+                <span x-text="hasExcel ? 'Excel Siap' : 'Impor Excel (.xlsx)'">Impor Excel (.xlsx)</span>
+                <input type="file"
+                       name="ceisa_file"
+                       accept=".xlsx,.xls,.json,.pdf"
+                       @change="hasExcel = ($event.target.files && $event.target.files.length > 0)"
+                       class="sr-only">
+            </label>
             <button type="submit" class="btn-apple-filled !h-9 !px-3.5 text-xs shrink-0 inline-flex items-center justify-center gap-1.5 cursor-pointer">
                 <i data-lucide="download-cloud" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Tarik Data dari CEISA (Realtime)</span>
+                <span x-text="hasExcel ? 'Impor & Sinkron CEISA' : 'Tarik Data dari CEISA (Realtime)'">Tarik Data dari CEISA (Realtime)</span>
             </button>
         </form>
     @endif

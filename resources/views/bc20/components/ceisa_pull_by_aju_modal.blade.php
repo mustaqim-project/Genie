@@ -5,12 +5,13 @@
     $sampleAju = $sampleAju ?? ($docCode === '30' ? '00003001020320261214000001' : '00002001020320261214000001');
     $clientOptions = $clients ?? \App\Models\Client::where('is_active', true)->orderBy('name')->get(['id', 'name', 'npwp']);
     $oldDocCode = old('pull_doc_code');
-    $shouldAutoOpen = ($errors->has('nomor_aju') && $oldDocCode === $docCode);
+    $shouldAutoOpen = (($errors->has('nomor_aju') || $errors->has('ceisa_file')) && $oldDocCode === $docCode);
 @endphp
 
 <div id="{{ $modalId }}"
      x-data="{
         nomorAju: @js($oldDocCode === $docCode ? (string) old('nomor_aju', '') : ''),
+        hasFile: false,
         submitting: false,
         cleanAju() {
             return (this.nomorAju || '').replace(/[^0-9A-Za-z]/g, '');
@@ -62,7 +63,7 @@
             <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                     <label for="{{ $modalId }}_nomor_aju" class="block font-semibold text-slate-700 dark:text-slate-200">
-                        Nomor Aju CEISA 4.0 <span class="text-rose-500">*</span>
+                        Nomor Aju CEISA 4.0 <span x-show="!hasFile" class="text-rose-500">*</span><span x-show="hasFile" x-cloak class="text-slate-400 font-normal">(Otomatis dari file jika kosong)</span>
                     </label>
                     <span class="font-mono text-[11px] tabular-nums"
                           :class="cleanAju().length >= 26 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'"
@@ -73,7 +74,7 @@
                        name="nomor_aju"
                        x-model="nomorAju"
                        @input="nomorAju = $event.target.value.replace(/\s+/g, '')"
-                       required
+                       :required="!hasFile"
                        minlength="10"
                        maxlength="35"
                        autocomplete="off"
@@ -89,16 +90,20 @@
 
             <div>
                 <label for="{{ $modalId }}_ceisa_file" class="block font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                    File Ekspor Portal CEISA <span class="text-slate-400 font-normal">(Opsional: .xlsx / .json / .pdf)</span>
+                    File Ekspor Portal CEISA <span class="text-slate-400 font-normal">(Direkomendasikan: .xlsx / .xls / .json / .pdf)</span>
                 </label>
                 <input id="{{ $modalId }}_ceisa_file"
                        type="file"
                        name="ceisa_file"
                        accept=".xlsx,.xls,.json,.pdf"
+                       @change="hasFile = ($event.target.files && $event.target.files.length > 0)"
                        class="w-full px-3 py-2 rounded-xl border border-dashed border-black/15 dark:border-white/15 bg-black/[0.015] dark:bg-white/[0.03] text-slate-700 dark:text-slate-200 text-[11px] file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#0284c7]/10 file:text-[#0284c7]">
                 <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Open API status CEISA hanya mengembalikan status &amp; respon resmi. Unggah file ekspor dari Portal CEISA 4.0 jika ingin mengisi otomatis entitas, dokumen, nilai CIF/FOB, &amp; rincian barang.
+                    Open API status CEISA hanya mengembalikan status &amp; respon resmi. Unggah file Excel ekspor dari Portal CEISA 4.0 untuk mengisi otomatis entitas, dokumen, nilai CIF/FOB, &amp; rincian barang (Nomor Aju otomatis terbaca dari Excel).
                 </p>
+                @if($shouldAutoOpen && $errors->has('ceisa_file'))
+                    <p class="mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">{{ $errors->first('ceisa_file') }}</p>
+                @endif
             </div>
 
             <div>
@@ -138,18 +143,18 @@
                     Batal
                 </button>
                 <button type="submit"
-                        :disabled="submitting || cleanAju().length < 10"
+                        :disabled="submitting || (!hasFile && cleanAju().length < 10)"
                         class="btn-apple-filled !h-10 !px-4 !text-xs inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer">
                     <template x-if="!submitting">
                         <span class="inline-flex items-center gap-1.5">
                             <i data-lucide="download-cloud" class="w-3.5 h-3.5 shrink-0"></i>
-                            <span>Tarik &amp; Buat ke GENIE</span>
+                            <span x-text="hasFile && cleanAju().length < 10 ? 'Impor Excel &amp; Buat ke GENIE' : 'Tarik &amp; Buat ke GENIE'">Tarik &amp; Buat ke GENIE</span>
                         </span>
                     </template>
                     <template x-if="submitting">
                         <span class="inline-flex items-center gap-1.5">
                             <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin shrink-0"></i>
-                            <span>Menarik dari CEISA...</span>
+                            <span x-text="hasFile ? 'Mengimpor Excel &amp; Sinkron CEISA...' : 'Menarik dari CEISA...'">Menarik dari CEISA...</span>
                         </span>
                     </template>
                 </button>

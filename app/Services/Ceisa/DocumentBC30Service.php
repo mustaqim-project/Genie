@@ -661,11 +661,11 @@ class DocumentBC30Service
         $ePpjk = $entitasByKode->get('4', []);
         $ekspNpwp = preg_replace('/[^0-9]/', '', (string) ($eEksportir['nomorIdentitas'] ?? ''));
         $addCheck(
-            !empty($eEksportir['namaEntitas']) && in_array(strlen($ekspNpwp), [15, 16], true),
+            !empty($eEksportir['namaEntitas']) && in_array(strlen($ekspNpwp), [15, 16, 22], true),
             2,
             'EKSPORTIR_INVALID',
             'entitas.eksportir',
-            'Nama & NPWP/NITKU Eksportir (15/16 digit) wajib terisi valid.'
+            'Nama & NPWP/NITKU Eksportir (15/16/22 digit) wajib terisi valid.'
         );
         $addCheck(
             !empty($ePembeli['namaEntitas']),

@@ -701,11 +701,11 @@ class DocumentBC20Service
         $ePpjk = $entitasByKode->get('4', []);
         $impNpwp = preg_replace('/[^0-9]/', '', (string) ($eImp['nomorIdentitas'] ?? ''));
         $addCheck(
-            !empty($eImp['namaEntitas']) && in_array(strlen($impNpwp), [15, 16], true),
+            !empty($eImp['namaEntitas']) && in_array(strlen($impNpwp), [15, 16, 22], true),
             2,
             'IMPORTIR_INVALID',
             'entitas.importir',
-            'Nama & NPWP Importir (15/16 digit) wajib terisi valid.'
+            'Nama & NPWP/NITKU Importir (15/16/22 digit) wajib terisi valid.'
         );
         $pengirimNegara = strtoupper(trim((string) ($ePengirim['kodeNegara'] ?? '')));
         $addCheck(
@@ -733,7 +733,7 @@ class DocumentBC20Service
         $angkut = $payload['pengangkut'][0] ?? [];
         $addCheck(!empty($angkut['namaPengangkut']), 4, 'CARRIER_NAME', 'pengangkut.namaPengangkut', 'Nama Sarana Pengangkut (Kapal/Pesawat) wajib diisi.');
         $addCheck(
-            !empty($payload['kodePelMuat']) && !empty($payload['kodePelTujuan']),
+            !empty($payload['kodePelMuat']) && (!empty($payload['kodePelTujuan']) || !empty($payload['kodePelBongkar'])),
             4,
             'PORTS_REQUIRED',
             'pengangkut.pelabuhan',

@@ -288,9 +288,10 @@ class CeisaDocumentSyncService
 
             $totalBruto = (float) ($this->pickPositiveFloat($ceisaData['bruto'] ?? ($mergedPayload['bruto'] ?? null), $document->total_bruto) ?? 0.0);
             $totalNetto = (float) ($this->pickPositiveFloat($ceisaData['netto'] ?? ($mergedPayload['netto'] ?? null), $document->total_netto) ?? 0.0);
+            $sumKemasan = (int) collect($mergedPayload['kemasan'] ?? [])->sum(fn ($k) => (int) ($k['jumlahKemasan'] ?? 0));
             $totalKemasan = isset($ceisaData['jumlahKemasan']) && (int) $ceisaData['jumlahKemasan'] > 0
                 ? (int) $ceisaData['jumlahKemasan']
-                : (!empty($mergedPayload['kemasan']) ? count($mergedPayload['kemasan']) : (int) ($document->total_kemasan ?? 0));
+                : ($sumKemasan > 0 ? $sumKemasan : (!empty($mergedPayload['kemasan']) ? count($mergedPayload['kemasan']) : (int) ($document->total_kemasan ?? 0)));
             $totalKontainer = isset($ceisaData['jumlahKontainer']) && (int) $ceisaData['jumlahKontainer'] > 0
                 ? (int) $ceisaData['jumlahKontainer']
                 : (!empty($mergedPayload['kontainer']) ? count($mergedPayload['kontainer']) : (int) ($document->total_kontainer ?? 0));
