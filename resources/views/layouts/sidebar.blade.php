@@ -287,6 +287,7 @@
                 <i data-lucide="sliders-horizontal" class="w-4 h-4 flex-shrink-0 {{ request()->routeIs('config.*') ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">Referensi CEISA &amp; Gateway</span>
             </a>
+            @endif
             {{-- Dinonaktifkan sementara dari sidebar (jangan dihapus — rute & fitur /core/import/sources tetap aktif) --}}
             @if(false && ($isSuper || $u->hasAnyPermission(['setting.manage', 'document.edit'])))
             <a href="{{ route('core.import.sources.index') }}"
@@ -691,6 +692,7 @@
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('setting.index') && request('tab') === 'feature_modules' ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Pengaturan Modul &amp; Fitur</span>
                     </a>
+                    @endif
                     @if($isSuper || $u->hasAnyPermission(['setting.view', 'setting.manage']))
             <a href="{{ route('setting.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('setting.*') && request('tab') !== 'feature_modules' && !request()->routeIs('settings.roles*') && !request()->routeIs('settings.templates*') ? $subLinkActive : $subLinkIdle }}">

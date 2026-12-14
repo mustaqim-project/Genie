@@ -268,9 +268,6 @@
                                                 </form>
                                         @endif
                                         @endcan
-                                                </form>
-                                            @endcan
-                                        @endif
                                     </x-action-menu>
                                 </div>
                             </td>

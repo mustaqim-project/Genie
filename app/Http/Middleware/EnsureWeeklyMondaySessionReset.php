@@ -21,7 +21,11 @@ class EnsureWeeklyMondaySessionReset
     {
         if (Auth::check()) {
             $user = Auth::user();
-            if (!$user || !$user->is_active || (method_exists($user, 'trashed') && $user->trashed())) {
+            $isActive = $user?->is_active;
+            if ($user && $isActive === null) {
+                $isActive = (bool) \App\Models\User::query()->whereKey($user->getKey())->value('is_active');
+            }
+            if (!$user || !$isActive || (method_exists($user, 'trashed') && $user->trashed())) {
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
