@@ -9,6 +9,7 @@ use App\Models\ClientInvoiceLine;
 use App\Models\CostItem;
 use App\Models\DoPaymentRequest;
 use App\Models\ExpenseRequest;
+use App\Models\JournalEntry;
 use App\Models\McpCredential;
 use App\Models\Shipment;
 use App\Models\ShipmentOperationCost;
@@ -568,5 +569,193 @@ class ClientInvoiceTest extends TestCase
                 'arguments' => ['action' => 'get', 'invoice_no' => $mcpInvNo],
             ],
         ])->assertOk()->assertJsonPath('result.structured_data.invoice.lines.0.unit', 'Hari');
+    }
+
+    public function test_can_save_invoice_as_draft_edit_draft_and_publish_to_unpaid(): void
+    {
+        $admin = User::where('email', 'admin@agungtrans.co.id')->firstOrFail();
+        $this->actingAs($admin);
+
+        $client = Client::create([
+            'code' => 'CL-DRAFT-01',
+            'name' => 'PT Uji Draft Invoice',
+            'client_type' => 'IMPORTIR_UMUM',
+        ]);
+
+        $shipment = Shipment::create([
+            'project_no' => 'SHP-DRAFT-INV-01',
+            'client_id' => $client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-DRAFT-991',
+            'doc_review_status' => 'APPROVED',
+            'status_tahap' => 'BILLING_ISSUED',
+            'created_by_user_id' => $admin->id,
+        ]);
+
+        $baselineAr = (float) $this->get(route('finance.index'))->assertOk()->viewData('totalAr');
+
+        // 1. Simpan sebagai DRAFT (save_mode=draft) -> belum memposting jurnal GL & tersembunyi dari AR aktif & Portal
+        $storeRes = $this->post(route('finance.invoices.store'), [
+            'save_mode' => 'draft',
+            'shipment_id' => $shipment->id,
+            'client_id' => $client->id,
+            'invoice_type' => 'GABUNGAN',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+            'catatan' => 'Catatan awal draft',
+            'items' => [
+                [
+                    'description' => 'Jasa Handling Draft Awal',
+                    'line_kind' => 'JASA',
+                    'qty' => 1,
+                    'unit' => 'Shipment',
+                    'unit_price_idr' => 1000000,
+                    'hpp_idr' => 250000,
+                ],
+            ],
+        ]);
+
+        $draftInv = ClientInvoice::with('lines')->where('client_id', $client->id)->firstOrFail();
+        $storeRes->assertRedirect(route('finance.invoices.edit', $draftInv->id));
+        $this->assertSame('DRAFT', $draftInv->status);
+        $this->assertTrue($draftInv->isDraft());
+        $this->assertDatabaseMissing('journal_entries', [
+            'source_type' => 'INVOICE',
+            'source_id' => $draftInv->id,
+        ]);
+
+        // Pastikan tidak masuk total AR aktif di FinanceController & ClientPortal
+        $financeRes = $this->get(route('finance.index'))->assertOk();
+        $this->assertEqualsWithDelta($baselineAr, (float) $financeRes->viewData('totalAr'), 0.01);
+
+        $portalToken = $shipment->generatePortalToken(7);
+        $this->get(route('portal.track', $portalToken))
+            ->assertOk()
+            ->assertDontSee($draftInv->invoice_no);
+
+        // 2. Halaman index & edit draft menampilkan tombol Edit Draft dan isi draft
+        $this->get(route('finance.invoices.index', ['status' => 'DRAFT']))
+            ->assertOk()
+            ->assertSee($draftInv->invoice_no)
+            ->assertSee('Edit Draft');
+
+        $this->get(route('finance.invoices.edit', $draftInv->id))
+            ->assertOk()
+            ->assertSee('Edit Draft Invoice ' . $draftInv->invoice_no)
+            ->assertSee('Jasa Handling Draft Awal')
+            ->assertSee('Simpan Perubahan Draft');
+
+        // 3. Tidak dapat langsung ditandai lunas selama masih DRAFT
+        $this->post(route('finance.invoices.pay', $draftInv->id), [
+            'payment_date' => now()->format('Y-m-d'),
+        ])->assertSessionHas('error');
+        $this->assertSame('DRAFT', $draftInv->fresh()->status);
+
+        // 4. Edit draft (PUT update dengan save_mode=draft) -> mengubah item & catatan tanpa menerbitkan GL
+        $this->put(route('finance.invoices.update', $draftInv->id), [
+            'save_mode' => 'draft',
+            'shipment_id' => $shipment->id,
+            'client_id' => $client->id,
+            'invoice_type' => 'GABUNGAN',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(21)->format('Y-m-d'),
+            'catatan' => 'Catatan revisi draft',
+            'items' => [
+                [
+                    'description' => 'Jasa Handling Draft Revisi',
+                    'line_kind' => 'JASA',
+                    'qty' => 2,
+                    'unit' => 'Kontainer',
+                    'unit_price_idr' => 1500000,
+                    'hpp_idr' => 300000,
+                ],
+                [
+                    'description' => 'Talangan Reimburse TPS',
+                    'line_kind' => 'REMBES',
+                    'qty' => 1,
+                    'unit' => 'Dokumen',
+                    'unit_price_idr' => 500000,
+                    'hpp_idr' => 0,
+                ],
+            ],
+        ])->assertRedirect(route('finance.invoices.edit', $draftInv->id));
+
+        $draftInv->refresh();
+        $this->assertSame('DRAFT', $draftInv->status);
+        $this->assertSame('Catatan revisi draft', $draftInv->catatan_pembayaran);
+        $this->assertCount(2, $draftInv->lines);
+        // JASA: 2 * 1.500.000 = 3.000.000; PPN 1.1% = 33.000; REMBES = 500.000; Total = 3.533.000
+        $this->assertEqualsWithDelta(3533000.0, (float) $draftInv->total_tagihan_idr, 0.01);
+        $this->assertDatabaseMissing('journal_entries', [
+            'source_type' => 'INVOICE',
+            'source_id' => $draftInv->id,
+        ]);
+
+        // 5. Terbitkan draft via POST publish -> status UNPAID, GL journal terbuat, form edit draft terkunci
+        $this->post(route('finance.invoices.publish', $draftInv->id))
+            ->assertRedirect(route('finance.invoices.show', $draftInv->id));
+
+        $draftInv->refresh();
+        $this->assertSame('UNPAID', $draftInv->status);
+        $this->assertFalse($draftInv->isDraft());
+        $this->assertDatabaseHas('journal_entries', [
+            'source_type' => 'INVOICE',
+            'source_id' => $draftInv->id,
+        ]);
+        $afterPublishAr = (float) $this->get(route('finance.index'))->assertOk()->viewData('totalAr');
+        $this->assertEqualsWithDelta($baselineAr + 3533000.0, $afterPublishAr, 0.01);
+
+        // Sudah terbit -> GET edit diarahkan ke show dengan error & PUT update ditolak
+        $this->get(route('finance.invoices.edit', $draftInv->id))
+            ->assertRedirect(route('finance.invoices.show', $draftInv->id))
+            ->assertSessionHas('error');
+
+        $this->put(route('finance.invoices.update', $draftInv->id), [
+            'save_mode' => 'draft',
+            'client_id' => $client->id,
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(14)->format('Y-m-d'),
+        ])->assertRedirect(route('finance.invoices.show', $draftInv->id))
+            ->assertSessionHas('error');
+
+        // 6. Draft kedua dapat langsung diterbitkan lewat PUT update dengan save_mode=issue
+        $this->post(route('finance.invoices.store'), [
+            'save_mode' => 'draft',
+            'client_id' => $client->id,
+            'invoice_type' => 'JASA',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(10)->format('Y-m-d'),
+            'items' => [
+                [
+                    'description' => 'Jasa Draft Kedua',
+                    'line_kind' => 'JASA',
+                    'qty' => 1,
+                    'unit' => 'Shipment',
+                    'unit_price_idr' => 2000000,
+                ],
+            ],
+        ])->assertStatus(302);
+
+        $draftTwo = ClientInvoice::where('client_id', $client->id)->where('status', 'DRAFT')->firstOrFail();
+        $this->put(route('finance.invoices.update', $draftTwo->id), [
+            'save_mode' => 'issue',
+            'client_id' => $client->id,
+            'invoice_type' => 'JASA',
+            'tanggal' => now()->format('Y-m-d'),
+            'jatuh_tempo' => now()->addDays(10)->format('Y-m-d'),
+            'items' => [
+                [
+                    'description' => 'Jasa Draft Kedua Final',
+                    'line_kind' => 'JASA',
+                    'qty' => 1,
+                    'unit' => 'Shipment',
+                    'unit_price_idr' => 2500000,
+                ],
+            ],
+        ])->assertRedirect(route('finance.invoices.show', $draftTwo->id));
+
+        $draftTwo->refresh();
+        $this->assertSame('UNPAID', $draftTwo->status);
+        $this->assertSame(1, JournalEntry::where('source_type', 'INVOICE')->where('source_id', $draftTwo->id)->count());
     }
 }

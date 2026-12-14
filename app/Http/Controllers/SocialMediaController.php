@@ -66,9 +66,9 @@ class SocialMediaController extends Controller implements HasMiddleware
             'platform' => 'nullable|string',
             'aspect_ratio' => 'nullable|string|in:1:1,4:5,16:9,9:16',
             'media_fit' => 'nullable|string|in:cover,contain',
-            'media_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,mp4,mov|max:25600',
+            'media_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,mp4,mov|extensions:jpeg,png,jpg,webp,mp4,mov|max:25600',
             'media_files' => 'nullable|array',
-            'media_files.*' => 'file|mimes:jpeg,png,jpg,webp,mp4,mov|max:25600',
+            'media_files.*' => 'file|mimes:jpeg,png,jpg,webp,mp4,mov|extensions:jpeg,png,jpg,webp,mp4,mov|max:25600',
             'media_url' => 'nullable|url',
             'is_scheduled' => 'nullable|boolean',
             'scheduled_at' => 'nullable|date',
@@ -81,10 +81,13 @@ class SocialMediaController extends Controller implements HasMiddleware
         // 1. Upload media files to public storage (Native Single-System)
         $mediaUrls = [];
 
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov'];
+
         if ($request->hasFile('media_files')) {
             foreach ($request->file('media_files') as $file) {
                 if ($file->isValid()) {
-                    $ext = $file->getClientOriginalExtension() ?: 'jpg';
+                    $detectedExt = strtolower((string) ($file->extension() ?: ''));
+                    $ext = in_array($detectedExt, $allowedExtensions, true) ? $detectedExt : 'jpg';
                     $filename = Str::uuid() . '.' . $ext;
                     $path = $file->storeAs('social_media', $filename, 'public');
                     $mediaUrls[] = asset('storage/' . $path);
@@ -93,7 +96,8 @@ class SocialMediaController extends Controller implements HasMiddleware
         } elseif ($request->hasFile('media_file')) {
             $file = $request->file('media_file');
             if ($file->isValid()) {
-                $ext = $file->getClientOriginalExtension() ?: 'jpg';
+                $detectedExt = strtolower((string) ($file->extension() ?: ''));
+                $ext = in_array($detectedExt, $allowedExtensions, true) ? $detectedExt : 'jpg';
                 $filename = Str::uuid() . '.' . $ext;
                 $path = $file->storeAs('social_media', $filename, 'public');
                 $mediaUrls[] = asset('storage/' . $path);

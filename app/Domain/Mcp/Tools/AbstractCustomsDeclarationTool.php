@@ -1134,29 +1134,39 @@ abstract class AbstractCustomsDeclarationTool implements McpToolInterface
         $serialized = CeisaPayloadSerializer::serialize($payload, $this->getJenisDokumen());
         $officialValidation = CeisaPayloadSerializer::validateOfficialSchema($serialized, $this->getJenisDokumen());
 
+        $actor = auth()->user();
+        $canPersist = $actor && ($actor->isSuperAdmin() || $actor->hasAnyPermission(['document.edit', 'document.edit_after_ceisa', 'ceisa.submit']));
+
         $remoteCheck = null;
         if (!empty($arguments['remote_check'])) {
+            if (!$canPersist) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: remote_check membutuhkan izin document.edit atau ceisa.submit.');
+            }
             $remoteCheck = app(CeisaDocumentService::class)->checkSchema($doc);
             $isValidRemote = ($remoteCheck['success'] ?? false) && (($remoteCheck['data']['status'] ?? '') !== 'error');
             $doc->update([
                 'is_schema_valid' => $isValidRemote,
                 'schema_validation_message' => (string) ($remoteCheck['message'] ?? ($remoteCheck['data']['message'] ?? 'Pre-check selesai.')),
             ]);
+            $isSchemaValid = $isValidRemote;
         } else {
             $isLocalValid = (bool) ($compliance['valid'] ?? false) && (bool) ($officialValidation['valid'] ?? false);
-            $doc->update([
-                'is_schema_valid' => $isLocalValid,
-                'schema_validation_message' => $isLocalValid
-                    ? 'Validasi skema & kepatuhan lokal lolos (Skor ' . ($compliance['score'] ?? 100) . '%).'
-                    : ($compliance['errors'][0]['message'] ?? ($officialValidation['errors'][0]['message'] ?? 'Perlu perbaikan field wajib.')),
-            ]);
+            $isSchemaValid = $isLocalValid;
+            if ($canPersist) {
+                $doc->update([
+                    'is_schema_valid' => $isLocalValid,
+                    'schema_validation_message' => $isLocalValid
+                        ? 'Validasi skema & kepatuhan lokal lolos (Skor ' . ($compliance['score'] ?? 100) . '%).'
+                        : ($compliance['errors'][0]['message'] ?? ($officialValidation['errors'][0]['message'] ?? 'Perlu perbaikan field wajib.')),
+                ]);
+            }
         }
 
         return [
             'success' => true,
             'document_id' => $doc->id,
             'nomor_aju' => $doc->nomor_aju,
-            'is_schema_valid' => (bool) $doc->fresh()->is_schema_valid,
+            'is_schema_valid' => (bool) $isSchemaValid,
             'compliance' => $compliance,
             'official_schema_validation' => $officialValidation,
             'remote_check' => $remoteCheck,

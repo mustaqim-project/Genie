@@ -517,6 +517,19 @@ class MobileOperationsController extends Controller
             'project_id' => 'nullable|uuid|exists:projects,id',
         ]);
 
+        $user = $request->user();
+        if (!empty($validated['project_id'])) {
+            $project = \App\Models\Project::findOrFail($validated['project_id']);
+            if (
+                !$user->isSuperAdmin()
+                && !$user->hasAnyPermission(['project.view', 'project.manage', 'setting.manage'])
+                && (string) $project->manager_user_id !== (string) $user->id
+                && (string) $project->created_by !== (string) $user->id
+            ) {
+                return response()->json(['success' => false, 'message' => 'Forbidden: Anda tidak memiliki akses ke proyek ini.'], 403);
+            }
+        }
+
         $event = CalendarEvent::create([
             'user_id' => $request->user()->id,
             'title' => $validated['title'],
@@ -616,6 +629,7 @@ class MobileOperationsController extends Controller
         }
 
         $targetStage = $validated['status_tahap'] ?? 'GATE_OUT';
+        $oldStatus = $shipment->status_tahap;
         if (in_array($targetStage, ['DELIVERED_POD', 'DELIVERED'], true)) {
             $shipment->update([
                 'status_tahap' => $targetStage,
@@ -625,7 +639,7 @@ class MobileOperationsController extends Controller
             \App\Models\ShipmentEvent::create([
                 'shipment_id' => $shipment->id,
                 'process_code' => 'MOBILE_POD_DELIVERED',
-                'from_status' => $shipment->status_tahap,
+                'from_status' => $oldStatus,
                 'to_status' => $targetStage,
                 'actor_id' => $request->user()->id,
                 'note' => 'Konfirmasi POD melalui Mobile API.',

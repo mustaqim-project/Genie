@@ -20,6 +20,7 @@
                 <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs">Filter</button>
             </form>
             <x-action-menu label="Laporan PSAK" size="md" :width="235">
+                @can('accounting.view')
                 <a href="{{ route('accounting.index', ['tab' => 'pnl']) }}" class="action-menu-item">
                     <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
                     <span>Laba Rugi (P&amp;L)</span>
@@ -37,6 +38,7 @@
                     <span>Neraca Saldo (Trial Balance)</span>
                 </a>
                 <div class="action-menu-divider"></div>
+                @endcan
                 <button type="button" onclick="window.print()" class="action-menu-item">
                     <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                     <span>Cetak Ringkasan</span>

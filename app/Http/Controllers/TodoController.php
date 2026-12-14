@@ -95,6 +95,13 @@ class TodoController extends Controller implements HasMiddleware
             'checklist_items.*' => 'nullable|string|max:255',
         ]);
 
+        if ($todo->project_id && (!$user->isSuperAdmin() && !$user->hasAnyPermission(['project.view', 'project.manage', 'setting.manage']))) {
+            $project = \App\Models\Project::findOrFail($validated['project_id']);
+            if ((string) $project->manager_user_id !== (string) $user->id && (string) $project->created_by !== (string) $user->id) {
+                abort(403, 'Anda tidak memiliki akses menautkan tugas ke proyek tersebut.');
+            }
+        }
+
         $todo = DB::transaction(function () use ($validated) {
             $user = auth()->user();
             $todo = Todo::create([
@@ -140,6 +147,7 @@ class TodoController extends Controller implements HasMiddleware
         ]);
 
         $todo = Todo::findOrFail($id);
+        $this->authorizeTodoMutation($todo);
         $todo->status = $validated['status'];
         if ($validated['status'] === 'DONE') {
             $todo->completed_at = now();
@@ -164,7 +172,10 @@ class TodoController extends Controller implements HasMiddleware
      */
     public function toggleChecklist(string $id)
     {
-        $item = TodoChecklist::findOrFail($id);
+        $item = TodoChecklist::with('todo')->findOrFail($id);
+        if ($item->todo) {
+            $this->authorizeTodoMutation($item->todo);
+        }
         $item->is_completed = !$item->is_completed;
         $item->completed_by_user_id = $item->is_completed ? auth()->id() : null;
         $item->completed_at = $item->is_completed ? now() : null;
@@ -184,6 +195,7 @@ class TodoController extends Controller implements HasMiddleware
         ]);
 
         $todo = Todo::findOrFail($id);
+        $this->authorizeTodoMutation($todo);
         $oldAssignee = $todo->assignee?->name ?? 'Belum Ditugaskan';
         $todo->assigned_to_user_id = $validated['assigned_to_user_id'];
         $todo->save();
@@ -191,6 +203,20 @@ class TodoController extends Controller implements HasMiddleware
         $newAssignee = User::find($validated['assigned_to_user_id'])->name;
 
         return back()->with('success', "Tugas berhasil dialihkan dari {$oldAssignee} ke {$newAssignee}.");
+    }
+
+    protected function authorizeTodoMutation(Todo $todo): void
+    {
+        $user = auth()->user();
+        if (!$user) {
+            abort(401);
+        }
+        if ($user->isSuperAdmin() || $user->hasAnyPermission(['project.manage', 'setting.manage'])) {
+            return;
+        }
+        if ((string) $todo->assigned_to_user_id !== (string) $user->id && (string) $todo->created_by_user_id !== (string) $user->id) {
+            abort(403, 'Akses ditolak: Anda hanya boleh mengubah atau mendelegasikan tugas milik atau buatan Anda sendiri.');
+        }
     }
 
     /**

@@ -32,7 +32,7 @@ class ClientPortalController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('auth', only: ['generateToken']),
-            new Middleware('permission:document.view|document.edit', only: ['generateToken']),
+            new Middleware('permission:document.create|document.edit', only: ['generateToken']),
         ];
     }
 
@@ -282,9 +282,9 @@ class ClientPortalController extends Controller implements HasMiddleware
 
         $structuredDraft = DocumentReviewController::buildStructuredDraft($shipment);
 
-        // Hanya tampilkan invoice aktif (kecualikan VOID / CANCELLED agar tidak terjadi miss informasi tagihan)
+        // Hanya tampilkan invoice aktif (kecualikan DRAFT / VOID / CANCELLED agar tidak terjadi miss informasi tagihan)
         $clientInvoices = ClientInvoice::where('shipment_id', $shipment->id)
-            ->whereNotIn('status', ['VOID', 'CANCELLED'])
+            ->whereNotIn('status', ['DRAFT', 'VOID', 'CANCELLED'])
             ->orderByDesc('tanggal')
             ->orderByDesc('created_at')
             ->get();
@@ -821,6 +821,19 @@ class ClientPortalController extends Controller implements HasMiddleware
 
         $file = $request->file('document_file');
         $docType = strtoupper(trim((string) $request->document_type));
+
+        if ($docType === 'BUKTI_BAYAR_BILLING') {
+            if ($shipment->closed_at !== null) {
+                return back()->with('error', 'Proyek sudah ditutup dan tidak dapat mengunggah BPN baru.');
+            }
+            if ($shipment->ceisaDocument?->status_billing === 'PAID' || $shipment->billing_paid_at !== null) {
+                return back()->with('error', 'Billing pabean untuk proyek ini sudah tercatat lunas/terverifikasi.');
+            }
+            if (empty($shipment->ceisaDocument?->kode_billing) && !in_array((string) $shipment->status_tahap, ['CEISA_SUBMITTED', 'BILLING_ISSUED'], true)) {
+                return back()->with('error', 'Kode Billing CEISA belum diterbitkan sehingga BPN belum dapat diunggah.');
+            }
+        }
+
         $doc = $this->workflowService->uploadDocument(
             $shipment,
             $docType,
@@ -865,6 +878,16 @@ class ClientPortalController extends Controller implements HasMiddleware
             'paid_at' => 'nullable|date',
         ]);
 
+        if ($shipment->closed_at !== null) {
+            return back()->with('error', 'Proyek sudah ditutup dan tidak dapat mengunggah BPN baru.');
+        }
+        if ($shipment->ceisaDocument?->status_billing === 'PAID' || $shipment->billing_paid_at !== null) {
+            return back()->with('error', 'Billing pabean untuk proyek ini sudah tercatat lunas/terverifikasi.');
+        }
+        if (empty($shipment->ceisaDocument?->kode_billing) && !in_array((string) $shipment->status_tahap, ['CEISA_SUBMITTED', 'BILLING_ISSUED'], true)) {
+            return back()->with('error', 'Kode Billing CEISA belum diterbitkan sehingga BPN belum dapat diunggah.');
+        }
+
         $doc = $this->workflowService->uploadDocument(
             $shipment,
             'BUKTI_BAYAR_BILLING',
@@ -880,11 +903,12 @@ class ClientPortalController extends Controller implements HasMiddleware
             $validated['paid_at'] ?? null
         );
 
-        return back()->with('success', 'BPN Billing Pabean berhasil diunggah ke sistem & diteruskan ke Tim Dokumen.');
+        return back()->with('success', 'BPN Billing Pabean berhasil diunggah ke sistem & menunggu verifikasi Tim Dokumen/Finance.');
     }
 
     protected function finalizeCustomerBpnUpload(Shipment $shipment, ?string $bpnFilePath, ?string $bpnNumber = null, ?string $paidAt = null): void
     {
+        $oldStatus = $shipment->status_tahap;
         $paidTimestamp = $paidAt ? \Carbon\Carbon::parse($paidAt) : now();
         $updates = [
             'billing_payment_by' => 'CUSTOMER',
@@ -894,26 +918,23 @@ class ClientPortalController extends Controller implements HasMiddleware
         if (!empty($bpnNumber)) {
             $updates['billing_bpn_number'] = trim($bpnNumber);
         }
-        if (in_array((string) $shipment->status_tahap, ['CEISA_SUBMITTED', 'BILLING_ISSUED', 'DRAFT_REVIEW', 'HS_DETECTED'], true)) {
-            $updates['status_tahap'] = 'BILLING_PAID';
+        if (in_array((string) $shipment->status_tahap, ['CEISA_SUBMITTED', 'BILLING_ISSUED'], true)) {
+            $updates['status_tahap'] = 'BPN_PENDING_VERIFICATION';
         }
         $shipment->update($updates);
 
         if ($shipment->ceisaDocument) {
-            $ceisaUpdates = ['status_billing' => 'PAID'];
-            if (in_array((string) $shipment->ceisaDocument->status, ['BILLING', 'SUBMITTED', 'TERKIRIM', 'PROSES'], true)) {
-                $ceisaUpdates['status'] = 'BILLING_PAID';
-            }
+            $ceisaUpdates = ['status_billing' => 'PENDING_VERIFICATION'];
             $shipment->ceisaDocument->update($ceisaUpdates);
         }
 
         \App\Models\ShipmentEvent::create([
             'shipment_id' => $shipment->id,
             'process_code' => 'BILLING_BPN_CUSTOMER_UPLOADED',
-            'from_status' => $shipment->status_tahap,
-            'to_status' => $shipment->fresh()->status_tahap ?? 'BILLING_PAID',
+            'from_status' => $oldStatus,
+            'to_status' => $shipment->fresh()->status_tahap ?? 'BPN_PENDING_VERIFICATION',
             'actor_id' => null,
-            'note' => 'Customer mengunggah BPN Pembayaran Billing Pabean via Portal' . (!empty($bpnNumber) ? " (NTPN/BPN: {$bpnNumber})" : '') . '.',
+            'note' => 'Customer mengunggah BPN Pembayaran Billing Pabean via Portal (menunggu verifikasi internal)' . (!empty($bpnNumber) ? " (NTPN/BPN: {$bpnNumber})" : '') . '.',
             'created_at' => now(),
         ]);
 
@@ -943,6 +964,10 @@ class ClientPortalController extends Controller implements HasMiddleware
             return back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
         }
 
+        if ($shipment->closed_at !== null || in_array((string) $shipment->status_tahap, ['SPPB_APPROVED', 'SPPB_RELEASED', 'TRAFFIC_SPPB', 'GATE_OUT', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED', 'CLOSED'], true)) {
+            return back()->with('error', 'Draft dokumen pada tahap ini sudah difinalisasi.');
+        }
+
         $validated = $request->validate([
             'section_key' => 'required|string|max:60',
             'side' => 'required|in:left,right',
@@ -952,6 +977,20 @@ class ClientPortalController extends Controller implements HasMiddleware
             'comment' => 'required|string|max:2000',
             'author_name' => 'nullable|string|max:120',
         ]);
+
+        if ($shipment->closed_at !== null || in_array((string) $shipment->status_tahap, ['SPPB_APPROVED', 'SPPB_RELEASED', 'TRAFFIC_SPPB', 'GATE_OUT', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED', 'CLOSED'], true)) {
+            return back()->with('error', 'Draft dokumen pada tahap ini sudah difinalisasi dan tidak dapat diubah status review-nya.');
+        }
+
+        $scopedItemId = null;
+        if (!empty($validated['shipment_item_id'])) {
+            $scopedItemId = \App\Models\ShipmentItem::where('shipment_id', $shipment->id)
+                ->where('id', $validated['shipment_item_id'])
+                ->value('id');
+            if (!$scopedItemId) {
+                return back()->with('error', 'Item barang tidak termasuk dalam proyek ini.');
+            }
+        }
 
         $isExport = $shipment->is_export;
         $authorName = trim((string) ($validated['author_name'] ?? ''))
@@ -964,7 +1003,7 @@ class ClientPortalController extends Controller implements HasMiddleware
             'revision_no' => (int) ($shipment->doc_review_revision ?? 1),
             'section_key' => $validated['section_key'],
             'side' => $validated['side'],
-            'shipment_item_id' => $validated['shipment_item_id'] ?? null,
+            'shipment_item_id' => $scopedItemId,
             'field_label' => $validated['field_label'] ?? null,
             'author_type' => 'CUSTOMER',
             'author_name' => $authorName,
@@ -1022,6 +1061,10 @@ class ClientPortalController extends Controller implements HasMiddleware
 
         if ($shipment->portal_expires_at && $shipment->portal_expires_at->isPast()) {
             return back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
+        }
+
+        if ($shipment->closed_at !== null || in_array((string) $shipment->status_tahap, ['SPPB_APPROVED', 'SPPB_RELEASED', 'TRAFFIC_SPPB', 'GATE_OUT', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED', 'CLOSED'], true)) {
+            return back()->with('error', 'Draft dokumen pada tahap ini sudah difinalisasi.');
         }
 
         $signer = trim((string) $request->input('signer_name', ''))
@@ -1141,12 +1184,19 @@ class ClientPortalController extends Controller implements HasMiddleware
             return back()->with('error', 'Tautan pelacakan telah kedaluwarsa.');
         }
 
+        if ($shipment->closed_at !== null || in_array((string) $shipment->status_tahap, ['SPPB_APPROVED', 'SPPB_RELEASED', 'TRAFFIC_SPPB', 'GATE_OUT', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED', 'CLOSED'], true)) {
+            return back()->with('error', 'Draft dokumen pada tahap ini sudah difinalisasi.');
+        }
+
         $request->validate([
             'proof_file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
             'notes' => 'nullable|string|max:500',
         ]);
 
         $paymentReq = \App\Models\DoPaymentRequest::where('shipment_id', $shipment->id)->findOrFail($reqId);
+        if (($paymentReq->payment_option ?? 'CLIENT_PAY') !== 'CLIENT_PAY' || in_array((string) $paymentReq->status, ['PAID', 'APPROVED', 'REJECTED', 'CANCELLED'], true)) {
+            return back()->with('error', "Pengajuan pembayaran DO {$paymentReq->request_no} tidak dapat menerima bukti bayar pada status saat ini.");
+        }
         $proofPath = $request->file('proof_file')->store("shipments/{$shipment->id}/do_client_proofs", 'private');
 
         $paymentReq->update([
@@ -1196,10 +1246,8 @@ class ClientPortalController extends Controller implements HasMiddleware
     public function generateToken(Request $request, string $id)
     {
         abort_unless(
-            $request->user()?->hasPermission('document.view')
-            || $request->user()?->hasPermission('document.edit')
-            || Gate::allows('document.view')
-            || Gate::allows('document.edit'),
+            $request->user()?->hasAnyPermission(['document.create', 'document.edit'])
+            || Gate::any(['document.create', 'document.edit']),
             403
         );
 

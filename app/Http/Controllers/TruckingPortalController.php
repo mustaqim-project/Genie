@@ -41,7 +41,15 @@ class TruckingPortalController extends Controller
         ]);
 
         $shipment = $portal->shipment;
+        if (!$shipment || $shipment->closed_at !== null || in_array((string) $shipment->status_tahap, ['CLOSED', 'COMPLETED'], true)) {
+            return back()->with('error', 'Proyek pengapalan sudah ditutup dan tidak dapat diubah melalui Portal Trucking.');
+        }
+
         $eventType = $validated['event_type'] ?? 'DISPATCH';
+        if (in_array($eventType, ['GATE_OUT', 'POD_DELIVERED'], true) && !$shipment->do_is_released && empty($shipment->nomor_do)) {
+            return back()->with('error', 'Tidak dapat merekam GATE_OUT / POD_DELIVERED sebelum Delivery Order (DO) resmi dirilis.');
+        }
+
         $sjPath = $request->hasFile('surat_jalan_file')
             ? $request->file('surat_jalan_file')->store("shipments/{$shipment->id}/trucking_portal", 'private')
             : $portal->surat_jalan_path;
@@ -65,6 +73,7 @@ class TruckingPortalController extends Controller
             'submitted_at' => now(),
         ]);
 
+        $oldStatus = $shipment->status_tahap;
         $shipUpdates = [
             'trucking_vendor_name' => $portal->vendor_name ?: $shipment->trucking_vendor_name,
             'driver_name' => $validated['driver_name'],
@@ -101,8 +110,8 @@ class TruckingPortalController extends Controller
         ShipmentEvent::create([
             'shipment_id' => $shipment->id,
             'process_code' => 'TRUCKING_PORTAL_' . $eventType,
-            'from_status' => $shipment->status_tahap,
-            'to_status' => $shipUpdates['status_tahap'] ?? ($shipment->status_tahap ?? 'TRAFFIC_SPPB'),
+            'from_status' => $oldStatus,
+            'to_status' => $shipUpdates['status_tahap'] ?? ($oldStatus ?? 'TRAFFIC_SPPB'),
             'actor_id' => null,
             'note' => "Vendor Trucking [{$eventType}] Driver: {$validated['driver_name']} ({$validated['driver_phone']}) • Nopol: " . strtoupper($validated['truck_plate_number']) . (!empty($validated['operational_notes']) ? " | {$validated['operational_notes']}" : ''),
             'created_at' => now(),

@@ -35,7 +35,7 @@
             </div>
         </div>
 
-        @if($riskAssessment['next_stage'])
+        @if($riskAssessment['next_stage'] && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit'])))
         <form method="POST" action="{{ route('core.document.advance-stage', $shipment->id) }}" class="flex flex-wrap items-center gap-2 shrink-0">
             @csrf
             <input type="hidden" name="target_stage" value="{{ $riskAssessment['next_stage'] }}">

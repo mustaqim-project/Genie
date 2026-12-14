@@ -44,6 +44,7 @@
         ]"
     >
         <x-slot name="actions">
+            @can('setting.manage')
             <a href="{{ route('setting.index', ['tab' => 'mom_config']) }}" class="btn-apple-gray min-h-[44px] sm:min-h-[38px]">
                 <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Konfigurasi Pengirim Email</span>
@@ -52,6 +53,7 @@
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Tambah Template Baru</span>
             </button>
+            @endcan
         </x-slot>
     </x-module-header>
 
@@ -250,6 +252,7 @@
                                         <span>Preview</span>
                                     </button>
 
+                                    @can('setting.manage')
                                     <button type="button"
                                             @click="openEdit({{ json_encode($tpl) }})"
                                             class="btn-apple-gray !py-1 !px-2.5 text-sky-600 dark:text-sky-400"
@@ -278,20 +281,19 @@
                                         </form>
 
                                         @if(!$tpl->is_system)
-                                            @can('setting.manage')
-                                                <div class="action-menu-divider"></div>
-                                                <form action="{{ route('settings.templates.destroy', $tpl->id) }}" method="POST"
-                                                      data-confirm="Hapus template {{ addslashes($tpl->name) }} secara permanen?">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="action-menu-item-danger">
-                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
-                                                        <span>Hapus Template</span>
-                                                    </button>
-                                                </form>
-                                            @endcan
+                                            <div class="action-menu-divider"></div>
+                                            <form action="{{ route('settings.templates.destroy', $tpl->id) }}" method="POST"
+                                                  data-confirm="Hapus template {{ addslashes($tpl->name) }} secara permanen?">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="action-menu-item-danger">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                                                    <span>Hapus Template</span>
+                                                </button>
+                                            </form>
                                         @endif
                                     </x-action-menu>
+                                    @endcan
                                 </div>
                             </td>
                         </tr>

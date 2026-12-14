@@ -340,10 +340,12 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         ]"
     >
         <x-slot name="actions">
-            <button type="button" @click="activeTab = 'tokens'; showTokenModal = true" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
-                <span>Buat Token Baru</span>
-            </button>
+            @can('setting.manage')
+                <button type="button" @click="activeTab = 'tokens'; showTokenModal = true" class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                    <span>Buat Token Baru</span>
+                </button>
+            @endcan
         </x-slot>
     </x-module-header>
 
@@ -415,12 +417,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                        placeholder="Tempel token genie_mcp_live_... Anda di sini"
                        class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
             </div>
-            <button type="button"
-                    @click="activeTab = 'tokens'; showTokenModal = true"
-                    class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs shrink-0 cursor-pointer">
-                <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
-                <span>Buat Token Baru</span>
-            </button>
+            @can('setting.manage')
+                <button type="button"
+                        @click="activeTab = 'tokens'; showTokenModal = true"
+                        class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs shrink-0 cursor-pointer">
+                    <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>Buat Token Baru</span>
+                </button>
+            @endcan
         </div>
         
         <!-- Sub-Card 1: Cek HS Code Tunggal -->
@@ -631,12 +635,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     Kunci token digunakan oleh Klien AI (Claude Desktop, Cursor, Antigravity, skrip otomatisasi) untuk autentikasi saat memanggil tool kepabeanan GENIE secara aman.
                 </p>
             </div>
-            <button type="button" 
-                    @click="showTokenModal = true" 
-                    class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs inline-flex items-center gap-2 shrink-0 cursor-pointer">
-                <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
-                <span>Buat Token MCP Baru</span>
-            </button>
+            @can('setting.manage')
+                <button type="button" 
+                        @click="showTokenModal = true" 
+                        class="btn-apple-filled min-h-[44px] sm:min-h-[38px] px-4 py-2 text-xs inline-flex items-center gap-2 shrink-0 cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+                    <span>Buat Token MCP Baru</span>
+                </button>
+            @endcan
         </div>
 
         <!-- Tabel Daftar Token Aktif & Terdaftar -->
@@ -709,7 +715,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             </td>
                             <td class="p-3.5 text-right">
                                 @if($t->isValid())
-                                @if(auth()->user()?->hasAnyPermission(['ai.approve', 'setting.manage']))
+                                @can('setting.manage')
                                 <form action="{{ route('settings.mcp.tokens.revoke', $t->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Apakah Anda yakin ingin mencabut kunci token ini? Klien AI yang menggunakannya tidak akan dapat mengakses MCP server lagi.', { isDanger: true, confirmText: 'Ya, Cabut Akses' });" class="inline">
                                     @csrf
                                     @method('DELETE')
@@ -717,7 +723,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                         Cabut Akses
                                     </button>
                                 </form>
-                                @endif
+                                @endcan
                                 @else
                                 <span class="text-slate-400 dark:text-slate-500 text-[11px] italic">Nonaktif</span>
                                 @endif
@@ -816,6 +822,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                        placeholder="genie_mcp_live_... (atau buat baru di tab Kunci Akses)" 
                        class="w-full min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#0284c7] focus:outline-none">
             </div>
+            @can('setting.manage')
             <div class="shrink-0 flex items-end">
                 <button type="button" 
                         @click="activeTab = 'tokens'; showTokenModal = true" 
@@ -824,6 +831,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <span>Buat Kunci Baru</span>
                 </button>
             </div>
+            @endcan
         </div>
 
         <!-- Client Selector Tabs -->
@@ -1127,6 +1135,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 </button>
             </div>
 
+            @can('setting.manage')
             <form action="{{ route('settings.mcp.tokens.store') }}" method="POST" class="space-y-4">
                 @csrf
 
@@ -1524,6 +1533,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </button>
                 </div>
             </form>
+            @endcan
         </div>
     </div>
 

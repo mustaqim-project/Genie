@@ -42,13 +42,15 @@
         ]"
     >
         <x-slot name="actions">
+            @can('document.view')
             <a href="{{ route('core.document.index') }}" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="folder-plus" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Buka Proyek Baru</span>
             </a>
+            @endcan
 
             <x-action-menu label="Lainnya" size="md" :width="240">
-                @if($kpis['incomplete_pic_count'] > 0)
+                @if($kpis['incomplete_pic_count'] > 0 && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.edit', 'document.approve', 'traffic.manage', 'do.manage', 'workflow.rollback_stage'])))
                     <form action="{{ route('core.tracking.auto-assign-all') }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Tugaskan PIC secara otomatis dengan beban kerja terendah untuk semua proyek yang belum lengkap?');">
                         @csrf
                         <button type="submit" class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
@@ -61,15 +63,21 @@
                     <i data-lucide="gauge" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
                     <span>SLA 11 Pos &amp; Laporan</span>
                 </button>
+                @canany(['do.view', 'traffic.view'])
                 <div class="action-menu-divider"></div>
+                @endcanany
+                @can('do.view')
                 <a href="{{ route('core.do.index') }}" class="action-menu-item">
                     <i data-lucide="package-check" class="w-4 h-4 text-slate-500 shrink-0"></i>
                     <span>Antrian Tim DO</span>
                 </a>
+                @endcan
+                @can('traffic.view')
                 <a href="{{ route('core.traffic.index') }}" class="action-menu-item">
                     <i data-lucide="truck" class="w-4 h-4 text-slate-500 shrink-0"></i>
                     <span>Port Clearance &amp; Trucking</span>
                 </a>
+                @endcan
             </x-action-menu>
         </x-slot>
     </x-module-header>
@@ -415,19 +423,30 @@
                             </div>
                             @if($ceisa)
                                 @if($ceisa->jenis_dokumen === '20')
+                                    @canany(['document.edit', 'document.edit_after_ceisa'])
                                     <a href="{{ route('bc20.edit', $ceisa->id) }}"
                                        class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-[6px] text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7] hover:text-white transition-colors whitespace-nowrap"
                                        title="Buka Form Edit BC 2.0 (PIB Impor)">
                                         <i data-lucide="edit-3" class="w-2.5 h-2.5"></i>
                                         <span>Edit BC 2.0</span>
                                     </a>
+                                    @elsecan('document.view')
+                                    <a href="{{ route('bc20.show', $ceisa->id) }}"
+                                       class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-[6px] text-[11px] font-bold bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7] hover:text-white transition-colors whitespace-nowrap"
+                                       title="Lihat Dokumen BC 2.0 (PIB Impor)">
+                                        <i data-lucide="file-text" class="w-2.5 h-2.5"></i>
+                                        <span>BC 2.0</span>
+                                    </a>
+                                    @endcanany
                                 @else
+                                    @can('document.view')
                                     <a href="{{ route('bc30.show', $ceisa->id) }}"
                                        class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-[6px] text-[11px] font-bold bg-[#AF52DE]/10 text-[#AF52DE] hover:bg-[#AF52DE] hover:text-white transition-colors whitespace-nowrap"
                                        title="Buka Dokumen BC 3.0 (PEB Ekspor)">
                                         <i data-lucide="file-text" class="w-2.5 h-2.5"></i>
                                         <span>BC 3.0</span>
                                     </a>
+                                    @endcan
                                 @endif
                             @endif
                         </td>
@@ -505,6 +524,7 @@
                         </td>
                         <td class="py-2.5 px-3 text-center border-b border-black/5 dark:border-white/5 whitespace-nowrap">
                             <div class="inline-flex items-center gap-1 whitespace-nowrap">
+                                @canany(['document.edit', 'traffic.manage', 'do.manage', 'workflow.rollback_stage'])
                                 <button type="button"
                                         onclick="toggleTrackingFlag('{{ $s->id }}', 'odoo_synced', this)"
                                         class="px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold cursor-pointer whitespace-nowrap {{ $s->odoo_synced ? 'bg-[#0284c7]/15 text-[#0284c7]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/40 dark:text-white/40' }}">
@@ -515,6 +535,14 @@
                                         class="px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold cursor-pointer whitespace-nowrap {{ $s->physical_doc_archived ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/40 dark:text-white/40' }}">
                                     {{ $s->physical_doc_archived ? 'Fisik ✓' : 'Fisik Wait' }}
                                 </button>
+                                @else
+                                <span class="px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold whitespace-nowrap {{ $s->odoo_synced ? 'bg-[#0284c7]/15 text-[#0284c7]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/40 dark:text-white/40' }}">
+                                    {{ $s->odoo_synced ? 'ODOO ✓' : 'ODOO -' }}
+                                </span>
+                                <span class="px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold whitespace-nowrap {{ $s->physical_doc_archived ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : 'bg-black/[0.04] dark:bg-white/[0.06] text-black/40 dark:text-white/40' }}">
+                                    {{ $s->physical_doc_archived ? 'Fisik ✓' : 'Fisik Wait' }}
+                                </span>
+                                @endcanany
                             </div>
                         </td>
                         <td class="py-2.5 px-3 text-right sticky right-0 z-20 bg-white dark:bg-[#1C1C1E] group-hover:bg-[#F9F9FA] dark:group-hover:bg-[#202022] border-b border-l border-black/5 dark:border-white/5 shadow-[-6px_0_12px_rgba(0,0,0,0.06)] whitespace-nowrap min-w-[140px] table-freeze-right">
@@ -534,18 +562,23 @@
                                 ];
                             @endphp
                             <div class="inline-flex items-center justify-end gap-1.5">
+                                @canany(['document.view', 'do.view'])
                                 <a href="{{ route('core.document.show', $s->id) }}"
                                    class="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-[7px] text-[11px] font-semibold bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors text-black/75 dark:text-white/75 whitespace-nowrap">
                                     <span>Buka</span>
                                 </a>
+                                @endcanany
+                                @canany(['document.edit', 'traffic.manage', 'do.manage', 'workflow.rollback_stage'])
                                 <button type="button"
                                         data-tracking="{{ htmlspecialchars(json_encode($editPayload), ENT_QUOTES, 'UTF-8') }}"
                                         onclick="openTrackingEditModal(this)"
                                         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] text-[11px] font-semibold bg-[#0284c7]/10 text-[#0284c7] hover:bg-[#0284c7] hover:text-white transition-colors cursor-pointer whitespace-nowrap">
                                     <span>Edit</span>
                                 </button>
+                                @endcanany
 
                                 <x-action-menu :width="235" title="Opsi Tracking & Dokumen">
+                                    @canany(['traffic.process', 'traffic.manage'])
                                     <button type="button"
                                             onclick="openVesselTrackingModal(
                                                 '{{ $s->id }}',
@@ -568,7 +601,9 @@
                                         <i data-lucide="radar" class="w-3.5 h-3.5 shrink-0"></i>
                                         <span>Live Tracking Radar AIS</span>
                                     </button>
+                                    @endcanany
 
+                                    @canany(['document.edit', 'document.edit_after_ceisa'])
                                     @if($ceisa && $ceisa->jenis_dokumen === '20')
                                         <a href="{{ route('bc20.edit', $ceisa->id) }}" class="action-menu-item text-emerald-700 dark:text-emerald-400">
                                             <i data-lucide="file-edit" class="w-3.5 h-3.5 shrink-0"></i>
@@ -580,6 +615,7 @@
                                             <span>Form Wizard BC 3.0 (PEB)</span>
                                         </a>
                                     @endif
+                                    @endcanany
 
                                     <div class="action-menu-divider"></div>
 
@@ -1050,7 +1086,9 @@
             </div>
             <div class="pt-3 border-t border-black/5 dark:border-white/10 flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('modal-tracking-edit').classList.add('hidden')" class="btn-apple-gray !h-8 text-[12px]">Batal</button>
+                @canany(['document.edit', 'traffic.manage', 'do.manage', 'workflow.rollback_stage'])
                 <button type="submit" class="btn-apple-filled !h-8 text-[12px]">Simpan Perubahan</button>
+                @endcanany
             </div>
         </form>
     </div>
@@ -1295,10 +1333,12 @@
                 <button type="button" onclick="document.getElementById('modal-vessel-tracking').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px]">
                     Batal
                 </button>
+                @canany(['traffic.process', 'traffic.manage'])
                 <button type="submit" class="btn-apple-filled !bg-[#0284c7] hover:!bg-[#0066D6] !h-9 text-[12px] inline-flex items-center gap-1.5">
                     <i data-lucide="check" class="w-4 h-4"></i>
                     <span>Simpan Jadwal ETA &amp; Data Tracking</span>
                 </button>
+                @endcanany
             </div>
         </form>
     </div>
@@ -1775,13 +1815,16 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-black/5 dark:border-white/10">
                     <button type="button" onclick="document.getElementById('modal-sla-11pos').classList.add('hidden')" class="btn-apple-gray !h-8 !px-3">Tutup</button>
+                    @canany(['document.edit', 'traffic.manage', 'do.manage', 'workflow.rollback_stage', 'setting.manage'])
                     <button type="submit" class="btn-apple-filled !h-8 !px-4">Simpan Konfigurasi SLA 11 Pos</button>
+                    @endcanany
                 </div>
             </form>
 
             <!-- Manajemen Prasyarat Tahapan (stage_prerequisites) -->
             <div class="pt-4 border-t border-black/10 dark:border-white/10 space-y-3">
                 <h4 class="text-xs font-bold tracking-normal text-slate-700 dark:text-slate-200">Prasyarat &amp; Dokumen Wajib per Pos Tahapan</h4>
+                @canany(['document.edit', 'traffic.manage', 'do.manage', 'workflow.rollback_stage', 'setting.manage'])
                 <form action="{{ route('core.tracking.prerequisites.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
                     @csrf
                     <input type="text" name="stage_code" required aria-label="Kode Pos" placeholder="Kode Pos (cth: P01)" class="input-apple !h-8 !text-xs font-mono">
@@ -1794,6 +1837,7 @@
                         <span>Tambah Prasyarat</span>
                     </button>
                 </form>
+                @endcanany
                 <div class="overflow-x-auto max-h-56 overflow-y-auto border border-black/5 dark:border-white/10 rounded-xl">
                     <table class="w-full text-left text-[11px]">
                         <thead class="bg-slate-50 dark:bg-white/[0.04] text-[11px] uppercase text-slate-500">

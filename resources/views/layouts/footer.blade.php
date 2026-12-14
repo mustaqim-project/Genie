@@ -15,6 +15,7 @@
 
         <!-- Right: Functional Operational Status & Build -->
         <div class="flex items-center space-x-3 text-black/50 dark:text-white/50">
+            @if(!auth()->check() || auth()->user()->hasAnyPermission(['document.view', 'setting.manage']))
             <a href="{{ route('config.index') }}" 
                class="inline-flex items-center space-x-1.5 hover:text-[#0284c7] transition-colors"
                title="Periksa Koneksi Gateway Pabean">
@@ -22,6 +23,13 @@
                 <span class="font-medium">Gateway CEISA 4.0</span>
             </a>
             <span class="opacity-30">/</span>
+            @else
+            <span class="inline-flex items-center space-x-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#34C759]"></span>
+                <span class="font-medium">Gateway CEISA 4.0</span>
+            </span>
+            <span class="opacity-30">/</span>
+            @endif
             <span class="font-mono tabular-nums text-black/40 dark:text-white/40">v2.4.0</span>
         </div>
 

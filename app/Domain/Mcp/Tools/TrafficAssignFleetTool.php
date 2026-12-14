@@ -69,6 +69,14 @@ class TrafficAssignFleetTool implements McpToolInterface
             return ['success' => false, 'error' => "Shipment '{$id}' tidak ditemukan."];
         }
 
+        if ($shipment->closed_at !== null || $shipment->status_tahap === 'CLOSED') {
+            return ['success' => false, 'error' => "Shipment '{$shipment->project_no}' sudah ditutup (CLOSED) dan tidak dapat ditugaskan armada baru."];
+        }
+
+        if (!$shipment->do_is_released && empty($shipment->nomor_do)) {
+            return ['success' => false, 'error' => "Penugasan armada ditolak: Delivery Order (DO) untuk '{$shipment->project_no}' belum dirilis."];
+        }
+
         $truckingNotes = "Trucking: " . ($arguments['trucking_vendor'] ?? 'Internal Fleet')
             . " | Nopol: " . $arguments['police_number']
             . " | Driver: " . ($arguments['driver_name'] ?? 'Driver Assigned')

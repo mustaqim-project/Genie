@@ -31,10 +31,11 @@ class SalesVisitController extends Controller implements HasMiddleware
         Gate::authorize('crm.view');
 
         $user = auth()->user();
+        $isSalesManager = $user->isSuperAdmin() || $user->hasRole(['R-OWN', 'R-MGR']) || $user->hasPermission('crm.manage');
         $query = SalesVisit::with(['salesUser', 'client']);
 
-        // Jika bukan pimpinan/eksekutif, hanya tampilkan kunjungan sales milik sendiri
-        if (!in_array($user->role ?? '', ['R-OWN', 'R-MGR', 'R-SYS'])) {
+        // Jika bukan pimpinan/eksekutif/manager CRM, hanya tampilkan kunjungan sales milik sendiri
+        if (!$isSalesManager) {
             $query->where('sales_user_id', $user->id);
         }
 
@@ -49,11 +50,15 @@ class SalesVisitController extends Controller implements HasMiddleware
         $visits = $query->latest('check_in_time')->paginate(15);
         $clients = Client::orderBy('name')->get();
 
+        $statsQuery = SalesVisit::query();
+        if (!$isSalesManager) {
+            $statsQuery->where('sales_user_id', $user->id);
+        }
         $stats = [
-            'total' => SalesVisit::count(),
-            'today' => SalesVisit::whereDate('check_in_time', today())->count(),
-            'out_of_radius' => SalesVisit::where('is_out_of_radius', true)->count(),
-            'deal_closed' => SalesVisit::where('result_status', 'DEAL_CLOSE')->count(),
+            'total' => (clone $statsQuery)->count(),
+            'today' => (clone $statsQuery)->whereDate('check_in_time', today())->count(),
+            'out_of_radius' => (clone $statsQuery)->where('is_out_of_radius', true)->count(),
+            'deal_closed' => (clone $statsQuery)->where('result_status', 'DEAL_CLOSE')->count(),
         ];
 
         return view('crm.sales_visits_index', compact('visits', 'clients', 'stats'));
@@ -160,6 +165,10 @@ class SalesVisitController extends Controller implements HasMiddleware
         ]);
 
         $visit = SalesVisit::findOrFail($id);
+        $actor = auth()->user();
+        if (!$actor->isSuperAdmin() && !$actor->hasRole(['R-OWN', 'R-MGR']) && (string) $visit->sales_user_id !== (string) $actor->id) {
+            abort(403, 'Akses ditolak: Anda hanya dapat melakukan check-out untuk kunjungan milik Anda sendiri.');
+        }
         $now = now();
         $durationMinutes = $visit->check_in_time ? (int) $visit->check_in_time->diffInMinutes($now) : null;
 
@@ -197,7 +206,7 @@ class SalesVisitController extends Controller implements HasMiddleware
 
         $visit = SalesVisit::findOrFail($id);
         $user = auth()->user();
-        if (!$user->isSuperAdmin() && !$user->hasRole(['R-OWN', 'R-MGR', 'R-SYS']) && !in_array($user->role ?? '', ['R-OWN', 'R-MGR', 'R-SYS'], true) && $visit->sales_user_id !== $user->id) {
+        if (!$user->isSuperAdmin() && !$user->hasRole(['R-OWN', 'R-MGR']) && (string) $visit->sales_user_id !== (string) $user->id) {
             abort(403, 'Akses ditolak: Anda hanya dapat melihat foto kunjungan milik Anda sendiri.');
         }
 

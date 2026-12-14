@@ -19,7 +19,21 @@ class CheckRole
 
         $user = auth()->user();
 
-        if (empty($roles) || $user->hasRole($roles)) {
+        if ($user->isSuperAdmin()) {
+            return $next($request);
+        }
+
+        $allowedRoles = [];
+        foreach ($roles as $role) {
+            foreach (explode('|', (string) $role) as $part) {
+                $trimmed = trim($part);
+                if ($trimmed !== '') {
+                    $allowedRoles[] = $trimmed;
+                }
+            }
+        }
+
+        if (empty($allowedRoles) || $user->hasRole($allowedRoles)) {
             return $next($request);
         }
 

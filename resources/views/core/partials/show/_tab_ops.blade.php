@@ -35,6 +35,7 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5">
+                    @canany(['do.process', 'do.release', 'do.manage'])
                     <form action="{{ route('core.do.send-email', $shipment->id) }}" method="POST"
                           onsubmit="return confirmSweetAlert(event, 'Kirim email permohonan invoice DO otomatis ke vendor pelayaran?');">
                         @csrf
@@ -44,6 +45,7 @@
                             <span>Kirim Permohonan Tagihan DO</span>
                         </button>
                     </form>
+                    @endcanany
 
                     <a href="{{ route('pdf.do-request', $shipment->id) }}" target="_blank"
                        class="btn-apple-gray !min-h-[38px] !px-3.5 !text-xs inline-flex items-center gap-1.5 whitespace-nowrap" rel="noopener noreferrer">
@@ -96,6 +98,7 @@
                     </div>
                 </div>
 
+                @can('traffic.view')
                 <div class="flex items-center gap-2">
                     <a href="{{ route('core.traffic.index') }}" 
                        class="btn-apple-filled !h-9 px-4 text-xs inline-flex items-center gap-1.5">
@@ -103,6 +106,7 @@
                         <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                     </a>
                 </div>
+                @endcan
             </div>
 
             {{-- Seksi 3: Respon Pabean (SPJM / SPPB / NPD / DNP / NHI) & Penggantian Segel --}}
@@ -121,6 +125,7 @@
                     </div>
                 </div>
 
+                @canany(['traffic.process', 'traffic.manage'])
                 <form action="{{ route('core.traffic.customs-responses', $shipment->id) }}" method="POST" enctype="multipart/form-data" class="space-y-3 text-xs">
                     @csrf
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -211,6 +216,7 @@
                         <button type="submit" class="btn-apple-filled !h-9 px-4 text-xs">Simpan Respon &amp; Segel</button>
                     </div>
                 </form>
+                @endcanany
             </div>
 
             {{-- Seksi 4: Dokumentasi Foto Pemeriksaan Fisik (SPJM) / Stuffing (Ekspor) & Segel Kembali --}}
@@ -231,6 +237,7 @@
                     </span>
                 </div>
 
+                @canany(['traffic.behandle', 'traffic.process', 'traffic.manage'])
                 <form action="{{ route('core.traffic.inspection-photos.store', $shipment->id) }}" method="POST" enctype="multipart/form-data" class="p-4 rounded-xl bg-black/[0.015] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.08] space-y-3 text-xs">
                     @csrf
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -263,6 +270,7 @@
                         </button>
                     </div>
                 </form>
+                @endcanany
 
                 @if($shipment->inspectionPhotos->isNotEmpty())
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -321,6 +329,7 @@
                     </strong>
                 </div>
 
+                @canany(['traffic.process', 'traffic.manage'])
                 <form action="{{ route('core.traffic.operation-costs.store', $shipment->id) }}" method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
                     @csrf
                     <select name="cost_category" required aria-label="Kategori biaya operasional" class="px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-black/[0.02] dark:bg-[#2C2C2E] text-black dark:text-white">
@@ -333,6 +342,7 @@
                     <input type="number" step="any" name="amount" required aria-label="Nominal biaya IDR" placeholder="Nominal (IDR)" class="px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-black/[0.02] dark:bg-[#2C2C2E] text-black dark:text-white tabular-nums">
                     <button type="submit" class="btn-apple-filled !h-9 text-xs">+ Catat Biaya</button>
                 </form>
+                @endcanany
 
                 @if($shipment->operationCosts->isNotEmpty())
                 <div class="table-responsive overflow-x-auto rounded-xl border border-black/[0.06] dark:border-white/[0.08]">

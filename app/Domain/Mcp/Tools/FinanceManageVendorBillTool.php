@@ -126,6 +126,7 @@ class FinanceManageVendorBillTool implements McpToolInterface
                     $bill = VendorBill::create([
                         'vendor_type' => $arguments['vendor_type'] ?? 'SHIPPING_LINE',
                         'shipment_id' => $shipmentId,
+                        'created_by_user_id' => $actorId,
                         'ref_no' => $arguments['ref_no'] ?? ('VB-' . time()),
                         'amount' => $amount,
                         'due_date' => !empty($arguments['due_date']) ? $arguments['due_date'] : now()->addDays(7)->format('Y-m-d'),
@@ -168,6 +169,10 @@ class FinanceManageVendorBillTool implements McpToolInterface
         }
 
         if ($action === 'mark_paid') {
+            $actorUser = auth()->user();
+            if ($actorUser && !$actorUser->isSuperAdmin() && !$actorUser->hasAnyPermission(['finance.pay', 'finance.manage'])) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Pembayaran tagihan vendor membutuhkan izin finance.pay atau finance.manage.');
+            }
             $billId = $arguments['bill_id'] ?? null;
             $bill = VendorBill::where('id', $billId)->orWhere('ref_no', $billId)->first();
             if (!$bill) {

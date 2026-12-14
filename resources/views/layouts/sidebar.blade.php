@@ -279,6 +279,7 @@
                 <i data-lucide="file-output" class="w-4 h-4 flex-shrink-0 {{ $isBc30Active ? 'text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white' }}"></i>
                 <span x-show="!sidebarCollapsed" class="truncate">BC 3.0 (PEB Ekspor)</span>
             </a>
+            @if($isSuper || $u->hasAnyPermission(['document.view', 'setting.manage']))
             <a href="{{ route('config.index') }}"
                :class="sidebarCollapsed ? 'lg:w-10 lg:h-10 lg:mx-auto lg:px-0 lg:justify-center' : 'w-full px-2.5 py-2'"
                class="{{ $navLinkBase }} {{ request()->routeIs('config.*') ? $navLinkActive : $navLinkIdle }}"
@@ -690,7 +691,8 @@
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('setting.index') && request('tab') === 'feature_modules' ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Pengaturan Modul &amp; Fitur</span>
                     </a>
-                    <a href="{{ route('setting.index') }}"
+                    @if($isSuper || $u->hasAnyPermission(['setting.view', 'setting.manage']))
+            <a href="{{ route('setting.index') }}"
                        class="{{ $subLinkBase }} {{ request()->routeIs('setting.*') && request('tab') !== 'feature_modules' && !request()->routeIs('settings.roles*') && !request()->routeIs('settings.templates*') ? $subLinkActive : $subLinkIdle }}">
                         <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ request()->routeIs('setting.*') && request('tab') !== 'feature_modules' && !request()->routeIs('settings.roles*') && !request()->routeIs('settings.templates*') ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600' }}"></span>
                         <span class="truncate">Pengguna, WABA &amp; Sistem</span>

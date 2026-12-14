@@ -296,8 +296,10 @@
                                 <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 max-w-sm">{{ $diag['recommendation'] }}</td>
                                 <td class="px-3 py-2.5 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center gap-1.5">
-                                        <a href="{{ route('bc30.edit', $aDoc->id) }}" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-100">Edit Wizard</a>
-                                        @if($diag['can_retry'] ?? false)
+                                        @canany(['document.edit', 'document.edit_after_ceisa'])
+                                            <a href="{{ route('bc30.edit', $aDoc->id) }}" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-100">Edit Wizard</a>
+                                        @endcanany
+                                        @if(($diag['can_retry'] ?? false) && auth()->user()?->hasPermission('ceisa.submit'))
                                             <form action="{{ route('bc30.retry-submit', $aDoc->id) }}" method="POST" class="inline">
                                                 @csrf
                                                 <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">
@@ -511,7 +513,7 @@
                                     @includeIf('core.components.portal_share_button', ['shipment' => $doc->shipment, 'size' => 'sm'])
 
                                     <x-action-menu :width="215" :title="'Opsi BC 3.0 ' . $doc->nomor_aju">
-                                        @if(($doc->canEditData() || $doc->isBillingLocked()) && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.edit', 'document.edit_after_ceisa', 'document.view'])))
+                                        @if(($doc->canEditData() || $doc->isBillingLocked()) && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.edit', 'document.edit_after_ceisa'])))
                                             <a href="{{ route('bc30.edit', $doc->id) }}" class="action-menu-item text-amber-700 dark:text-amber-400">
                                                 <i data-lucide="{{ $doc->canEditData() ? 'edit-3' : 'eye' }}" class="w-3.5 h-3.5 shrink-0"></i>
                                                 <span>{{ $doc->canEditData() ? 'Edit Wizard PEB' : 'Inspeksi Wizard PEB' }}</span>
@@ -524,7 +526,7 @@
                                             <span>Unduh Draft PDF PEB</span>
                                         </a>
 
-                                        @if(in_array(strtoupper((string) $doc->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true) && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.edit', 'ceisa.submit'])))
+                                        @if(in_array(strtoupper((string) $doc->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true) && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasPermission('ceisa.submit')))
                                             <form action="{{ route('bc30.retry-submit', $doc->id) }}" method="POST">
                                                 @csrf
                                                 <button type="submit" class="action-menu-item text-emerald-700 dark:text-emerald-400">

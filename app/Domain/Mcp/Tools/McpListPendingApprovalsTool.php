@@ -47,9 +47,11 @@ class McpListPendingApprovalsTool implements McpToolInterface
     {
         $type = strtoupper((string) ($arguments['type'] ?? 'ALL'));
         $pending = [];
+        $actor = auth()->user();
+        $isSuper = $actor && $actor->isSuperAdmin();
 
         // 1. Customs Ready for Submission
-        if ($type === 'ALL' || $type === 'CUSTOMS') {
+        if (($type === 'ALL' || $type === 'CUSTOMS') && ($isSuper || ($actor && $actor->hasAnyPermission(['document.approve', 'ceisa.submit'])))) {
             $shipments = Shipment::with('client')
                 ->where('status_tahap', 'DOCUMENT_RECEIVED')
                 ->latest()
@@ -70,7 +72,7 @@ class McpListPendingApprovalsTool implements McpToolInterface
         }
 
         // 2. Vendor Bills Pending Approval
-        if ($type === 'ALL' || $type === 'BILLS') {
+        if (($type === 'ALL' || $type === 'BILLS') && ($isSuper || ($actor && $actor->hasPermission('finance.ap_approve')))) {
             $bills = VendorBill::with('shipment')
                 ->where('status', 'PENDING')
                 ->latest()
@@ -91,7 +93,7 @@ class McpListPendingApprovalsTool implements McpToolInterface
         }
 
         // 3. AI Action Queue
-        if ($type === 'ALL' || $type === 'AI_ACTIONS') {
+        if (($type === 'ALL' || $type === 'AI_ACTIONS') && ($isSuper || ($actor && $actor->hasPermission('ai.approve')))) {
             try {
                 $actions = DB::table('ai_action_queue')
                     ->where('status', 'PROPOSED')

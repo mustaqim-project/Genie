@@ -366,6 +366,13 @@ class BatchImportController extends Controller implements HasMiddleware
                 : back()->with('error', $msg);
         }
 
+        if ($user && !$user->isSuperAdmin() && $jumpReq->requested_by_id && (string) $jumpReq->requested_by_id === (string) $user->id) {
+            $msg = 'Pelanggaran SoD: Pengaju lompat tahap (F16) tidak diperkenankan menyetujui pengajuannya sendiri.';
+            return $request->expectsJson()
+                ? response()->json(['status' => 'error', 'message' => $msg], 403)
+                : back()->with('error', $msg);
+        }
+
         $prereq = StagePrerequisite::where('stage_code', $jumpReq->to_stage)->first();
         if ($prereq && $prereq->approver_role) {
             $isAuthorized = $user && (
@@ -422,6 +429,13 @@ class BatchImportController extends Controller implements HasMiddleware
             $msg = "Permintaan lompat tahap ini sudah berstatus {$jumpReq->status}.";
             return $request->expectsJson()
                 ? response()->json(['status' => 'error', 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        if ($user && !$user->isSuperAdmin() && $jumpReq->requested_by_id && (string) $jumpReq->requested_by_id === (string) $user->id) {
+            $msg = 'Pelanggaran SoD: Pengaju lompat tahap (F16) tidak diperkenankan menolak/memutuskan pengajuannya sendiri.';
+            return $request->expectsJson()
+                ? response()->json(['status' => 'error', 'message' => $msg], 403)
                 : back()->with('error', $msg);
         }
 

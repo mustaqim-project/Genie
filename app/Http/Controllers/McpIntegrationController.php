@@ -36,10 +36,6 @@ class McpIntegrationController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        if (auth()->check() && Gate::has('system.settings')) {
-            Gate::authorize('system.settings');
-        }
-
         $toolsResponse = $this->agentController->getToolsPayload();
         $tools = $toolsResponse['tools'] ?? [];
         $serverInfo = $toolsResponse['server'] ?? [
@@ -58,18 +54,26 @@ class McpIntegrationController extends Controller implements HasMiddleware
 
         // Daftar Token Akses MCP (hanya pemilik atau SuperAdmin/Setting Manager)
         $currentUser = auth()->user();
+        $canSeeAllMcp = $currentUser && ($currentUser->isSuperAdmin() || $currentUser->hasPermission('setting.manage'));
+
         $tokensQuery = McpCredential::with('user')->latest();
-        if ($currentUser && !$currentUser->isSuperAdmin() && !$currentUser->hasPermission('setting.manage')) {
+        if (!$canSeeAllMcp && $currentUser) {
             $tokensQuery->where('user_id', $currentUser->id);
         }
         $tokens = $tokensQuery->get();
         $activeTokensCount = $tokens->filter(fn($t) => $t->isValid())->count();
 
-        // Audit Logs Pemanggilan MCP
-        $logs = McpCallLog::with('credential')->latest('created_at')->take(15)->get();
-        $totalCallsThisMonth = McpCallLog::whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
-            ->count();
+        // Audit Logs Pemanggilan MCP (scoped ke token user kecuali SuperAdmin/setting.manage)
+        $logsQuery = McpCallLog::with('credential')->latest('created_at');
+        $callsCountQuery = McpCallLog::whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year);
+        if (!$canSeeAllMcp && $currentUser) {
+            $ownCredIds = $tokens->pluck('id');
+            $logsQuery->whereIn('credential_id', $ownCredIds);
+            $callsCountQuery->whereIn('credential_id', $ownCredIds);
+        }
+        $logs = $logsQuery->take(15)->get();
+        $totalCallsThisMonth = $callsCountQuery->count();
 
         // Contoh teks Packing List otentik untuk 1-click testing di UI
         $samplePackingList = "INVOICE NO: HZ20240519 DATE: 19-05-2024
@@ -92,7 +96,9 @@ COMMODITY & PACKING LIST:
 16. TAMPING RAMMER GASOLINE TYPE 125 5 UNT 370 KGS CNY 10904.00
 17. WEBBING SLING BELT YELLOW 3T*10M 65.7 KGM CNY 1290.80";
 
-        $recentShipments = Shipment::latest()->take(8)->get();
+        $recentShipments = ($currentUser && ($currentUser->isSuperAdmin() || $currentUser->hasPermission('document.view')))
+            ? Shipment::latest()->take(8)->get()
+            : collect();
 
         return view('settings.integrations.mcp', compact(
             'tools',
@@ -128,9 +134,94 @@ COMMODITY & PACKING LIST:
         abort_unless(auth()->check(), 401);
         $user = auth()->user();
 
-        if (in_array('*', $validated['scope_roles'], true) && !$user->isSuperAdmin() && !$user->hasRole(['R-OWN', 'R-ADM'])) {
-            abort(403, 'Hanya SuperAdmin / Direktur Utama / Admin IT yang boleh membuat token MCP dengan scope wildcard (*).');
+        $allowedScopes = [
+            '*', 'governance:approve', 'governance:delete', 'approval:read',
+            'customs:read', 'customs:create', 'customs:update', 'customs:write', 'customs:submit', 'customs:approve', 'customs:delete', 'customs:*',
+            'ceisa:submit',
+            'shipment:read', 'shipment:create', 'shipment:update', 'shipment:write', 'shipment:delete', 'shipment:*',
+            'do:read', 'do:manage', 'do:write', 'do:*',
+            'traffic:read', 'traffic:update', 'traffic:write', 'traffic:*',
+            'finance:read', 'finance:create', 'finance:pay', 'finance:write', 'finance:approve', 'finance:delete', 'finance:*',
+            'accounting:read', 'accounting:*', 'tax:read', 'tax:*',
+            'crm:read', 'crm:communicate', 'crm:write', 'crm:delete', 'crm:*',
+            'hrm:read', 'hrm:write', 'hrm:approve', 'hrm:*',
+            'asset:read', 'asset:write', 'asset:*',
+            'project:read', 'project:write', 'project:*',
+            'calendar:read', 'calendar:write', 'calendar:*',
+            'settings:read', 'settings:write', 'settings:*',
+            'master:read', 'master:write', 'master:*',
+            'ai:approve',
+        ];
+
+        $requestedScopes = array_values(array_unique(array_map('trim', $validated['scope_roles'])));
+        foreach ($requestedScopes as $scope) {
+            if (!in_array($scope, $allowedScopes, true)) {
+                abort(422, "Scope MCP '{$scope}' tidak valid.");
+            }
         }
+
+        if (!$user->isSuperAdmin()) {
+            $scopePermissionMap = [
+                'customs:read' => ['document.view'],
+                'customs:create' => ['document.create'],
+                'customs:update' => ['document.edit'],
+                'customs:write' => ['document.create', 'document.edit'],
+                'customs:submit' => ['ceisa.submit', 'document.submit'],
+                'customs:approve' => ['document.approve'],
+                'customs:delete' => ['document.delete', 'document.edit'],
+                'ceisa:submit' => ['ceisa.submit', 'document.submit'],
+                'shipment:read' => ['document.view', 'do.view', 'traffic.view'],
+                'shipment:create' => ['document.create'],
+                'shipment:update' => ['document.edit', 'do.manage', 'traffic.manage'],
+                'shipment:write' => ['document.create', 'document.edit'],
+                'shipment:delete' => ['document.delete', 'document.edit'],
+                'do:read' => ['do.view'],
+                'do:manage' => ['do.manage', 'do.process', 'do.release'],
+                'do:write' => ['do.manage', 'do.process'],
+                'traffic:read' => ['traffic.view'],
+                'traffic:update' => ['traffic.manage', 'traffic.process'],
+                'traffic:write' => ['traffic.manage', 'traffic.process'],
+                'finance:read' => ['finance.view'],
+                'finance:create' => ['finance.invoice', 'finance.bill', 'finance.manage'],
+                'finance:pay' => ['finance.pay', 'finance.manage'],
+                'finance:write' => ['finance.manage'],
+                'finance:approve' => ['finance.ap_approve'],
+                'finance:delete' => ['finance.manage'],
+                'accounting:read' => ['accounting.view', 'finance.view'],
+                'tax:read' => ['accounting.view', 'finance.view'],
+                'crm:read' => ['crm.view'],
+                'crm:communicate' => ['crm.manage'],
+                'crm:write' => ['crm.manage'],
+                'crm:delete' => ['crm.manage', 'crm.deal'],
+                'hrm:read' => ['hrm.view'],
+                'hrm:write' => ['hrm.manage'],
+                'hrm:approve' => ['hrm.manage'],
+                'asset:read' => ['hrm.view', 'accounting.view'],
+                'asset:write' => ['hrm.manage'],
+                'project:read' => ['project.view', 'dashboard.view'],
+                'project:write' => ['project.manage', 'document.edit'],
+                'calendar:read' => ['dashboard.view', 'document.view', 'hrm.view', 'crm.view'],
+                'calendar:write' => ['dashboard.view', 'document.edit', 'hrm.manage', 'crm.manage'],
+                'approval:read' => ['document.approve', 'finance.ap_approve', 'hrm.manage', 'ai.approve'],
+                'ai:approve' => ['ai.approve'],
+                'settings:read' => ['setting.view', 'setting.manage'],
+                'settings:write' => ['setting.manage'],
+                'master:read' => ['crm.view', 'finance.view', 'accounting.view', 'document.view'],
+                'master:write' => ['crm.manage', 'finance.manage', 'accounting.manage', 'setting.manage'],
+            ];
+
+            foreach ($requestedScopes as $scope) {
+                if ($scope === '*' || str_ends_with($scope, ':*') || str_starts_with($scope, 'governance:')) {
+                    abort(403, "Forbidden: Hanya SuperAdmin yang boleh membuat token MCP dengan scope wildcard atau governance ({$scope}).");
+                }
+                $requiredPerms = $scopePermissionMap[$scope] ?? null;
+                if (!$requiredPerms || !$user->hasAnyPermission($requiredPerms)) {
+                    abort(403, "Forbidden: Anda tidak memiliki izin RBAC yang sesuai untuk menerbitkan token dengan scope '{$scope}'.");
+                }
+            }
+        }
+
+        $validated['scope_roles'] = $requestedScopes;
 
         $expiresAt = match ($validated['expires_in'] ?? 'never') {
             '30_days' => now()->addDays(30),

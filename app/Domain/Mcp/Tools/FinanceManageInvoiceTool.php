@@ -207,10 +207,21 @@ class FinanceManageInvoiceTool implements McpToolInterface
         $actorId = $credential?->user_id ?? auth()->id();
 
         if ($action === 'mark_paid') {
+            $actorUser = auth()->user();
+            if ($actorUser && !$actorUser->isSuperAdmin() && !$actorUser->hasAnyPermission(['finance.pay', 'finance.manage'])) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Pelunasan invoice membutuhkan izin finance.pay atau finance.manage.');
+            }
             $invNo = $arguments['invoice_no'] ?? null;
             $invoice = ClientInvoice::with('shipment')->where('invoice_no', $invNo)->orWhere('id', $invNo)->first();
             if (!$invoice) {
                 return ['success' => false, 'error' => "Invoice '{$invNo}' tidak ditemukan."];
+            }
+
+            if (in_array($invoice->status, ['VOID', 'CANCELLED'], true)) {
+                return [
+                    'success' => false,
+                    'error' => "Invoice '{$invoice->invoice_no}' berstatus {$invoice->status} dan tidak dapat dilunasi.",
+                ];
             }
 
             if ($invoice->status === 'PAID') {
@@ -629,6 +640,10 @@ class FinanceManageInvoiceTool implements McpToolInterface
         ]);
 
         if (ChartOfAccount::where('code', '1-1200')->exists()) {
+            $invDate = $invoice->tanggal?->toDateString() ?? now()->toDateString();
+            if (AccountingPeriod::isDateLocked($invDate)) {
+                throw new \DomainException("Perubahan item ditolak: Tanggal invoice [{$invDate}] berada pada periode akuntansi yang telah DIKUNCI.");
+            }
             $existingGl = \App\Models\JournalEntry::where('source_type', 'INVOICE')->where('source_id', $invoice->id)->first();
             if ($existingGl) {
                 foreach ($existingGl->lines as $glLine) {

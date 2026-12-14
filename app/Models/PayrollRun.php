@@ -22,6 +22,7 @@ class PayrollRun extends Model
     protected $fillable = [
         'period',
         'status',
+        'created_by_user_id',
         'approved_by_id',
         'requested_to_finance_at',
         'paid_recap_at',
@@ -32,6 +33,11 @@ class PayrollRun extends Model
         'requested_to_finance_at' => 'datetime',
         'paid_recap_at' => 'datetime',
     ];
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
+    }
 
     public function approvedBy(): BelongsTo
     {

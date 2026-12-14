@@ -66,7 +66,12 @@ class AppServiceProvider extends ServiceProvider
                         ->count()
                     : 0;
 
-                $pendingApprovalsSidebarCount = ($userId && Schema::hasTable('approvals'))
+                $authUser = auth()->user();
+                $canViewApprovalSidebar = $authUser && ($authUser->isSuperAdmin() || $authUser->hasAnyPermission([
+                    'approval.view', 'approval.manage', 'finance.ap_approve', 'finance.manage',
+                    'document.approve', 'hrm.manage', 'crm.deal', 'setting.manage',
+                ]));
+                $pendingApprovalsSidebarCount = ($canViewApprovalSidebar && Schema::hasTable('approvals'))
                     ? \App\Models\Approval::where('status', 'PENDING')->count()
                     : 0;
 

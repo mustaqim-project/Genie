@@ -79,6 +79,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         ]"
     >
         <x-slot name="actions">
+            @canany(['document.create', 'document.edit'])
             @if($document->shipment_id)
             <button type="button" @click="showJumpModal = true" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-[#FF9500] shrink-0"></i>
@@ -93,6 +94,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     <span>Terapkan ke Proyek</span>
                 </button>
             </form>
+            @endcanany
         </x-slot>
     </x-module-header>
 
@@ -147,11 +149,13 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                @focus="setActiveField('{{ $field->id }}', {{ json_encode($field->bounding_box) }})"
                                class="w-full rounded-xl bg-black/[0.02] dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 px-3 py-2 text-[13px] font-mono text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30">
                         
+                        @canany(['document.create', 'document.edit'])
                         <button type="button"
                                 @click="saveField('{{ $field->id }}')"
                                 class="btn-apple-gray !min-h-[38px] !h-9 !px-3 !text-xs shrink-0">
                             Simpan
                         </button>
+                        @endcanany
                     </div>
 
                     @if($field->status === 'EDITED')
@@ -212,7 +216,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
     </div>
 
-    @if($document->shipment_id)
+    @if($document->shipment_id && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit'])))
     <!-- WIZARD "MULAI DARI TAHAP" (ENTRY STAGE WIZARD) -->
     <div x-show="showJumpModal" x-cloak @keydown.escape.window="showJumpModal = false" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label="Alur Khusus dan Mulai Tahap">
         <div @click="showJumpModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>

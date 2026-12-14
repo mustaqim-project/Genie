@@ -33,8 +33,8 @@ class AiAgentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:ai.view', only: ['index', 'matchPackingList', 'classifyHs', 'models', 'testConnection']),
-            new Middleware('permission:setting.manage', only: ['updateSettings']),
+            new Middleware('permission:ai.view', only: ['index', 'matchPackingList', 'classifyHs', 'models']),
+            new Middleware('permission:setting.manage', only: ['updateSettings', 'testConnection']),
         ];
     }
 

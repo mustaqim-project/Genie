@@ -84,6 +84,10 @@ class CustomsCheckCeisaStatusTool implements McpToolInterface
         }
 
         if ($doc && !empty($arguments['sync_live'])) {
+            $actor = auth()->user();
+            if ($actor && !$actor->isSuperAdmin() && !$actor->hasAnyPermission(['document.edit', 'document.edit_after_ceisa', 'ceisa.submit'])) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: sync_live membutuhkan izin document.edit atau ceisa.submit.');
+            }
             try {
                 $ceisaService = app(CeisaDocumentService::class);
                 $ceisaService->checkStatus($doc);

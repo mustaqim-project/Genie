@@ -356,9 +356,8 @@ class CashBankController extends Controller implements HasMiddleware
      */
     public function destroyAccount(Request $request, string $id)
     {
-        Gate::authorize('finance.manage');
-
         $account = CashBankAccount::withCount(['transactions', 'vendorPayments'])->findOrFail($id);
+        Gate::authorize('delete', $account);
         if ($account->transactions_count > 0 || $account->vendor_payments_count > 0) {
             $msg = "Rekening {$account->name} tidak dapat dihapus karena sudah memiliki {$account->transactions_count} mutasi kas. Nonaktifkan rekening jika sudah tidak digunakan.";
             return $request->wantsJson() || $request->ajax()

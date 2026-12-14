@@ -16,6 +16,7 @@
         :breadcrumbs="[$vendorCrumb, ['label' => 'Vendor Master']]"
     >
         <x-slot name="actions">
+            @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
             <button type="button" @click="openAdd('TRUCKING')"
                     class="btn-apple-gray !h-9 !px-3.5 !text-xs !text-amber-700 dark:!text-amber-300 cursor-pointer">
                 <i data-lucide="truck" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
@@ -26,6 +27,7 @@
                 <i data-lucide="ship" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                 <span>+ Vendor Pelayaran</span>
             </button>
+            @endcanany
             <x-action-menu label="Lainnya" size="md" :width="200">
                 <a href="{{ route('vendors.export', ['vendor_type' => $vendorType, 'search' => $search]) }}"
                    class="action-menu-item">
@@ -176,10 +178,12 @@
                                     </a>
 
                                     <x-action-menu :width="205" :title="'Opsi ' . $vendor->name">
+                                        @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
                                         <button type="button" @click="openEdit('{{ $vendor->id }}'); open = false" class="action-menu-item">
                                             <i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true"></i>
                                             <span>Edit Vendor</span>
                                         </button>
+                                        @endcanany
                                         @if($vendor->pic_email)
                                             <a href="{{ route('email-center.index', ['account' => $isTruck ? 'traffic' : 'do', 'compose' => 1, 'to' => $vendor->pic_email, 'subject' => 'Koordinasi Operasional ' . $vendor->name]) }}"
                                                class="action-menu-item">
@@ -187,6 +191,7 @@
                                                 <span>Kirim Email</span>
                                             </a>
                                         @endif
+                                        @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
                                         <form action="{{ route('vendors.toggle-status', $vendor->id) }}" method="POST">
                                             @csrf
                                             @method('PATCH')
@@ -206,6 +211,7 @@
                                                 <span>Hapus Vendor</span>
                                             </button>
                                         </form>
+                                        @endcanany
                                     </x-action-menu>
                                 </div>
                             </td>

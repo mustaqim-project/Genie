@@ -98,6 +98,7 @@
 
     <!-- TAB 1: Surat Tugas Pengeluaran -->
     <div x-show="tab === 'surat'" class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        @canany(['traffic.process', 'traffic.manage'])
         <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.08]">
             <h2 class="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                 <i data-lucide="file-plus-2" class="w-4 h-4 text-[#0284c7]"></i>
@@ -148,6 +149,7 @@
                 </div>
             </form>
         </div>
+        @endcanany
 
         <div class="table-responsive overflow-x-auto text-xs">
             <table class="w-full text-left">
@@ -194,6 +196,7 @@
 
     <!-- TAB 2: Expense Traffic -> Finance -->
     <div x-show="tab === 'expense'" x-cloak class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        @canany(['traffic.process', 'traffic.manage', 'finance.manage'])
         <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.08]">
             <h2 class="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                 <i data-lucide="wallet" class="w-4 h-4 text-amber-500"></i>
@@ -225,6 +228,7 @@
                 <div><button type="submit" class="btn-apple-filled w-full min-h-[40px] sm:min-h-[36px] justify-center cursor-pointer">Ajukan ke Finance</button></div>
             </form>
         </div>
+        @endcanany
         <div class="divide-y divide-black/[0.06] dark:divide-white/[0.06] text-xs">
             @forelse($expenseRequests as $er)
                 <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 hover:bg-black/[0.015] dark:hover:bg-white/[0.02]">
@@ -245,6 +249,7 @@
 
     <!-- TAB 3: Trucking Vendor Portal Link -->
     <div x-show="tab === 'trucking'" x-cloak class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        @canany(['traffic.process', 'traffic.manage'])
         <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.08]">
             <h2 class="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                 <i data-lucide="link-2" class="w-4 h-4 text-emerald-500"></i>
@@ -276,6 +281,7 @@
                 <div><button type="submit" class="btn-apple-filled w-full min-h-[40px] sm:min-h-[36px] justify-center cursor-pointer">Generate Link Portal Trucking</button></div>
             </form>
         </div>
+        @endcanany
 
         <div class="table-responsive overflow-x-auto text-xs">
             <table class="w-full text-left">
@@ -332,6 +338,7 @@
 
     <!-- TAB 4: Manajemen Tugas Messenger -->
     <div x-show="tab === 'messenger'" x-cloak class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
+        @canany(['traffic.process', 'traffic.manage'])
         <div class="p-5 border-b border-black/[0.06] dark:border-white/[0.08]">
             <h2 class="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                 <i data-lucide="navigation" class="w-4 h-4 text-indigo-500"></i>
@@ -375,6 +382,7 @@
                 <div><button type="submit" class="btn-apple-filled w-full min-h-[40px] sm:min-h-[36px] justify-center cursor-pointer">Assign Tugas</button></div>
             </form>
         </div>
+        @endcanany
 
         <div class="table-responsive overflow-x-auto text-xs">
             <table class="w-full text-left">
@@ -389,12 +397,16 @@
                             <td class="p-3.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/[0.05] dark:bg-white/10 text-slate-700 dark:text-slate-200">{{ $mt->status }}</span></td>
                             <td class="p-3.5 text-right">
                                 @if($mt->status === 'ASSIGNED')
+                                    @canany(['traffic.process', 'traffic.manage'])
                                     <form action="{{ route('core.traffic.ops.messenger.complete', $mt->id) }}" method="POST" enctype="multipart/form-data" class="inline-flex flex-wrap items-center justify-end gap-1.5">
                                         @csrf
                                         <input type="file" name="photo" accept="image/*" aria-label="Foto bukti tugas messenger" class="text-[11px] w-32">
                                         <button type="submit" name="action_status" value="DELIVERED" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Sudah Kirim</button>
                                         <button type="submit" name="action_status" value="PICKED_UP" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-[11px] font-semibold cursor-pointer">Sudah Ambil</button>
                                     </form>
+                                    @else
+                                    <span class="text-[11px] text-slate-400">Menunggu</span>
+                                    @endcanany
                                 @else
                                     <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold font-mono tabular-nums">Selesai {{ $mt->completed_at?->format('d/m H:i') }}</span>
                                 @endif

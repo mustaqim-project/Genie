@@ -69,15 +69,22 @@ class McpDeleteRecordTool implements McpToolInterface
 
         switch ($type) {
             case 'SHIPMENT':
-                if (!$actor->isSuperAdmin() && !$actor->hasRole(['R-OWN', 'R-ADM']) && !$actor->hasPermission('document.approve') && !$actor->hasPermission('document.edit')) {
-                    throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Penghapusan shipment membutuhkan izin document.edit atau document.approve.');
+                if (!$actor->isSuperAdmin() && !$actor->hasPermission('document.delete') && !$actor->hasPermission('document.approve') && !$actor->hasPermission('document.edit')) {
+                    throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Penghapusan shipment membutuhkan izin document.delete, document.edit, atau document.approve.');
                 }
-                $shipment = Shipment::where('id', $id)->orWhere('project_no', $id)->first();
+                $shipment = Shipment::with(['ceisaDocument'])->where('id', $id)->orWhere('project_no', $id)->first();
                 if (!$shipment) {
                     return ['success' => false, 'error' => "Shipment '{$id}' tidak ditemukan."];
                 }
                 if (in_array($shipment->status_tahap, ['SPPB_APPROVED', 'SPPB_RELEASED', 'TRAFFIC_SPPB', 'DELIVERED_POD', 'INVOICED_P19', 'COMPLETED', 'CLOSED', 'GATE_OUT'], true)) {
                     return ['success' => false, 'error' => "Shipment '{$shipment->project_no}' sudah memiliki status {$shipment->status_tahap} dan tidak boleh dihapus."];
+                }
+                if ($shipment->ceisaDocument && $shipment->ceisaDocument->isBillingLocked()) {
+                    return ['success' => false, 'error' => "Shipment '{$shipment->project_no}' memiliki dokumen CEISA dengan Kode Billing/Nomor Daftar terkunci dan tidak boleh dihapus."];
+                }
+                if (ClientInvoice::where('shipment_id', $shipment->id)->whereNotIn('status', ['VOID', 'CANCELLED'])->exists()
+                    || VendorBill::where('shipment_id', $shipment->id)->where('status', '!=', 'REJECTED')->exists()) {
+                    return ['success' => false, 'error' => "Shipment '{$shipment->project_no}' sudah memiliki Invoice Klien atau Tagihan Vendor aktif dan tidak boleh dihapus."];
                 }
                 $no = $shipment->project_no;
                 $shipment->delete();

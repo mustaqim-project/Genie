@@ -24,8 +24,9 @@ class VendorBillController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:finance.view|finance.bill', only: ['index', 'show']),
-            new Middleware('permission:finance.ap_approve', only: ['approve']),
-            new Middleware('permission:finance.manage|finance.bill', except: ['index', 'show', 'approve']),
+            new Middleware('permission:finance.ap_approve', only: ['approve', 'reject']),
+            new Middleware('permission:finance.manage|finance.pay', only: ['pay']),
+            new Middleware('permission:finance.manage|finance.bill', except: ['index', 'show', 'approve', 'reject', 'pay']),
         ];
     }
     /**

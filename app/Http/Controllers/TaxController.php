@@ -286,7 +286,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function storeRule(Request $request)
     {
-        Gate::authorize('finance.manage');
+        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
 
         $validated = $request->validate([
             'tax_type' => 'required|string|max:40',
@@ -320,7 +320,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function updateRule(Request $request, string $id)
     {
-        Gate::authorize('finance.manage');
+        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
 
         $rule = TaxRule::findOrFail($id);
         $validated = $request->validate([
@@ -357,7 +357,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function toggleRule(string $id)
     {
-        Gate::authorize('finance.manage');
+        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
 
         $rule = TaxRule::findOrFail($id);
         $rule->update(['is_active' => !$rule->is_active]);
@@ -371,7 +371,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function destroyRule(string $id)
     {
-        Gate::authorize('finance.manage');
+        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
 
         $rule = TaxRule::findOrFail($id);
         $rule->delete();
@@ -386,7 +386,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function storeExchangeRate(Request $request)
     {
-        Gate::authorize('finance.manage');
+        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
 
         $validated = $request->validate([
             'kode_valuta' => 'required|string|max:10',
@@ -415,7 +415,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function updateExchangeRate(Request $request, string $id)
     {
-        Gate::authorize('finance.manage');
+        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
 
         $rate = CeisaExchangeRate::findOrFail($id);
         $validated = $request->validate([
@@ -443,7 +443,7 @@ class TaxController extends Controller implements HasMiddleware
 
     public function destroyExchangeRate(string $id)
     {
-        Gate::authorize('finance.manage');
+        Gate::any(['finance.manage', 'accounting.manage']) ?: abort(403);
 
         $rate = CeisaExchangeRate::findOrFail($id);
         $rate->delete();

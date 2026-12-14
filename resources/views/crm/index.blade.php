@@ -19,7 +19,7 @@
         ]"
     >
         <x-slot name="actions">
-            @canany(['crm.manage', 'document.create'])
+            @canany(['crm.manage', 'document.create', 'document.edit'])
             <button type="button" @click="openCreateClient()"
                 class="btn-apple-filled !h-9 !px-3.5 text-xs flex items-center gap-1.5 cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
@@ -378,7 +378,7 @@
     </div>
 
     <!-- 6. MODAL: FORM TAMBAH KLIEN / PEMILIK BARANG BARU -->
-    @canany(['crm.manage', 'document.create'])
+    @canany(['crm.manage', 'document.create', 'document.edit'])
     <div x-show="showCreateClientModal"
          class="fixed inset-0 z-[200] overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-6"
          role="dialog"

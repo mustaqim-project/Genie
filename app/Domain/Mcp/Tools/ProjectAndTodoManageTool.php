@@ -90,7 +90,14 @@ class ProjectAndTodoManageTool implements McpToolInterface
         }
 
         if ($action === 'list_todos') {
+            $user = auth()->user();
             $q = Todo::with('project:id,code,name')->latest();
+            if ($user && !$user->isSuperAdmin() && !$user->hasAnyPermission(['project.manage', 'setting.manage'])) {
+                $q->where(function ($sub) use ($user): void {
+                    $sub->where('assigned_to_user_id', $user->id)
+                        ->orWhere('created_by_user_id', $user->id);
+                });
+            }
             if (!empty($arguments['project_id'])) {
                 $q->where('project_id', $arguments['project_id']);
             }
@@ -98,7 +105,17 @@ class ProjectAndTodoManageTool implements McpToolInterface
         }
 
         if ($action === 'update_todo_status') {
+            $user = auth()->user();
             $todo = Todo::findOrFail((string) ($arguments['todo_id'] ?? ''));
+            if (
+                $user
+                && !$user->isSuperAdmin()
+                && !$user->hasAnyPermission(['project.manage', 'setting.manage'])
+                && (string) $todo->assigned_to_user_id !== (string) $user->id
+                && (string) $todo->created_by_user_id !== (string) $user->id
+            ) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Anda hanya boleh mengubah status tugas milik atau delegasi Anda sendiri.');
+            }
             $status = (string) ($arguments['status'] ?? 'DONE');
             $todo->update([
                 'status' => $status,

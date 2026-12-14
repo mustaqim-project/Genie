@@ -59,6 +59,7 @@
             </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+            @canany(['document.edit', 'document.edit_after_ceisa'])
             <a href="{{ route('bc30.edit', $bc30->id) }}"
                class="btn-apple-filled text-xs inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl">
                 <i data-lucide="eye" class="w-4 h-4"></i>
@@ -70,6 +71,7 @@
                 <i data-lucide="upload" class="w-3.5 h-3.5 text-[#0284c7]"></i>
                 <span>Unggah Berkas Fisik</span>
             </button>
+            @endcanany
         </div>
     </div>
     @endif
@@ -99,12 +101,13 @@
             @php
                 $canEditDraft = auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.edit', 'document.edit_after_ceisa']);
                 $canEditAfterCeisa = auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('document.edit_after_ceisa');
+                $canSubmitCeisa = auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('ceisa.submit');
                 $isRetryable = in_array(strtoupper((string) $bc30->status), ['SUBMISSION_PENDING_RETRY', 'REJECT'], true) && !$isBillingLocked;
                 $isEditableStatus = in_array($bc30->status, ['DRAFT', 'SUBMISSION_PENDING_RETRY', 'REJECT'], true);
             @endphp
 
             {{-- Secondary (1 button) --}}
-            @if(($isEditableStatus || $isBillingLocked) && ($canEditDraft || $isBillingLocked))
+            @if(($isEditableStatus || $isBillingLocked) && $canEditDraft)
                 <a href="{{ route('bc30.edit', $bc30->id) }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                     <i data-lucide="{{ ($isBillingLocked && !$bc30->isFromCeisaPull()) ? 'eye' : 'edit-3' }}" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
                     <span>{{ ($isBillingLocked && !$bc30->isFromCeisaPull()) ? 'Mode Inspeksi' : 'Edit 9 Tahap' }}</span>
@@ -117,30 +120,32 @@
             @endif
 
             {{-- Primary (1 button) --}}
-            @if($isRetryable)
-                <form action="{{ route('bc30.retry-submit', $bc30->id) }}" method="POST" class="inline">
-                    @csrf
-                    <button type="submit" class="btn-apple-filled !h-9 !px-3.5 !text-xs !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
-                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span>Kirim Ulang</span>
-                    </button>
-                </form>
-            @elseif($bc30->status === 'DRAFT' && !$isBillingLocked)
-                <form action="{{ route('bc30.submit', $bc30->id) }}" method="POST" class="inline">
-                    @csrf
-                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
-                        <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span>Kirim PEB CEISA</span>
-                    </button>
-                </form>
-            @else
-                <form action="{{ route('bc30.fetch-response', $bc30->id) }}" method="POST" class="inline">
-                    @csrf
-                    <button type="submit" class="btn-apple-filled !h-9 !px-3.5 !text-xs cursor-pointer">
-                        <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span>Tarik Respon NPE</span>
-                    </button>
-                </form>
+            @if($canSubmitCeisa)
+                @if($isRetryable)
+                    <form action="{{ route('bc30.retry-submit', $bc30->id) }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="btn-apple-filled !h-9 !px-3.5 !text-xs !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
+                            <i data-lucide="rotate-cw" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Kirim Ulang</span>
+                        </button>
+                    </form>
+                @elseif($bc30->status === 'DRAFT' && !$isBillingLocked)
+                    <form action="{{ route('bc30.submit', $bc30->id) }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700 cursor-pointer">
+                            <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Kirim PEB CEISA</span>
+                        </button>
+                    </form>
+                @else
+                    <form action="{{ route('bc30.fetch-response', $bc30->id) }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="btn-apple-filled !h-9 !px-3.5 !text-xs cursor-pointer">
+                            <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Tarik Respon NPE</span>
+                        </button>
+                    </form>
+                @endif
             @endif
 
             {{-- Overflow Menu (Lainnya) --}}
@@ -173,6 +178,7 @@
                     </form>
                 @endif
 
+                @if($canSubmitCeisa)
                 <div class="action-menu-divider"></div>
 
                 <form action="{{ route('bc30.check-schema', $bc30->id) }}" method="POST">
@@ -197,6 +203,7 @@
                             <span>Tarik Respon (NPE / Billing)</span>
                         </button>
                     </form>
+                @endif
                 @endif
 
                 @if(!$isBillingLocked && !$isEditableStatus && $canEditAfterCeisa)

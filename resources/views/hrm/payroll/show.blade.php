@@ -26,6 +26,7 @@
                 <span>Export Excel</span>
             </a>
 
+            @can('hrm.manage')
             @if($payrollRun->status === 'DRAFT')
                 <form method="POST" action="{{ route('hrm.payroll.approve', $payrollRun->id) }}" onsubmit="return confirmSweetAlert(event, 'Setujui batch payroll ini?', { isDanger: false, confirmText: 'Ya, Setujui', icon: 'question' });">
                     @csrf
@@ -41,6 +42,7 @@
                     </button>
                 </form>
             @endif
+            @endcan
 
             <x-action-menu label="Lainnya" size="md" :width="200">
                 <a href="{{ route('hrm.payrolls.export-bank', $payrollRun->id) }}" class="action-menu-item">

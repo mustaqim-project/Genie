@@ -240,18 +240,21 @@ class PdfController extends Controller implements HasMiddleware
      */
     public function form1721A1(string $employeeId, Request $request, \App\Services\Hrm\AnnualTaxReconciliationService $reconciliationService)
     {
-        $employee = \App\Models\Employee::findOrFail($employeeId);
-        $year = (int) $request->query('year', date('Y'));
-
-        $isAuthorized = auth()->check() && (
-            auth()->user()->can('hrm.manage') ||
-            auth()->user()->hasRole('R-OWN') ||
-            auth()->user()->employee?->id === $employee->id
+        $user = auth()->user();
+        $isSelf = $user && $user->employee && (string) $user->employee->id === (string) $employeeId;
+        $isAuthorized = $user && (
+            $user->isSuperAdmin()
+            || $user->can('hrm.manage')
+            || $user->hasRole('R-OWN')
+            || $isSelf
         );
 
         if (!$isAuthorized) {
             abort(403, 'Akses ditolak: Anda tidak memiliki wewenang untuk mencetak Bukti Potong 1721-A1 pegawai ini.');
         }
+
+        $employee = \App\Models\Employee::findOrFail($employeeId);
+        $year = (int) $request->query('year', date('Y'));
 
         $reconciliation = $reconciliationService->reconcileEmployee($employee, $year);
 

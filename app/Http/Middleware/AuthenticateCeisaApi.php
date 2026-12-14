@@ -78,12 +78,24 @@ class AuthenticateCeisaApi
                 ], 401);
             }
 
+            // Isolasi domain token: token mobile tidak boleh digunakan ke H2H CEISA API
+            $providerHint = strtolower((string) ($credential->provider_hint ?? ''));
+            if (str_starts_with($providerHint, 'mobile') || str_starts_with($token, 'genie_mob_')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Forbidden: Token Mobile API tidak diizinkan mengakses endpoint H2H CEISA.',
+                ], 403);
+            }
+
             $credential->markAsUsed();
 
             $isMutating = !$request->isMethod('GET') && !$request->isMethod('HEAD');
-            $allowedScopes = $isMutating
-                ? ['customs:create', 'customs:write', 'customs:submit', 'ceisa:submit', 'customs:*', '*']
-                : ['customs:read', 'customs:create', 'customs:write', 'customs:submit', 'ceisa:submit', 'customs:*', '*'];
+            $isSubmitRoute = $request->is('api/v1/ceisa/bc-*/submit');
+            $allowedScopes = $isSubmitRoute
+                ? ['customs:submit', 'ceisa:submit', 'customs:write', 'customs:*', '*']
+                : ($isMutating
+                    ? ['customs:create', 'customs:write', 'customs:submit', 'ceisa:submit', 'customs:*', '*']
+                    : ['customs:read', 'customs:create', 'customs:write', 'customs:submit', 'ceisa:submit', 'customs:*', '*']);
 
             if (!$credential->hasAnyScope($allowedScopes)) {
                 return response()->json([

@@ -6,6 +6,8 @@ use App\Models\CeisaApiLog;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Ai\OpenAiCustomsService;
+use App\Services\Security\RbacGovernanceService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -13,13 +15,18 @@ use Illuminate\Support\Facades\Hash;
 
 class SettingController extends Controller implements HasMiddleware
 {
+    public function __construct(
+        protected RbacGovernanceService $rbac
+    ) {
+    }
+
     /**
      * Daftarkan middleware proteksi RBAC level Controller
      */
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:setting.view', only: ['index']),
+            new Middleware('permission:setting.view|setting.manage', only: ['index']),
             new Middleware('permission:setting.manage', except: ['index']),
         ];
     }
@@ -51,7 +58,21 @@ class SettingController extends Controller implements HasMiddleware
         ];
 
         // Mask secrets so plaintext values are never serialized into HTML DOM
-        unset($settings['ceisa_api_key'], $settings['ceisa_password'], $settings['ceisa_webhook_secret']);
+        unset(
+            $settings['ceisa_api_key'],
+            $settings['ceisa_password'],
+            $settings['ceisa_webhook_secret'],
+            $settings['ai_api_key'],
+            $settings['google_calendar_client_secret'],
+            $settings['radar_ais_api_key'],
+            $settings['radar_flight_api_key'],
+            $settings['radar_opensky_password']
+        );
+        if ($waSetting) {
+            $waSetting = clone $waSetting;
+            $waSetting->access_token = '';
+            $waSetting->webhook_verify_token = '';
+        }
         if (isset($config['api']) && is_array($config['api'])) {
             $config['api']['api_key'] = '';
             $config['api']['password'] = '';
@@ -119,6 +140,7 @@ class SettingController extends Controller implements HasMiddleware
 
     public function storeUser(Request $request)
     {
+        $actor = $request->user();
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
@@ -129,23 +151,32 @@ class SettingController extends Controller implements HasMiddleware
             'department' => 'nullable|string|max:100',
         ]);
 
+        $targetRole = Role::with('permissions')->findOrFail($validated['role_id']);
+        $this->rbac->assertCanAssignRole($actor, $targetRole);
+
         $user = User::create([
             'name' => $validated['name'],
-            'email' => $validated['email'],
+            'email' => strtolower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
-            'phone' => $validated['phone'],
-            'job_title' => $validated['job_title'],
-            'department' => $validated['department'],
+            'phone' => $validated['phone'] ?? null,
+            'job_title' => $validated['job_title'] ?? null,
+            'department' => $validated['department'] ?? null,
             'is_active' => true,
         ]);
 
-        $user->roles()->sync([$validated['role_id']]);
+        $user->roles()->sync([$targetRole->id]);
+
+        $this->rbac->recordAudit('USER_CREATED', 'User', $user->id, null, [
+            'email' => $user->email,
+            'role' => $targetRole->code,
+        ], $actor);
 
         return back()->with('success', "Pengguna {$user->name} berhasil ditambahkan dengan peran terkait.");
     }
 
     public function updateUser(Request $request, User $user)
     {
+        $actor = $request->user();
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $user->id,
@@ -155,43 +186,88 @@ class SettingController extends Controller implements HasMiddleware
             'department' => 'nullable|string|max:100',
         ]);
 
+        $targetRole = Role::with('permissions')->findOrFail($validated['role_id']);
+        $this->rbac->assertCanManageUser($actor, $user, $targetRole, 'update');
+
+        if (strtolower((string) $user->email) === RbacGovernanceService::PRIMARY_ADMIN_EMAIL
+            && strtolower(trim((string) $validated['email'])) !== RbacGovernanceService::PRIMARY_ADMIN_EMAIL) {
+            return back()->with('error', 'Email Administrator Sistem utama tidak boleh diubah.');
+        }
+
+        $oldRoles = $user->roles()->pluck('code')->all();
         $user->update([
             'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'],
-            'job_title' => $validated['job_title'],
-            'department' => $validated['department'],
+            'email' => strtolower(trim($validated['email'])),
+            'phone' => $validated['phone'] ?? null,
+            'job_title' => $validated['job_title'] ?? null,
+            'department' => $validated['department'] ?? null,
         ]);
 
-        $user->roles()->sync([$validated['role_id']]);
+        $user->roles()->sync([$targetRole->id]);
+        if ($oldRoles !== [$targetRole->code]) {
+            $this->rbac->revokeUserSessionsAndTokens($user, $user->id === $actor->id ? $request->session()->getId() : null);
+        }
+
+        $this->rbac->recordAudit('USER_UPDATED', 'User', $user->id, [
+            'roles' => $oldRoles,
+        ], [
+            'email' => $user->email,
+            'roles' => [$targetRole->code],
+        ], $actor);
 
         return back()->with('success', "Data pengguna {$user->name} berhasil diperbarui.");
     }
 
     public function updateUserRole(Request $request, User $user)
     {
+        $actor = $request->user();
         $request->validate([
             'role_id' => 'required|exists:roles,id',
         ]);
 
-        $user->roles()->sync([$request->role_id]);
+        $targetRole = Role::with('permissions')->findOrFail($request->role_id);
+        $this->rbac->assertCanManageUser($actor, $user, $targetRole, 'role_change');
+
+        $oldRoles = $user->roles()->pluck('code')->all();
+        $user->roles()->sync([$targetRole->id]);
+        $this->rbac->revokeUserSessionsAndTokens($user, $user->id === $actor->id ? $request->session()->getId() : null);
+
+        $this->rbac->recordAudit('USER_ROLE_UPDATED', 'User', $user->id, [
+            'roles' => $oldRoles,
+        ], [
+            'roles' => [$targetRole->code],
+        ], $actor);
 
         return back()->with('success', "Peran pengguna {$user->name} berhasil diperbarui.");
     }
 
     public function toggleUserStatus(User $user)
     {
-        if ($user->id === auth()->id()) {
+        $actor = auth()->user();
+        if ($user->id === $actor->id) {
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri yang sedang aktif.');
         }
 
-        if ($user->email === 'admin@agungtrans.co.id') {
+        if (strtolower((string) $user->email) === RbacGovernanceService::PRIMARY_ADMIN_EMAIL) {
             return back()->with('error', 'Akun Administrator Utama tidak boleh dinonaktifkan.');
         }
 
+        $this->rbac->assertCanManageUser($actor, $user, null, $user->is_active ? 'deactivate' : 'activate');
+
+        $oldActive = (bool) $user->is_active;
         $user->update([
             'is_active' => !$user->is_active,
         ]);
+
+        if (!$user->is_active) {
+            $this->rbac->revokeUserSessionsAndTokens($user);
+        }
+
+        $this->rbac->recordAudit('USER_STATUS_TOGGLED', 'User', $user->id, [
+            'is_active' => $oldActive,
+        ], [
+            'is_active' => (bool) $user->is_active,
+        ], $actor);
 
         $statusStr = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
         return back()->with('success', "Status akun {$user->name} berhasil {$statusStr}.");
@@ -199,38 +275,78 @@ class SettingController extends Controller implements HasMiddleware
 
     public function resetUserPassword(Request $request, User $user)
     {
+        $actor = $request->user();
+        $this->rbac->assertCanManageUser($actor, $user, null, 'reset_password');
+
         $request->validate([
             'password' => 'required|string|min:8',
         ]);
 
-        $user->update([
+        $user->forceFill([
             'password' => Hash::make($request->password),
-        ]);
+            'remember_token' => null,
+        ])->save();
+
+        $this->rbac->revokeUserSessionsAndTokens($user, $user->id === $actor->id ? $request->session()->getId() : null);
+        $this->rbac->recordAudit('USER_PASSWORD_RESET', 'User', $user->id, null, ['email' => $user->email], $actor);
 
         return back()->with('success', "Kata sandi untuk pengguna {$user->name} berhasil diatur ulang.");
     }
 
     public function destroyUser(User $user)
     {
-        if ($user->id === auth()->id()) {
+        $actor = auth()->user();
+        if ($user->id === $actor->id) {
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
 
-        if ($user->email === 'admin@agungtrans.co.id') {
+        if (strtolower((string) $user->email) === RbacGovernanceService::PRIMARY_ADMIN_EMAIL) {
             return back()->with('error', 'Akun Administrator Sistem utama tidak dapat dihapus.');
         }
 
+        $this->rbac->assertCanManageUser($actor, $user, null, 'delete');
+
         $name = $user->name;
+        $email = $user->email;
+        $oldRoles = $user->roles()->pluck('code')->all();
+
+        $this->rbac->revokeUserSessionsAndTokens($user);
         $user->roles()->detach();
         $user->delete();
+
+        $this->rbac->recordAudit('USER_DELETED', 'User', $user->id, [
+            'email' => $email,
+            'roles' => $oldRoles,
+        ], null, $actor);
 
         return back()->with('success', "Pengguna {$name} berhasil dihapus dari sistem.");
     }
 
     public function updateRolePermissions(Request $request, Role $role)
     {
-        $permissionIds = $request->input('permissions', []);
+        $actor = $request->user();
+        $this->rbac->assertCanManageRole($actor, $role);
+
+        $validated = $request->validate([
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'uuid|exists:permissions,id',
+        ]);
+
+        $permissionIds = $validated['permissions'] ?? [];
+        $this->rbac->assertPermissionCeiling($actor, $permissionIds);
+
+        $oldPermCodes = $role->permissions()->pluck('code')->sort()->values()->all();
         $role->permissions()->sync($permissionIds);
+        $newPermCodes = Permission::whereIn('id', $permissionIds)->pluck('code')->sort()->values()->all();
+
+        $this->rbac->recordAudit('ROLE_PERMISSIONS_UPDATED', 'Role', $role->id, [
+            'code' => $role->code,
+            'permissions' => $oldPermCodes,
+        ], [
+            'code' => $role->code,
+            'permissions' => $newPermCodes,
+        ], $actor);
+
         $count = count($permissionIds);
 
         return back()->with('success', "Matriks hak akses untuk peran [{$role->code}] {$role->name} berhasil diperbarui ({$count} izin aktif).");
@@ -422,10 +538,22 @@ class SettingController extends Controller implements HasMiddleware
     {
         $validated = $request->validate([
             'group' => 'required|string|in:ceisa,accounting,shipment,tax,crm,company,template,document,security',
-            'key' => 'required|string',
+            'key' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9_]+$/'],
             'value' => 'required',
             'description' => 'nullable|string',
         ]);
+
+        $actor = $request->user();
+        $key = trim((string) $validated['key']);
+        $group = (string) $validated['group'];
+
+        // Parameter keamanan & endpoint integrasi kritikal hanya boleh diubah SuperAdmin
+        if (
+            ($group === 'security' || in_array($key, ['ceisa_base_url', 'ceisa_auth_url', 'ceisa_api_key', 'ceisa_password', 'ceisa_webhook_secret', 'ai_endpoint', 'ai_api_key', 'session_weekly_monday_reset', 'session_lifetime_minutes'], true))
+            && !$actor->isSuperAdmin()
+        ) {
+            abort(403, 'Forbidden: Parameter keamanan & kredensial integrasi hanya boleh diubah oleh SuperAdmin / Pimpinan.');
+        }
 
         $val = $validated['value'];
         if (is_string($val) && (str_starts_with(trim($val), '{') || str_starts_with(trim($val), '['))) {
@@ -435,14 +563,20 @@ class SettingController extends Controller implements HasMiddleware
             }
         }
 
+        if (in_array($key, ['ceisa_base_url', 'ceisa_auth_url', 'ai_endpoint', 'radar_ais_api_url', 'radar_flight_api_url'], true)) {
+            if (!is_string($val) || !OpenAiCustomsService::isSafeExternalEndpoint($val)) {
+                return back()->withErrors(['value' => 'URL endpoint tidak valid atau ditolak oleh proteksi SSRF.']);
+            }
+        }
+
         \App\Models\SystemSetting::set(
-            $validated['key'],
+            $key,
             $val,
-            $validated['group'],
+            $group,
             $validated['description'] ?? null
         );
 
-        return back()->with('success', "Parameter [{$validated['key']}] berhasil diperbarui di basis data.");
+        return back()->with('success', "Parameter [{$key}] berhasil diperbarui di basis data.");
     }
 
     /**

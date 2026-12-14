@@ -16,6 +16,13 @@ class ClientInvoice extends Model
     public const TYPE_REMBES = 'REMBES';
     public const TYPE_GABUNGAN = 'GABUNGAN';
 
+    public const STATUS_DRAFT = 'DRAFT';
+    public const STATUS_UNPAID = 'UNPAID';
+    public const STATUS_PARTIALLY_PAID = 'PARTIALLY_PAID';
+    public const STATUS_PAID = 'PAID';
+    public const STATUS_OVERDUE = 'OVERDUE';
+    public const STATUS_VOID = 'VOID';
+
     public const INVOICE_TYPES = [
         self::TYPE_JASA => 'Invoice Jasa (HPP, PPN & PPh)',
         self::TYPE_REMBES => 'Invoice Rembes (Cost-to-Cost)',
@@ -96,6 +103,11 @@ class ClientInvoice extends Model
     public function isRembes(): bool
     {
         return ($this->invoice_type ?? self::TYPE_JASA) === self::TYPE_REMBES;
+    }
+
+    public function isDraft(): bool
+    {
+        return strtoupper((string) $this->status) === self::STATUS_DRAFT;
     }
 
     public function hasAnyPayment(): bool

@@ -216,6 +216,7 @@ if (!window.__workflowPosStepperEscapeBound) {
                     </a>
                 @endcan
 
+                @canany(['document.create', 'document.edit'])
                 <button type="button"
                         role="menuitem"
                         onclick="document.getElementById('modal-send-document-draft')?.classList.remove('hidden')"
@@ -223,6 +224,7 @@ if (!window.__workflowPosStepperEscapeBound) {
                     <i data-lucide="send" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
                     <span>Kirim Draft Pabean</span>
                 </button>
+                @endcanany
 
                 <a href="{{ route('emails.preview.document', $shipment->id) }}"
                    target="_blank"
@@ -233,6 +235,7 @@ if (!window.__workflowPosStepperEscapeBound) {
                     <span>Pratinjau Email Pabean</span>
                 </a>
 
+                @if($shipment->isPortalActive() || auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit']))
                 <button type="button"
                         role="menuitem"
                         onclick="openPortalModalShow()"
@@ -240,6 +243,7 @@ if (!window.__workflowPosStepperEscapeBound) {
                     <i data-lucide="share-2" class="w-4 h-4 text-[#0284c7] dark:text-[#0A84FF] shrink-0"></i>
                     <span>Portal Klien {{ $shipment->isPortalActive() ? '(Aktif)' : '' }}</span>
                 </button>
+                @endif
 
                 <a href="{{ route('core.tracking.index') }}"
                    role="menuitem"
@@ -290,6 +294,7 @@ if (!window.__workflowPosStepperEscapeBound) {
                     <span>Surat Permohonan DO (PDF)</span>
                 </a>
 
+                @canany(['document.create', 'document.edit'])
                 <div class="action-menu-divider"></div>
 
                 <button type="button"
@@ -307,6 +312,7 @@ if (!window.__workflowPosStepperEscapeBound) {
                         <span>Sinkronisasi dari Berkas</span>
                     </button>
                 </form>
+                @endcanany
 
                 @if($canRollback && $currentIdx > 0 && !$isBillingLocked)
                     <button type="button"
@@ -738,6 +744,7 @@ if (!window.__workflowPosStepperEscapeBound) {
             </div>
         </div>
 
+        @canany(['document.create', 'document.edit'])
         <form action="{{ route('core.document.send-draft-email', $shipment->id) }}" method="POST" class="space-y-3.5">
             @csrf
             <div class="grid grid-cols-2 gap-2.5">
@@ -781,5 +788,6 @@ if (!window.__workflowPosStepperEscapeBound) {
                 </button>
             </div>
         </form>
+        @endcanany
     </div>
 </div>

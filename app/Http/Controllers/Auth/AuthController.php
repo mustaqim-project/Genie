@@ -25,7 +25,7 @@ class AuthController extends Controller
      * Di lingkungan produksi, R-DIR, R-ADM (System Admin), dan R-HR (HR Manager) juga wajib OTP pertama kali.
      */
     protected const ROLES_REQUIRING_2FA = ['R-OWN', 'R-FIN'];
-    protected const ROLES_REQUIRING_2FA_PRODUCTION = ['R-OWN', 'R-DIR', 'R-FIN', 'R-ADM', 'R-HR'];
+    protected const ROLES_REQUIRING_2FA_PRODUCTION = ['R-OWN', 'R-FIN', 'R-ADM', 'R-HR', 'R-DOC-SPV', 'R-MGR'];
 
     /**
      * Tampilkan halaman login utama Genie (Apple HIG Split Layout)
@@ -65,17 +65,9 @@ class AuthController extends Controller
             ])->onlyInput('email');
         }
 
-        // 2. Cek apakah akun terdaftar dan aktif
+        // 2. Verifikasi kredensial terlebih dahulu (hindari enumerasi status akun sebelum cek sandi)
         $user = User::where('email', $credentials['email'])->first();
 
-        if ($user && !$user->is_active) {
-            AuditLog::record('LOGIN_BLOCKED', 'User', $user->id, null, ['reason' => 'Account inactive']);
-            return back()->withErrors([
-                'email' => 'Akun Anda dinonaktifkan oleh Administrator Sistem. Hubungi HR / IT Lead untuk aktivasi.',
-            ])->onlyInput('email');
-        }
-
-        // 3. Verifikasi kredensial
         if (!$user || !Hash::check($credentials['password'], $user->password)) {
             RateLimiter::hit($throttleKey, 900); // Kunci selama 900 detik (15 menit)
             $remaining = RateLimiter::remaining($throttleKey, 5);
@@ -87,6 +79,14 @@ class AuthController extends Controller
                 : "Terlalu banyak percobaan. Akun dikunci sementara selama 15 menit.";
 
             return back()->withErrors(['email' => $msg])->onlyInput('email');
+        }
+
+        // 3. Cek apakah akun aktif setelah kata sandi terverifikasi
+        if (!$user->is_active) {
+            AuditLog::record('LOGIN_BLOCKED', 'User', $user->id, null, ['reason' => 'Account inactive']);
+            return back()->withErrors([
+                'email' => 'Akun Anda dinonaktifkan oleh Administrator Sistem. Hubungi HR / IT Lead untuk aktivasi.',
+            ])->onlyInput('email');
         }
 
         // Kredensial valid, bersihkan counter throttle
@@ -101,10 +101,10 @@ class AuthController extends Controller
         if ($needs2Fa) {
             // Generate OTP 6 digit acak yang aman
             $otpCode = (string) random_int(100000, 999999);
-            $isProduction = app()->isProduction();
+            $isStrictOtpEnv = !app()->environment(['local', 'testing']);
 
-            // Pada lingkungan produksi, kirim kode OTP ke email pengguna
-            if ($isProduction) {
+            // Pada lingkungan non-local/non-testing (staging/production), kirim kode OTP ke email pengguna
+            if ($isStrictOtpEnv) {
                 try {
                     Mail::to($user->email)->send(
                         new LoginOtpMail($user, $otpCode, $request->ip(), (string) $request->userAgent())
@@ -120,7 +120,7 @@ class AuthController extends Controller
                     ])->onlyInput('email');
                 }
             } else {
-                Log::info("2FA OTP simulasi untuk {$user->email}: {$otpCode} (Kode Demo: 123456)");
+                Log::info("2FA OTP simulasi untuk {$user->email} (local/testing)");
             }
 
             Session::put('2fa', [
@@ -129,15 +129,15 @@ class AuthController extends Controller
                 'name' => $user->name,
                 'role' => $userRoleCodes[0] ?? 'PENGGUNA',
                 'code' => $otpCode,
-                'demo_code' => $isProduction ? null : '123456', // Demo bypass HANYA untuk non-production
-                'is_production' => $isProduction,
+                'demo_code' => $isStrictOtpEnv ? null : '123456', // Demo bypass HANYA untuk local/testing
+                'is_production' => $isStrictOtpEnv,
                 'attempts' => 0,
                 'last_sent_at' => now(),
                 'expires_at' => now()->addMinutes(10),
                 'remember' => $request->boolean('remember'),
             ]);
 
-            $infoMessage = $isProduction
+            $infoMessage = $isStrictOtpEnv
                 ? 'Kode verifikasi 2-Langkah telah dikirimkan ke alamat email ' . $user->email . '. Silakan periksa inbox atau spam.'
                 : 'Kode verifikasi 2-Langkah telah disiapkan untuk akun ' . $user->email;
 
@@ -284,9 +284,9 @@ class AuthController extends Controller
 
         // Generate kode baru
         $otpCode = (string) random_int(100000, 999999);
-        $isProduction = app()->isProduction();
+        $isStrictOtpEnv = !app()->environment(['local', 'testing']);
 
-        if ($isProduction) {
+        if ($isStrictOtpEnv) {
             try {
                 Mail::to($user->email)->send(
                     new LoginOtpMail($user, $otpCode, $request->ip(), (string) $request->userAgent())
@@ -296,7 +296,7 @@ class AuthController extends Controller
                 return back()->withErrors(['otp' => 'Gagal mengirimkan ulang kode OTP. Periksa konfigurasi email atau hubungi IT Support.']);
             }
         } else {
-            Log::info("Resend 2FA OTP untuk {$user->email}: {$otpCode}");
+            Log::info("Resend 2FA OTP simulasi untuk {$user->email} (local/testing)");
         }
 
         $twoFaData['code'] = $otpCode;
@@ -324,7 +324,7 @@ class AuthController extends Controller
         $email = strtolower(trim((string) $request->email));
         $user = User::where('email', $email)->first();
 
-        $isProduction = app()->isProduction();
+        $allowDemoToken = app()->environment(['local', 'testing']);
         $resetToken = null;
 
         if ($user && $user->is_active) {
@@ -352,8 +352,8 @@ class AuthController extends Controller
 
         return view('auth.reset-sent', [
             'email' => $email,
-            'token' => $isProduction ? null : $resetToken,
-            'userExists' => $isProduction ? false : (bool) $user,
+            'token' => $allowDemoToken ? $resetToken : null,
+            'userExists' => $allowDemoToken ? (bool) $user : false,
         ]);
     }
 

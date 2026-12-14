@@ -92,6 +92,7 @@ window.invoiceShowApp = function invoiceShowApp() {
     @php
         $invNumber = $invoice->invoice_number ?? $invoice->invoice_no;
         $invStatusText = match ($invoice->status) {
+            'DRAFT' => 'DRAFT (BELUM TERBIT)',
             'PAID' => 'LUNAS (PAID)',
             'VOID' => 'DIBATALKAN (VOID)',
             'PARTIALLY_PAID' => 'DIBAYAR SEBAGIAN',
@@ -99,6 +100,7 @@ window.invoiceShowApp = function invoiceShowApp() {
         };
         $invBadge = (($invoice->revision_number ?? 0) > 0 ? 'Revisi #' . $invoice->revision_number . ' · ' : '') . $invStatusText;
         $invTone = match ($invoice->status) {
+            'DRAFT' => 'slate',
             'PAID' => 'emerald',
             'VOID' => 'slate',
             'PARTIALLY_PAID' => 'sky',
@@ -123,16 +125,26 @@ window.invoiceShowApp = function invoiceShowApp() {
                     <i data-lucide="printer" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
                     <span>Cetak Invoice (PDF)</span>
                 </a>
-                @if($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
+                @if($invoice->isDraft())
+                    @can('update', $invoice)
+                    <a href="{{ route('finance.invoices.edit', $invoice->id) }}" class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Edit Draft Invoice</span>
+                    </a>
+                    @endcan
+                @elseif($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
+                    @canany(['finance.manage', 'finance.invoice'])
                     <button type="button" @click="showSendMailModal = true; open = false" class="action-menu-item">
                         <i data-lucide="send" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i>
                         <span>Kirim Email Tagihan</span>
                     </button>
+                    @endcanany
                 @endif
                 <a href="{{ route('emails.preview.invoice', $invoice->id) }}" target="_blank" rel="noopener noreferrer" class="action-menu-item">
                     <i data-lucide="eye" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                     <span>Pratinjau Email Tagihan</span>
                 </a>
+                @canany(['finance.manage', 'finance.invoice'])
                 @if($invoice->isEditableBeforePayment())
                     <button type="button" @click="showAddItemModal = true; open = false" class="action-menu-item">
                         <i data-lucide="plus" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
@@ -144,6 +156,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <span>Revisi Invoice</span>
                     </button>
                 @endif
+                @endcanany
             </x-action-menu>
 
             <button type="button" @click="showPdfBundleModal = true"
@@ -159,7 +172,22 @@ window.invoiceShowApp = function invoiceShowApp() {
             </button>
 
             {{-- Primary (1 button) --}}
-            @if($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
+            @if($invoice->isDraft())
+                @can('update', $invoice)
+                <a href="{{ route('finance.invoices.edit', $invoice->id) }}"
+                   class="btn-apple-tinted !h-9 !px-3.5 !text-xs">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>Edit Draft</span>
+                </a>
+                <form action="{{ route('finance.invoices.publish', $invoice->id) }}" method="POST" class="inline" onsubmit="return confirmSweetAlert(event, 'Terbitkan draft invoice {{ $invNumber }}?', { isDanger: false, confirmText: 'Ya, Terbitkan', icon: 'question' })">
+                    @csrf
+                    <button type="submit" class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Terbitkan Invoice</span>
+                    </button>
+                </form>
+                @endcan
+            @elseif($invoice->status !== 'PAID' && $invoice->status !== 'VOID')
                 @can('pay', $invoice)
                 <button type="button" @click="showPayModal = true"
                         class="btn-apple-filled !h-9 !px-4 !text-xs !bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 text-white cursor-pointer">
@@ -168,14 +196,36 @@ window.invoiceShowApp = function invoiceShowApp() {
                 </button>
                 @endcan
             @else
+                @canany(['finance.manage', 'finance.invoice'])
                 <button type="button" @click="showSendMailModal = true"
                         class="btn-apple-filled !h-9 !px-4 !text-xs cursor-pointer">
                     <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
                     <span>Kirim Email Tagihan</span>
                 </button>
+                @endcanany
             @endif
         </x-slot>
     </x-module-header>
+
+    @if($invoice->isDraft())
+        <div class="rounded-2xl bg-slate-100/80 dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/[0.1] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2.5 text-slate-700 dark:text-slate-200">
+                <i data-lucide="file-pen-line" aria-hidden="true" class="w-4 h-4 text-[#0284c7] dark:text-[#38bdf8] shrink-0"></i>
+                <span>
+                    Invoice ini masih berstatus <strong class="font-semibold">DRAFT</strong> (belum diposting ke buku besar dan belum terlihat di Portal Klien). Anda bebas mengedit seluruh rincian sebelum menerbitkannya.
+                </span>
+            </div>
+            @can('update', $invoice)
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ route('finance.invoices.edit', $invoice->id) }}" class="btn-apple-gray !h-8 !px-3 !text-[11.5px]">Edit Draft</a>
+                    <form action="{{ route('finance.invoices.publish', $invoice->id) }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-[11.5px] cursor-pointer">Terbitkan Invoice</button>
+                    </form>
+                </div>
+            @endcan
+        </div>
+    @endif
 
     {{-- Unified Seamless Metric Strip --}}
     <section aria-label="Ringkasan Nilai Invoice"
@@ -268,7 +318,7 @@ window.invoiceShowApp = function invoiceShowApp() {
                                         <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                                             <div class="inline-flex items-center gap-2">
                                                 <span>Rp {{ number_format($line->amount, 0, ',', '.') }}</span>
-                                                @if($invoice->isEditableBeforePayment())
+                                                @if($invoice->isEditableBeforePayment() && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['finance.manage', 'finance.invoice'])))
                                                     <button type="button"
                                                             @click="openEditItem(@js($editUrl), @js($line->description), @js($isRembesLine ? 'REMBES' : 'JASA'), {{ $qtyVal }}, @js($line->unit ?? ''), {{ $unitVal }}, {{ (float) ($line->hpp_idr ?? 0) }})"
                                                             class="text-sky-600 hover:text-sky-800 cursor-pointer"
@@ -520,7 +570,9 @@ window.invoiceShowApp = function invoiceShowApp() {
                         <i data-lucide="file-check-2" class="w-4 h-4 text-[#0284c7]"></i>
                         <span>Faktur Pajak &amp; Coretax</span>
                     </h3>
+                    @can('finance.tax')
                     <a href="{{ route('finance.tax.index', ['tab' => 'pelaporan_project']) }}" class="text-[11px] font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:underline">Buka Pajak</a>
+                    @endcan
                 </div>
                 <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                     @forelse(($invoice->taxInvoices ?? collect()) as $invTax)

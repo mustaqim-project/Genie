@@ -20,26 +20,35 @@ class DashboardController extends Controller implements HasMiddleware
     }
     public function index()
     {
-        $totalDoc = CeisaDocument::count();
-        $totalBC20 = CeisaDocument::where('jenis_dokumen', '20')->count();
-        $totalBC30 = CeisaDocument::where('jenis_dokumen', '30')->count();
+        $user = auth()->user();
+        $isSuper = $user && $user->isSuperAdmin();
+        $canViewDocs = $isSuper || ($user && $user->hasPermission('document.view'));
+        $canViewFinancial = $isSuper || ($user && $user->hasPermission('dashboard.financial'));
+        $canViewShipments = $isSuper || ($user && $user->hasAnyPermission(['document.view', 'do.view', 'traffic.view']));
+        $canViewCeisaLogs = $isSuper || ($user && $user->hasAnyPermission(['document.view', 'setting.manage']));
 
-        $totalCifIdr = CeisaDocument::where('jenis_dokumen', '20')->sum('total_nilai_idr');
-        $totalFobIdr = CeisaDocument::where('jenis_dokumen', '30')->sum('total_nilai_idr');
+        $totalDoc = $canViewDocs ? CeisaDocument::count() : 0;
+        $totalBC20 = $canViewDocs ? CeisaDocument::where('jenis_dokumen', '20')->count() : 0;
+        $totalBC30 = $canViewDocs ? CeisaDocument::where('jenis_dokumen', '30')->count() : 0;
 
-        $totalSppb = CeisaDocument::where('status', 'SPPB')->count();
-        $totalNpe = CeisaDocument::where('status', 'NPE')->count();
-        $totalBillingAktif = CeisaDocument::where('status_billing', 'UNPAID')->whereNotNull('kode_billing')->count();
+        $totalCifIdr = ($canViewFinancial && $canViewDocs) ? CeisaDocument::where('jenis_dokumen', '20')->sum('total_nilai_idr') : null;
+        $totalFobIdr = ($canViewFinancial && $canViewDocs) ? CeisaDocument::where('jenis_dokumen', '30')->sum('total_nilai_idr') : null;
 
-        $totalShipments = Shipment::count();
-        $shipmentsCollecting = Shipment::where('status_tahap', 'DOC_COLLECTING')->count();
-        $shipmentsBilling = Shipment::whereIn('status_tahap', ['CEISA_SUBMITTED', 'BILLING_ISSUED'])->count();
-        $shipmentsDo = Shipment::whereIn('status_tahap', ['DO_PROCESSING', 'DO_RELEASED'])->count();
-        $shipmentsTraffic = Shipment::whereIn('status_tahap', ['ARRIVED', 'INSPECTION_CUSTOMS', 'TRAFFIC_HOLD', 'SPPB_RELEASED', 'TRAFFIC_SPPB', 'GATE_OUT'])->count();
+        $totalSppb = $canViewDocs ? CeisaDocument::where('status', 'SPPB')->count() : 0;
+        $totalNpe = $canViewDocs ? CeisaDocument::where('status', 'NPE')->count() : 0;
+        $totalBillingAktif = ($canViewFinancial || $canViewDocs) ? CeisaDocument::where('status_billing', 'UNPAID')->whereNotNull('kode_billing')->count() : 0;
 
-        $recentShipments = Shipment::with(['client', 'shippingVendor', 'ceisaDocument'])->latest()->take(6)->get();
-        $recentDocuments = CeisaDocument::latest()->take(6)->get();
-        $recentLogs = CeisaApiLog::latest()->take(6)->get();
+        $totalShipments = $canViewShipments ? Shipment::count() : 0;
+        $shipmentsCollecting = $canViewShipments ? Shipment::where('status_tahap', 'DOC_COLLECTING')->count() : 0;
+        $shipmentsBilling = $canViewShipments ? Shipment::whereIn('status_tahap', ['CEISA_SUBMITTED', 'BILLING_ISSUED'])->count() : 0;
+        $shipmentsDo = $canViewShipments ? Shipment::whereIn('status_tahap', ['DO_PROCESSING', 'DO_RELEASED'])->count() : 0;
+        $shipmentsTraffic = $canViewShipments ? Shipment::whereIn('status_tahap', ['ARRIVED', 'INSPECTION_CUSTOMS', 'TRAFFIC_HOLD', 'SPPB_RELEASED', 'TRAFFIC_SPPB', 'GATE_OUT'])->count() : 0;
+
+        $recentShipments = $canViewShipments
+            ? Shipment::with(['client', 'shippingVendor', 'ceisaDocument'])->latest()->take(6)->get()
+            : collect();
+        $recentDocuments = $canViewDocs ? CeisaDocument::latest()->take(6)->get() : collect();
+        $recentLogs = $canViewCeisaLogs ? CeisaApiLog::latest()->take(6)->get() : collect();
 
         $todayDailyTodos = Todo::with('checklists')
             ->where('assigned_to_user_id', auth()->id())
@@ -53,8 +62,8 @@ class DashboardController extends Controller implements HasMiddleware
             ->take(4)
             ->get();
 
-        $userRoleCode = strtoupper((string) (auth()->user()?->roles->first()?->code ?? 'R-ADM'));
-        $roleDashboard = $this->buildRoleDashboard($userRoleCode);
+        $userRoleCode = strtoupper((string) ($user?->roles->first()?->code ?? ''));
+        $roleDashboard = $this->buildRoleDashboard($userRoleCode, $user);
 
         return view('dashboard', compact(
             'totalDoc',
@@ -81,7 +90,7 @@ class DashboardController extends Controller implements HasMiddleware
     /**
      * Ringkasan KPI & Tautan Aksi Terfokus Berdasarkan Peran (12 Official RBAC Roles).
      */
-    private function buildRoleDashboard(string $roleCode): array
+    private function buildRoleDashboard(string $roleCode, ?\App\Models\User $user = null): array
     {
         return match ($roleCode) {
             'R-OWN', 'R-ADM', 'R-MGR' => [
@@ -150,15 +159,23 @@ class DashboardController extends Controller implements HasMiddleware
                     ['label' => 'PKWT <= 30 Hari', 'value' => \App\Models\EmploymentContract::where('kind', 'PKWT')->whereNotNull('end_date')->whereBetween('end_date', [now()->startOfDay(), now()->addDays(30)->endOfDay()])->count(), 'sub' => 'Segera tinjau perpanjangan', 'route' => route('hrm.index'), 'tone' => 'rose'],
                 ],
             ],
-            default => [
+            'R-CS', 'R-AM' => [
                 'badge' => $roleCode,
                 'title' => 'Fokus Komersial & Layanan Klien (CRM)',
                 'subtitle' => 'Klien aktif, penawaran harga tertunda, dan pemantauan kelengkapan berkas awal.',
+                'cards' => array_values(array_filter([
+                    $user?->hasPermission('crm.view') ? ['label' => 'Klien Aktif', 'value' => \App\Models\Client::where('is_active', true)->count(), 'sub' => 'Importir & eksportir terdaftar', 'route' => route('crm.index'), 'tone' => 'sky'] : null,
+                    $user?->hasPermission('crm.view') ? ['label' => 'Quotation Draf/Pending', 'value' => \App\Models\Quotation::whereIn('status', ['DRAFT', 'PENDING_APPROVAL'])->count(), 'sub' => 'Follow-up penawaran & approval', 'route' => route('crm.quotations.index'), 'tone' => 'amber'] : null,
+                    $user?->hasPermission('document.view') ? ['label' => 'Proyek Kumpul Berkas', 'value' => Shipment::where('status_tahap', 'DOC_COLLECTING')->whereNull('closed_at')->count(), 'sub' => 'Perlu kelengkapan B/L & Inv', 'route' => route('core.document.index'), 'tone' => 'indigo'] : null,
+                    ['label' => 'Tugas Saya', 'value' => Todo::where('assigned_to_user_id', auth()->id())->where('status', '!=', 'DONE')->count(), 'sub' => 'Papan To-Do pribadi', 'route' => route('todos.index', ['scope' => 'my_tasks']), 'tone' => 'emerald'],
+                ])),
+            ],
+            default => [
+                'badge' => $roleCode ?: 'USER',
+                'title' => 'Ringkasan Tugas Operasional Anda',
+                'subtitle' => 'Daftar tugas aktif dan agenda kerja sesuai wewenang akun Anda.',
                 'cards' => [
-                    ['label' => 'Klien Aktif', 'value' => \App\Models\Client::where('is_active', true)->count(), 'sub' => 'Importir & eksportir terdaftar', 'route' => route('crm.index'), 'tone' => 'sky'],
-                    ['label' => 'Quotation Draf/Pending', 'value' => \App\Models\Quotation::whereIn('status', ['DRAFT', 'PENDING_APPROVAL'])->count(), 'sub' => 'Follow-up penawaran & approval', 'route' => route('crm.index'), 'tone' => 'amber'],
-                    ['label' => 'Proyek Kumpul Berkas', 'value' => Shipment::where('status_tahap', 'DOC_COLLECTING')->whereNull('closed_at')->count(), 'sub' => 'Perlu kelengkapan B/L & Inv', 'route' => route('core.document.index'), 'tone' => 'indigo'],
-                    ['label' => 'Approval Terkait', 'value' => \App\Models\Approval::where('status', 'PENDING')->count(), 'sub' => 'Pusat persetujuan terpadu', 'route' => route('approvals.index'), 'tone' => 'emerald'],
+                    ['label' => 'Tugas Aktif Saya', 'value' => Todo::where('assigned_to_user_id', auth()->id())->where('status', '!=', 'DONE')->count(), 'sub' => 'Papan To-Do pribadi', 'route' => route('todos.index', ['scope' => 'my_tasks']), 'tone' => 'sky'],
                 ],
             ],
         };

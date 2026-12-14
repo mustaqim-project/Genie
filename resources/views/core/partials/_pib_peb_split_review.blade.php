@@ -680,12 +680,18 @@ window.pibPebReviewWorkspace = function () {
                                     <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 ml-1" x-text="cmt.author_type"></span>
                                     <span class="text-[11px] font-mono text-slate-400 ml-1" x-text="'Rev-' + cmt.revision_no"></span>
                                 </span>
+                                @if(!$isPortal || $cmt->status === 'OPEN')
                                 <template x-if="cmt.resolve_url">
+                                    @if($isPortal || auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit', 'document.verify', 'document.approve']))
                                     <form :action="cmt.resolve_url" method="POST" class="inline">
                                         @csrf
                                         <button type="submit" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">Tandai Selesai</button>
                                     </form>
+                                    @else
+                                    <span class="text-[11px] font-mono text-amber-600" x-text="cmt.status"></span>
+                                    @endif
                                 </template>
+                                @endif
                                 <template x-if="!cmt.resolve_url">
                                     <span class="text-[11px] font-mono" :class="cmt.status === 'RESOLVED' ? 'text-emerald-600' : 'text-amber-600'" x-text="cmt.status"></span>
                                 </template>
@@ -715,7 +721,7 @@ window.pibPebReviewWorkspace = function () {
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                             <span class="text-[11px] font-mono {{ $cmt->status === 'RESOLVED' ? 'text-emerald-600' : 'text-amber-600' }}">{{ $cmt->status }} • {{ $cmt->created_at->format('d/m H:i') }}</span>
-                            @if(!$isPortal && $cmt->status === 'OPEN')
+                            @if(!$isPortal && $cmt->status === 'OPEN' && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit', 'document.verify', 'document.approve'])))
                                 <form action="{{ route('core.document.review.comment.resolve', [$shipment->id, $cmt->id]) }}" method="POST" class="inline">
                                     @csrf
                                     <button type="submit" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">Tandai Selesai</button>

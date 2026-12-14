@@ -129,11 +129,17 @@ class SalesTrackingController extends Controller implements HasMiddleware
     {
         Gate::authorize('crm.view');
         $date = $request->get('date', now()->toDateString());
+        $user = auth()->user();
+        $isManager = $user->isSuperAdmin() || $user->hasRole(['R-OWN', 'R-MGR']) || $user->hasPermission('crm.manage');
+        $salesmen = $trackingService->getLiveSalesmenStatus($date);
+        if (!$isManager) {
+            $salesmen = $salesmen->where('user_id', $user->id);
+        }
 
         return response()->json([
             'success' => true,
             'updated_at' => now()->format('H:i:s'),
-            'salesmen' => $trackingService->getLiveSalesmenStatus($date)->values(),
+            'salesmen' => $salesmen->values(),
         ]);
     }
 
@@ -148,6 +154,12 @@ class SalesTrackingController extends Controller implements HasMiddleware
             'sales_user_id' => 'required|uuid|exists:users,id',
             'date' => 'required|date',
         ]);
+
+        $user = auth()->user();
+        $isManager = $user->isSuperAdmin() || $user->hasRole(['R-OWN', 'R-MGR']) || $user->hasPermission('crm.manage');
+        if (!$isManager && (string) $validated['sales_user_id'] !== (string) $user->id) {
+            abort(403, 'Akses ditolak: Anda hanya dapat melihat rute harian milik Anda sendiri.');
+        }
 
         return response()->json([
             'success' => true,

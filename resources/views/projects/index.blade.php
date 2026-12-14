@@ -18,10 +18,12 @@
                 <i data-lucide="check-square" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Papan To-Do</span>
             </a>
+            @canany(['project.manage', 'document.create', 'hrm.manage', 'crm.manage', 'setting.manage'])
             <button type="button" @click="showCreateModal = true" class="btn-apple-filled w-full sm:w-auto">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Buat Proyek</span>
             </button>
+            @endcanany
         </x-slot>
     </x-module-header>
 
@@ -93,6 +95,7 @@
                         <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">{{ $selectedProject->code }} &bull; PIC: {{ $selectedProject->manager?->name ?? '-' }}</div>
                         <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ $selectedProject->name }}</h2>
                     </div>
+                    @canany(['project.manage', 'document.create', 'hrm.manage', 'crm.manage', 'setting.manage'])
                     <form method="POST" action="{{ route('projects.status', $selectedProject->id) }}" class="flex items-center gap-2">
                         @csrf
                         <select name="status" aria-label="Status Proyek {{ $selectedProject->name }}" onchange="this.form.submit()" class="h-10 sm:h-9 px-3 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white text-xs font-semibold">
@@ -101,6 +104,9 @@
                             @endforeach
                         </select>
                     </form>
+                    @else
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/10 text-[#0284c7] dark:text-[#38bdf8]">{{ $selectedProject->status }}</span>
+                    @endcanany
                 </div>
 
                 @if($selectedProject->description)
@@ -108,6 +114,7 @@
                 @endif
 
                 <!-- Tambah Tugas ke Proyek -->
+                @canany(['project.manage', 'document.create', 'hrm.manage', 'crm.manage', 'setting.manage'])
                 <form method="POST" action="{{ route('projects.tasks.store', $selectedProject->id) }}" class="flex flex-wrap items-center gap-2 pt-2">
                     @csrf
                     <input type="text" name="title" required aria-label="Judul tugas baru" placeholder="Tambah tugas baru ke proyek ini..." class="flex-1 min-w-[200px] h-10 sm:h-9 px-3 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#2C2C2E] text-slate-900 dark:text-white">
@@ -124,6 +131,7 @@
                     </select>
                     <button type="submit" class="btn-apple-filled cursor-pointer">Tambah</button>
                 </form>
+                @endcanany
 
                 <!-- Daftar Tugas -->
                 <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
@@ -133,6 +141,7 @@
                             <div class="font-semibold {{ $task->status === 'DONE' ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-white' }}">{{ $task->title }}</div>
                             <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ $task->assignee?->name ?? '-' }} &bull; {{ $task->priority }} @if($task->due_date) &bull; Tempo: {{ $task->due_date->format('d/m/Y') }} @endif</div>
                         </div>
+                        @if($task->assigned_to_user_id === auth()->id() || $task->creator_user_id === auth()->id() || auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['project.manage', 'hrm.manage', 'setting.manage']))
                         <form method="POST" action="{{ route('todos.status', $task->id) }}">
                             @csrf
                             <input type="hidden" name="status" value="{{ $task->status === 'DONE' ? 'TODO' : 'DONE' }}">
@@ -140,6 +149,7 @@
                                 {{ $task->status === 'DONE' ? 'Selesai' : 'Tandai Selesai' }}
                             </button>
                         </form>
+                        @endif
                     </div>
                     @empty
                     <div class="py-6 text-center text-slate-500 dark:text-slate-400">Belum ada tugas pada proyek ini.</div>

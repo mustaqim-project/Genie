@@ -20,6 +20,24 @@ class EnsureWeeklyMondaySessionReset
     public function handle(Request $request, Closure $next): Response
     {
         if (Auth::check()) {
+            $user = Auth::user();
+            if (!$user || !$user->is_active || (method_exists($user, 'trashed') && $user->trashed())) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Forbidden: Akun Anda telah dinonaktifkan.',
+                    ], 403);
+                }
+
+                return redirect()->route('login')->withErrors([
+                    'email' => 'Akun Anda telah dinonaktifkan atau dicabut aksesnya oleh Administrator.',
+                ]);
+            }
+
             // Cek apakah fitur reset sesi mingguan aktif di pengaturan sistem (default: true)
             $isWeeklyResetActive = filter_var(
                 SystemSetting::get('session_weekly_monday_reset', true),

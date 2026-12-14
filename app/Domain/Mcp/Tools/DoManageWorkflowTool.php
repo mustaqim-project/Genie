@@ -61,12 +61,22 @@ class DoManageWorkflowTool implements McpToolInterface
         }
 
         if ($action === 'release_do') {
+            $unpaidDoReq = \App\Models\DoPaymentRequest::where('shipment_id', $shipment->id)
+                ->whereNotIn('status', ['PAID', 'CANCELLED', 'REJECTED'])
+                ->first();
+            if ($unpaidDoReq) {
+                return [
+                    'success' => false,
+                    'error' => "Rilis DO ditolak: Permohonan pembayaran DO {$unpaidDoReq->request_no} masih berstatus {$unpaidDoReq->status} dan belum dibayar.",
+                ];
+            }
             $nomorDo = $arguments['nomor_do'] ?? ('DO-' . strtoupper(substr(md5((string) time()), 0, 8)));
             $expiredAt = !empty($arguments['do_expired_at']) ? $arguments['do_expired_at'] : now()->addDays(5)->format('Y-m-d');
 
             $shipment->update([
                 'status_do' => 'DO_RELEASED',
                 'status_tahap' => 'DO_RELEASED',
+                'do_is_released' => true,
                 'nomor_do' => $nomorDo,
                 'do_expired_at' => $expiredAt,
             ]);

@@ -66,6 +66,7 @@
             <div class="text-xs text-emerald-700 dark:text-emerald-300 font-medium">
                 &check; Hasil submit CEISA telah diverifikasi sesuai pada {{ $shipment->ceisa_verified_at?->format('d/m/Y H:i') }}. Lanjutkan Submit {{ $docLabel }} Final di sebelah kanan.
             </div>
+            @can('ceisa.submit')
             <form action="{{ route($finalRouteName, $docModel->id) }}" method="POST" class="shrink-0">
                 @csrf
                 <button type="submit" class="btn-apple-filled !h-9 !px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer">
@@ -73,7 +74,9 @@
                     <span>Submit {{ $docLabel }} Final ke CEISA (Step 7)</span>
                 </button>
             </form>
+            @endcan
         @elseif($hasSubmittedToCeisa)
+            @canany(['ceisa.submit', 'document.verify'])
             <form action="{{ route($verifyRouteName, $docModel->id) }}" method="POST" class="flex flex-col sm:flex-row sm:items-center gap-2 w-full justify-between">
                 @csrf
                 <label class="sr-only" for="ceisa_verify_notes_{{ $docModel->id }}">Catatan Verifikasi CEISA</label>
@@ -84,6 +87,7 @@
                     <span>Verifikasi Hasil CEISA Sesuai (Step 6)</span>
                 </button>
             </form>
+            @endcanany
         @else
             <span class="text-xs text-slate-500 dark:text-slate-400">
                 Lakukan kirim dokumen ke CEISA (Step 5) terlebih dahulu untuk mengaktifkan Verifikasi Step 6 dan Submit {{ $docLabel }} Final Step 7.

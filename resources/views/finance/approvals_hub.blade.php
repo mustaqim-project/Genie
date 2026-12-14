@@ -58,6 +58,7 @@
     </section>
 
     <!-- 1. Form Pengajuan Expense Baru -->
+    @canany(['finance.manage', 'finance.pay', 'traffic.process', 'do.process', 'document.create'])
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 border border-black/[0.06] dark:border-white/[0.08]">
         <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Ajukan Expense Operasional Baru (Traffic / DO / Dokumen)</h2>
         <form action="{{ route('finance.expenses.store') }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs items-end">
@@ -97,6 +98,7 @@
             </div>
         </form>
     </div>
+    @endcanany
 
     <!-- 2. Antrian Expense Request -->
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
@@ -155,6 +157,7 @@
                                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $expBadge }}">{{ $exp->status }}</span>
                             </td>
                             <td class="p-3 text-right space-x-1">
+                                @canany(['finance.manage', 'finance.pay', 'finance.ap_approve'])
                                 @if($exp->status === 'PENDING')
                                     <form action="{{ route('finance.expenses.approve', $exp->id) }}" method="POST" class="inline">@csrf
                                         <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Setujui</button>
@@ -174,6 +177,7 @@
                                         <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-[#0284c7] text-white text-[11px] font-bold cursor-pointer">Bayar &amp; Upload Bukti</button>
                                     </form>
                                 @endif
+                                @endcanany
                             </td>
                         </tr>
                     @empty
@@ -224,6 +228,7 @@
                             @endif
                         </div>
                         @if($dp->status !== 'PAID')
+                            @canany(['finance.manage', 'finance.pay', 'finance.ap_approve'])
                             <form action="{{ route('finance.do-payments.pay', $dp->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-1.5">
                                 @csrf
                                 @if($dp->payment_option === 'FINANCE_PAY')
@@ -235,6 +240,7 @@
                                 @endif
                                 <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Verifikasi &amp; Paid</button>
                             </form>
+                            @endcanany
                         @endif
                     </div>
                 @empty
@@ -253,11 +259,13 @@
                             <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Total Net: Rp {{ number_format((float) $pr->total_net, 0, ',', '.') }} &bull; Status: <strong>{{ $pr->status }}</strong></div>
                         </div>
                         @if($pr->status !== 'DISBURSED')
+                            @canany(['finance.manage', 'finance.pay', 'finance.ap_approve'])
                             <form action="{{ route('finance.payroll-runs.recap-paid', $pr->id) }}" method="POST" enctype="multipart/form-data" class="flex items-center gap-1.5">
                                 @csrf
                                 <input type="file" name="proof_file" aria-label="Unggah bukti bayar payroll" class="text-[11px] w-28 text-slate-600 dark:text-slate-300">
                                 <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-[#0284c7] text-white text-[11px] font-bold cursor-pointer">Rekap Sudah Dibayar</button>
                             </form>
+                            @endcanany
                         @else
                             <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">SUDAH DIBAYAR</span>
                         @endif

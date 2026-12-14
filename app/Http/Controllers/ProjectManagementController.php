@@ -45,12 +45,14 @@ class ProjectManagementController extends Controller implements HasMiddleware
             ? Project::with(['manager', 'client', 'tasks.assignee'])->find($request->project_id)
             : $projects->first();
 
+        $user = auth()->user();
+        $canViewBudget = $user && ($user->isSuperAdmin() || $user->hasAnyPermission(['project.manage', 'dashboard.financial', 'accounting.view', 'finance.view']));
         $stats = [
             'total' => Project::count(),
             'active' => Project::where('status', 'ACTIVE')->count(),
             'completed' => Project::where('status', 'COMPLETED')->count(),
             'overdue' => Project::whereNotIn('status', ['COMPLETED', 'CANCELLED'])->whereDate('due_date', '<', now()->toDateString())->count(),
-            'total_budget_idr' => (float) Project::sum('budget_idr'),
+            'total_budget_idr' => $canViewBudget ? (float) Project::sum('budget_idr') : 0.0,
         ];
 
         return view('projects.index', compact('projects', 'users', 'clients', 'selectedProject', 'stats'));
@@ -94,6 +96,16 @@ class ProjectManagementController extends Controller implements HasMiddleware
 
     public function updateStatus(Request $request, Project $project)
     {
+        $user = auth()->user();
+        if (
+            !$user->isSuperAdmin()
+            && !$user->hasAnyPermission(['project.manage', 'setting.manage'])
+            && (string) $project->manager_user_id !== (string) $user->id
+            && (string) $project->created_by !== (string) $user->id
+        ) {
+            abort(403, 'Akses ditolak: Anda hanya boleh mengubah status proyek yang Anda kelola atau memiliki izin project.manage.');
+        }
+
         $validated = $request->validate([
             'status' => 'required|in:PLANNING,ACTIVE,ON_HOLD,COMPLETED,CANCELLED',
         ]);
@@ -108,6 +120,16 @@ class ProjectManagementController extends Controller implements HasMiddleware
 
     public function addTask(Request $request, Project $project)
     {
+        $user = auth()->user();
+        if (
+            !$user->isSuperAdmin()
+            && !$user->hasAnyPermission(['project.manage', 'setting.manage'])
+            && (string) $project->manager_user_id !== (string) $user->id
+            && (string) $project->created_by !== (string) $user->id
+        ) {
+            abort(403, 'Akses ditolak: Anda tidak berwenang menambahkan tugas ke proyek ini.');
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'priority' => 'required|in:LOW,MEDIUM,HIGH,URGENT',

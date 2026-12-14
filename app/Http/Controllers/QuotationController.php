@@ -202,8 +202,7 @@ class QuotationController extends Controller implements HasMiddleware
     public function approveDiscount(string $id, Request $request)
     {
         $user = auth()->user();
-        $isOwnerOrSys = in_array($user->role ?? '', ['R-OWN', 'R-SYS']) 
-            || (method_exists($user, 'hasRole') && $user->hasRole(['R-OWN', 'R-SYS', 'R-ADM']));
+        $isOwnerOrSys = $user && ($user->isSuperAdmin() || $user->hasRole(['R-OWN', 'R-ADM']));
 
         if (!$isOwnerOrSys) {
             abort(403, 'Hanya Pimpinan (R-OWN) yang berwenang menyetujui diskon khusus penawaran.');

@@ -20,7 +20,12 @@
 
                 <!-- Clean Navigational Breadcrumb -->
                 <nav class="flex items-center space-x-2 text-[12px] truncate" aria-label="Breadcrumb">
-                    <a href="{{ route('dashboard') }}" class="font-bold text-black dark:text-white hover:text-[#0284c7] transition-colors truncate">
+                    @php
+                        $topbarHomeUrl = (!auth()->check() || auth()->user()->hasPermission('dashboard.view'))
+                            ? route('dashboard')
+                            : (auth()->user()->hasAnyPermission(['hrm.portal', 'hrm.view', 'hrm.manage']) ? route('hrm.portal') : route('todos.index'));
+                    @endphp
+                    <a href="{{ $topbarHomeUrl }}" class="font-bold text-black dark:text-white hover:text-[#0284c7] transition-colors truncate">
                         GENIE
                     </a>
                     <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-30 shrink-0"></i>
@@ -55,7 +60,7 @@
                 </button>
 
                 <!-- CEISA 4.0 Live Status Pill (Functional & Focused) -->
-                @if(!auth()->check() || auth()->user()->hasPermission('setting.manage'))
+                @if(!auth()->check() || auth()->user()->hasAnyPermission(['setting.manage', 'document.view']))
                 <a href="{{ route('config.index') }}" 
                    class="hidden xl:inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[11px] hover:border-black/15 dark:hover:border-white/15 transition-colors"
                    title="Status Gateway CEISA 4.0 DJBC (Klik untuk Diagnostik)">

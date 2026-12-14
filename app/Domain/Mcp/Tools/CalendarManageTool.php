@@ -61,19 +61,32 @@ class CalendarManageTool implements McpToolInterface
         }
 
         if ($action === 'create_event') {
+            if (!$user) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: User terautentikasi diperlukan untuk membuat agenda kalender.');
+            }
+            $projectId = !empty($arguments['project_id']) ? (string) $arguments['project_id'] : null;
+            if ($projectId !== null) {
+                $project = \App\Models\Project::find($projectId);
+                if (!$project) {
+                    return ['success' => false, 'error' => "Project '{$projectId}' tidak ditemukan."];
+                }
+                if (!$user->isSuperAdmin() && !$user->hasAnyPermission(['project.view', 'project.manage', 'setting.manage']) && (string) $project->manager_user_id !== (string) $user->id && (string) $project->created_by !== (string) $user->id) {
+                    throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Anda tidak memiliki akses menautkan agenda ke proyek tersebut.');
+                }
+            }
             $startAt = Carbon::parse((string) ($arguments['start_at'] ?? now()->addHour()));
             $endAt = !empty($arguments['end_at']) ? Carbon::parse((string) $arguments['end_at']) : $startAt->copy()->addHour();
             $event = CalendarEvent::create([
-                'user_id' => $user?->id ?? \App\Models\User::first()?->id,
+                'user_id' => $user->id,
                 'title' => (string) ($arguments['title'] ?? 'Agenda Baru'),
                 'event_type' => (string) ($arguments['event_type'] ?? 'MEETING'),
                 'location' => $arguments['location'] ?? null,
                 'description' => $arguments['description'] ?? null,
                 'start_at' => $startAt,
                 'end_at' => $endAt,
-                'project_id' => $arguments['project_id'] ?? null,
+                'project_id' => $projectId,
                 'sync_status' => 'LOCAL_ONLY',
-                'created_by' => $user?->id,
+                'created_by' => $user->id,
             ]);
             return ['success' => true, 'event' => $event->toArray(), 'google_template_url' => $event->google_calendar_template_url];
         }

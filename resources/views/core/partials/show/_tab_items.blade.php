@@ -8,7 +8,7 @@
                     <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Klasifikasi pos tarif 8 digit, tarif Bea Masuk, PPN Impor, dan PPh Pasal 22.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    @can('document.create')
+                    @canany(['document.create', 'document.edit'])
                     <form action="{{ route('core.document.import-packing-list-excel', $shipment->id) }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center gap-1.5 bg-slate-50 dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/10 rounded-xl px-2.5 py-1">
                         @csrf
                         <label for="items_excel_file" class="sr-only">Pilih file Excel Packing List</label>
@@ -18,19 +18,17 @@
                             <span>Import PL Excel &amp; Cek HS</span>
                         </button>
                     </form>
-                    @endcan
                     <button type="button" onclick="openLazyShowModal('ai-ocr-scan', 'modal-ai-ocr-scan')"
                             class="btn-apple-gray text-xs px-3.5 py-2 inline-flex items-center gap-1.5">
                         <i data-lucide="scan-text" class="w-3.5 h-3.5 text-[#0284c7]"></i>
                         <span>Ekstraksi Packing List</span>
                     </button>
-                    @can('document.create')
                     <button type="button" onclick="openLazyShowModal('add-item', 'modal-add-item')"
                             class="btn-apple-filled text-xs px-3.5 py-2 inline-flex items-center gap-1.5">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                         <span>Tambah Item Manual</span>
                     </button>
-                    @endcan
+                    @endcanany
                 </div>
             </div>
 
@@ -75,12 +73,12 @@
                                     BM: {{ $it->tarif_bm_persen }}% <span class="text-black/20 dark:text-white/20 mx-1">/</span> PPN: {{ $it->tarif_ppn_persen }}% <span class="text-black/20 dark:text-white/20 mx-1">/</span> PPh: {{ $it->tarif_pph_persen }}%
                                 </td>
                                 <td class="p-3.5 text-right whitespace-nowrap space-x-1">
+                                    @canany(['document.create', 'document.edit'])
                                     <button type="button" 
                                             onclick="openEditItemModal({{ json_encode($it) }})"
                                             class="btn-apple-gray text-[11px] px-2.5 py-1">
                                         Koreksi
                                     </button>
-                                    @can('document.create')
                                     <form action="{{ route('core.document.items.destroy', [$shipment->id, $it->id]) }}" method="POST" class="inline" onsubmit="return confirmSweetAlert(event, 'Hapus item ini?')">
                                         @csrf
                                         @method('DELETE')
@@ -88,7 +86,7 @@
                                             Hapus
                                         </button>
                                     </form>
-                                    @endcan
+                                    @endcanany
                                 </td>
                             </tr>
                         @empty

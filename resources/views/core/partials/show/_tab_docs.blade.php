@@ -111,18 +111,20 @@
                         <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Surat Persetujuan Impor (PI Kemendag), Laporan Surveyor (LS), Sertifikat SNI, atau dokumen karantina. Pengelolaan lengkap per seri barang tersedia di {{ $tabBcLabel }}.</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
+                        @canany(['document.edit', 'document.edit_after_ceisa'])
                         <a href="{{ $tabBcEditUrl }}"
                            class="btn-apple-tinted px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
                             <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                             <span>Kelola di {{ $tabBcLabel }}</span>
                         </a>
-                        @can('document.create')
+                        @endcanany
+                        @canany(['document.create', 'document.edit'])
                         <button type="button" onclick="openLazyShowModal('add-item-customs-doc', 'modal-add-item-customs-doc')"
                                 class="btn-apple-filled px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                             <span>Tambah Dokumen Lartas</span>
                         </button>
-                        @endcan
+                        @endcanany
                     </div>
                 </div>
 
@@ -166,11 +168,13 @@
                                             </span>
                                         </td>
                                         <td class="p-3.5 text-right">
+                                            @canany(['document.create', 'document.edit'])
                                             <button type="button" 
                                                     onclick="openFulfillDocModal({{ json_encode($customDoc) }}, '{{ addslashes($customDoc->item->uraian_barang ?? '') }}', '{{ $customDoc->item->kode_hs ?? '' }}')"
                                                     class="btn-apple-gray text-[11px] px-2.5 py-1">
                                                 Lengkapi
                                             </button>
+                                            @endcanany
                                         </td>
                                     </tr>
                                 @endforeach
@@ -206,6 +210,7 @@
                     @endif
                 </div>
 
+                @canany(['document.create', 'document.edit'])
                 <form action="{{ route('core.document.upload-ceisa-supporting', $shipment->id) }}" method="POST" enctype="multipart/form-data"
                       class="rounded-2xl bg-black/[0.015] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.08] p-4 space-y-3">
                     @csrf
@@ -248,5 +253,6 @@
                         </div>
                     </div>
                 </form>
+                @endcanany
             </div>
         </div>

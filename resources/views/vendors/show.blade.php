@@ -32,10 +32,12 @@
                     <span>Buka Portal</span>
                 </a>
             @endif
+            @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
             <button type="button" @click="showEditModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="edit-3" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Edit Vendor</span>
             </button>
+            @endcanany
         </x-slot>
     </x-module-header>
 
@@ -340,7 +342,9 @@
                 <textarea name="notes" rows="2" aria-label="Catatan SLA atau Kontrak" placeholder="Catatan SLA / Kontrak" class="input-apple !py-1.5 !text-xs w-full">{{ $vendor->notes }}</textarea>
                 <div class="flex justify-end gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
                     <button type="button" @click="showEditModal = false" class="btn-apple-gray">Batal</button>
+                    @canany(['do.manage', 'setting.manage', 'crm.manage', 'traffic.process'])
                     <button type="submit" class="btn-apple-filled cursor-pointer">Simpan Perubahan</button>
+                    @endcanany
                 </div>
             </form>
         </div>

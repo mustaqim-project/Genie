@@ -55,26 +55,33 @@ class McpAuthorizationAndRpcService
      */
     public function getRequiredScopesForTool(string $toolName, array $args = []): array
     {
+        $action = strtolower(trim((string) ($args['action'] ?? '')));
+
         return match ($toolName) {
             // Customs (CEISA 4.0 & BTKI)
             'customs_check_hs_code', 'check_hs_code' => ['customs:read', 'customs:*', '*'],
             'customs_detect_shipment', 'detect_shipment', 'detect_shipment_customs' => ['customs:create', 'customs:write', 'customs:*', '*'],
             'customs_get_kurs_pajak' => ['customs:read', 'customs:*', '*'],
-            'customs_check_ceisa_status' => ['customs:read', 'customs:*', '*'],
+            'customs_check_ceisa_status' => !empty($args['sync_live'])
+                ? ['customs:create', 'customs:update', 'customs:write', 'customs:submit', 'customs:*', '*']
+                : ['customs:read', 'customs:*', '*'],
             'customs_audit_bc20', 'customs_audit_bc30' => ['customs:read', 'customs:*', '*'],
             'customs_parse_packing_list', 'parse_packing_list' => ['customs:create', 'customs:write', 'customs:*', '*'],
             'customs_generate_declaration', 'generate_customs_declaration', 'generate_declaration' => ['customs:create', 'customs:write', 'customs:*', '*'],
-            'customs_manage_bc20', 'customs_manage_bc30', 'manage_pib', 'manage_peb' => match (strtolower((string) ($args['action'] ?? 'list'))) {
-                'list', 'get', 'detail', 'validate', 'audit', '' => ['customs:read', 'customs:*', '*'],
+            'customs_manage_bc20', 'customs_manage_bc30', 'manage_pib', 'manage_peb' => match ($action !== '' ? $action : 'list') {
+                'list', 'get', 'detail', 'audit' => ['customs:read', 'customs:*', '*'],
+                'validate' => !empty($args['remote_check'])
+                    ? ['customs:create', 'customs:update', 'customs:write', 'customs:*', '*']
+                    : ['customs:read', 'customs:*', '*'],
                 'match_hs_codes' => !empty($args['apply'])
                     ? ['customs:create', 'customs:update', 'customs:write', 'customs:*', '*']
                     : ['customs:read', 'customs:*', '*'],
                 'create', 'clone_draft', 'clone' => ['customs:create', 'customs:write', 'customs:*', '*'],
                 'update', 'edit', 'upsert_item', 'remove_item', 'reopen_draft', 'reopen' => ['customs:create', 'customs:update', 'customs:write', 'customs:*', '*'],
-                'sync_status', 'sync' => ['customs:read', 'customs:create', 'customs:write', 'customs:*', '*'],
+                'sync_status', 'sync' => ['customs:create', 'customs:update', 'customs:write', 'customs:submit', 'customs:*', '*'],
                 'submit' => ['customs:submit', 'customs:write', 'customs:*', '*'],
                 'delete_draft', 'delete' => ['customs:delete', 'governance:delete', 'customs:*', '*'],
-                default => ['customs:read', 'customs:*', '*'],
+                default => ['*'],
             },
             'customs_match_product_hs', 'match_pib_peb_hs', 'match_product_hs' => !empty($args['apply'])
                 ? ['customs:create', 'customs:update', 'customs:write', 'customs:*', '*']
@@ -87,7 +94,10 @@ class McpAuthorizationAndRpcService
             'shipment_update_status' => ['shipment:update', 'shipment:write', 'shipment:*', '*'],
 
             // DO & Pelayaran
-            'do_manage_workflow' => ['do:manage', 'do:write', 'do:*', '*'],
+            'do_manage_workflow' => match ($action !== '' ? $action : 'check_status') {
+                'check_status' => ['do:read', 'do:manage', 'do:write', 'do:*', '*'],
+                default => ['do:manage', 'do:write', 'do:*', '*'],
+            },
 
             // Traffic & Armada
             'traffic_track_containers' => ['traffic:read', 'traffic:*', '*'],
@@ -96,11 +106,16 @@ class McpAuthorizationAndRpcService
             // Keuangan & Billing
             'finance_get_summary' => ['finance:read', 'finance:*', '*'],
             'finance_get_cash_bank_balances', 'cashbank_get_balances' => ['finance:read', 'finance:*', '*'],
-            'finance_manage_invoice' => match (strtolower((string) ($args['action'] ?? 'list'))) {
-                'list', 'get', 'project_expenses', '' => ['finance:read', 'finance:create', 'finance:write', 'finance:*', '*'],
+            'finance_manage_invoice' => match ($action !== '' ? $action : 'list') {
+                'list', 'get', 'project_expenses' => ['finance:read', 'finance:create', 'finance:write', 'finance:*', '*'],
+                'mark_paid' => ['finance:pay', 'finance:write', 'finance:*', '*'],
                 default => ['finance:create', 'finance:write', 'finance:*', '*'],
             },
-            'finance_manage_vendor_bill' => ['finance:create', 'finance:write', 'finance:*', '*'],
+            'finance_manage_vendor_bill' => match ($action !== '' ? $action : 'list') {
+                'list', 'get' => ['finance:read', 'finance:create', 'finance:write', 'finance:*', '*'],
+                'mark_paid' => ['finance:pay', 'finance:write', 'finance:*', '*'],
+                default => ['finance:create', 'finance:write', 'finance:*', '*'],
+            },
             'finance_record_cash_mutation', 'cashbank_record_mutation' => ['finance:create', 'finance:write', 'finance:*', '*'],
 
             // Akuntansi & Pajak
@@ -114,53 +129,54 @@ class McpAuthorizationAndRpcService
             // HRM & Kepegawaian
             'hrm_get_attendance_summary' => ['hrm:read', 'hrm:*', '*'],
             'hrm_get_payroll_summary' => ['hrm:read', 'hrm:*', '*'],
-            'hrm_enterprise_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
-                'workforce_analytics', 'list', 'summary', 'get_summary', '' => ['hrm:read', 'hrm:*', '*'],
+            'hrm_enterprise_manage' => match ($action) {
+                'workforce_analytics', 'list', 'summary', 'get_summary', 'monthly_recap', '' => ['hrm:read', 'hrm:*', '*'],
                 default => ['hrm:write', 'hrm:approve', 'hrm:*', '*'],
             },
 
             // Enterprise Expansion Tools (dipisahkan ketat antara aksi read dan write)
-            'sales_tracking_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
-                'live_status', 'targets', 'summary', 'dashboard', '' => ['crm:read', 'crm:*', '*'],
+            'sales_tracking_manage' => match ($action) {
+                'live_status', 'targets', 'targets_summary', 'daily_route', 'activity_report', 'summary', 'dashboard', '' => ['crm:read', 'crm:*', '*'],
                 default => ['crm:write', 'crm:*', '*'],
             },
-            'core_risk_and_pull' => match (strtolower((string) ($args['action'] ?? ''))) {
-                'system_sources', 'risk_overview', 'pull_preview', 'audit_summary', '' => ['shipment:read', 'shipment:*', '*'],
+            'core_risk_and_pull' => match ($action) {
+                'system_sources', 'risk_overview', 'assess_risk', 'pull_preview', 'audit_summary', '' => ['shipment:read', 'shipment:*', '*'],
                 default => ['shipment:update', 'shipment:write', 'shipment:*', '*'],
             },
             'accounting_reports' => ['accounting:read', 'accounting:*', 'finance:read', 'finance:*', '*'],
-            'asset_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+            'asset_manage' => match ($action) {
                 'list', 'summary', 'detail', '' => ['asset:read', 'asset:*', 'hrm:*', '*'],
                 default => ['asset:write', 'asset:*', 'hrm:*', '*'],
             },
-            'project_todo_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+            'project_todo_manage' => match ($action) {
                 'list', 'list_projects', 'list_todos', 'summary', '' => ['project:read', 'project:*', '*'],
                 default => ['project:write', 'project:*', '*'],
             },
-            'calendar_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+            'calendar_manage' => match ($action) {
                 'list', 'list_events', 'upcoming', '' => ['calendar:read', 'calendar:*', '*'],
                 default => ['calendar:write', 'calendar:*', '*'],
             },
-            'system_settings_manage' => match (strtolower((string) ($args['action'] ?? 'get_all'))) {
+            'system_settings_manage' => match ($action !== '' ? $action : 'get_all') {
                 'get_all', 'ai_status' => ['settings:read', 'settings:*', '*'],
                 default => ['settings:write', 'settings:*', '*'],
             },
-            'master_data_manage' => match (strtolower((string) ($args['action'] ?? 'list'))) {
-                'list', '' => ['master:read', 'master:*', 'settings:read', '*'],
+            'master_data_manage' => match ($action !== '' ? $action : 'list') {
+                'list' => ['master:read', 'master:*', 'settings:read', '*'],
                 default => ['master:write', 'master:*', 'settings:write', '*'],
             },
 
             // Persetujuan / Governance Actions
-            'mcp_list_pending_approvals' => ['approval:read', 'governance:approve', 'customs:approve', 'finance:approve', 'hrm:approve', '*'],
-            'mcp_approve_action' => match (strtoupper((string) ($args['target_type'] ?? ''))) {
+            'mcp_list_pending_approvals' => ['approval:read', 'governance:approve', 'customs:approve', 'finance:approve', 'hrm:approve', 'ai:approve', '*'],
+            'mcp_approve_action' => match (strtoupper(trim((string) ($args['target_type'] ?? '')))) {
                 'CUSTOMS_DECLARATION' => ['customs:approve', 'governance:approve', '*'],
                 'VENDOR_BILL', 'CLIENT_INVOICE', 'CASH_ADVANCE' => ['finance:approve', 'governance:approve', '*'],
                 'LEAVE_REQUEST' => ['hrm:approve', 'governance:approve', '*'],
+                'AI_ACTION_QUEUE' => ['ai:approve', 'governance:approve', '*'],
                 default => ['governance:approve', '*'],
             },
 
             // Penghapusan Data / Void Record
-            'mcp_delete_record' => match (strtoupper((string) ($args['entity_type'] ?? ''))) {
+            'mcp_delete_record' => match (strtoupper(trim((string) ($args['entity_type'] ?? '')))) {
                 'SHIPMENT' => ['shipment:delete', 'governance:delete', '*'],
                 'INVOICE', 'VENDOR_BILL' => ['finance:delete', 'governance:delete', '*'],
                 'CLIENT' => ['crm:delete', 'governance:delete', '*'],
@@ -177,19 +193,27 @@ class McpAuthorizationAndRpcService
      */
     public function getRequiredPermissionsForTool(string $toolName, array $args = []): array
     {
+        $action = strtolower(trim((string) ($args['action'] ?? '')));
+
         return match ($toolName) {
-            'customs_check_hs_code', 'check_hs_code', 'customs_get_kurs_pajak', 'customs_check_ceisa_status',
+            'customs_check_hs_code', 'check_hs_code', 'customs_get_kurs_pajak',
             'customs_audit_bc20', 'customs_audit_bc30' => ['document.view'],
-            'customs_manage_bc20', 'customs_manage_bc30', 'manage_pib', 'manage_peb' => match (strtolower((string) ($args['action'] ?? 'list'))) {
-                'list', 'get', 'detail', 'validate', 'audit', '' => ['document.view'],
+            'customs_check_ceisa_status' => !empty($args['sync_live'])
+                ? ['document.edit', 'document.edit_after_ceisa', 'ceisa.submit']
+                : ['document.view'],
+            'customs_manage_bc20', 'customs_manage_bc30', 'manage_pib', 'manage_peb' => match ($action !== '' ? $action : 'list') {
+                'list', 'get', 'detail', 'audit' => ['document.view'],
+                'validate' => !empty($args['remote_check'])
+                    ? ['document.edit', 'document.edit_after_ceisa', 'ceisa.submit']
+                    : ['document.view'],
                 'match_hs_codes' => !empty($args['apply']) ? ['document.edit'] : ['document.view'],
                 'create', 'clone_draft', 'clone' => ['document.create', 'document.edit'],
                 'update', 'edit', 'upsert_item', 'remove_item' => ['document.edit'],
                 'reopen_draft', 'reopen' => ['document.edit_after_ceisa', 'document.edit'],
-                'sync_status', 'sync' => ['document.view', 'document.edit', 'ceisa.submit'],
+                'sync_status', 'sync' => ['document.edit', 'document.edit_after_ceisa', 'ceisa.submit'],
                 'submit' => ['ceisa.submit', 'document.submit'],
                 'delete_draft', 'delete' => ['document.delete', 'document.edit', 'setting.manage'],
-                default => ['document.view'],
+                default => ['setting.manage'],
             },
             'customs_match_product_hs', 'match_pib_peb_hs', 'match_product_hs' => !empty($args['apply'])
                 ? ['document.edit']
@@ -200,54 +224,64 @@ class McpAuthorizationAndRpcService
             'shipment_list_projects', 'shipment_get_detail' => ['document.view', 'do.view', 'traffic.view'],
             'shipment_create_project' => ['document.create'],
             'shipment_update_status' => ['document.edit', 'do.manage', 'traffic.manage'],
-            'do_manage_workflow' => ['do.manage', 'do.process', 'do.release'],
+            'do_manage_workflow' => match ($action !== '' ? $action : 'check_status') {
+                'check_status' => ['do.view', 'do.manage', 'do.process', 'do.release'],
+                'release_do' => ['do.release', 'do.manage'],
+                default => ['do.manage', 'do.process', 'do.release'],
+            },
             'traffic_track_containers' => ['traffic.view'],
             'traffic_assign_fleet' => ['traffic.manage', 'traffic.process'],
             'finance_get_summary', 'finance_get_cash_bank_balances', 'cashbank_get_balances' => ['finance.view'],
-            'finance_manage_invoice' => match (strtolower((string) ($args['action'] ?? 'list'))) {
-                'list', 'get', 'project_expenses', '' => ['finance.view', 'finance.invoice', 'finance.manage'],
+            'finance_manage_invoice' => match ($action !== '' ? $action : 'list') {
+                'list', 'get', 'project_expenses' => ['finance.view', 'finance.invoice', 'finance.manage'],
+                'mark_paid' => ['finance.pay', 'finance.manage'],
                 default => ['finance.invoice', 'finance.manage'],
             },
-            'finance_manage_vendor_bill' => ['finance.bill', 'finance.manage'],
+            'finance_manage_vendor_bill' => match ($action !== '' ? $action : 'list') {
+                'list', 'get' => ['finance.view', 'finance.bill', 'finance.manage'],
+                'mark_paid' => ['finance.pay', 'finance.manage'],
+                default => ['finance.bill', 'finance.manage'],
+            },
             'finance_record_cash_mutation', 'cashbank_record_mutation' => ['finance.manage', 'accounting.manage'],
             'accounting_get_profit_loss', 'accounting_reports', 'tax_get_summary' => ['accounting.view', 'finance.view'],
             'crm_search_clients' => ['crm.view'],
             'crm_send_whatsapp' => ['crm.manage'],
             'hrm_get_attendance_summary', 'hrm_get_payroll_summary' => ['hrm.view'],
-            'hrm_enterprise_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
-                'workforce_analytics', 'list', 'summary', 'get_summary', '' => ['hrm.view'],
+            'hrm_enterprise_manage' => match ($action) {
+                'workforce_analytics', 'list', 'summary', 'get_summary', 'monthly_recap', '' => ['hrm.view'],
                 default => ['hrm.manage'],
             },
-            'sales_tracking_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
-                'live_status', 'targets', 'summary', 'dashboard', '' => ['crm.view'],
+            'sales_tracking_manage' => match ($action) {
+                'live_status', 'targets', 'targets_summary', 'daily_route', 'activity_report', 'summary', 'dashboard', '' => ['crm.view'],
                 default => ['crm.manage'],
             },
-            'core_risk_and_pull' => match (strtolower((string) ($args['action'] ?? ''))) {
-                'system_sources', 'risk_overview', 'pull_preview', 'audit_summary', '' => ['document.view'],
+            'core_risk_and_pull' => match ($action) {
+                'system_sources', 'risk_overview', 'assess_risk', 'pull_preview', 'audit_summary', '' => ['document.view'],
                 default => ['document.edit'],
             },
-            'asset_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
+            'asset_manage' => match ($action) {
                 'list', 'summary', 'detail', '' => ['hrm.view', 'accounting.view'],
                 default => ['hrm.manage', 'setting.manage'],
             },
-            'project_todo_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
-                'list', 'list_projects', 'list_todos', 'summary', '' => ['dashboard.view', 'document.view'],
-                default => ['document.edit', 'setting.manage'],
+            'project_todo_manage' => match ($action) {
+                'list', 'list_projects', 'list_todos', 'summary', '' => ['project.view', 'dashboard.view', 'document.view'],
+                'update_todo_status' => ['project.manage', 'dashboard.view', 'document.view', 'hrm.portal'],
+                default => ['project.manage', 'document.edit', 'setting.manage'],
             },
-            'calendar_manage' => match (strtolower((string) ($args['action'] ?? ''))) {
-                'list', 'list_events', 'upcoming', '' => ['dashboard.view', 'document.view'],
-                default => ['dashboard.view', 'document.edit'],
+            'calendar_manage' => match ($action) {
+                'list', 'list_events', 'upcoming', '' => ['dashboard.view', 'document.view', 'hrm.view', 'crm.view'],
+                default => ['dashboard.view', 'document.edit', 'hrm.manage', 'crm.manage', 'project.manage'],
             },
-            'system_settings_manage' => match (strtolower((string) ($args['action'] ?? 'get_all'))) {
+            'system_settings_manage' => match ($action !== '' ? $action : 'get_all') {
                 'ai_status' => ['setting.view', 'ai.view', 'setting.manage'],
                 default => ['setting.manage'],
             },
             'master_data_manage' => app(DynamicMasterService::class)->requiredPermissions(
                 (string) ($args['entity'] ?? 'clients'),
-                strtolower((string) ($args['action'] ?? 'list')) === 'list' ? 'read' : 'write'
+                $action === 'list' || $action === '' ? 'read' : 'write'
             ),
             'mcp_list_pending_approvals' => ['document.approve', 'finance.ap_approve', 'hrm.manage', 'ai.approve'],
-            'mcp_approve_action' => match (strtoupper((string) ($args['target_type'] ?? ''))) {
+            'mcp_approve_action' => match (strtoupper(trim((string) ($args['target_type'] ?? '')))) {
                 'CUSTOMS_DECLARATION' => ['document.approve', 'ceisa.submit'],
                 'VENDOR_BILL' => ['finance.ap_approve'],
                 'CLIENT_INVOICE' => ['finance.manage', 'finance.invoice'],
@@ -256,8 +290,8 @@ class McpAuthorizationAndRpcService
                 'AI_ACTION_QUEUE' => ['ai.approve'],
                 default => ['setting.manage'],
             },
-            'mcp_delete_record' => match (strtoupper((string) ($args['entity_type'] ?? ''))) {
-                'SHIPMENT' => ['document.edit', 'document.approve', 'setting.manage'],
+            'mcp_delete_record' => match (strtoupper(trim((string) ($args['entity_type'] ?? '')))) {
+                'SHIPMENT' => ['document.delete', 'document.edit', 'document.approve', 'setting.manage'],
                 'INVOICE' => ['finance.manage', 'finance.invoice'],
                 'VENDOR_BILL' => ['finance.ap_approve', 'finance.manage'],
                 'CLIENT' => ['crm.manage', 'crm.deal'],
@@ -432,8 +466,22 @@ class McpAuthorizationAndRpcService
                 }
             }
 
-            $requiredPermissions = $this->getRequiredPermissionsForTool((string) $toolName, $argsArray);
-            if (!empty($requiredPermissions) && $user && !$user->isSuperAdmin() && !$user->hasRole(['R-OWN', 'R-ADM'])) {
+            try {
+                $requiredPermissions = $this->getRequiredPermissionsForTool((string) $toolName, $argsArray);
+            } catch (\InvalidArgumentException $e) {
+                return [
+                    'status' => 422,
+                    'body' => [
+                        'jsonrpc' => '2.0',
+                        'id' => $id,
+                        'error' => [
+                            'code' => -32602,
+                            'message' => $e->getMessage(),
+                        ],
+                    ],
+                ];
+            }
+            if (!empty($requiredPermissions) && $user && !$user->isSuperAdmin()) {
                 $hasUserPerm = false;
                 foreach ($requiredPermissions as $perm) {
                     if ($user->hasPermission($perm)) {
@@ -461,21 +509,29 @@ class McpAuthorizationAndRpcService
             }
 
             $cleanIdem = trim($idempotencyKey !== '' ? $idempotencyKey : (string) ($argsArray['idempotency_key'] ?? ''));
-            $actionLower = strtolower((string) ($argsArray['action'] ?? ''));
-            $isReadAction = in_array($actionLower, ['list', 'get', 'detail', 'project_expenses', 'validate', 'audit', 'ai_status', 'get_all', 'live_status', 'targets', 'summary', 'dashboard', 'system_sources', 'risk_overview', 'pull_preview', 'audit_summary', 'upcoming'], true)
+            $actionLower = strtolower(trim((string) ($argsArray['action'] ?? '')));
+            $isReadAction = in_array($actionLower, ['list', 'get', 'detail', 'project_expenses', 'audit', 'ai_status', 'get_all', 'live_status', 'targets', 'targets_summary', 'daily_route', 'activity_report', 'summary', 'dashboard', 'system_sources', 'risk_overview', 'assess_risk', 'pull_preview', 'audit_summary', 'upcoming', 'monthly_recap', 'check_status', 'list_projects', 'list_todos', 'list_events', 'workforce_analytics'], true)
+                || ($actionLower === 'validate' && empty($argsArray['remote_check']))
                 || (
                     ($actionLower === 'match_hs_codes' || in_array((string) $toolName, ['customs_match_product_hs', 'match_pib_peb_hs', 'match_product_hs'], true))
                     && empty($argsArray['apply'])
                 );
-            $isWriteTool = !preg_match('/^(get_|list_|read_|search_|check_|verify_|customs_audit_|customs_check_|customs_get_)/i', (string) $toolName) && !$isReadAction;
+            $isWriteTool = (!preg_match('/^(get_|list_|read_|search_|check_|verify_|customs_audit_|customs_get_)/i', (string) $toolName)
+                && !($toolName === 'customs_check_ceisa_status' && empty($argsArray['sync_live']))
+                && !$isReadAction)
+                || !empty($argsArray['sync_live'])
+                || !empty($argsArray['remote_check']);
 
             if ($isWriteTool && $cleanIdem !== '') {
                 try {
                     if (Schema::hasTable('mcp_idempotency_keys')) {
-                        $cachedKey = DB::table('mcp_idempotency_keys')
+                        $idemQuery = DB::table('mcp_idempotency_keys')
                             ->where('idempotency_key', $cleanIdem)
-                            ->where('tool_name', (string) $toolName)
-                            ->first();
+                            ->where('tool_name', (string) $toolName);
+                        if ($user?->id) {
+                            $idemQuery->where('actor_user_id', $user->id);
+                        }
+                        $cachedKey = $idemQuery->first();
                         if ($cachedKey) {
                             $cachedResult = json_decode((string) $cachedKey->response_json, true) ?? [];
                             return [

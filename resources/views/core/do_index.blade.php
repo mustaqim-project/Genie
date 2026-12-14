@@ -18,18 +18,22 @@
         <x-slot name="actions">
             <x-contextual-email-trigger account-code="do" linked-module="do" linkable-type="App\Models\Shipment" label="Email Center DO" />
             <x-action-menu label="Lainnya" size="md" :width="235">
+                @can('document.view')
                 <a href="{{ route('core.document.index') }}" class="action-menu-item">
                     <i data-lucide="layers" class="w-4 h-4 text-slate-500 shrink-0"></i>
                     <span>Shipment Orders</span>
                 </a>
+                @endcan
                 <a href="{{ route('reports.workflow-kpi.index') }}" class="action-menu-item">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
                     <span>Operational KPI &amp; SLA</span>
                 </a>
+                @can('crm.view')
                 <a href="{{ route('crm.index') }}" class="action-menu-item">
                     <i data-lucide="building-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>
                     <span>Daftar Customer &amp; KYC</span>
                 </a>
+                @endcan
             </x-action-menu>
         </x-slot>
     </x-module-header>
@@ -661,6 +665,13 @@
                                             WAJIB SPJM
                                         </span>
                                     @endif
+
+                                    @if(($shp->doExtensions ?? collect())->isNotEmpty())
+                                        @php $latestExt = $shp->doExtensions->sortByDesc('extension_no')->first(); @endphp
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-mono font-semibold bg-amber-500/12 text-amber-800 dark:text-amber-300 tabular-nums">
+                                            Extend #{{ $latestExt->extension_no }}: {{ $latestExt->status }}
+                                        </span>
+                                    @endif
                                 </div>
 
                                 @if($shp->do_expired_at)
@@ -713,6 +724,7 @@
                                         <span>Detail</span>
                                     </button>
 
+                                    @canany(['do.process', 'do.release', 'do.manage'])
                                     @if($needsExtendAlert)
                                         <button type="button"
                                                 data-do-extension="{!! $doExtensionPayloadJson !!}"
@@ -737,6 +749,7 @@
                                             <span>Email DO</span>
                                         </button>
                                     @endif
+                                    @endcanany
 
                                     <x-action-menu :width="252" title="Opsi Dokumen DO">
                                         <button type="button"
@@ -747,6 +760,7 @@
                                             <i data-lucide="eye" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                                             <span>Lihat Detail Lengkap</span>
                                         </button>
+                                        @canany(['do.process', 'do.release', 'do.manage'])
                                         @if(!$isDoReleased || $needsExtendAlert)
                                             <button type="button"
                                                     data-do-email="{!! $doEmailPayloadJson !!}"
@@ -807,6 +821,7 @@
                                                 <span>Perpanjang DO</span>
                                             </button>
                                         @endif
+                                        @endcanany
 
                                         <div class="action-menu-divider"></div>
 
@@ -940,10 +955,12 @@
                             <i data-lucide="arrow-left" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
                             <span>Kembali</span>
                         </button>
+                        @canany(['do.process', 'do.release', 'do.manage'])
                         <button type="submit" class="btn-apple-filled !min-h-[40px] !px-5 whitespace-nowrap cursor-pointer">
                             <i data-lucide="check-circle" aria-hidden="true" class="w-4 h-4 shrink-0"></i>
                             <span>Ya, Rilis DO Sekarang</span>
                         </button>
+                        @endcanany
                     </div>
                 </div>
             </form>

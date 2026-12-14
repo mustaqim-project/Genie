@@ -447,11 +447,13 @@
             </div>
             
             <div class="flex flex-wrap items-center gap-2">
+                @can('accounting.manage')
                 <button type="button" onclick="document.getElementById('modalManualEntry').classList.remove('hidden')"
                         class="btn-apple-filled">
                     <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
                     <span>Buat Jurnal Manual</span>
                 </button>
+                @endcan
 
                 <!-- Filter GL -->
                 <form method="GET" action="{{ route('accounting.index') }}" class="flex flex-wrap items-center gap-2">
@@ -523,12 +525,16 @@
                                     </td>
                                     <td rowspan="{{ $entry->lines->count() }}" class="py-3 px-4 align-top bg-white dark:bg-[#1C1C1E] text-center">
                                         @if($entry->source_type !== 'REVERSAL')
+                                            @can('accounting.manage')
                                             <form action="{{ route('accounting.reverse', $entry->id) }}" method="POST" data-confirm="Buat jurnal pembalik (Reversal) untuk entri ini?">
                                                 @csrf
                                                 <button type="submit" class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-semibold text-[11px] cursor-pointer">
                                                     Balik Jurnal
                                                 </button>
                                             </form>
+                                            @else
+                                            <span class="text-[11px] text-slate-400 font-mono">POSTED</span>
+                                            @endcan
                                         @else
                                             <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">REVERSAL</span>
                                         @endif
@@ -926,6 +932,7 @@
             </div>
         </div>
 
+        @can('accounting.manage')
         <form action="{{ route('accounting.close-period') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end bg-slate-50 dark:bg-[#2C2C2E]/60 p-4 rounded-xl border border-black/[0.06] dark:border-white/[0.08]">
             @csrf
             <div>
@@ -950,6 +957,7 @@
                 </button>
             </div>
         </form>
+        @endcan
 
         <div class="table-responsive">
             <table class="w-full text-left border-collapse">
@@ -979,12 +987,14 @@
                             </td>
                             <td class="py-2 px-3 text-right">
                                 @if($period->is_closed)
+                                    @can('accounting.manage')
                                     <form action="{{ route('accounting.reopen-period', $period->id) }}" method="POST" class="inline-block" data-confirm="Buka kembali periode buku {{ $period->name }}?">
                                         @csrf
                                         <button type="submit" class="px-3 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/50 hover:bg-amber-200 dark:hover:bg-amber-950/70 text-amber-900 dark:text-amber-300 font-semibold text-[11px] cursor-pointer">
                                             Buka Kembali (Reopen)
                                         </button>
                                     </form>
+                                    @endcan
                                 @else
                                     <span class="text-slate-500 dark:text-slate-400 text-[11px]">Aktif Terbuka</span>
                                 @endif

@@ -13,10 +13,12 @@
         ]"
     >
         <x-slot name="actions">
+            @canany(['finance.invoice', 'finance.manage'])
             <button type="button" onclick="document.getElementById('modal-create-deposit').classList.remove('hidden')" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
                 <span>Catat Deposit Baru</span>
             </button>
+            @endcanany
         </x-slot>
     </x-module-header>
 
@@ -121,7 +123,7 @@
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-right space-x-1">
-                                @if($d->saldo_sisa > 0)
+                                @if($d->saldo_sisa > 0 && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['finance.invoice', 'finance.manage'])))
                                     <button type="button" onclick="openDeductModal('{{ $d->id }}', '{{ $d->deposit_no }}', '{{ addslashes($d->client->name ?? '-') }}', {{ $d->saldo_sisa }})" class="btn-apple-gray !h-8 !px-2.5 text-[11px] text-[#0284c7] dark:text-[#38bdf8]">
                                         <span>Potong Saldo</span>
                                     </button>

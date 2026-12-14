@@ -23,13 +23,15 @@ class ShipmentProjectController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:document.view|do.view', only: ['show', 'downloadDocument', 'previewDocument', 'previewItemDocument']),
-            new Middleware('permission:document.view', only: ['index', 'systemSources', 'loadModal', 'loadShowModal', 'verifyPackingList', 'discrepancies']),
+            new Middleware('permission:document.view', only: ['index', 'systemSources', 'loadModal', 'loadShowModal', 'discrepancies']),
+            new Middleware('permission:document.create|document.edit|document.verify', only: ['verifyPackingList']),
+            new Middleware('permission:document.delete|document.create|document.edit', only: ['destroy']),
             new Middleware('permission:document.verify', only: ['verifyDocument', 'verifyAllDocuments', 'verifyItemDocument']),
             new Middleware('permission:document.verify|document.edit', only: ['resolveDiscrepancy']),
             new Middleware('permission:document.submit|ceisa.submit', only: ['generateAndSubmitCeisa']),
             new Middleware('permission:workflow.rollback_stage', only: ['rollbackStage']),
             new Middleware('permission:document.create|document.edit|crm.manage', only: ['quickCreateClient']),
-            new Middleware('permission:document.create|document.edit', except: ['index', 'show', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal', 'verifyPackingList', 'discrepancies', 'verifyDocument', 'verifyAllDocuments', 'verifyItemDocument', 'resolveDiscrepancy', 'generateAndSubmitCeisa', 'rollbackStage', 'quickCreateClient']),
+            new Middleware('permission:document.create|document.edit', except: ['index', 'show', 'destroy', 'downloadDocument', 'previewDocument', 'previewItemDocument', 'systemSources', 'loadModal', 'loadShowModal', 'verifyPackingList', 'discrepancies', 'verifyDocument', 'verifyAllDocuments', 'verifyItemDocument', 'resolveDiscrepancy', 'generateAndSubmitCeisa', 'rollbackStage', 'quickCreateClient']),
         ];
     }
     protected ShipmentWorkflowService $workflowService;
@@ -1114,7 +1116,10 @@ class ShipmentProjectController extends Controller implements HasMiddleware
      */
     public function verifyPackingList(string $id, \App\Services\Ceisa\CeisaHsCodeService $hsCodeService)
     {
-        Gate::authorize('document.view');
+        abort_unless(
+            auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->hasAnyPermission(['document.create', 'document.edit', 'document.verify'])),
+            403
+        );
 
         $shipment = Shipment::with('items')->findOrFail($id);
         $result = $hsCodeService->verifyPackingList($shipment);

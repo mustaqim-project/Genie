@@ -27,7 +27,8 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:finance.view|finance.invoice', only: ['index', 'show', 'projectExpenses']),
-            new Middleware('permission:finance.manage|finance.invoice', except: ['index', 'show', 'projectExpenses']),
+            new Middleware('permission:finance.manage|finance.pay', only: ['markAsPaid', 'recordPayment']),
+            new Middleware('permission:finance.manage|finance.invoice', except: ['index', 'show', 'projectExpenses', 'markAsPaid', 'recordPayment']),
         ];
     }
     /**
@@ -64,7 +65,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
 
         $invoices = $query->latest()->paginate(10)->withQueryString();
 
-        $activeQuery = fn () => ClientInvoice::whereNotIn('status', ['VOID', 'CANCELLED']);
+        $activeQuery = fn () => ClientInvoice::whereNotIn('status', ['DRAFT', 'VOID', 'CANCELLED']);
         $sumSigned = static function ($items, string $col): float {
             return (float) $items->sum(function ($inv) use ($col) {
                 $sign = strtoupper((string) ($inv->note_type ?? 'INVOICE')) === 'CREDIT_NOTE' ? -1 : 1;
@@ -75,6 +76,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
 
         $stats = [
             'total' => ClientInvoice::count(),
+            'draft' => ClientInvoice::where('status', 'DRAFT')->count(),
             'paid' => ClientInvoice::where('status', 'PAID')->count(),
             'unpaid' => ClientInvoice::whereIn('status', ['UNPAID', 'PARTIALLY_PAID'])->count(),
             'total_amount' => $sumSigned($activeInvoicesAll, 'total_tagihan_idr'),
@@ -86,13 +88,10 @@ class ClientInvoiceController extends Controller implements HasMiddleware
     }
 
     /**
-     * Halaman Pembuatan Invoice Penagihan Klien (AR) Terpisah
-     * Hak Akses: finance.invoice / finance.manage (ClientInvoicePolicy::create)
+     * Muat data master pendukung form Buat / Edit Draft Invoice.
      */
-    public function create(Request $request)
+    protected function loadInvoiceFormData(?ClientInvoice $editingInvoice = null): array
     {
-        Gate::authorize('create', ClientInvoice::class);
-
         $fallbackPpn = (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1);
         $fallbackPph23 = (float) \App\Models\SystemSetting::get('finance_pph23_rate_pct', 2.0);
         $fallbackPphFinal = (float) \App\Models\SystemSetting::get('finance_pph_final_rate_pct', 0.5);
@@ -104,59 +103,27 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         ];
 
         $clients = Client::where('is_active', true)->orderBy('name')->get();
-        $shipments = Shipment::with('client:id,name,npwp')->latest()->take(100)->get();
-        $masterCostItems = MasterCostItem::where('is_active', true)->orderBy('category')->orderBy('name')->get();
-
-        $preselectedProjectId = $request->query('create_from_project') ?? $request->query('shipment_id');
-        $preselectedProjectData = null;
-        if ($preselectedProjectId) {
-            $preShipment = Shipment::where('id', $preselectedProjectId)
-                ->orWhere('project_no', $preselectedProjectId)
-                ->first();
-            if ($preShipment) {
-                $preselectedProjectId = $preShipment->id;
-                $preselectedProjectData = app(ProjectExpenseCollectorService::class)->collectForShipment($preShipment);
-            } else {
-                $preselectedProjectId = null;
-            }
+        if ($editingInvoice && $editingInvoice->client && !$clients->contains('id', $editingInvoice->client_id)) {
+            $clients->prepend($editingInvoice->client);
         }
 
-        return view('finance.invoices_create', compact(
-            'clients',
-            'shipments',
-            'taxConfig',
-            'masterCostItems',
-            'preselectedProjectId',
-            'preselectedProjectData'
-        ));
+        $shipments = Shipment::with('client:id,name,npwp')->latest()->take(100)->get();
+        if ($editingInvoice && $editingInvoice->shipment && !$shipments->contains('id', $editingInvoice->shipment_id)) {
+            $shipments->prepend($editingInvoice->shipment->loadMissing('client:id,name,npwp'));
+        }
+
+        $masterCostItems = MasterCostItem::where('is_active', true)->orderBy('category')->orderBy('name')->get();
+
+        return compact('clients', 'shipments', 'taxConfig', 'masterCostItems');
     }
 
     /**
-     * Endpoint JSON untuk memuat rincian pengeluaran dari sebuah Project/Shipment
-     * agar user dapat memilih item pengeluaran saat membuat atau melengkapi Invoice.
+     * Validasi dan hitung seluruh komponen nominal & pajak invoice dari input form.
+     *
+     * @return array<string, mixed>|\Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
      */
-    public function projectExpenses(string $shipmentId)
+    protected function prepareInvoiceSubmission(Request $request, bool $enforceDocBlocking)
     {
-        Gate::authorize('finance.view');
-
-        $shipment = Shipment::where('id', $shipmentId)
-            ->orWhere('project_no', $shipmentId)
-            ->firstOrFail();
-
-        return response()->json([
-            'success' => true,
-            ...app(ProjectExpenseCollectorService::class)->collectForShipment($shipment),
-        ]);
-    }
-
-    /**
-     * Terbitkan Draf Invoice Penagihan Klien (AR) Manual Baru
-     * Hak Akses: finance.invoice / finance.manage (ClientInvoicePolicy::create)
-     */
-    public function store(Request $request)
-    {
-        Gate::authorize('create', ClientInvoice::class);
-
         // Bersihkan baris item yang benar-benar kosong sebelum validasi
         if (is_array($request->input('items'))) {
             $filteredItems = array_values(array_filter($request->input('items'), static function ($row) {
@@ -171,6 +138,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         }
 
         $validated = $request->validate([
+            'save_mode' => 'nullable|string|in:draft,issue',
             'client_id' => 'required_without:shipment_id|nullable|uuid|exists:clients,id',
             'shipment_id' => 'nullable|uuid|exists:shipments,id',
             'invoice_type' => 'nullable|string|in:JASA,REMBES,GABUNGAN',
@@ -200,7 +168,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         $linkedShipment = null;
         if (!empty($validated['shipment_id'])) {
             $linkedShipment = Shipment::find($validated['shipment_id']);
-            if ($linkedShipment && $linkedShipment->requiresDocReviewApprovalBlocking()) {
+            if ($enforceDocBlocking && $linkedShipment && $linkedShipment->requiresDocReviewApprovalBlocking()) {
                 $msg = 'Penerbitan Invoice diblokir: Draft PIB/PEB untuk proyek ' . $linkedShipment->project_no . ' wajib disetujui (Approve) oleh Customer atau SPV/Manager terlebih dahulu.';
                 return $request->expectsJson()
                     ? response()->json(['message' => $msg], 422)
@@ -215,6 +183,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 : back()->withInput()->with('error', 'Klien / Importir wajib dipilih atau terhubung ke Project yang memiliki Klien.');
         }
         $validated['client_id'] = $resolvedClientId;
+
         $invDate = $validated['tanggal'] ?? now()->toDateString();
         $ppnRatePct = \App\Models\TaxRule::activeRate('PPN_JASA', $invDate, (float) \App\Models\SystemSetting::get('finance_ppn_jasa_rate_pct', 1.1));
         $pphType = $validated['pph_type'] ?? 'NONE';
@@ -223,11 +192,6 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'PPH_FINAL' => \App\Models\TaxRule::activeRate('PPH_FINAL', $invDate, (float) \App\Models\SystemSetting::get('finance_pph_final_rate_pct', 0.5)),
             default => 0.0,
         };
-
-        $proofPath = null;
-        if ($request->hasFile('proof_file')) {
-            $proofPath = $request->file('proof_file')->store('invoices/proofs', 'private');
-        }
 
         $rawItems = $validated['items'] ?? [];
         if (!empty($rawItems)) {
@@ -263,15 +227,12 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             $hppTotal = (float) ($validated['hpp_idr'] ?? 0);
 
             if ($invoiceType === ClientInvoice::TYPE_REMBES && ($pelayaran + $jasaPpjk + $trucking) > 0 && $talangan <= 0) {
-                // Rembes is purely cost-to-cost reimbursable (never counted in Jasa Omzet)
                 $talangan = $pelayaran + $jasaPpjk + $trucking;
                 $pelayaran = $jasaPpjk = $trucking = 0.0;
             }
         }
 
         $subtotal = $talangan + $pelayaran + $jasaPpjk + $trucking;
-
-        // PPN & PPh berlaku atas DPP Jasa saja (Invoice Rembes bebas PPN/PPh jasa)
         $dppJasa = $invoiceType === ClientInvoice::TYPE_REMBES ? 0.0 : ($pelayaran + $jasaPpjk + $trucking);
         $ppnJasa = $invoiceType === ClientInvoice::TYPE_REMBES
             ? 0.0
@@ -279,99 +240,94 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 ? (float) $validated['ppn_jasa_idr']
                 : round($dppJasa * ($ppnRatePct / 100), 2));
         $pphAmount = $dppJasa > 0 && $pphRatePct > 0 ? round($dppJasa * ($pphRatePct / 100), 2) : 0.0;
-
         $totalTagihan = $subtotal + $ppnJasa;
 
-        $invoice = DB::transaction(function () use (
-            $validated, $invoiceType, $talangan, $pelayaran, $jasaPpjk, $trucking,
-            $subtotal, $hppTotal, $ppnJasa, $ppnRatePct, $pphType, $pphRatePct, $pphAmount,
-            $totalTagihan, $proofPath, $rawItems
-        ) {
-            $invoice = ClientInvoice::create([
-                'invoice_no' => ClientInvoice::generateInvoiceNo(),
-                'invoice_type' => $invoiceType,
-                'shipment_id' => $validated['shipment_id'] ?? null,
-                'client_id' => $validated['client_id'],
-                'tanggal' => $validated['tanggal'],
-                'jatuh_tempo' => $validated['jatuh_tempo'],
-                'talangan_pabean_idr' => $talangan,
-                'biaya_pelayaran_idr' => $pelayaran,
-                'jasa_ppjk_idr' => $jasaPpjk,
-                'biaya_trucking_idr' => $trucking,
-                'subtotal_idr' => $subtotal,
-                'hpp_idr' => $hppTotal,
-                'ppn_jasa_idr' => $ppnJasa,
-                'ppn_rate_pct' => $invoiceType === ClientInvoice::TYPE_REMBES ? 0 : $ppnRatePct,
-                'pph_type' => $pphType !== 'NONE' ? $pphType : null,
-                'pph_rate_pct' => $pphRatePct,
-                'pph_amount_idr' => $pphAmount,
-                'total_tagihan_idr' => $totalTagihan,
-                'deposit_deducted_idr' => 0,
-                'sisa_tagihan_idr' => $totalTagihan,
-                'paid_amount_idr' => 0,
-                'status' => 'UNPAID',
-                'catatan_pembayaran' => $validated['catatan'] ?? null,
-                'proof_file_path' => $proofPath,
-                'created_by_user_id' => auth()->id(),
-            ]);
+        return compact(
+            'validated',
+            'invoiceType',
+            'talangan',
+            'pelayaran',
+            'jasaPpjk',
+            'trucking',
+            'subtotal',
+            'hppTotal',
+            'ppnRatePct',
+            'ppnJasa',
+            'pphType',
+            'pphRatePct',
+            'pphAmount',
+            'totalTagihan',
+            'rawItems'
+        );
+    }
 
-            if (!empty($rawItems)) {
-                foreach ($rawItems as $it) {
-                    $qty = (float) ($it['qty'] ?? 1);
-                    $unit = (float) $it['unit_price_idr'];
-                    ClientInvoiceLine::create([
-                        'invoice_id' => $invoice->id,
-                        'description' => $it['description'],
-                        'line_kind' => $invoiceType === ClientInvoice::TYPE_REMBES ? 'REMBES' : ($it['line_kind'] ?? 'JASA'),
-                        'qty' => $qty,
-                        'unit' => trim((string) ($it['unit'] ?? '')) ?: null,
-                        'unit_price_idr' => $unit,
-                        'hpp_idr' => (float) ($it['hpp_idr'] ?? 0),
-                        'amount' => round($qty * $unit, 2),
-                        'cost_item_id' => $it['cost_item_id'] ?? null,
-                    ]);
-                }
-            } else {
-                $components = [
-                    ['label' => 'Talangan / Rembes Biaya Operasional & Pabean (Cost-to-Cost)', 'kind' => 'REMBES', 'amount' => $talangan],
-                    ['label' => 'Biaya Pelayaran, DO & Terminal Pelabuhan', 'kind' => 'JASA', 'amount' => $pelayaran],
-                    ['label' => 'Jasa Pengurusan Kepabeanan (PPJK)', 'kind' => 'JASA', 'amount' => $jasaPpjk],
-                    ['label' => 'Biaya Trucking & Pengiriman Inland', 'kind' => 'JASA', 'amount' => $trucking],
-                ];
+    protected function syncInvoiceLines(
+        ClientInvoice $invoice,
+        string $invoiceType,
+        array $rawItems,
+        float $talangan,
+        float $pelayaran,
+        float $jasaPpjk,
+        float $trucking,
+        float $hppTotal
+    ): void {
+        ClientInvoiceLine::where('invoice_id', $invoice->id)->delete();
 
-                foreach ($components as $comp) {
-                    if ($comp['amount'] > 0) {
-                        ClientInvoiceLine::create([
-                            'invoice_id' => $invoice->id,
-                            'description' => $comp['label'],
-                            'line_kind' => $comp['kind'],
-                            'qty' => 1,
-                            'unit' => 'Shipment',
-                            'unit_price_idr' => $comp['amount'],
-                            'hpp_idr' => $comp['kind'] === 'JASA' && $hppTotal > 0 ? $hppTotal : 0,
-                            'amount' => $comp['amount'],
-                        ]);
-                        if ($comp['kind'] === 'JASA') {
-                            $hppTotal = 0; // attribute once on first Jasa line
-                        }
-                    }
+        if (!empty($rawItems)) {
+            foreach ($rawItems as $it) {
+                $qty = (float) ($it['qty'] ?? 1);
+                $unit = (float) $it['unit_price_idr'];
+                ClientInvoiceLine::create([
+                    'invoice_id' => $invoice->id,
+                    'description' => $it['description'],
+                    'line_kind' => $invoiceType === ClientInvoice::TYPE_REMBES ? 'REMBES' : ($it['line_kind'] ?? 'JASA'),
+                    'qty' => $qty,
+                    'unit' => trim((string) ($it['unit'] ?? '')) ?: null,
+                    'unit_price_idr' => $unit,
+                    'hpp_idr' => (float) ($it['hpp_idr'] ?? 0),
+                    'amount' => round($qty * $unit, 2),
+                    'cost_item_id' => $it['cost_item_id'] ?? null,
+                ]);
+            }
+            return;
+        }
+
+        $components = [
+            ['label' => 'Talangan / Rembes Biaya Operasional & Pabean (Cost-to-Cost)', 'kind' => 'REMBES', 'amount' => $talangan],
+            ['label' => 'Biaya Pelayaran, DO & Terminal Pelabuhan', 'kind' => 'JASA', 'amount' => $pelayaran],
+            ['label' => 'Jasa Pengurusan Kepabeanan (PPJK)', 'kind' => 'JASA', 'amount' => $jasaPpjk],
+            ['label' => 'Biaya Trucking & Pengiriman Inland', 'kind' => 'JASA', 'amount' => $trucking],
+        ];
+
+        foreach ($components as $comp) {
+            if ($comp['amount'] > 0) {
+                ClientInvoiceLine::create([
+                    'invoice_id' => $invoice->id,
+                    'description' => $comp['label'],
+                    'line_kind' => $comp['kind'],
+                    'qty' => 1,
+                    'unit' => 'Shipment',
+                    'unit_price_idr' => $comp['amount'],
+                    'hpp_idr' => $comp['kind'] === 'JASA' && $hppTotal > 0 ? $hppTotal : 0,
+                    'amount' => $comp['amount'],
+                ]);
+                if ($comp['kind'] === 'JASA') {
+                    $hppTotal = 0;
                 }
             }
+        }
+    }
 
-            return $invoice;
-        });
-
-        // Auto-journaling Piutang Usaha
-        if ($totalTagihan > 0) {
+    protected function dispatchInvoiceIssuedEffects(ClientInvoice $invoice): void
+    {
+        if ((float) $invoice->total_tagihan_idr > 0) {
             try {
-                $accountingService = app(AccountingService::class);
-                $accountingService->recordClientInvoiceIssued($invoice, auth()->id());
+                app(AccountingService::class)->recordClientInvoiceIssued($invoice, auth()->id());
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning("Gagal auto-journal invoice manual: " . $e->getMessage());
             }
         }
 
-        // Email Automation Hook (aman: jika rule aktif & requires_approval=true, masuk antrian approval; approve -> langsung kirim)
         try {
             $invoice->loadMissing('client');
             app(\App\Services\Email\EmailAutomationService::class)->trigger('finance.invoice_issued', [
@@ -386,9 +342,270 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("Email automation trigger (finance.invoice_issued) dilewati: " . $e->getMessage());
         }
+    }
+
+    /**
+     * Halaman Pembuatan Invoice Penagihan Klien (AR) Terpisah
+     * Hak Akses: finance.invoice / finance.manage (ClientInvoicePolicy::create)
+     */
+    public function create(Request $request)
+    {
+        Gate::authorize('create', ClientInvoice::class);
+
+        $formData = $this->loadInvoiceFormData();
+
+        $preselectedProjectId = $request->query('create_from_project') ?? $request->query('shipment_id');
+        $preselectedProjectData = null;
+        if ($preselectedProjectId) {
+            $preShipment = Shipment::where('id', $preselectedProjectId)
+                ->orWhere('project_no', $preselectedProjectId)
+                ->first();
+            if ($preShipment) {
+                $preselectedProjectId = $preShipment->id;
+                $preselectedProjectData = app(ProjectExpenseCollectorService::class)->collectForShipment($preShipment);
+            } else {
+                $preselectedProjectId = null;
+            }
+        }
+
+        return view('finance.invoices_create', array_merge($formData, [
+            'preselectedProjectId' => $preselectedProjectId,
+            'preselectedProjectData' => $preselectedProjectData,
+            'editingInvoice' => null,
+        ]));
+    }
+
+    /**
+     * Edit Invoice Draft sebelum diterbitkan.
+     * Hak Akses: finance.invoice / finance.manage (ClientInvoicePolicy::update)
+     */
+    public function edit(string $id)
+    {
+        $invoice = ClientInvoice::with(['client', 'lines.costItem', 'shipment'])->findOrFail($id);
+        Gate::authorize('update', $invoice);
+
+        if (!$invoice->isDraft()) {
+            return redirect()->route('finance.invoices.show', $invoice->id)
+                ->with('error', "Invoice {$invoice->invoice_no} sudah diterbitkan (status: {$invoice->status}) dan tidak dapat diedit melalui form draft.");
+        }
+
+        $formData = $this->loadInvoiceFormData($invoice);
+        $preselectedProjectId = $invoice->shipment_id;
+        $preselectedProjectData = $invoice->shipment
+            ? app(ProjectExpenseCollectorService::class)->collectForShipment($invoice->shipment)
+            : null;
+
+        return view('finance.invoices_create', array_merge($formData, [
+            'preselectedProjectId' => $preselectedProjectId,
+            'preselectedProjectData' => $preselectedProjectData,
+            'editingInvoice' => $invoice,
+        ]));
+    }
+
+    /**
+     * Endpoint JSON untuk memuat rincian pengeluaran dari sebuah Project/Shipment
+     * agar user dapat memilih item pengeluaran saat membuat atau melengkapi Invoice.
+     */
+    public function projectExpenses(string $shipmentId)
+    {
+        Gate::authorize('finance.view');
+
+        $shipment = Shipment::where('id', $shipmentId)
+            ->orWhere('project_no', $shipmentId)
+            ->firstOrFail();
+
+        return response()->json([
+            'success' => true,
+            ...app(ProjectExpenseCollectorService::class)->collectForShipment($shipment),
+        ]);
+    }
+
+    /**
+     * Simpan Draft Invoice atau Terbitkan Invoice Penagihan Klien (AR) Baru.
+     * Hak Akses: finance.invoice / finance.manage (ClientInvoicePolicy::create)
+     */
+    public function store(Request $request)
+    {
+        Gate::authorize('create', ClientInvoice::class);
+
+        $saveMode = strtolower((string) $request->input('save_mode', 'issue'));
+        $isDraft = $saveMode === 'draft';
+
+        $prepared = $this->prepareInvoiceSubmission($request, !$isDraft);
+        if (!is_array($prepared)) {
+            return $prepared;
+        }
+
+        $proofPath = null;
+        if ($request->hasFile('proof_file')) {
+            $proofPath = $request->file('proof_file')->store('invoices/proofs', 'private');
+        }
+
+        $invoice = DB::transaction(function () use ($prepared, $proofPath, $isDraft) {
+            $v = $prepared['validated'];
+            $invoice = ClientInvoice::create([
+                'invoice_no' => ClientInvoice::generateInvoiceNo(),
+                'invoice_type' => $prepared['invoiceType'],
+                'shipment_id' => $v['shipment_id'] ?? null,
+                'client_id' => $v['client_id'],
+                'tanggal' => $v['tanggal'],
+                'jatuh_tempo' => $v['jatuh_tempo'],
+                'talangan_pabean_idr' => $prepared['talangan'],
+                'biaya_pelayaran_idr' => $prepared['pelayaran'],
+                'jasa_ppjk_idr' => $prepared['jasaPpjk'],
+                'biaya_trucking_idr' => $prepared['trucking'],
+                'subtotal_idr' => $prepared['subtotal'],
+                'hpp_idr' => $prepared['hppTotal'],
+                'ppn_jasa_idr' => $prepared['ppnJasa'],
+                'ppn_rate_pct' => $prepared['invoiceType'] === ClientInvoice::TYPE_REMBES ? 0 : $prepared['ppnRatePct'],
+                'pph_type' => $prepared['pphType'] !== 'NONE' ? $prepared['pphType'] : null,
+                'pph_rate_pct' => $prepared['pphRatePct'],
+                'pph_amount_idr' => $prepared['pphAmount'],
+                'total_tagihan_idr' => $prepared['totalTagihan'],
+                'deposit_deducted_idr' => 0,
+                'sisa_tagihan_idr' => $prepared['totalTagihan'],
+                'paid_amount_idr' => 0,
+                'status' => $isDraft ? ClientInvoice::STATUS_DRAFT : ClientInvoice::STATUS_UNPAID,
+                'catatan_pembayaran' => $v['catatan'] ?? null,
+                'proof_file_path' => $proofPath,
+                'created_by_user_id' => auth()->id(),
+            ]);
+
+            $this->syncInvoiceLines(
+                $invoice,
+                $prepared['invoiceType'],
+                $prepared['rawItems'],
+                $prepared['talangan'],
+                $prepared['pelayaran'],
+                $prepared['jasaPpjk'],
+                $prepared['trucking'],
+                $prepared['hppTotal']
+            );
+
+            return $invoice;
+        });
+
+        if ($isDraft) {
+            return redirect()->route('finance.invoices.edit', $invoice->id)
+                ->with('success', "Draft Invoice {$invoice->invoice_no} berhasil disimpan. Anda dapat melanjutkan edit atau menerbitkan invoice kapan saja.");
+        }
+
+        $this->dispatchInvoiceIssuedEffects($invoice);
 
         return redirect()->route('finance.invoices.show', $invoice->id)
             ->with('success', "Invoice Penagihan Klien {$invoice->invoice_no} berhasil diterbitkan.");
+    }
+
+    /**
+     * Perbarui Draft Invoice (simpan ulang sebagai Draft atau langsung Terbitkan).
+     */
+    public function update(Request $request, string $id)
+    {
+        $invoice = ClientInvoice::with('lines')->findOrFail($id);
+        Gate::authorize('update', $invoice);
+
+        if (!$invoice->isDraft()) {
+            $msg = "Hanya invoice berstatus DRAFT yang dapat diedit (status saat ini: {$invoice->status}).";
+            return $request->expectsJson()
+                ? response()->json(['message' => $msg], 422)
+                : redirect()->route('finance.invoices.show', $invoice->id)->with('error', $msg);
+        }
+
+        $saveMode = strtolower((string) $request->input('save_mode', 'draft'));
+        $isIssuing = $saveMode === 'issue';
+
+        $prepared = $this->prepareInvoiceSubmission($request, $isIssuing);
+        if (!is_array($prepared)) {
+            return $prepared;
+        }
+
+        $proofPath = $invoice->proof_file_path;
+        if ($request->hasFile('proof_file')) {
+            $proofPath = $request->file('proof_file')->store('invoices/proofs', 'private');
+        }
+
+        DB::transaction(function () use ($invoice, $prepared, $proofPath, $isIssuing) {
+            $v = $prepared['validated'];
+            $invoice->update([
+                'invoice_type' => $prepared['invoiceType'],
+                'shipment_id' => $v['shipment_id'] ?? null,
+                'client_id' => $v['client_id'],
+                'tanggal' => $v['tanggal'],
+                'jatuh_tempo' => $v['jatuh_tempo'],
+                'talangan_pabean_idr' => $prepared['talangan'],
+                'biaya_pelayaran_idr' => $prepared['pelayaran'],
+                'jasa_ppjk_idr' => $prepared['jasaPpjk'],
+                'biaya_trucking_idr' => $prepared['trucking'],
+                'subtotal_idr' => $prepared['subtotal'],
+                'hpp_idr' => $prepared['hppTotal'],
+                'ppn_jasa_idr' => $prepared['ppnJasa'],
+                'ppn_rate_pct' => $prepared['invoiceType'] === ClientInvoice::TYPE_REMBES ? 0 : $prepared['ppnRatePct'],
+                'pph_type' => $prepared['pphType'] !== 'NONE' ? $prepared['pphType'] : null,
+                'pph_rate_pct' => $prepared['pphRatePct'],
+                'pph_amount_idr' => $prepared['pphAmount'],
+                'total_tagihan_idr' => $prepared['totalTagihan'],
+                'sisa_tagihan_idr' => $prepared['totalTagihan'],
+                'status' => $isIssuing ? ClientInvoice::STATUS_UNPAID : ClientInvoice::STATUS_DRAFT,
+                'catatan_pembayaran' => $v['catatan'] ?? null,
+                'proof_file_path' => $proofPath,
+            ]);
+
+            $this->syncInvoiceLines(
+                $invoice,
+                $prepared['invoiceType'],
+                $prepared['rawItems'],
+                $prepared['talangan'],
+                $prepared['pelayaran'],
+                $prepared['jasaPpjk'],
+                $prepared['trucking'],
+                $prepared['hppTotal']
+            );
+        });
+
+        $invoice->refresh();
+
+        if ($isIssuing) {
+            $this->dispatchInvoiceIssuedEffects($invoice);
+            return redirect()->route('finance.invoices.show', $invoice->id)
+                ->with('success', "Invoice {$invoice->invoice_no} berhasil diterbitkan dari Draft.");
+        }
+
+        return redirect()->route('finance.invoices.edit', $invoice->id)
+            ->with('success', "Perubahan draft invoice {$invoice->invoice_no} berhasil disimpan.");
+    }
+
+    /**
+     * Terbitkan Draft Invoice menjadi resmi (UNPAID) langsung dari Index / Show.
+     */
+    public function publish(Request $request, string $id)
+    {
+        $invoice = ClientInvoice::with(['client', 'lines', 'shipment'])->findOrFail($id);
+        Gate::authorize('update', $invoice);
+
+        if (!$invoice->isDraft()) {
+            return back()->with('info', "Invoice {$invoice->invoice_no} sudah berstatus {$invoice->status}.");
+        }
+
+        if ($invoice->shipment && $invoice->shipment->requiresDocReviewApprovalBlocking()) {
+            return back()->with('error', 'Penerbitan Invoice diblokir: Draft PIB/PEB untuk proyek ' . $invoice->shipment->project_no . ' wajib disetujui terlebih dahulu.');
+        }
+
+        if ($invoice->lines->isEmpty() && (float) $invoice->subtotal_idr <= 0) {
+            return redirect()->route('finance.invoices.edit', $invoice->id)
+                ->with('error', 'Tambahkan minimal satu item tagihan sebelum menerbitkan invoice.');
+        }
+
+        DB::transaction(function () use ($invoice) {
+            $invoice->update([
+                'status' => ClientInvoice::STATUS_UNPAID,
+                'sisa_tagihan_idr' => (float) $invoice->total_tagihan_idr,
+            ]);
+        });
+
+        $this->dispatchInvoiceIssuedEffects($invoice->fresh());
+
+        return redirect()->route('finance.invoices.show', $invoice->id)
+            ->with('success', "Invoice {$invoice->invoice_no} berhasil diterbitkan.");
     }
 
     /**
@@ -427,8 +644,10 @@ class ClientInvoiceController extends Controller implements HasMiddleware
 
         $invoice = ClientInvoice::with(['client', 'shipment'])->findOrFail($id);
 
-        if (in_array($invoice->status, ['VOID', 'CANCELLED'], true)) {
-            $msg = "Invoice {$invoice->invoice_no} berstatus {$invoice->status} dan tidak dapat dibayar.";
+        if (in_array($invoice->status, ['DRAFT', 'VOID', 'CANCELLED'], true)) {
+            $msg = $invoice->isDraft()
+                ? "Invoice {$invoice->invoice_no} masih berstatus DRAFT. Terbitkan invoice terlebih dahulu sebelum mencatat pelunasan."
+                : "Invoice {$invoice->invoice_no} berstatus {$invoice->status} dan tidak dapat dibayar.";
             return $request->expectsJson()
                 ? response()->json(['message' => $msg], 422)
                 : back()->with('error', $msg);
@@ -480,7 +699,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             $alreadyPaid = false;
             DB::transaction(function () use ($id, $account, $request, $keterangan, &$alreadyPaid) {
                 $invoice = ClientInvoice::with(['client', 'shipment'])->lockForUpdate()->findOrFail($id);
-                if (in_array($invoice->status, ['VOID', 'CANCELLED'], true)) {
+                if (in_array($invoice->status, ['DRAFT', 'VOID', 'CANCELLED'], true)) {
                     throw new \DomainException("Invoice {$invoice->invoice_no} berstatus {$invoice->status} dan tidak dapat dibayar.");
                 }
                 if ($invoice->status === 'PAID') {
@@ -849,8 +1068,10 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         }
 
         $invoice = ClientInvoice::with(['client', 'shipment'])->findOrFail($id);
-        if (in_array($invoice->status, ['VOID', 'CANCELLED'], true)) {
-            $msg = "Invoice {$invoice->invoice_no} berstatus {$invoice->status} dan tidak dapat menerima pembayaran.";
+        if (in_array($invoice->status, ['DRAFT', 'VOID', 'CANCELLED'], true)) {
+            $msg = $invoice->isDraft()
+                ? "Invoice {$invoice->invoice_no} masih berstatus DRAFT. Terbitkan invoice terlebih dahulu sebelum menerima pembayaran."
+                : "Invoice {$invoice->invoice_no} berstatus {$invoice->status} dan tidak dapat menerima pembayaran.";
             return $request->expectsJson()
                 ? response()->json(['message' => $msg], 422)
                 : back()->with('error', $msg);
@@ -873,7 +1094,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         try {
             DB::transaction(function () use ($invoice, $account, $validated, $proofPath, &$payAmt) {
                 $locked = ClientInvoice::lockForUpdate()->findOrFail($invoice->id);
-                if (in_array($locked->status, ['VOID', 'CANCELLED', 'PAID'], true)) {
+                if (in_array($locked->status, ['DRAFT', 'VOID', 'CANCELLED', 'PAID'], true)) {
                     throw new \DomainException("Invoice {$locked->invoice_no} berstatus {$locked->status} dan tidak dapat menerima pembayaran.");
                 }
                 $remainingLocked = max(0.0, (float) ($locked->sisa_tagihan_idr ?? 0));
@@ -1011,8 +1232,8 @@ class ClientInvoiceController extends Controller implements HasMiddleware
             'sisa_tagihan_idr' => max(0, $total - (float) ($invoice->deposit_deducted_idr ?? 0) - (float) ($invoice->paid_amount_idr ?? 0)),
         ]);
 
-        // Sinkronkan GL jika invoice belum memiliki pembayaran dan belum dikunci periode
-        if ($invoice->isEditableBeforePayment() && !AccountingPeriod::isDateLocked($invoice->tanggal?->format('Y-m-d') ?? now()->toDateString())) {
+        // Sinkronkan GL hanya jika invoice sudah terbit (bukan DRAFT/VOID/CANCELLED), belum ada pembayaran, dan periode belum dikunci
+        if (!$invoice->isDraft() && $invoice->isEditableBeforePayment() && !AccountingPeriod::isDateLocked($invoice->tanggal?->format('Y-m-d') ?? now()->toDateString())) {
             $existingGl = \App\Models\JournalEntry::where('source_type', 'INVOICE')->where('source_id', $invoice->id)->first();
             if ($existingGl) {
                 foreach ($existingGl->lines as $glLine) {
@@ -1020,7 +1241,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
                 }
                 $existingGl->delete();
             }
-            if ($total > 0 && !in_array($invoice->status, ['VOID', 'CANCELLED'], true)) {
+            if ($total > 0 && !in_array($invoice->status, ['DRAFT', 'VOID', 'CANCELLED'], true)) {
                 app(AccountingService::class)->recordClientInvoiceIssued($invoice->fresh(), auth()->id());
             }
         }
@@ -1040,7 +1261,7 @@ class ClientInvoiceController extends Controller implements HasMiddleware
         ]);
 
         $orig = ClientInvoice::findOrFail($id);
-        if (in_array($orig->status, ['VOID', 'CANCELLED'], true)) {
+        if (in_array($orig->status, ['DRAFT', 'VOID', 'CANCELLED'], true)) {
             return back()->with('error', "Tidak dapat menerbitkan Nota pada invoice berstatus {$orig->status}.");
         }
         if (AccountingPeriod::isDateLocked(now()->toDateString())) {

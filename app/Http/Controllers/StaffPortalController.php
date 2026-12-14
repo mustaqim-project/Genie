@@ -342,19 +342,11 @@ class StaffPortalController extends Controller implements HasMiddleware
         $isGeofenced = $minDistance <= $allowedRadius;
 
         // Simpan foto selfie ke private disk storage/app/private/attendances/ (UU PDP)
-        $photoUrl = null;
-        if (!empty($validated['face_photo']) && str_starts_with($validated['face_photo'], 'data:image')) {
-            try {
-                $image = preg_replace('/^data:image\/\w+;base64,/', '', $validated['face_photo']);
-                $image = str_replace(' ', '+', $image);
-                $imageName = 'att_' . $employee->id . '_' . time() . '.jpg';
-                Storage::disk('private')->put('attendances/' . $imageName, base64_decode($image));
-                $photoUrl = $imageName;
-            } catch (\Exception $e) {
-                // Fallback simpan data uri jika filesystem gagal
-                $photoUrl = substr($validated['face_photo'], 0, 1000);
-            }
-        }
+        $photoUrl = $this->storeValidatedBase64Image(
+            $validated['face_photo'] ?? null,
+            'attendances',
+            'att_' . $employee->id . '_' . time()
+        );
 
         // Verifikasi Biometrik Wajah Riil (Fail-Closed jika wajah sudah terdaftar)
         $faceScore = null;
@@ -384,7 +376,11 @@ class StaffPortalController extends Controller implements HasMiddleware
         );
         $isMock = (bool) ($validated['is_mock_location'] ?? false);
         $clockInAt = now();
-        $workLocationMode = $validated['work_location_mode'] ?? ($employee->work_mode === 'REMOTE' ? 'WFH' : 'WFO');
+        $requestedMode = strtoupper((string) ($validated['work_location_mode'] ?? ''));
+        $allowWfh = in_array(strtoupper((string) $employee->work_mode), ['REMOTE', 'ANYWHERE', 'HYBRID'], true);
+        $workLocationMode = ($requestedMode === 'WFH' && $allowWfh) || $employee->work_mode === 'REMOTE'
+            ? 'WFH'
+            : 'WFO';
         $policyMetrics = app(\App\Services\Hrm\HrmPolicyCalculator::class)->evaluateClockInRules($employee, $clockInAt, $workLocationMode);
 
         $log = AttendanceLog::create([
@@ -507,18 +503,11 @@ class StaffPortalController extends Controller implements HasMiddleware
             }
         }
 
-        $photoUrl = null;
-        if (!empty($validated['face_photo']) && str_starts_with($validated['face_photo'], 'data:image')) {
-            try {
-                $image = preg_replace('/^data:image\/\w+;base64,/', '', $validated['face_photo']);
-                $image = str_replace(' ', '+', $image);
-                $imageName = 'att_out_' . $employee->id . '_' . time() . '.jpg';
-                Storage::disk('private')->put('attendances/' . $imageName, base64_decode($image));
-                $photoUrl = $imageName;
-            } catch (\Exception $e) {
-                $photoUrl = substr($validated['face_photo'], 0, 1000);
-            }
-        }
+        $photoUrl = $this->storeValidatedBase64Image(
+            $validated['face_photo'] ?? null,
+            'attendances',
+            'att_out_' . $employee->id . '_' . time()
+        );
 
         // Verifikasi Biometrik Wajah Riil (Fail-Closed jika wajah sudah terdaftar)
         $faceScore = null;
@@ -693,20 +682,12 @@ class StaffPortalController extends Controller implements HasMiddleware
             'return_tab' => 'nullable|in:attendance,profile',
         ]);
 
-        $photoPath = null;
-        if (str_starts_with($validated['face_photo'], 'data:image')) {
-            try {
-                $image = preg_replace('/^data:image\/\w+;base64,/', '', $validated['face_photo']);
-                $image = str_replace(' ', '+', $image);
-                $imageName = 'face_' . $employee->id . '_' . time() . '.jpg';
-                $privatePath = 'biometrics/' . $imageName;
-
-                Storage::disk('private')->put($privatePath, base64_decode($image));
-                $photoPath = $privatePath;
-            } catch (\Exception $e) {
-                $photoPath = null;
-            }
-        }
+        $storedName = $this->storeValidatedBase64Image(
+            $validated['face_photo'] ?? null,
+            'biometrics',
+            'face_' . $employee->id . '_' . time()
+        );
+        $photoPath = $storedName ? ('biometrics/' . $storedName) : null;
 
         $faceService = app(\App\Services\Hrm\FaceVerificationService::class);
         $parsedVector = $faceService->parseVector($request->input('face_descriptor'));
@@ -795,5 +776,41 @@ class StaffPortalController extends Controller implements HasMiddleware
 
         $payslip->load(['employee', 'run', 'lines']);
         return view('hrm.payroll.payslip', compact('payslip'));
+    }
+
+    /**
+     * Validasi ukuran (maks 5MB) dan magic bytes gambar base64 sebelum disimpan ke disk privat.
+     */
+    protected function storeValidatedBase64Image(?string $dataUri, string $folder, string $baseFilename): ?string
+    {
+        if (empty($dataUri) || !str_starts_with($dataUri, 'data:image')) {
+            return null;
+        }
+
+        if (!preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/is', $dataUri, $matches)) {
+            return null;
+        }
+
+        $rawBase64 = str_replace(' ', '+', $matches[2]);
+        $binary = base64_decode($rawBase64, true);
+        if ($binary === false || strlen($binary) === 0 || strlen($binary) > 5 * 1024 * 1024) {
+            return null;
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $detectedMime = $finfo->buffer($binary);
+        $extMap = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+        ];
+        if (!isset($extMap[$detectedMime])) {
+            return null;
+        }
+
+        $filename = $baseFilename . '.' . $extMap[$detectedMime];
+        Storage::disk('private')->put($folder . '/' . $filename, $binary);
+
+        return $filename;
     }
 }

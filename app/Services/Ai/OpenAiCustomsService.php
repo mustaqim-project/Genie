@@ -170,6 +170,14 @@ class OpenAiCustomsService
         if (filter_var($host, FILTER_VALIDATE_IP)) {
             return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
         }
+        $resolvedIps = @gethostbynamel($host);
+        if (is_array($resolvedIps)) {
+            foreach ($resolvedIps as $ip) {
+                if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                    return false;
+                }
+            }
+        }
         return true;
     }
 
@@ -187,10 +195,10 @@ class OpenAiCustomsService
         $targetHost = strtolower((string) parse_url($baseEndpoint, PHP_URL_HOST));
 
         // Hanya izinkan menggunakan stored apiKey ke host yang sama dengan konfigurasi tersimpan (cegah exfiltrasi key)
-        if ($testEndpoint && $configuredHost !== '' && $targetHost !== $configuredHost && empty($testApiKey)) {
+        if ($testEndpoint && ($configuredHost === '' || $targetHost !== $configuredHost) && empty($testApiKey)) {
             return [
                 'success' => false,
-                'error' => 'API Key baru wajib disertakan saat menguji host endpoint berbeda.',
+                'error' => 'API Key baru wajib disertakan saat menguji host endpoint kustom.',
             ];
         }
 
@@ -223,6 +231,7 @@ class OpenAiCustomsService
                     'HTTP-Referer' => (string) config('app.url', 'http://localhost'),
                     'X-Title' => 'GENIE Customs AI',
                 ])
+                ->withOptions(['allow_redirects' => false])
                 ->timeout(15)
                 ->post($url, $payload);
 

@@ -74,6 +74,22 @@ class ShipmentUpdateStatusTool implements McpToolInterface
             return ['success' => false, 'error' => "Shipment '{$id}' tidak ditemukan."];
         }
 
+        if ($shipment->closed_at !== null || $shipment->status_tahap === 'CLOSED') {
+            return ['success' => false, 'error' => "Shipment '{$shipment->project_no}' sudah ditutup (CLOSED) dan statusnya tidak dapat diubah via MCP."];
+        }
+
+        $allowedStages = ['DRAFT', 'DOCUMENT_RECEIVED', 'EDI_SUBMITTED', 'CUSTOMS_HOLD', 'SPPB_APPROVED', 'DO_RELEASED', 'DELIVERY', 'CLOSED'];
+        if (!in_array((string) $statusTahap, $allowedStages, true)) {
+            return ['success' => false, 'error' => "Status tahap '{$statusTahap}' tidak valid."];
+        }
+
+        if ($statusTahap === 'DO_RELEASED' && !$shipment->do_is_released && empty($shipment->nomor_do)) {
+            return ['success' => false, 'error' => "Tidak dapat mengubah status ke DO_RELEASED: Delivery Order belum diterbitkan/dirilis."];
+        }
+        if ($statusTahap === 'DELIVERY' && !$shipment->do_is_released && !in_array((string) $shipment->status_tahap, ['SPPB_APPROVED', 'SPPB_RELEASED', 'DO_RELEASED', 'TRAFFIC_SPPB'], true)) {
+            return ['success' => false, 'error' => "Tidak dapat mengubah status ke DELIVERY sebelum DO dirilis dan SPPB terbit."];
+        }
+
         $oldStatus = $shipment->status_tahap;
         $updates = ['status_tahap' => $statusTahap];
 
@@ -90,6 +106,16 @@ class ShipmentUpdateStatusTool implements McpToolInterface
         }
 
         $shipment->update($updates);
+
+        \App\Models\ShipmentEvent::create([
+            'shipment_id' => $shipment->id,
+            'process_code' => 'MCP_STATUS_UPDATE',
+            'from_status' => $oldStatus,
+            'to_status' => $statusTahap,
+            'actor_id' => auth()->id(),
+            'note' => !empty($arguments['catatan']) ? trim($arguments['catatan']) : "Perubahan status tahap ke {$statusTahap} via MCP.",
+            'created_at' => now(),
+        ]);
 
         return [
             'success' => true,

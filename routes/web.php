@@ -63,9 +63,11 @@ Route::middleware(['throttle:60,1'])->group(function () {
 });
 
 // Media & Privasi Biometrik Aman (UU PDP No. 27/2022 - Terproteksi Otorisasi RBAC & Signed URL di Controller)
-Route::get('/private/biometrics/{employeeId}', [\App\Http\Controllers\PrivateMediaController::class, 'showBiometric'])->name('private.biometric');
-Route::get('/private/attendance/{attendanceLogId}', [\App\Http\Controllers\PrivateMediaController::class, 'showAttendancePhoto'])->name('private.attendance-photo');
-Route::get('/portal/attendances/photo/{attendanceId}', [\App\Http\Controllers\PrivateMediaController::class, 'showAttendancePhoto'])->name('portal.attendances.photo');
+Route::middleware(['throttle:60,1'])->group(function () {
+    Route::get('/private/biometrics/{employeeId}', [\App\Http\Controllers\PrivateMediaController::class, 'showBiometric'])->name('private.biometric');
+    Route::get('/private/attendance/{attendanceLogId}', [\App\Http\Controllers\PrivateMediaController::class, 'showAttendancePhoto'])->name('private.attendance-photo');
+    Route::get('/portal/attendances/photo/{attendanceId}', [\App\Http\Controllers\PrivateMediaController::class, 'showAttendancePhoto'])->name('portal.attendances.photo');
+});
 
 // Protected Routes (Wajib Login & RBAC Active)
 Route::middleware('auth')->group(function () {
@@ -674,6 +676,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/project-expenses/{shipmentId}', [\App\Http\Controllers\ClientInvoiceController::class, 'projectExpenses'])->name('project-expenses');
         Route::post('/store', [\App\Http\Controllers\ClientInvoiceController::class, 'store'])->name('store');
         Route::get('/{id}', [\App\Http\Controllers\ClientInvoiceController::class, 'show'])->name('show');
+        Route::get('/{id}/edit', [\App\Http\Controllers\ClientInvoiceController::class, 'edit'])->name('edit');
+        Route::put('/{id}', [\App\Http\Controllers\ClientInvoiceController::class, 'update'])->name('update');
+        Route::post('/{id}/publish', [\App\Http\Controllers\ClientInvoiceController::class, 'publish'])->name('publish');
         Route::post('/{id}/items', [\App\Http\Controllers\ClientInvoiceController::class, 'addItem'])->name('items.store');
         Route::put('/{id}/items/{lineId}', [\App\Http\Controllers\ClientInvoiceController::class, 'updateItem'])->name('items.update');
         Route::delete('/{id}/items/{lineId}', [\App\Http\Controllers\ClientInvoiceController::class, 'deleteItem'])->name('items.destroy');

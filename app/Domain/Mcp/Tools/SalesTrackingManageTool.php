@@ -52,16 +52,25 @@ class SalesTrackingManageTool implements McpToolInterface
     {
         $action = (string) ($arguments['action'] ?? 'live_status');
         $service = app(FieldTrackingService::class);
+        $user = auth()->user();
+        $isSalesManager = $user && ($user->isSuperAdmin() || $user->hasRole(['R-OWN', 'R-MGR', 'R-ADM']) || $user->hasPermission('crm.manage'));
 
         if ($action === 'live_status') {
             $date = (string) ($arguments['date'] ?? now()->toDateString());
-            return ['success' => true, 'date' => $date, 'salesmen' => $service->getLiveSalesmenStatus($date)->values()->toArray()];
+            $salesmen = $service->getLiveSalesmenStatus($date);
+            if ($user && !$isSalesManager) {
+                $salesmen = $salesmen->where('user_id', $user->id);
+            }
+            return ['success' => true, 'date' => $date, 'salesmen' => $salesmen->values()->toArray()];
         }
 
         if ($action === 'daily_route') {
             $userId = (string) ($arguments['sales_user_id'] ?? '');
             if ($userId === '') {
                 return ['success' => false, 'message' => 'sales_user_id wajib diisi untuk daily_route.'];
+            }
+            if ($user && !$isSalesManager && $userId !== (string) $user->id) {
+                throw new \Illuminate\Auth\Access\AuthorizationException('Akses ditolak: Anda hanya dapat melihat rute harian milik Anda sendiri.');
             }
             $date = (string) ($arguments['date'] ?? now()->toDateString());
             return ['success' => true, 'route' => $service->getDailyRoute($userId, $date)];

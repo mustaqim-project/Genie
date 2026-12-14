@@ -5,7 +5,7 @@
             <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/[0.05] dark:bg-white/10 ml-1">{{ $cmt->author_type }}</span>
             <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums ml-1">Rev-{{ $cmt->revision_no }}</span>
         </span>
-        @if(!$isPortal && $cmt->status === 'OPEN')
+        @if(!$isPortal && $cmt->status === 'OPEN' && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit', 'document.verify', 'document.approve'])))
             <form action="{{ route('core.document.review.comment.resolve', [$shipment->id, $cmt->id]) }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">Tandai Selesai</button>

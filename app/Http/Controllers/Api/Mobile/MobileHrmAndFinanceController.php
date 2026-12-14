@@ -97,7 +97,11 @@ class MobileHrmAndFinanceController extends Controller
             $faceVerified = false;
         }
 
-        $workLocationMode = strtoupper((string) $request->input('work_location_mode', $employee->work_mode === 'REMOTE' ? 'WFH' : 'WFO'));
+        $requestedMode = strtoupper((string) $request->input('work_location_mode', ''));
+        $allowWfh = in_array(strtoupper((string) $employee->work_mode), ['REMOTE', 'ANYWHERE', 'HYBRID'], true);
+        $workLocationMode = ($requestedMode === 'WFH' && $allowWfh) || $employee->work_mode === 'REMOTE'
+            ? 'WFH'
+            : 'WFO';
         $policyMetrics = $validated['kind'] === 'CLOCK_IN'
             ? app(\App\Services\Hrm\HrmPolicyCalculator::class)->evaluateClockInRules($employee, now(), $workLocationMode)
             : ['work_location_mode' => $workLocationMode, 'late_minutes' => 0, 'late_fine_idr' => 0, 'is_saturday_incentive' => false, 'saturday_incentive_idr' => 0];

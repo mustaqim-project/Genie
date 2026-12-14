@@ -58,8 +58,12 @@ trait Auditable
 
     public function getAuditableAttributes(): array
     {
-        $hidden = array_merge($this->getHidden(), ['password', 'remember_token', 'token', 'token_hash', 'access_token', 'refresh_token', 'secret', 'client_secret', 'face_data', 'portal_token']);
-        $attributes = $this->attributesToArray();
+        $redactAndKeep = ['base_salary'];
+        $hidden = array_diff(
+            array_merge($this->getHidden(), ['password', 'remember_token', 'token', 'token_hash', 'access_token', 'refresh_token', 'secret', 'client_secret', 'face_data', 'portal_token']),
+            $redactAndKeep
+        );
+        $attributes = $this->getAttributes();
 
         foreach ($hidden as $key) {
             unset($attributes[$key]);

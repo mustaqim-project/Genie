@@ -123,20 +123,24 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         ]"
     >
         <x-slot name="actions">
+            @can('crm.manage')
             <button type="button" @click="openComposerModal = true" class="btn-apple-filled cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Buat Postingan Baru</span>
             </button>
+            @endcan
 
             <x-action-menu label="Lainnya" size="md" :width="210" title="Navigasi Media Sosial">
                 <a href="{{ route('inbox.index') }}" role="menuitem" class="action-menu-item">
                     <i data-lucide="message-circle" class="w-4 h-4 text-pink-600 dark:text-pink-400 shrink-0" aria-hidden="true"></i>
                     <span>Omnichannel Inbox</span>
                 </a>
+                @canany(['setting.view', 'setting.manage'])
                 <a href="{{ route('setting.index', ['tab' => 'social']) }}" role="menuitem" class="action-menu-item">
                     <i data-lucide="settings" class="w-4 h-4 text-black/55 dark:text-white/55 shrink-0" aria-hidden="true"></i>
                     <span>Kelola Akun</span>
                 </a>
+                @endcanany
             </x-action-menu>
         </x-slot>
     </x-module-header>
@@ -258,12 +262,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                         <div class="flex items-center gap-1.5">
                             @if($post->status === 'scheduled')
+                                @can('crm.manage')
                                 <form action="{{ route('social-media.posts.publish-now', $post->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Publikasikan postingan ini ke kanal sekarang juga?', { isDanger: false, confirmText: 'Ya, Tayangkan', icon: 'question' })">
                                     @csrf
                                     <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 font-semibold text-[11px] transition-colors cursor-pointer">
                                         Tayangkan
                                     </button>
                                 </form>
+                                @endcan
                             @endif
 
                             @can('crm.manage')

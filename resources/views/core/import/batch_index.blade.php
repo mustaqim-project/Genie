@@ -51,6 +51,7 @@
     </section>
 
     <!-- Area Unggah Massal -->
+    @canany(['document.create', 'document.edit'])
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] p-5 sm:p-6">
         <h2 class="text-[15px] font-semibold text-black dark:text-white mb-1">Unggah Dokumen Massal Baru</h2>
         <p class="text-[12px] text-black/55 dark:text-white/55 mb-4">
@@ -107,6 +108,7 @@
             </div>
         </form>
     </div>
+    @endcanany
 
     <!-- Riwayat Batch Unggahan -->
     <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">

@@ -102,6 +102,7 @@
             <div class="sm:col-span-2">
                 <select name="status" aria-label="Filter status pembayaran invoice" class="w-full px-3 py-2 text-xs rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#0284c7]">
                     <option value="">-- Semua Status --</option>
+                    <option value="DRAFT" {{ request('status') === 'DRAFT' ? 'selected' : '' }}>DRAFT (BELUM TERBIT)</option>
                     <option value="UNPAID" {{ request('status') === 'UNPAID' ? 'selected' : '' }}>MENUNGGU BAYAR</option>
                     <option value="PARTIALLY_PAID" {{ request('status') === 'PARTIALLY_PAID' ? 'selected' : '' }}>CICILAN (PARSIAL)</option>
                     <option value="PAID" {{ request('status') === 'PAID' ? 'selected' : '' }}>LUNAS (PAID)</option>
@@ -184,7 +185,11 @@
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-center">
-                                @if($inv->status === 'PAID')
+                                @if($inv->isDraft())
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/15">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> DRAFT
+                                    </span>
+                                @elseif($inv->status === 'PAID')
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> LUNAS
                                     </span>
@@ -213,7 +218,16 @@
                                         <span>Detail</span>
                                     </a>
 
-                                    @if($inv->status !== 'PAID')
+                                    @if($inv->isDraft())
+                                        @can('update', $inv)
+                                        <a href="{{ route('finance.invoices.edit', $inv->id) }}"
+                                           class="btn-apple-tinted !h-8 !px-2.5 !text-[11px] inline-flex items-center gap-1">
+                                            <i data-lucide="pencil" class="w-3 h-3 shrink-0"></i>
+                                            <span>Edit Draft</span>
+                                        </a>
+                                        @endcan
+                                    @elseif($inv->status !== 'PAID' && $inv->status !== 'VOID')
+                                        @canany(['finance.manage', 'finance.pay'])
                                         <form action="{{ route('finance.invoices.pay', $inv->id) }}" method="POST" class="inline-block" onsubmit="return confirmSweetAlert(event, 'Tandai invoice {{ $inv->invoice_number ?? $inv->invoice_no }} sebagai lunas?', { isDanger: false, confirmText: 'Ya, Tandai Lunas', icon: 'question' })">
                                             @csrf
                                             <input type="hidden" name="payment_date" value="{{ now()->format('Y-m-d') }}">
@@ -222,26 +236,46 @@
                                                 Tandai Lunas
                                             </button>
                                         </form>
+                                        @endcanany
                                     @endif
 
                                     <x-action-menu :width="225" title="Opsi Invoice">
-                                        <button type="button"
-                                                @click="showSendMailModal = true; mailTarget = { id: '{{ $inv->id }}', no: '{{ $inv->invoice_number ?? $inv->invoice_no }}', client: '{{ addslashes($inv->client?->name ?? '') }}', email: '{{ addslashes($inv->client?->email ?? '') }}', total: 'Rp {{ number_format($inv->total_tagihan ?? $inv->total_amount ?? 0, 0, ',', '.') }}', previewUrl: '{{ route('emails.preview.invoice', $inv->id) }}', sendUrl: '{{ route('finance.invoices.send-email', $inv->id) }}' }; open = false"
-                                                class="action-menu-item text-emerald-700 dark:text-emerald-400">
-                                            <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
-                                            <span>Kirim Email Tagihan</span>
-                                        </button>
-                                        <a href="{{ route('emails.preview.invoice', $inv->id) }}" target="_blank" rel="noopener noreferrer"
-                                           class="action-menu-item text-purple-600 dark:text-purple-400">
-                                            <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0"></i>
-                                            <span>Preview Email</span>
-                                        </a>
+                                        @if($inv->isDraft())
+                                            @can('update', $inv)
+                                            <a href="{{ route('finance.invoices.edit', $inv->id) }}" class="action-menu-item text-[#0284c7] dark:text-[#38bdf8]">
+                                                <i data-lucide="pencil" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Edit Draft</span>
+                                            </a>
+                                            <form action="{{ route('finance.invoices.publish', $inv->id) }}" method="POST" class="contents" onsubmit="return confirmSweetAlert(event, 'Terbitkan draft invoice {{ $inv->invoice_number ?? $inv->invoice_no }}?', { isDanger: false, confirmText: 'Ya, Terbitkan', icon: 'question' })">
+                                                @csrf
+                                                <button type="submit" class="action-menu-item text-emerald-700 dark:text-emerald-400">
+                                                    <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                                    <span>Terbitkan Invoice</span>
+                                                </button>
+                                            </form>
+                                            @endcan
+                                        @else
+                                            @canany(['finance.manage', 'finance.invoice'])
+                                            <button type="button"
+                                                    @click="showSendMailModal = true; mailTarget = { id: '{{ $inv->id }}', no: '{{ $inv->invoice_number ?? $inv->invoice_no }}', client: '{{ addslashes($inv->client?->name ?? '') }}', email: '{{ addslashes($inv->client?->email ?? '') }}', total: 'Rp {{ number_format($inv->total_tagihan ?? $inv->total_amount ?? 0, 0, ',', '.') }}', previewUrl: '{{ route('emails.preview.invoice', $inv->id) }}', sendUrl: '{{ route('finance.invoices.send-email', $inv->id) }}' }; open = false"
+                                                    class="action-menu-item text-emerald-700 dark:text-emerald-400">
+                                                <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Kirim Email Tagihan</span>
+                                            </button>
+                                            @endcanany
+                                            <a href="{{ route('emails.preview.invoice', $inv->id) }}" target="_blank" rel="noopener noreferrer"
+                                               class="action-menu-item text-purple-600 dark:text-purple-400">
+                                                <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>Preview Email</span>
+                                            </a>
+                                        @endif
                                         <a href="{{ route('pdf.invoice', $inv->id) }}" target="_blank" rel="noopener noreferrer"
                                            class="action-menu-item">
                                             <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                             <span>Cetak PDF Invoice</span>
                                         </a>
-                                        @if($inv->status !== 'PAID' && $inv->client && $inv->client->saldo_deposit_aktif > 0)
+                                        @if(!$inv->isDraft() && $inv->status !== 'PAID' && $inv->status !== 'VOID' && $inv->client && $inv->client->saldo_deposit_aktif > 0)
+                                            @canany(['finance.manage', 'finance.invoice'])
                                             <div class="action-menu-divider"></div>
                                             <a href="{{ route('finance.deposits.index', ['client_id' => $inv->client_id]) }}"
                                                class="action-menu-item text-emerald-700 dark:text-emerald-400"
@@ -249,6 +283,7 @@
                                                 <i data-lucide="wallet" class="w-3.5 h-3.5 shrink-0"></i>
                                                 <span>Potong Deposit Klien</span>
                                             </a>
+                                            @endcanany
                                         @endif
                                     </x-action-menu>
                                 </div>

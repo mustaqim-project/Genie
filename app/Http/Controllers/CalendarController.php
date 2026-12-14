@@ -43,16 +43,23 @@ class CalendarController extends Controller implements HasMiddleware
             ->whereBetween('due_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
             ->get();
 
-        $projectDeadlines = Project::whereNotIn('status', ['COMPLETED', 'CANCELLED'])
-            ->whereBetween('due_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
-            ->get();
+        $canViewProjects = $user->isSuperAdmin() || $user->hasAnyPermission(['project.view', 'project.manage', 'dashboard.view']);
+        $projectDeadlines = $canViewProjects
+            ? Project::whereNotIn('status', ['COMPLETED', 'CANCELLED'])
+                ->whereBetween('due_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
+                ->get()
+            : collect();
 
-        $assetMaintenances = Asset::whereBetween('maintenance_due_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
-            ->get();
+        $canViewAssets = $user->isSuperAdmin() || $user->hasAnyPermission(['hrm.view', 'hrm.manage']);
+        $assetMaintenances = $canViewAssets
+            ? Asset::whereBetween('maintenance_due_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])->get()
+            : collect();
 
         $googleToken = GoogleCalendarToken::where('user_id', $user->id)->where('is_active', true)->first();
         $googleConfigured = $googleService->isConfigured();
-        $projects = Project::whereNotIn('status', ['CANCELLED'])->orderBy('name')->get(['id', 'code', 'name']);
+        $projects = $canViewProjects
+            ? Project::whereNotIn('status', ['CANCELLED'])->orderBy('name')->get(['id', 'code', 'name'])
+            : collect();
 
         return view('calendar.index', compact(
             'month',
@@ -84,6 +91,17 @@ class CalendarController extends Controller implements HasMiddleware
         ]);
 
         $user = auth()->user();
+        if (!empty($validated['project_id'])) {
+            $project = Project::findOrFail($validated['project_id']);
+            if (
+                !$user->isSuperAdmin()
+                && !$user->hasAnyPermission(['project.view', 'project.manage', 'setting.manage'])
+                && (string) $project->manager_user_id !== (string) $user->id
+                && (string) $project->created_by !== (string) $user->id
+            ) {
+                abort(403, 'Akses ditolak: Anda tidak memiliki akses ke proyek tersebut.');
+            }
+        }
         $event = CalendarEvent::create([
             'user_id' => $user->id,
             'title' => $validated['title'],

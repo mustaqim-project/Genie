@@ -5,31 +5,37 @@
 @section('content')
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
-    @php $aiIsReady = !empty($aiAvailability['available']); @endphp
+    @php
+        $aiIsReady = !empty($aiAvailability['available']);
+        $aiBreadcrumbs = auth()->user()?->hasAnyPermission(['setting.view', 'setting.manage'])
+            ? [['label' => 'Pengaturan', 'url' => route('setting.index')], ['label' => 'Asisten AI Kepabeanan']]
+            : [['label' => 'Asisten AI Kepabeanan']];
+    @endphp
     <x-module-header
         title="Asisten AI Kepabeanan"
         subtitle="Pemindaian Packing List, pencocokan pos tarif HS Code BTKI 2022, audit Lartas, serta penyusunan draft PIB &amp; PEB."
         :badge="$aiIsReady ? 'Gateway AI Siap' : 'Rule Engine Offline'"
         :badge-tone="$aiIsReady ? 'emerald' : 'amber'"
-        :breadcrumbs="[
-            ['label' => 'Pengaturan', 'url' => route('setting.index')],
-            ['label' => 'Asisten AI Kepabeanan'],
-        ]"
+        :breadcrumbs="$aiBreadcrumbs"
     >
         <x-slot name="actions">
+            @can('setting.manage')
             <button type="button" onclick="openAiConfigModal()" class="btn-apple-filled cursor-pointer">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
                 <span>Setting API Provider</span>
             </button>
+            @endcan
             <x-action-menu label="Lainnya" size="md" :width="210" title="Navigasi AI &amp; MCP">
                 <a href="{{ route('settings.mcp') }}" role="menuitem" class="action-menu-item">
                     <i data-lucide="cpu" class="w-4 h-4 text-[#0284c7] shrink-0"></i>
                     <span>MCP Hub Schema</span>
                 </a>
+                @can('document.view')
                 <a href="{{ route('core.document.index') }}" role="menuitem" class="action-menu-item">
                     <i data-lucide="folder-kanban" class="w-4 h-4 text-black/55 dark:text-white/55 shrink-0"></i>
                     <span>Proyek Pengapalan</span>
                 </a>
+                @endcan
             </x-action-menu>
         </x-slot>
     </x-module-header>

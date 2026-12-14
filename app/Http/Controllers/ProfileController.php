@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Security\RbacGovernanceService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -53,23 +54,36 @@ class ProfileController extends Controller implements HasMiddleware
     /**
      * Ubah kata sandi pengguna
      */
-    public function updatePassword(Request $request)
+    public function updatePassword(Request $request, RbacGovernanceService $rbac)
     {
+        $user = Auth::user();
+
+        $passwordRule = app()->isProduction()
+            ? Password::min(10)->letters()->mixedCase()->numbers()->symbols()
+            : Password::min(10)->letters()->numbers();
+
         $request->validate([
             'current_password' => 'required|string',
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['required', 'string', $passwordRule, 'confirmed'],
         ]);
-
-        $user = Auth::user();
 
         if (!Hash::check($request->current_password, $user->password)) {
             return back()->withErrors(['current_password' => 'Kata sandi saat ini tidak cocok.']);
+        }
+
+        $emailPrefix = strtolower(explode('@', (string) $user->email)[0] ?? '');
+        if ($emailPrefix !== '' && strlen($emailPrefix) >= 3 && str_contains(strtolower((string) $request->password), $emailPrefix)) {
+            return back()->withErrors(['password' => 'Kata sandi baru tidak boleh memuat bagian dari alamat email Anda.']);
         }
 
         $user->update([
             'password' => Hash::make($request->password),
         ]);
 
-        return back()->with('success', 'Kata sandi Anda berhasil diubah.');
+        $request->session()->regenerate();
+        $rbac->revokeUserSessionsAndTokens($user, $request->session()->getId());
+        $rbac->recordAudit('PASSWORD_CHANGED', 'User', $user->id, null, ['email' => $user->email], $user);
+
+        return back()->with('success', 'Kata sandi Anda berhasil diubah dan seluruh sesi perangkat lain telah dicabut.');
     }
 }

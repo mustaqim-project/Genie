@@ -70,11 +70,13 @@
         ]"
     >
         <x-slot name="actions">
+            @can('crm.deal')
             <button type="button" onclick="sendMyLocationPing()" id="btnPingLocation"
                     class="btn-apple-filled !h-9 !px-3.5 text-xs flex items-center gap-1.5 cursor-pointer">
                 <i data-lucide="navigation" class="w-4 h-4 shrink-0"></i>
                 <span>Kirim Ping Lokasi Saya</span>
             </button>
+            @endcan
             <x-action-menu label="Navigasi" size="md">
                 <a href="{{ route('crm.sales-visits.index') }}" role="menuitem" class="action-menu-item">
                     <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></i>

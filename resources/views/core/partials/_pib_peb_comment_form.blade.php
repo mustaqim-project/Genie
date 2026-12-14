@@ -1,3 +1,4 @@
+@if(!empty($commentAction))
 <form action="{{ $commentAction }}" method="POST" class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-[#0284c7]/30 space-y-2.5 text-xs">
     @csrf
     <input type="hidden" name="section_key" :value="modalSection">
@@ -26,3 +27,4 @@
         <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#0284c7] hover:bg-[#0071E3] text-white text-[11px] font-semibold cursor-pointer">Simpan Catatan</button>
     </div>
 </form>
+@endif

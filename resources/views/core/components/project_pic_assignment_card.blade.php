@@ -3,7 +3,8 @@
     $picsMap = $shipment->stage_pics_map;
     $allUsers = \App\Models\User::with(['roles', 'employee'])->where('is_active', true)->orderBy('name')->get();
     $authUser = auth()->user();
-    $canManagePic = $authUser?->hasRole('R-OWN') || $authUser?->hasRole('R-ADM') || $authUser?->hasRole('R-DOC-SPV') || $authUser?->isSuperAdmin();
+    $canManagePic = $authUser?->isSuperAdmin() || $authUser?->hasAnyPermission(['document.edit', 'traffic.manage', 'do.manage', 'workflow.rollback_stage']);
+    $canAutoAssignPic = $canManagePic || $authUser?->hasPermission('document.approve');
 @endphp
 
 <script>
@@ -85,7 +86,7 @@ window.projectPicManager = function() {
         </div>
 
         <div class="flex items-center gap-2">
-            @if($canManagePic)
+            @if($canAutoAssignPic)
             <form action="{{ route('core.document.assign-auto-pic', $shipment->id) }}" method="POST" class="inline"
                   onsubmit="return confirmSweetAlert(event, 'Tugaskan PIC secara otomatis ke staf yang memiliki peran sesuai dengan beban kerja terendah?');">
                     @csrf
@@ -123,7 +124,7 @@ window.projectPicManager = function() {
                         $primaryUser = $picObj?->user;
                         $backupUser = $picObj?->backup;
                         $isCurrentStage = ($stageStatus === 'cur');
-                        $userCanTakeOver = $authUser && $isCurrentStage && ($authUser->hasRole($stg['role']) || $canManagePic) && ($primaryUser?->id !== $authUser->id);
+                        $userCanTakeOver = $authUser && $isCurrentStage && $canManagePic && ($primaryUser?->id !== $authUser->id);
                     @endphp
                     <tr class="hover:bg-black/[0.015] dark:hover:bg-white/[0.015] transition-colors {{ $isCurrentStage ? 'bg-[#0284c7]/[0.03] dark:bg-[#0284c7]/[0.06]' : '' }}">
                         <!-- Pos Number -->

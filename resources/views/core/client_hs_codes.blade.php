@@ -13,10 +13,12 @@
         ]"
     >
         <x-slot name="actions">
+            @can('document.edit')
             <button type="button" @click="openAddModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
                 <span>Tambah Referensi Klien</span>
             </button>
+            @endcan
         </x-slot>
     </x-module-header>
 
@@ -142,6 +144,7 @@
     </div>
 
     <!-- Modal Tambah Referensi HS Code Klien -->
+    @can('document.edit')
     <div x-show="openAddModal" x-cloak @keydown.escape.window="openAddModal = false" class="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label="Tambah Preseden HS Code Klien">
         <div @click="openAddModal = false" class="fixed inset-0 bg-black/60 dark:bg-black/75"></div>
         <div class="relative z-10 app-modal-dialog app-modal-dialog-lg bg-white dark:bg-[#1C1C1E] rounded-t-[28px] sm:rounded-[22px] border border-black/10 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden">
@@ -237,5 +240,6 @@
             </form>
         </div>
     </div>
+    @endcan
 </div>
 @endsection

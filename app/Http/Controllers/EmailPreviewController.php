@@ -47,9 +47,13 @@ class EmailPreviewController extends Controller implements HasMiddleware
      */
     public function sendQuotation(Request $request, string $id)
     {
+        $validated = $request->validate([
+            'recipient_email' => 'nullable|email:rfc|max:190',
+            'custom_notes' => 'nullable|string|max:2000',
+        ]);
         $quotation = Quotation::with('client')->findOrFail($id);
-        $recipient = $request->input('recipient_email', $quotation->client?->email);
-        $notes = $request->input('custom_notes');
+        $recipient = $validated['recipient_email'] ?? $quotation->client?->email;
+        $notes = $validated['custom_notes'] ?? null;
 
         $result = $this->mailService->sendQuotation($quotation, $recipient, $notes);
 
@@ -77,9 +81,13 @@ class EmailPreviewController extends Controller implements HasMiddleware
      */
     public function sendInvoice(Request $request, string $id)
     {
+        $validated = $request->validate([
+            'recipient_email' => 'nullable|email:rfc|max:190',
+            'custom_notes' => 'nullable|string|max:2000',
+        ]);
         $invoice = ClientInvoice::with(['client', 'shipment'])->findOrFail($id);
-        $recipient = $request->input('recipient_email', $invoice->client?->email);
-        $notes = $request->input('custom_notes');
+        $recipient = $validated['recipient_email'] ?? $invoice->client?->email;
+        $notes = $validated['custom_notes'] ?? null;
 
         $result = $this->mailService->sendInvoice($invoice, $recipient, $notes);
 
@@ -107,9 +115,13 @@ class EmailPreviewController extends Controller implements HasMiddleware
      */
     public function sendDocumentDraft(Request $request, string $id)
     {
+        $validated = $request->validate([
+            'recipient_email' => 'nullable|email:rfc|max:190',
+            'custom_notes' => 'nullable|string|max:2000',
+        ]);
         $shipment = Shipment::with('client')->findOrFail($id);
-        $recipient = $request->input('recipient_email', $shipment->client?->email);
-        $notes = $request->input('custom_notes');
+        $recipient = $validated['recipient_email'] ?? $shipment->client?->email;
+        $notes = $validated['custom_notes'] ?? null;
 
         $result = $this->mailService->sendDocumentDraft($shipment, $recipient, $notes);
 
@@ -137,10 +149,15 @@ class EmailPreviewController extends Controller implements HasMiddleware
      */
     public function sendTrafficEta(Request $request, string $id)
     {
+        $validated = $request->validate([
+            'recipient_email' => 'nullable|email:rfc|max:190',
+            'custom_notes' => 'nullable|string|max:2000',
+            'surat_jalan_template' => 'nullable|string|in:fcl,lcl,inter_factory,empty_depo',
+        ]);
         $shipment = Shipment::with('client')->findOrFail($id);
-        $recipient = $request->input('recipient_email', $shipment->client?->email);
-        $notes = $request->input('custom_notes');
-        $template = $request->input('surat_jalan_template', 'fcl');
+        $recipient = $validated['recipient_email'] ?? $shipment->client?->email;
+        $notes = $validated['custom_notes'] ?? null;
+        $template = $validated['surat_jalan_template'] ?? 'fcl';
 
         $result = $this->mailService->sendTrafficEta($shipment, $recipient, $notes, $template);
 

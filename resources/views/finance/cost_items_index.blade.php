@@ -21,10 +21,12 @@
         ]"
     >
         <x-slot name="actions">
+            @can('accounting.view')
             <a href="{{ route('accounting.coa.index') }}" class="btn-apple-gray !h-9 !px-3.5 !text-xs">
                 <i data-lucide="book-open" class="w-4 h-4 text-[#0284c7]"></i>
                 <span>Chart of Accounts (COA)</span>
             </a>
+            @endcan
             @canany(['finance.manage', 'accounting.manage'])
             <button type="button" @click="showAddModal = true" class="btn-apple-filled !h-9 !px-4 !text-xs">
                 <i data-lucide="plus" class="w-4 h-4"></i>

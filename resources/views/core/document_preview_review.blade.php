@@ -17,6 +17,7 @@
         ]"
     >
         <x-slot name="actions">
+            @canany(['document.create', 'document.edit', 'document.verify', 'document.approve'])
             <form action="{{ route('core.document.review.send-email', $shipment->id) }}" method="POST" class="inline-flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 @csrf
                 <label for="review-recipient-email" class="sr-only">Email customer penerima approval</label>
@@ -27,8 +28,10 @@
                     <span>Kirim Approval (+ PDF)</span>
                 </button>
             </form>
+            @endcanany
 
             <x-action-menu label="Lainnya" size="md" :width="240">
+                @canany(['document.create', 'document.edit', 'document.verify', 'document.approve'])
                 <form action="{{ route('core.document.review.checked', $shipment->id) }}" method="POST">
                     @csrf
                     <button type="submit" role="menuitem" class="action-menu-item text-emerald-600 dark:text-emerald-400">
@@ -36,13 +39,16 @@
                         <span>Tandai Cek Generate OK</span>
                     </button>
                 </form>
+                @endcanany
                 @if($shipment->ceisaDocument)
+                    @canany(['document.edit', 'document.edit_after_ceisa'])
                     <a href="{{ $docKind === 'PEB' ? route('bc30.edit', $shipment->ceisaDocument->id) : route('bc20.edit', $shipment->ceisaDocument->id) }}"
                        role="menuitem"
                        class="action-menu-item">
                         <i data-lucide="file-pen-line" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
                         <span>Buka Wizard Edit {{ $docKind === 'PEB' ? 'BC 3.0' : 'BC 2.0' }}</span>
                     </a>
+                    @endcanany
                     <a href="{{ $docKind === 'PEB' ? route('pdf.peb', $shipment->ceisaDocument->id) : route('pdf.pib', $shipment->ceisaDocument->id) }}"
                        target="_blank" rel="noopener noreferrer"
                        role="menuitem"
@@ -51,6 +57,7 @@
                         <span>Cetak PDF {{ $docKind }}</span>
                     </a>
                 @endif
+                @canany(['document.create', 'document.edit', 'document.verify', 'document.approve'])
                 <form action="{{ route('core.document.review.revision', $shipment->id) }}" method="POST">
                     @csrf
                     <button type="submit" role="menuitem" class="action-menu-item">
@@ -58,6 +65,7 @@
                         <span>Naikkan Revisi (Rev-{{ (int) ($shipment->doc_review_revision ?? 1) + 1 }})</span>
                     </button>
                 </form>
+                @endcanany
             </x-action-menu>
         </x-slot>
     </x-module-header>
@@ -73,8 +81,10 @@
             'checklistState' => $shipment->doc_review_checklist ?? [],
         ],
         'isPortal' => false,
-        'commentAction' => route('core.document.review.comment', $shipment->id),
-        'approveAction' => (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.approve', 'document.verify', 'workflow.rollback_stage']))
+        'commentAction' => (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit', 'document.verify', 'document.approve']))
+            ? route('core.document.review.comment', $shipment->id)
+            : null,
+        'approveAction' => (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.approve', 'workflow.rollback_stage']))
             ? route('core.document.review.approve', $shipment->id)
             : null,
     ])

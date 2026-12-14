@@ -24,11 +24,13 @@
         ]"
     >
         <x-slot name="actions">
+            @can('crm.manage')
             <button type="button" @click="showCreateModal = true"
                     class="btn-apple-filled cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
                 <span>Buat Penawaran Baru</span>
             </button>
+            @endcan
         </x-slot>
     </x-module-header>
 
@@ -132,6 +134,7 @@
                             <td class="py-3.5 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center justify-end gap-1.5">
                                     @if($quo->discount_approval_status === 'PENDING_APPROVAL')
+                                        @canany(['crm.manage', 'crm.deal', 'approval.manage'])
                                         <form action="{{ route('crm.quotations.approve-discount', $quo->id) }}" method="POST" class="inline-block">
                                             @csrf
                                             <input type="hidden" name="action" value="APPROVE">
@@ -140,7 +143,9 @@
                                                 <span>Approve Diskon</span>
                                             </button>
                                         </form>
+                                        @endcanany
                                     @elseif($quo->status === 'SENT')
+                                        @can('crm.manage')
                                         <form action="{{ route('crm.quotations.status', $quo->id) }}" method="POST" class="inline-block">
                                             @csrf
                                             <input type="hidden" name="status" value="ACCEPTED">
@@ -149,7 +154,9 @@
                                                 <span>Deal</span>
                                             </button>
                                         </form>
+                                        @endcan
                                     @elseif(in_array($quo->status, ['ACCEPTED', 'APPROVED']))
+                                        @can('crm.manage')
                                         <form action="{{ route('crm.quotations.convert-to-invoice', $quo->id) }}" method="POST" class="inline-block" data-confirm="Konversi Penawaran Harga ini menjadi Invoice Penagihan Klien?">
                                             @csrf
                                             <button type="submit" class="btn-apple-filled !py-1 !px-2.5 !text-[11px] !bg-blue-600 hover:!bg-blue-700 inline-flex items-center gap-1" title="Konversi Otomatis ke Invoice Klien">
@@ -157,7 +164,9 @@
                                                 <span>Jadikan Invoice</span>
                                             </button>
                                         </form>
+                                        @endcan
                                     @elseif(!in_array($quo->status, ['REJECTED', 'EXPIRED'], true))
+                                        @can('crm.manage')
                                         <form action="{{ route('crm.quotations.convert-to-so', $quo->id) }}" method="POST" class="inline-block">
                                             @csrf
                                             <button type="submit"
@@ -167,6 +176,7 @@
                                                 <span>Jadikan SO</span>
                                             </button>
                                         </form>
+                                        @endcan
                                     @endif
 
                                     <a href="{{ route('pdf.quotation', $quo->id) }}" target="_blank" rel="noopener noreferrer"
@@ -176,18 +186,21 @@
                                     </a>
 
                                     <x-action-menu :width="230" title="Opsi Penawaran">
+                                        @can('crm.manage')
                                         <button type="button"
                                                 @click="showSendMailModal = true; mailTarget = { id: '{{ $quo->id }}', no: '{{ $quo->quotation_no ?? ('QUO-'.$quo->id) }}', client: '{{ addslashes($quo->client?->name ?? '') }}', email: '{{ addslashes($quo->client?->email ?? '') }}', previewUrl: '{{ route('emails.preview.quotation', $quo->id) }}', sendUrl: '{{ route('crm.quotations.send-email', $quo->id) }}' }; open = false"
                                                 class="action-menu-item text-amber-600 dark:text-amber-400">
                                             <i data-lucide="send" class="w-3.5 h-3.5 shrink-0"></i>
                                             <span>Kirim Email Penawaran</span>
                                         </button>
+                                        @endcan
                                         <a href="{{ route('emails.preview.quotation', $quo->id) }}" target="_blank" rel="noopener noreferrer"
                                            class="action-menu-item text-sky-600 dark:text-sky-400">
                                             <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0"></i>
                                             <span>Preview Email</span>
                                         </a>
 
+                                        @can('crm.manage')
                                         @if($quo->discount_approval_status === 'PENDING_APPROVAL' && $quo->status === 'SENT')
                                             <form action="{{ route('crm.quotations.status', $quo->id) }}" method="POST">
                                                 @csrf
@@ -245,7 +258,6 @@
                                                 <i data-lucide="edit-3" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                                                 <span>Edit Penawaran</span>
                                             </button>
-                                            @can('crm.manage')
                                                 <form action="{{ route('crm.quotations.destroy', $quo->id) }}" method="POST" onsubmit="return confirmSweetAlert(event, 'Hapus penawaran {{ $quo->quotation_no }} ke Recycle Bin?', { isDanger: true, confirmText: 'Ya, Lanjutkan' });">
                                                     @csrf
                                                     @method('DELETE')
@@ -253,6 +265,9 @@
                                                         <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
                                                         <span>Hapus</span>
                                                     </button>
+                                                </form>
+                                        @endif
+                                        @endcan
                                                 </form>
                                             @endcan
                                         @endif

@@ -17,7 +17,7 @@
                         KYC {{ $shipment->client->kyc_status ?? ($clientKycComplete ? 'COMPLETE' : 'PENDING') }} ({{ $clientKycScore }}%)
                     </span>
                 </div>
-                @canany(['document.create', 'document.edit', 'crm.manage'])
+                @canany(['document.create', 'document.edit'])
                 <button type="button" @click="openLegalForm = !openLegalForm" class="btn-apple-tinted !h-8 !px-3 !text-[11px] cursor-pointer shrink-0">
                     <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
                     <span x-text="openLegalForm ? 'Tutup Form Legal' : 'Input / Upload Legalitas Customer'">Input / Upload Legalitas Customer</span>
@@ -50,7 +50,7 @@
                 @endforeach
             </div>
 
-            @canany(['document.create', 'document.edit', 'crm.manage'])
+            @canany(['document.create', 'document.edit'])
             <form x-show="openLegalForm" x-cloak action="{{ route('core.document.client-legal.store', $shipment->id) }}" method="POST" enctype="multipart/form-data" class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">

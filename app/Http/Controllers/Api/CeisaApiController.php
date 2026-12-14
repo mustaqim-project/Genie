@@ -521,7 +521,11 @@ class CeisaApiController extends Controller
             $updates['jalur'] = strtoupper($payload['jalur']);
         }
         if (!empty($payload['status'])) {
-            $updates['status'] = $payload['status'];
+            $candidateStatus = strtoupper(trim((string) $payload['status']));
+            $allowedStatuses = ['DRAFT', 'READY', 'SUBMITTED', 'TERKIRIM', 'PROSES', 'BILLING', 'BILLING_ISSUED', 'BILLING_PAID', 'SPPB', 'NPE', 'SPJM', 'NOTUL', 'REJECT', 'REJECTED', 'CANCELLED'];
+            if (in_array($candidateStatus, $allowedStatuses, true)) {
+                $updates['status'] = $candidateStatus;
+            }
         }
         if (!empty($payload['keterangan'])) {
             $updates['status_description'] = $payload['keterangan'];

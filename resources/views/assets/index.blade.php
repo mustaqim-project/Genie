@@ -38,7 +38,7 @@
             </button>
             @endcan
 
-            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['accounting.view', 'finance.view', 'hrm.manage']))
+            @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['accounting.view', 'hrm.manage']))
             <x-action-menu label="Lainnya" size="md" :width="210">
                 @can('hrm.manage')
                 <button type="button" @click="showCategoryModal = true; open = false" class="action-menu-item">
@@ -46,12 +46,12 @@
                     <span>Kategori Aset</span>
                 </button>
                 @endcan
-                @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['accounting.view', 'finance.view']))
+                @can('accounting.view')
                 <a href="{{ route('accounting.governance.index') }}" class="action-menu-item">
                     <i data-lucide="calculator" class="w-3.5 h-3.5 text-indigo-600 shrink-0" aria-hidden="true"></i>
                     <span>Hitung Depresiasi</span>
                 </a>
-                @endif
+                @endcan
             </x-action-menu>
             @endif
         </x-slot>

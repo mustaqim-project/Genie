@@ -3,6 +3,16 @@
 @section('title', 'Dashboard Operasional')
 
 @section('content')
+@php
+    $dashUser = auth()->user();
+    $isSuperDash = $dashUser && $dashUser->isSuperAdmin();
+    $canDocViewDash = $isSuperDash || ($dashUser && $dashUser->hasPermission('document.view'));
+    $canFinancialDash = $isSuperDash || ($dashUser && $dashUser->hasPermission('dashboard.financial'));
+    $canShipmentsDash = $isSuperDash || ($dashUser && $dashUser->hasAnyPermission(['document.view', 'do.view', 'traffic.view']));
+    $canApprovalDash = $isSuperDash || ($dashUser && $dashUser->hasAnyPermission(['approval.view', 'approval.manage', 'finance.ap_approve', 'finance.manage', 'document.approve', 'hrm.manage', 'crm.deal', 'setting.manage']));
+    $canCeisaLogDash = $isSuperDash || ($dashUser && $dashUser->hasAnyPermission(['document.view', 'setting.manage']));
+    $canCeisaTestDash = $isSuperDash || ($dashUser && $dashUser->hasPermission('setting.manage'));
+@endphp
 <div class="w-full px-4 sm:px-6 lg:px-8 space-y-6 pt-4 pb-28 lg:pb-12">
 
     {{-- 1. PAGE HEADER & PRIMARY ACTION + CONTEXTUAL MENU (⋯) --}}
@@ -17,12 +27,15 @@
         ]"
     >
         <x-slot name="actions">
+            @if($canDocViewDash)
             <a href="{{ route('core.document.index') }}" class="btn-apple-filled">
                 <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
                 <span>Shipment Orders</span>
             </a>
+            @endif
 
             <x-action-menu label="Lainnya" size="md" :width="224" title="Navigasi Modul Cepat">
+                @if($canDocViewDash)
                 <a href="{{ route('bc20.index') }}" role="menuitem" class="action-menu-item">
                     <i data-lucide="file-down" class="w-4 h-4 text-black/55 dark:text-white/55 shrink-0"></i>
                     <span>Impor (BC 2.0 PIB)</span>
@@ -32,10 +45,13 @@
                     <span>Ekspor (BC 3.0 PEB)</span>
                 </a>
                 <div class="action-menu-divider"></div>
+                @endif
+                @if($canApprovalDash)
                 <a href="{{ route('approvals.index') }}" role="menuitem" class="action-menu-item">
                     <i data-lucide="shield-check" class="w-4 h-4 text-black/55 dark:text-white/55 shrink-0"></i>
                     <span>Pusat Persetujuan</span>
                 </a>
+                @endif
                 <a href="{{ route('todos.index', ['scope' => 'my_tasks']) }}" role="menuitem" class="action-menu-item">
                     <i data-lucide="list-checks" class="w-4 h-4 text-black/55 dark:text-white/55 shrink-0"></i>
                     <span>Papan To-Do</span>
@@ -45,6 +61,7 @@
     </x-module-header>
 
     {{-- 2. RINGKASAN OPERASIONAL (Unified Seamless Metric Strip) --}}
+    @if($canShipmentsDash || $canDocViewDash)
     <section aria-label="Ringkasan metrik operasional"
              class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
         <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] dark:divide-white/[0.08]">
@@ -64,7 +81,11 @@
                     {{ $totalBC20 }}
                 </div>
                 <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate tabular-nums">
-                    CIF Rp {{ number_format($totalCifIdr, 0, ',', '.') }}
+                    @if($canFinancialDash && $totalCifIdr !== null)
+                        CIF Rp {{ number_format($totalCifIdr, 0, ',', '.') }}
+                    @else
+                        Dokumen Impor Aktif
+                    @endif
                 </div>
             </div>
 
@@ -74,7 +95,11 @@
                     {{ $totalBC30 }}
                 </div>
                 <div class="text-[11px] text-black/45 dark:text-white/45 mt-1 truncate tabular-nums">
-                    FOB Rp {{ number_format($totalFobIdr, 0, ',', '.') }}
+                    @if($canFinancialDash && $totalFobIdr !== null)
+                        FOB Rp {{ number_format($totalFobIdr, 0, ',', '.') }}
+                    @else
+                        Dokumen Ekspor Aktif
+                    @endif
                 </div>
             </div>
 
@@ -94,6 +119,7 @@
             </div>
         </div>
     </section>
+    @endif
 
     {{-- 3. FOKUS PERAN (Unified Hairline-Divided Strip) --}}
     @if(!empty($roleDashboard))
@@ -108,10 +134,12 @@
                 </div>
                 <p class="text-[12px] text-black/55 dark:text-white/55 mt-0.5 truncate">{{ $roleDashboard['subtitle'] }}</p>
             </div>
+            @if($canApprovalDash)
             <a href="{{ route('approvals.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0284c7] dark:text-[#0A84FF] hover:underline shrink-0">
                 <span>Pusat Persetujuan</span>
                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </a>
+            @endif
         </div>
 
         <div class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
@@ -200,19 +228,23 @@
     </section>
 
     {{-- 5. WORKSPACE UTAMA: PROYEK PENGAPALAN TERKINI & AKTIVITAS CEISA 4.0 --}}
+    @if($canShipmentsDash || $canCeisaLogDash)
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
+        @if($canShipmentsDash)
         {{-- Kolom Kiri (2/3): Proyek Pengapalan Terkini --}}
-        <section class="lg:col-span-2 rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
+        <section class="{{ $canCeisaLogDash ? 'lg:col-span-2' : 'lg:col-span-3' }} rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
             <div class="px-4 sm:px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
                 <div>
                     <h2 class="font-semibold text-black dark:text-white text-[15px]">Proyek Pengapalan Terkini</h2>
                     <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5">Berkas pengapalan aktif dan status operasional</p>
                 </div>
+                @if($canDocViewDash)
                 <a href="{{ route('core.document.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#0284c7] dark:text-[#0A84FF] hover:underline shrink-0">
                     <span>Lihat Semua</span>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                 </a>
+                @endif
             </div>
 
             <div class="table-responsive overflow-x-auto flex-1">
@@ -293,7 +325,9 @@
                 </table>
             </div>
         </section>
+        @endif
 
+        @if($canCeisaLogDash)
         {{-- Kolom Kanan (1/3): Aktivitas Gateway CEISA 4.0 --}}
         <section class="rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden flex flex-col">
             <div class="px-4 sm:px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
@@ -333,6 +367,7 @@
                 @endforelse
             </div>
 
+            @if($canCeisaTestDash)
             <div class="p-4 bg-black/[0.015] dark:bg-white/[0.02] border-t border-black/[0.06] dark:border-white/[0.08]">
                 <form action="{{ route('config.test-auth') }}" method="POST" class="w-full">
                     @csrf
@@ -342,9 +377,12 @@
                     </button>
                 </form>
             </div>
+            @endif
         </section>
+        @endif
 
     </div>
+    @endif
 
 </div>
 @endsection

@@ -38,11 +38,11 @@ class ProjectExpenseCollectorService
             }
         }
 
-        // Index item yang sudah pernah ditagihkan pada invoice aktif (non-VOID/CANCELLED)
+        // Index item yang sudah pernah ditagihkan pada invoice aktif (non-DRAFT/VOID/CANCELLED)
         $billedCostItemIds = [];
         $billedSignatures = [];
         foreach ($shipment->invoices as $inv) {
-            if (in_array(strtoupper((string) $inv->status), ['VOID', 'CANCELLED'], true)) {
+            if (in_array(strtoupper((string) $inv->status), ['DRAFT', 'VOID', 'CANCELLED'], true)) {
                 continue;
             }
             foreach ($inv->lines as $line) {

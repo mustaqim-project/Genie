@@ -179,6 +179,12 @@ trait HandlesHrmPayrollTrait
      */
     public function approvePayrollRun(PayrollRun $payrollRun)
     {
+        $actor = auth()->user();
+        if ($actor && !$actor->isSuperAdmin() && $payrollRun->created_by_user_id && (string) $payrollRun->created_by_user_id === (string) $actor->id) {
+            return redirect()->route('hrm.index', ['tab' => 'payroll'])
+                ->with('error', 'Pelanggaran SoD: Pembuat batch payroll tidak diizinkan menyetujui payroll run yang dibuatnya sendiri.');
+        }
+
         if ($payrollRun->status !== 'DRAFT') {
             return redirect()->route('hrm.index', ['tab' => 'payroll'])
                 ->with('error', "Payroll periode {$payrollRun->period} berstatus {$payrollRun->status} dan tidak dapat di-approve ulang.");
@@ -249,7 +255,18 @@ trait HandlesHrmPayrollTrait
     public function showPayslip(Payslip $payslip)
     {
         $payslip->load(['employee', 'run', 'lines']);
-        $payslip->employee?->makeVisible(['nik', 'bank_name', 'bank_account_number', 'bank_account_holder', 'tax_id_npwp']);
+        $actor = auth()->user();
+        if (
+            $actor && (
+                $actor->isSuperAdmin()
+                || $actor->hasPermission('hrm.manage')
+                || (string) ($payslip->employee?->user_id ?? '') === (string) $actor->id
+            )
+        ) {
+            $payslip->employee?->makeVisible(['nik', 'bank_name', 'bank_account_number', 'bank_account_holder', 'tax_id_npwp']);
+        } else {
+            abort(403, 'Akses ditolak: Rincian slip gaji hanya dapat dilihat oleh HR Manager atau pemilik slip.');
+        }
         return response()->json($payslip);
     }
 
@@ -291,6 +308,7 @@ trait HandlesHrmPayrollTrait
             $run = PayrollRun::create([
                 'period' => $period,
                 'status' => 'DRAFT',
+                'created_by_user_id' => auth()->id(),
                 'approved_by_id' => null,
             ]);
 
@@ -409,6 +427,16 @@ trait HandlesHrmPayrollTrait
     public function printPayslip(Payslip $payslip)
     {
         $payslip->load(['employee', 'run', 'lines']);
+        $actor = auth()->user();
+        if (
+            !$actor || (
+                !$actor->isSuperAdmin()
+                && !$actor->hasPermission('hrm.manage')
+                && (string) ($payslip->employee?->user_id ?? '') !== (string) $actor->id
+            )
+        ) {
+            abort(403, 'Akses ditolak: Pencetakan slip gaji hanya diizinkan untuk HR Manager atau pemilik slip.');
+        }
         return view('hrm.payroll.payslip', compact('payslip'));
     }
 

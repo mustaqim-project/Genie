@@ -59,10 +59,12 @@
             </a>
 
             <x-action-menu label="Lainnya" size="md" :width="220">
+                @can('document.view')
                 <a href="{{ route('core.document.index') }}" class="action-menu-item">
                     <i data-lucide="layers" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                     <span>Shipment Orders</span>
                 </a>
+                @endcan
                 <a href="{{ route('email-center.index', ['account' => 'traffic', 'compose' => 1, 'linked_module' => 'traffic']) }}" class="action-menu-item">
                     <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0"></i>
                     <span>Email Center Traffic</span>
@@ -707,7 +709,7 @@
                                         <span>Detail</span>
                                     </button>
 
-                                    @if($isGateOutState)
+                                    @if($isGateOutState && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['traffic.process', 'traffic.manage'])))
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
                                                 data-shipment-number="{{ $shipmentNumberLabel }}"
@@ -716,7 +718,7 @@
                                             <i data-lucide="check" aria-hidden="true" class="w-3.5 h-3.5"></i>
                                             <span>Konfirmasi POD</span>
                                         </button>
-                                    @elseif(!$isDeliveredState)
+                                    @elseif(!$isDeliveredState && !$isGateOutState && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['traffic.gateout', 'traffic.manage'])))
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
                                                 data-shipment-number="{{ $shipmentNumberLabel }}"
@@ -751,6 +753,7 @@
                                             <i data-lucide="eye" aria-hidden="true" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                                             <span>Lihat Detail Lengkap</span>
                                         </button>
+                                        @canany(['traffic.process', 'traffic.manage'])
                                         <button type="button"
                                                 data-traffic-detail="{!! $trafficDetailPayloadJson !!}"
                                                 onclick="openVesselTrackingFromDetailBtn(this)"
@@ -766,6 +769,7 @@
                                             <i data-lucide="shield" aria-hidden="true" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
                                             <span>Atur Jalur Pabean</span>
                                         </button>
+                                        @endcanany
                                         <button type="button"
                                                 data-traffic-photos="{!! $trafficPhotoGalleryJson !!}"
                                                 onclick="openTrafficPhotoGalleryFromBtn(this)"
@@ -774,7 +778,7 @@
                                             <i data-lucide="images" aria-hidden="true" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
                                             <span>Lihat Hasil Foto ({{ $totalGalleryPhotos }})</span>
                                         </button>
-                                        @if($isGateOutState)
+                                        @if($isGateOutState && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['traffic.gateout', 'traffic.manage'])))
                                             <button type="button"
                                                     data-shipment-id="{{ $shp->id }}"
                                                     data-shipment-number="{{ $shipmentNumberLabel }}"
@@ -792,6 +796,7 @@
                                                 <span>Update Armada &amp; No. HP Supir</span>
                                             </button>
                                         @endif
+                                        @canany(['traffic.process', 'traffic.manage', 'traffic.gateout'])
                                         <button type="button"
                                                 data-traffic-expense="{!! $trafficExpensePayloadJson !!}"
                                                 onclick="openTrafficExpenseModalFromBtn(this)"
@@ -800,6 +805,7 @@
                                             <i data-lucide="wallet" aria-hidden="true" class="w-3.5 h-3.5 shrink-0"></i>
                                             <span>Req Biaya ke Finance</span>
                                         </button>
+                                        @endcanany
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
                                                 data-shipment-number="{{ $shipmentNumberLabel }}"
@@ -811,6 +817,7 @@
                                             <i data-lucide="receipt" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
                                             <span>Biaya: Rp {{ number_format($totalOpCosts, 0, ',', '.') }}</span>
                                         </button>
+                                        @canany(['traffic.behandle', 'traffic.process', 'traffic.manage'])
                                         <button type="button"
                                                 data-shipment-id="{{ $shp->id }}"
                                                 data-shipment-number="{{ $shipmentNumberLabel }}"
@@ -822,6 +829,7 @@
                                             <i data-lucide="camera" aria-hidden="true" class="w-3.5 h-3.5 text-[#0284c7] shrink-0"></i>
                                             <span>Foto SPJM / Segel</span>
                                         </button>
+                                        @endcanany
 
                                         <div class="action-menu-divider"></div>
 
@@ -1109,10 +1117,12 @@
                 <button type="button" onclick="document.getElementById('modal-vessel-tracking').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px]">
                     Batal
                 </button>
+                @canany(['traffic.process', 'traffic.manage'])
                 <button type="submit" class="btn-apple-filled !bg-[#0284c7] hover:!bg-[#0066D6] !h-9 text-[12px] inline-flex items-center gap-1.5">
                     <i data-lucide="check" class="w-4 h-4"></i>
                     <span>Simpan Jadwal ETA &amp; Data Tracking</span>
                 </button>
+                @endcanany
             </div>
         </form>
     </div>
@@ -1199,10 +1209,12 @@
 
             <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-end space-x-2">
                 <button type="button" onclick="document.getElementById('modal-gate-out').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px]">Batal</button>
+                @canany(['traffic.gateout', 'traffic.manage'])
                 <button type="submit" class="btn-apple-filled !h-9 text-[12px] !bg-[#0284c7] hover:!bg-[#0066D6]">
                     <i data-lucide="check" class="w-4 h-4"></i>
                     <span>Tugaskan Trucking &amp; Gate Out</span>
                 </button>
+                @endcanany
             </div>
         </form>
     </div>
@@ -1249,6 +1261,7 @@
         </div>
 
         <!-- Form Tambah Biaya Operasional Cepat -->
+        @canany(['traffic.process', 'traffic.manage'])
         <div class="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-black/10 dark:border-white/10 space-y-3">
             <h4 class="font-bold text-xs text-black dark:text-white flex items-center gap-1.5">
                 <i data-lucide="plus-circle" class="w-4 h-4 text-[#0284c7]"></i>
@@ -1283,6 +1296,7 @@
                 </div>
             </form>
         </div>
+        @endcanany
     </div>
 </div>
 
@@ -1905,7 +1919,9 @@ function openPhotoInspectionModal(shipmentId, shipmentNumber, containerNo, sealN
             </div>
             <div class="pt-3 border-t border-black/5 dark:border-white/5 flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('modalCustomsStatus').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px]">Batal</button>
+                @canany(['traffic.process', 'traffic.manage'])
                 <button type="submit" class="btn-apple-filled !h-9 text-[12px]">Simpan Jalur</button>
+                @endcanany
             </div>
         </form>
     </div>
@@ -1985,7 +2001,9 @@ function openPhotoInspectionModal(shipmentId, shipmentNumber, containerNo, sealN
                 <span class="text-[11px] text-black/50 dark:text-white/50">Otomatis masuk antrian Finance &rarr; Jurnal &rarr; Rekap Pengeluaran Proyek &amp; PnL setelah dicairkan.</span>
                 <div class="flex gap-2 shrink-0">
                     <button type="button" onclick="document.getElementById('modal-traffic-expense-request').classList.add('hidden')" class="btn-apple-gray !h-9 text-[12px] cursor-pointer">Batal</button>
+                    @canany(['traffic.process', 'traffic.manage', 'traffic.gateout'])
                     <button type="submit" class="btn-apple-filled !h-9 text-[12px] cursor-pointer">Kirim Req Biaya ke Finance</button>
+                    @endcanany
                 </div>
             </div>
         </form>

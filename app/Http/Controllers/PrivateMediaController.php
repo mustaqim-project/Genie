@@ -29,10 +29,17 @@ class PrivateMediaController extends Controller implements HasMiddleware
      */
     public function showAttendancePhoto(Request $request, string $attendanceLogId): Response
     {
-        $log = AttendanceLog::findOrFail($attendanceLogId);
+        $hasValidSignature = $request->hasValidSignature();
+        if (!$hasValidSignature && !auth()->check()) {
+            if ($request->expectsJson()) {
+                abort(401, 'Unauthenticated.');
+            }
+            return redirect()->guest(route('login'));
+        }
+
+        $log = AttendanceLog::with('employee')->findOrFail($attendanceLogId);
 
         // Otorisasi akses
-        $hasValidSignature = $request->hasValidSignature();
         $user = auth()->user();
         $isAuthorizedUser = auth()->check() && (
             $user->can('hrm.manage') ||
@@ -41,13 +48,6 @@ class PrivateMediaController extends Controller implements HasMiddleware
             $user->employee?->id === $log->employee_id ||
             $user->id === $log->employee?->user_id
         );
-
-        if (!$hasValidSignature && !auth()->check()) {
-            if ($request->expectsJson()) {
-                abort(401, 'Unauthenticated.');
-            }
-            return redirect()->guest(route('login'));
-        }
 
         if (!$hasValidSignature && !$isAuthorizedUser) {
             abort(403, 'Akses ditolak: Anda tidak memiliki wewenang atau tautan telah kedaluwarsa sesuai UU PDP No. 27/2022.');
@@ -91,6 +91,7 @@ class PrivateMediaController extends Controller implements HasMiddleware
 
         $response = response()->file($targetPath, [
             'Content-Type' => $mimeType,
+            'X-Content-Type-Options' => 'nosniff',
             'Pragma' => 'no-cache',
             'Expires' => '0',
         ]);
@@ -104,9 +105,16 @@ class PrivateMediaController extends Controller implements HasMiddleware
      */
     public function showBiometric(Request $request, string $employeeId): Response
     {
+        $hasValidSignature = $request->hasValidSignature();
+        if (!$hasValidSignature && !auth()->check()) {
+            if ($request->expectsJson()) {
+                abort(401, 'Unauthenticated.');
+            }
+            return redirect()->guest(route('login'));
+        }
+
         $employee = Employee::findOrFail($employeeId);
 
-        $hasValidSignature = $request->hasValidSignature();
         $user = auth()->user();
         $isAuthorizedUser = auth()->check() && (
             $user->can('hrm.manage') ||
@@ -115,13 +123,6 @@ class PrivateMediaController extends Controller implements HasMiddleware
             $user->employee?->id === $employee->id ||
             $user->id === $employee->user_id
         );
-
-        if (!$hasValidSignature && !auth()->check()) {
-            if ($request->expectsJson()) {
-                abort(401, 'Unauthenticated.');
-            }
-            return redirect()->guest(route('login'));
-        }
 
         if (!$hasValidSignature && !$isAuthorizedUser) {
             abort(403, 'Akses ditolak: Memerlukan otorisasi HR atau Pimpinan sesuai ketentuan UU PDP.');
@@ -155,6 +156,7 @@ class PrivateMediaController extends Controller implements HasMiddleware
 
         return response()->file($targetPath, [
             'Content-Type' => $mimeType,
+            'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-cache, no-store, must-revalidate',
             'Pragma' => 'no-cache',
             'Expires' => '0',

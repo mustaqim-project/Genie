@@ -106,12 +106,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
         ]"
     >
         <x-slot name="actions">
+            @can('setting.manage')
             <button type="button"
                     @click="openCreateModal()"
                     class="btn-apple-filled min-h-[44px] sm:min-h-[38px] cursor-pointer">
                 <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
                 <span>Buat Role Custom</span>
             </button>
+            @endcan
         </x-slot>
     </x-module-header>
 
@@ -303,6 +305,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                     </div>
 
                     <!-- Card Actions -->
+                    @can('setting.manage')
                     <div class="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-2">
                         <button type="button" 
                                 @click="openEditModal({{ json_encode($role) }}, '{{ route('settings.roles.update', $role->id) }}', {{ json_encode($permIds) }})"
@@ -324,6 +327,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                         </x-action-menu>
                         @endif
                     </div>
+                    @endcan
                 </div>
             @endforeach
         </div>
@@ -338,12 +342,14 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                 <h3 class="text-[14px] font-bold text-black dark:text-white">Daftar Anggota Tim &amp; Otoritas Peran</h3>
                 <p class="text-[12px] text-black/50 dark:text-white/50 mt-0.5">Kelola penugasan peran bagi staf operasional, tim dokumen, dan finance.</p>
             </div>
+            @can('setting.manage')
             <button type="button" 
                     @click="showAddMemberModal = true"
                     class="btn-apple-filled min-h-[44px] sm:min-h-[38px] text-[12px] cursor-pointer">
                 <i data-lucide="user-plus" class="w-4 h-4" aria-hidden="true"></i>
                 <span>Daftarkan Anggota Baru</span>
             </button>
+            @endcan
         </div>
 
         <div class="table-responsive flex-1">
@@ -386,6 +392,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                             @endif
                         </td>
                         <td class="p-3.5 text-right whitespace-nowrap">
+                            @can('setting.manage')
                             <div class="inline-flex items-center justify-end gap-1.5">
                                 <button type="button" 
                                         @click="openChangeRoleModal({{ json_encode($m) }}, '{{ route('settings.roles.members.role', $m->id) }}', '{{ $firstRole?->id ?? '' }}')"
@@ -405,6 +412,9 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 </x-action-menu>
                                 @endif
                             </div>
+                            @else
+                            <span class="text-[11px] text-black/40 dark:text-white/40">Hanya Baca</span>
+                            @endcan
                         </td>
                     </tr>
                     @empty
