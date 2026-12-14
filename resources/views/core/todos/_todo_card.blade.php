@@ -1,4 +1,10 @@
-<div class="rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] p-3.5 space-y-2.5 hover:border-black/15 dark:hover:border-white/15 transition-colors">
+<div data-todo-card="{{ $todo->id }}"
+     role="button"
+     tabindex="0"
+     aria-label="Lihat detail tugas: {{ $todo->title }}"
+     onclick="handleTodoCardClick(event, '{{ $todo->id }}')"
+     onkeydown="handleTodoCardKeydown(event, '{{ $todo->id }}')"
+     class="rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.08] p-3.5 space-y-2.5 hover:border-black/20 dark:hover:border-white/20 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] focus:outline-none focus:ring-2 focus:ring-[#0284c7]/40 transition-colors cursor-pointer">
     <div class="flex items-center justify-between gap-2">
         @php
             $priorityLabel = match ($todo->priority) {
@@ -60,6 +66,7 @@
                 @foreach($todo->checklists as $chk)
                     <label class="flex items-start gap-2 min-h-[32px] sm:min-h-0 py-0.5 text-[11px] text-black/75 dark:text-white/80 cursor-pointer hover:text-black dark:hover:text-white">
                         <input type="checkbox"
+                               data-checklist-id="{{ $chk->id }}"
                                {{ $chk->is_completed ? 'checked' : '' }}
                                onchange="toggleTodoChecklist('{{ route('todos.toggle-checklist', $chk->id) }}', this)"
                                class="mt-0.5 rounded border-black/20 dark:border-white/25 bg-white dark:bg-[#2C2C2E] text-[#0284c7] focus:ring-[#0284c7]">

@@ -36,7 +36,7 @@ class TodoController extends Controller implements HasMiddleware
         } catch (\Throwable) {
         }
 
-        $query = Todo::with(['assignee', 'creator', 'shipment', 'checklists']);
+        $query = Todo::with(['assignee', 'creator', 'shipment.client', 'shipment.shippingVendor', 'project', 'checklists.completedBy']);
 
         // Filter status tab
         if ($request->filled('status')) {
@@ -182,7 +182,12 @@ class TodoController extends Controller implements HasMiddleware
         $item->completed_at = $item->is_completed ? now() : null;
         $item->save();
 
-        return response()->json(['success' => true, 'is_completed' => $item->is_completed]);
+        return response()->json([
+            'success' => true,
+            'is_completed' => $item->is_completed,
+            'completed_by' => $item->is_completed ? (auth()->user()?->name ?? null) : null,
+            'completed_at' => $item->completed_at ? $item->completed_at->format('d M Y, H:i') : null,
+        ]);
     }
 
     /**
