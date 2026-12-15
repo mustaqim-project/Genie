@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\CeisaDocument;
+use App\Models\Client;
 use App\Models\Role;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Services\Ceisa\CeisaDocumentSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -288,5 +290,161 @@ class CeisaBillingVisibilityAndSyncTest extends TestCase
             'action' => 'UPDATE_CEISA_BILLING',
             'object_id' => $doc->id,
         ]);
+    }
+
+    public function test_2001_reject_response_is_not_misclassified_as_spjm_or_locked_and_clears_stale_merah_hold(): void
+    {
+        $rejectPayload = [
+            'status' => 'Success',
+            'message' => 'Data Ditemukan',
+            'dataStatus' => [
+                [
+                    'nomorAju' => '04032001234520261214000005',
+                    'kodeProses' => '001',
+                    'waktuStatus' => '2026-12-15 12:58:10',
+                    'keterangan' => 'Perekaman Dokumen',
+                    'kodeDokumen' => '20',
+                ],
+                [
+                    'nomorAju' => '04032001234520261214000005',
+                    'kodeProses' => '120',
+                    'waktuStatus' => '2026-12-15 12:58:15',
+                    'keterangan' => 'Reject',
+                    'kodeDokumen' => '20',
+                ],
+            ],
+            'dataRespon' => [
+                [
+                    'nomorAju' => '04032001234520261214000005',
+                    'kodeRespon' => '2001',
+                    'nomorRespon' => '',
+                    'tanggalRespon' => '2026-12-15 12:58:15',
+                    'keterangan' => 'REJECT',
+                    'pesan' => 'LNSW Reject: Jumlah digit NPWP tidak valid untuk [1 - IMPORTIR, 11 - PEMUSATAN, 4 - PPJK, 7 - PEMILIK].',
+                    'pdf' => '/respon/reject_2001.pdf',
+                ],
+            ],
+        ];
+
+        $parsedReject = CeisaDocumentSyncService::parseCeisaStatusResponse($rejectPayload, '20');
+        $this->assertSame('REJECT', $parsedReject['status']);
+        $this->assertNull($parsedReject['jalur']);
+        $this->assertSame('UNPAID', $parsedReject['status_billing']);
+        $this->assertFalse($parsedReject['spjm_received']);
+        $this->assertStringContainsString('REJECT CEISA', $parsedReject['status_description']);
+
+        // Pastikan kodeRespon 2001 yang benar-benar SPJM (tanpa REJECT) tetap terdeteksi sebagai SPJM Merah
+        $spjmPayload = [
+            'status' => 'Success',
+            'dataStatus' => [
+                [
+                    'nomorAju' => '04032001234520261214000099',
+                    'kodeProses' => '400',
+                    'waktuStatus' => '2026-12-15 13:00:00',
+                    'keterangan' => 'Pemeriksaan Fisik',
+                ],
+            ],
+            'dataRespon' => [
+                [
+                    'nomorAju' => '04032001234520261214000099',
+                    'kodeRespon' => '2001',
+                    'nomorRespon' => 'SPJM-999/2026',
+                    'tanggalRespon' => '2026-12-15 13:00:05',
+                    'keterangan' => 'SPJM',
+                    'pesan' => 'Surat Pemberitahuan Jalur Merah',
+                ],
+            ],
+        ];
+        $parsedSpjm = CeisaDocumentSyncService::parseCeisaStatusResponse($spjmPayload, '20');
+        $this->assertSame('SPJM', $parsedSpjm['status']);
+        $this->assertSame('MERAH', $parsedSpjm['jalur']);
+        $this->assertTrue($parsedSpjm['spjm_received']);
+
+        // Simulasi dokumen yang sebelumnya sempat tersimpan salah sebagai SPJM + MERAH + TRAFFIC_HOLD
+        $client = Client::firstOrFail();
+
+        $doc = CeisaDocument::create([
+            'nomor_aju' => '04032001234520261214000005',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'nama_kantor' => 'KPU Bea dan Cukai Tipe A Tanjung Priok',
+            'status' => 'SPJM',
+            'jalur' => 'MERAH',
+            'status_billing' => 'PAID',
+            'kode_valuta' => 'CNY',
+            'total_nilai' => 16899.83,
+            'total_nilai_idr' => 46698793,
+            'total_billing' => 6384337,
+            'last_response' => $rejectPayload,
+            'created_by' => $this->admin->id,
+        ]);
+
+        $shipment = Shipment::create([
+            'client_id' => $client->id,
+            'ceisa_document_id' => $doc->id,
+            'project_no' => 'SHP-202612-0007',
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-REJECT-2001',
+            'tgl_bl_awb' => now()->toDateString(),
+            'pelabuhan_muat' => 'CNTAO',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'eta_date' => now()->addDays(2),
+            'status_tahap' => 'TRAFFIC_HOLD',
+            'customs_channel' => 'MERAH',
+            'spjm_received' => true,
+            'spjm_ticket' => 'OLD-SPJM',
+        ]);
+
+        $this->enableFakeLiveCeisa();
+
+        Http::fake([
+            'https://apis-gw.beacukai.go.id/v1/openapi-auth/user/login' => Http::response([
+                'status' => 'success',
+                'item' => ['access_token' => 'jwt-reject-2001'],
+            ], 200),
+            'https://apis-gw.beacukai.go.id/v2/openapi/status/04032001234520261214000005' => Http::response($rejectPayload, 200),
+            'https://apis-gw.beacukai.go.id/v2/openapi/respon/billing/*' => Http::response(['status' => 'Not Found'], 404),
+            'https://apis-gw.beacukai.go.id/v2/openapi/download-respon*' => Http::response(['message' => 'Bad Request'], 400),
+        ]);
+
+        // Re-fetch via service (applyParsedStatusResponse) + sync ke shipment
+        app(\App\Services\Ceisa\CeisaDocumentService::class)->fetchResponse($doc);
+
+        $doc->refresh();
+        $shipment->refresh();
+
+        $this->assertSame('REJECT', $doc->status);
+        $this->assertNull($doc->jalur);
+        $this->assertSame('UNPAID', $doc->status_billing);
+        $this->assertFalse($doc->isBillingLocked());
+        $this->assertTrue($doc->isEditable());
+        $this->assertTrue($doc->canEditData());
+        $this->assertTrue($doc->canSubmitCeisa());
+
+        // Tarik Data CEISA (pullIntoDocument) + sinkronisasi shipment membersihkan status TRAFFIC_HOLD dan SPJM palsu
+        app(CeisaDocumentSyncService::class)->pullIntoDocument($doc, $rejectPayload, $this->admin->id);
+        $doc->refresh();
+        $shipment->refresh();
+
+        $this->assertSame('CEISA_SUBMITTED', $shipment->status_tahap);
+        $this->assertNull($shipment->customs_channel);
+        $this->assertFalse((bool) $shipment->spjm_received);
+
+        // Di index /bc-20, dokumen REJECT tidak boleh menampilkan "Menunggu Billing"
+        $this->actingAs($this->admin)
+            ->get(route('bc20.index'))
+            ->assertOk()
+            ->assertSee('Ditolak CEISA (Reject)')
+            ->assertDontSee('Menunggu Billing');
+
+        // Saat unduh PDF respon gagal HTTP 400 dari gateway CEISA, user mendapat pesan jelas beserta isi pesan CEISA
+        $this->actingAs($this->admin)
+            ->from(route('bc20.show', $doc->id))
+            ->get(route('bc20.download-respon-pdf', ['id' => $doc->id, 'index' => 0]))
+            ->assertRedirect(route('bc20.show', $doc->id))
+            ->assertSessionHas('error', function ($msg) {
+                return str_contains((string) $msg, '2001 REJECT')
+                    && str_contains((string) $msg, 'Jumlah digit NPWP tidak valid');
+            });
     }
 }

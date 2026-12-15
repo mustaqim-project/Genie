@@ -574,14 +574,40 @@ trait HandlesCustomsWizardSharedTrait
         }
 
         $dlEndpoint = config('ceisa.endpoints.download_respon', '/download-respon');
-        $res = app(\App\Services\Ceisa\CeisaClientService::class)->downloadBinary(
+        $clientService = app(\App\Services\Ceisa\CeisaClientService::class);
+        $res = $clientService->downloadBinary(
             $dlEndpoint,
             ['path' => $pdfPath],
             $doc->nomor_aju
         );
 
         if (empty($res['success']) || empty($res['content'])) {
-            return back()->with('error', $res['message'] ?? 'Gagal mengunduh file PDF respon dari gateway CEISA 4.0.');
+            $altPath = str_starts_with($pdfPath, '/') ? ltrim($pdfPath, '/') : ('/' . $pdfPath);
+            if ($altPath !== '' && $altPath !== $pdfPath) {
+                $altRes = $clientService->downloadBinary(
+                    $dlEndpoint,
+                    ['path' => $altPath],
+                    $doc->nomor_aju
+                );
+                if (!empty($altRes['success']) && !empty($altRes['content'])) {
+                    $res = $altRes;
+                }
+            }
+        }
+
+        if (empty($res['success']) || empty($res['content'])) {
+            $kodeResp = strtoupper(trim((string) ($dataRespon[$index]['kodeRespon'] ?? '')));
+            $ketResp = strtoupper(trim((string) ($dataRespon[$index]['keterangan'] ?? '')));
+            $pesanRaw = $dataRespon[$index]['pesan'] ?? '';
+            $pesanText = is_array($pesanRaw)
+                ? implode(' | ', array_map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v), $pesanRaw))
+                : trim((string) $pesanRaw);
+            $baseMsg = $res['message'] ?? 'Gagal mengunduh file PDF respon dari gateway CEISA 4.0.';
+            if ($pesanText !== '') {
+                $baseMsg .= ' Gateway CEISA tidak menyediakan lampiran PDF untuk respon ' . trim("{$kodeResp} {$ketResp}") . ' ini. Pesan CEISA: ' . \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', $pesanText) ?? $pesanText, 220);
+            }
+
+            return back()->with('error', $baseMsg);
         }
 
         $kodeResp = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($dataRespon[$index]['kodeRespon'] ?? 'RESPON'));

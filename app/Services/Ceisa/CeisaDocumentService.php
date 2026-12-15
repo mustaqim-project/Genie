@@ -429,6 +429,8 @@ class CeisaDocumentService
         }
         if (!empty($parsed['jalur'])) {
             $updates['jalur'] = strtoupper($parsed['jalur']);
+        } elseif (strtoupper((string) ($parsed['status'] ?? '')) === 'REJECT') {
+            $updates['jalur'] = null;
         }
         if (!empty($parsed['nomor_sppb_npe'])) {
             $updates['nomor_sppb_npe'] = $parsed['nomor_sppb_npe'];

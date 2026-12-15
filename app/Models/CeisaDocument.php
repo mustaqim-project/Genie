@@ -325,6 +325,14 @@ class CeisaDocument extends Model
      */
     public function isBillingLocked(): bool
     {
+        if (
+            in_array(strtoupper((string) $this->status), ['REJECT', 'REJECTED'], true)
+            && empty($this->kode_billing)
+            && empty($this->nomor_sppb_npe)
+        ) {
+            return false;
+        }
+
         return in_array($this->status, ['BILLING', 'SPPB', 'NPE', 'JALUR_HIJAU', 'JALUR_KUNING', 'JALUR_MERAH'])
             || !empty($this->kode_billing)
             || !empty($this->nomor_sppb_npe)

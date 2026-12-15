@@ -338,6 +338,8 @@ class CeisaDocumentSyncService
             }
             if (!empty($parsed['jalur'])) {
                 $docUpdates['jalur'] = strtoupper($parsed['jalur']);
+            } elseif (strtoupper((string) ($parsed['status'] ?? '')) === 'REJECT') {
+                $docUpdates['jalur'] = null;
             }
             if (!empty($parsed['nomor_sppb_npe'])) {
                 $docUpdates['nomor_sppb_npe'] = $parsed['nomor_sppb_npe'];
@@ -622,6 +624,8 @@ class CeisaDocumentSyncService
             }
             if (!empty($parsed['jalur'])) {
                 $docAttributes['jalur'] = strtoupper((string) $parsed['jalur']);
+            } elseif (strtoupper((string) ($parsed['status'] ?? '')) === 'REJECT') {
+                $docAttributes['jalur'] = null;
             }
             if ((!$existing || empty($existing->submitted_at))
                 && (!empty($parsed['nomor_daftar']) || !empty($parsed['kode_billing']) || strtoupper((string) $parsed['status']) !== 'DRAFT')) {
@@ -819,6 +823,11 @@ class CeisaDocumentSyncService
 
         if (!empty($jalur)) {
             $updates['customs_channel'] = strtoupper((string) $jalur);
+        } elseif (strtoupper($status) === 'REJECT') {
+            $updates['customs_channel'] = null;
+            $updates['spjm_received'] = false;
+            $updates['spjm_ticket'] = null;
+            $updates['nhi_received'] = false;
         }
         if (!empty($parsed['spjm_received'])) {
             $updates['spjm_received'] = true;
@@ -1189,8 +1198,16 @@ class CeisaDocumentSyncService
             return $isExport ? 'NPE_ISSUED' : 'TRAFFIC_SPPB';
         }
 
-        if ($upperJalur === 'MERAH' || $upperJalur === 'HOLD' || str_contains($upperStatus, 'SPJM') || str_contains($upperStatus, 'PERIKSA') || str_contains($upperStatus, 'NHI') || str_contains($upperStatus, 'HOLD') || str_contains($upperStatus, 'REJECT')) {
+        if ($upperJalur === 'MERAH' || $upperJalur === 'HOLD' || str_contains($upperStatus, 'SPJM') || str_contains($upperStatus, 'PERIKSA') || str_contains($upperStatus, 'NHI') || str_contains($upperStatus, 'HOLD')) {
             return 'TRAFFIC_HOLD';
+        }
+
+        if (str_contains($upperStatus, 'REJECT')) {
+            if (in_array($currentStage, ['DO_PROCESSING', 'DO_RELEASED'], true)) {
+                return $currentStage;
+            }
+
+            return !empty($kodeBilling) ? 'BILLING_ISSUED' : 'CEISA_SUBMITTED';
         }
 
         if (in_array($currentStage, ['DO_PROCESSING', 'DO_RELEASED'], true)) {
@@ -1228,6 +1245,7 @@ class CeisaDocumentSyncService
         $hasSelesai = false;
         $hasSpjmStatus = false;
         $hasSptnpStatus = false;
+        $hasRejectStatus = false;
         $latestStatusItem = null;
 
         foreach ($dataStatus as $item) {
@@ -1282,6 +1300,16 @@ class CeisaDocumentSyncService
             if ($kodeProses === '440' || str_contains($ketUpper, 'SPTNP')) {
                 $hasSptnpStatus = true;
             }
+            if ($kodeProses === '120' || str_contains($ketUpper, 'REJECT') || str_contains($ketUpper, 'PENOLAKAN') || str_contains($ketUpper, 'DITOLAK')) {
+                $hasRejectStatus = true;
+            } elseif (
+                in_array($kodeProses, ['200', '201', '205', '210', '220', '230', '240', '400', '501', '800'], true)
+                || str_contains($ketUpper, 'SPPB')
+                || str_contains($ketUpper, 'NPE')
+                || str_contains($ketUpper, 'SPJM')
+            ) {
+                $hasRejectStatus = false;
+            }
 
             $latestStatusItem = $item;
         }
@@ -1310,6 +1338,7 @@ class CeisaDocumentSyncService
         $nhiNumber = null;
         $hasSptnp = false;
         $hasReject = false;
+        $latestRejectSummary = null;
         $hasBillingRespon = false;
         $billingObjRoot = is_array($ceisaData['billing'] ?? null)
             ? $ceisaData['billing']
@@ -1345,19 +1374,38 @@ class CeisaDocumentSyncService
                 || str_contains($ket, 'MPN');
             $isBillingItem = $isExplicitBillingKode || $isExplicitBillingKet;
 
-            if ($kode === 'SPPB' || $kode === 'NPE' || $kode === '2003' || str_contains($ket, 'SPPB') || str_contains($ket, 'NPE')) {
+            $pesanUpper = strtoupper($pesanText);
+            $isRejectRespon = str_contains($ket, 'REJECT')
+                || str_contains($ket, 'PENOLAKAN')
+                || str_contains($ket, 'TOLAK')
+                || ($kode === '2001' && (
+                    str_contains($pesanUpper, 'REJECT')
+                    || str_contains($pesanUpper, 'PENOLAKAN')
+                    || str_contains($pesanUpper, 'TIDAK VALID')
+                ));
+
+            if ($isRejectRespon) {
+                $hasReject = true;
+                $cleanRejectPesan = trim((string) preg_replace('/\s+/', ' ', $pesanText));
+                if ($cleanRejectPesan !== '') {
+                    $latestRejectSummary = \Illuminate\Support\Str::limit($cleanRejectPesan, 140);
+                }
+            } elseif ($kode === 'SPPB' || $kode === 'NPE' || $kode === '2003' || str_contains($ket, 'SPPB') || str_contains($ket, 'NPE')) {
                 $hasSppbNpe = true;
+                $hasReject = false;
                 $sppbNpeType = ($kode === 'NPE' || str_contains($ket, 'NPE')) ? 'NPE' : 'SPPB';
                 if ($noResp) {
                     $nomorSppbNpe = $noResp;
                 }
                 $tanggalSppbNpe = $respDate ?? $tanggalSppbNpe;
-            } elseif ($kode === 'SPJM' || $kode === '2001' || str_contains($ket, 'SPJM')) {
+            } elseif ($kode === 'SPJM' || str_contains($ket, 'SPJM') || str_contains($ket, 'PEMERIKSAAN FISIK') || ($kode === '2001' && !$hasRejectStatus)) {
                 $hasSpjm = true;
+                $hasReject = false;
                 $spjmTicket = $noResp ?: $spjmTicket;
                 $spjmReceivedAt = $respDate ?? $spjmReceivedAt;
             } elseif ($kode === 'SPJK' || $kode === '2002' || str_contains($ket, 'SPJK') || str_contains($ket, 'JALUR KUNING')) {
                 $hasSpjk = true;
+                $hasReject = false;
             } elseif ($kode === 'NPD' || $kode === '2010' || $kode === '2011' || str_contains($ket, 'NPD') || str_contains($ket, 'NOTA PERMINTAAN DOKUMEN')) {
                 $hasNpd = true;
                 $npdNumber = $noResp ?: $npdNumber;
@@ -1370,6 +1418,9 @@ class CeisaDocumentSyncService
             } elseif ($isBillingItem) {
                 $isSptnpBilling = str_contains($ket, 'SPTNP') || $kode === '2028';
                 $hasBillingRespon = $hasBillingRespon || !$isSptnpBilling;
+                if (!$isSptnpBilling) {
+                    $hasReject = false;
+                }
                 $extracted = self::extractBillingFromResponseItem($respon, $pesanText . "\n" . $ket, $noResp);
 
                 if ($isSptnpBilling) {
@@ -1388,8 +1439,6 @@ class CeisaDocumentSyncService
                 }
             } elseif ($kode === '2026' || str_contains($ket, 'SPTNP')) {
                 $hasSptnp = true;
-            } elseif (str_contains($ket, 'REJECT') || str_contains($ket, 'PENOLAKAN')) {
-                $hasReject = true;
             }
 
             // Fallback umum: billing code tersembunyi di key JSON item respon atau teks pesan (termasuk respon dengan kode umum)
@@ -1477,7 +1526,7 @@ class CeisaDocumentSyncService
             $status = 'HOLD';
         } elseif ($hasSpjk) {
             $status = 'JALUR_KUNING';
-        } elseif ($hasReject) {
+        } elseif ($hasReject || $hasRejectStatus) {
             $status = 'REJECT';
         } elseif (($hasBillingRespon || !empty($kodeBilling) || $hasBillingStatus) && $statusBilling !== 'PAID') {
             $status = 'BILLING';
@@ -1524,6 +1573,9 @@ class CeisaDocumentSyncService
         if ($hasBillingRespon || $hasBillingStatus || $kodeBilling) {
             $descParts[] = $kodeBilling ? "Billing MPN G3 ({$kodeBilling})" : 'Menunggu Pembayaran Billing';
         }
+        if ($hasReject || $hasRejectStatus) {
+            $descParts[] = $latestRejectSummary ? "REJECT CEISA ({$latestRejectSummary})" : 'REJECT CEISA';
+        }
         $statusDescription = !empty($descParts)
             ? implode(' • ', $descParts)
             : ($latestStatusItem['keterangan'] ?? $ceisaData['keterangan'] ?? 'Disinkronkan dari CEISA 4.0');
@@ -1539,6 +1591,9 @@ class CeisaDocumentSyncService
             } elseif ($hasSppbNpe) {
                 $jalur = 'HIJAU';
             }
+        }
+        if ($status === 'REJECT') {
+            $jalur = null;
         }
 
         $detectedFlags = array_values(array_unique(array_filter([

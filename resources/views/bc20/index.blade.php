@@ -442,6 +442,13 @@
                                         </span>
                                     </div>
                                     <div class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">Rp {{ number_format($doc->total_billing ?? 0, 0, ',', '.') }}</div>
+                                @elseif(in_array(strtoupper((string) $doc->status), ['REJECT', 'REJECTED'], true))
+                                    <div class="space-y-1">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50">
+                                            Ditolak CEISA (Reject)
+                                        </span>
+                                        <div class="text-[11px] font-sans text-slate-400 dark:text-slate-500">Perlu Revisi &amp; Kirim Ulang</div>
+                                    </div>
                                 @elseif(strtoupper((string) $doc->status) !== 'DRAFT')
                                     <div class="space-y-1">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50">
