@@ -952,7 +952,10 @@ trait HandlesBc30WizardTrait
                 'detected_schema_badges' => is_array($payload['detectedSchemaBadges'] ?? null) ? $payload['detectedSchemaBadges'] : [],
             ],
             'entitas' => [
-                'eksportir_jenis_identitas' => (string) ($eEksp['kodeJenisIdentitas'] ?? '6'),
+                'eksportir_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
+                    $eEksp['nomorIdentitas'] ?? ($bc30->npwp_perusahaan_lokal ?? config('ceisa.company.npwp')),
+                    $eEksp['kodeJenisIdentitas'] ?? null
+                ),
                 'eksportir_npwp' => (string) ($eEksp['nomorIdentitas'] ?? ($bc30->npwp_perusahaan_lokal ?? config('ceisa.company.npwp'))),
                 'eksportir_nama' => (string) ($eEksp['namaEntitas'] ?? ($bc30->nama_perusahaan_lokal ?? config('ceisa.company.name'))),
                 'eksportir_status' => (string) ($eEksp['kodeStatus'] ?? 'LAINNYA'),

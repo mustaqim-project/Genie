@@ -317,4 +317,58 @@ class CeisaComplianceHardeningTest extends TestCase
         $this->expectException(\LogicException::class);
         $log->delete();
     }
+
+    public function test_nitku_22_digit_normalization_prevents_16_digit_with_kode_6_mismatch(): void
+    {
+        // 16-digit NPWP with kodeJenisIdentitas = '6' must automatically pad with '000000' -> 22-digit NITKU
+        $rawBc20 = DocumentBC20Service::buildPayload([
+            'kode_kantor' => '040300',
+            'importir_jenis_identitas' => '6',
+            'importir_npwp' => '1000000009696535', // 16 digits
+            'ppjk_npwp' => '012345678012000', // 15 digits -> must resolve to type '5' (15 digits)
+            'ndbm_kurs' => 16100,
+            'kode_valuta' => 'USD',
+            'fob' => 10000,
+            'freight' => 500,
+            'asuransi' => 50,
+            'bruto' => 2000,
+            'netto' => 1800,
+            'supplier_nama' => 'SHANGHAI CHEM CO',
+            'supplier_negara' => 'CN',
+            'invoice_no' => 'INV-NITKU-01',
+            'invoice_date' => '2026-12-15',
+            'bl_no' => 'BL-NITKU-01',
+            'nama_sarana_pengangkut' => 'MV OCEAN',
+            'pelabuhan_muat' => 'CNSHA',
+            'pelabuhan_bongkar' => 'IDTPP',
+            'nomor_bc11' => '001122',
+            'tanggal_bc11' => '2026-12-15',
+            'pos_bc11' => '0001',
+            'barang' => [
+                ['hs_code' => '38244000', 'uraian' => 'PCE ADMIXTURE', 'fob' => 10000, 'netto' => 1800],
+            ],
+        ]);
+
+        $serialized = CeisaPayloadSerializer::serialize($rawBc20, '20');
+        $entByKode = collect($serialized['entitas'])->keyBy('kodeEntitas');
+
+        $this->assertSame('6', $entByKode->get('1')['kodeJenisIdentitas']);
+        $this->assertSame('1000000009696535000000', $entByKode->get('1')['nomorIdentitas']);
+        $this->assertSame(22, strlen($entByKode->get('1')['nomorIdentitas']));
+
+        // PPJK 15 digits must stay type '5' (never wrongly '6')
+        $this->assertSame('5', $entByKode->get('4')['kodeJenisIdentitas']);
+        $this->assertSame('012345678012000', $entByKode->get('4')['nomorIdentitas']);
+
+        $schemaCheck = CeisaPayloadSerializer::validateOfficialSchema($serialized, '20');
+        $this->assertTrue($schemaCheck['valid'], json_encode($schemaCheck['errors']));
+
+        // Validate catches tampered non-22-digit NITKU ('6')
+        $tampered = $serialized;
+        $tampered['entitas'][0]['kodeJenisIdentitas'] = '6';
+        $tampered['entitas'][0]['nomorIdentitas'] = '12345678901234'; // 14 digits
+        $badCheck = CeisaPayloadSerializer::validateOfficialSchema($tampered, '20');
+        $this->assertFalse($badCheck['valid']);
+        $this->assertNotEmpty(array_filter($badCheck['errors'], fn ($e) => str_contains($e['message'], '22 digit')));
+    }
 }
