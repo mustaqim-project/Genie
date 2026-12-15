@@ -35,6 +35,7 @@ class BC30Controller extends Controller implements HasMiddleware
             new Middleware('permission:document.edit_after_ceisa', only: ['reopenDraft']),
             new Middleware('permission:ceisa.submit|document.verify', only: ['verifyCeisaSubmission']),
             new Middleware('permission:document.edit|document.edit_after_ceisa|ceisa.submit', only: ['pullFromCeisa']),
+            new Middleware('permission:document.edit|document.edit_after_ceisa|ceisa.submit|finance.manage', only: ['updateBilling']),
             new Middleware('permission:document.create|ceisa.submit', only: ['pullByNomorAju']),
             new Middleware('permission:ceisa.submit', only: ['submit', 'retrySubmit', 'checkSchema', 'checkStatus', 'fetchResponse', 'submitFinal']),
         ];
@@ -624,6 +625,16 @@ class BC30Controller extends Controller implements HasMiddleware
         $this->ensureBc30($bc30);
 
         return $this->handleDownloadCeisaResponPdf($request, $bc30);
+    }
+
+    /**
+     * Catat atau perbarui Kode Billing MPN G3 secara manual jika respon portal belum muncul di API.
+     */
+    public function updateBilling(Request $request, CeisaDocument $bc30)
+    {
+        $this->ensureBc30($bc30);
+
+        return $this->handleUpdateBilling($request, $bc30);
     }
 
     /**

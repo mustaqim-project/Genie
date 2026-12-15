@@ -635,4 +635,99 @@ trait HandlesCustomsWizardSharedTrait
         return $map;
     }
 
+    /**
+     * Simpan atau perbarui Nomor Billing MPN G3 secara manual / fallback
+     * apabila portal CEISA Web sudah menerbitkan Billing namun API `/status` belum memunculkannya.
+     */
+    protected function handleUpdateBilling(Request $request, CeisaDocument $doc)
+    {
+        $validated = $request->validate([
+            'kode_billing' => ['required', 'string', 'min:6', 'max:30', 'regex:/^[A-Za-z0-9\-]+$/'],
+            'total_billing' => 'nullable|numeric|min:0',
+            'status_billing' => 'nullable|in:UNPAID,PAID',
+            'tgl_jatuh_tempo_billing' => 'nullable|date',
+        ]);
+
+        $old = [
+            'kode_billing' => $doc->kode_billing,
+            'total_billing' => $doc->total_billing,
+            'status_billing' => $doc->status_billing,
+            'status' => $doc->status,
+        ];
+
+        $kodeBilling = trim((string) $validated['kode_billing']);
+        $newStatusBilling = strtoupper((string) ($validated['status_billing'] ?? ($doc->status_billing ?: 'UNPAID')));
+        $currentStatus = strtoupper((string) ($doc->status ?: 'DRAFT'));
+
+        $updates = [
+            'kode_billing' => $kodeBilling,
+            'status_billing' => $newStatusBilling,
+        ];
+
+        if ($request->filled('total_billing')) {
+            $updates['total_billing'] = (float) $validated['total_billing'];
+        }
+        if ($request->filled('tgl_jatuh_tempo_billing')) {
+            $updates['tgl_jatuh_tempo_billing'] = $validated['tgl_jatuh_tempo_billing'];
+        }
+        if (in_array($currentStatus, ['DRAFT', 'SUBMITTED', 'PROSES', 'SIAP_KIRIM', ''], true)) {
+            $updates['status'] = $newStatusBilling === 'PAID' ? 'PAID' : 'BILLING';
+        }
+        if (empty($doc->submitted_at)) {
+            $updates['submitted_at'] = now();
+        }
+        if (empty($doc->status_description) || str_starts_with((string) $doc->status_description, 'Menunggu')) {
+            $updates['status_description'] = "Billing MPN G3 ({$kodeBilling})";
+        }
+
+        $doc->update($updates);
+        $freshDoc = $doc->fresh();
+
+        $shipment = $freshDoc->shipment
+            ?? Shipment::withoutGlobalScopes()->where('ceisa_document_id', $freshDoc->id)->first();
+        if ($shipment) {
+            $isExport = ((string) $freshDoc->jenis_dokumen === '30') || (bool) $shipment->is_export;
+            $targetStage = \App\Services\Ceisa\CeisaDocumentSyncService::resolveShipmentStage(
+                (string) $freshDoc->status,
+                $freshDoc->jalur,
+                $freshDoc->kode_billing,
+                $shipment->status_tahap,
+                $isExport
+            );
+            $shipUpdates = ['status_tahap' => $targetStage];
+            if ($newStatusBilling === 'PAID' && empty($shipment->billing_paid_at)) {
+                $shipUpdates['billing_paid_at'] = now();
+            }
+            $shipment->update($shipUpdates);
+        }
+
+        \App\Models\AuditLog::record(
+            'UPDATE_CEISA_BILLING',
+            CeisaDocument::class,
+            $freshDoc->id,
+            $old,
+            [
+                'kode_billing' => $freshDoc->kode_billing,
+                'total_billing' => $freshDoc->total_billing,
+                'status_billing' => $freshDoc->status_billing,
+                'status' => $freshDoc->status,
+            ],
+            $request->user()?->id ? (string) $request->user()->id : null
+        );
+
+        $msg = "Kode Billing MPN G3 ({$kodeBilling}) berhasil disimpan untuk Nomor Aju {$freshDoc->nomor_aju}.";
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'kode_billing' => $freshDoc->kode_billing,
+                'total_billing' => (float) ($freshDoc->total_billing ?? 0),
+                'status' => $freshDoc->status,
+                'status_billing' => $freshDoc->status_billing,
+            ]);
+        }
+
+        return back()->with('success', $msg);
+    }
+
 }

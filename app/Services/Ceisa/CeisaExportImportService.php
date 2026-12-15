@@ -165,15 +165,35 @@ class CeisaExportImportService
                 'kode_tutup_pu' => $parsed['kode_tutup_pu'] ?? ($doc?->kode_tutup_pu ?: '11'),
                 'kode_tps' => $parsed['kode_tps'] ?? $doc?->kode_tps,
                 'tanggal_tiba' => $parsed['tanggal_tiba'] ?? $doc?->tanggal_tiba,
+                'kode_billing' => !empty($parsed['kode_billing']) ? $parsed['kode_billing'] : $doc?->kode_billing,
+                'total_billing' => !empty($parsed['total_billing']) && (float) $parsed['total_billing'] > 0
+                    ? (float) $parsed['total_billing']
+                    : $doc?->total_billing,
+                'tgl_jatuh_tempo_billing' => $parsed['tgl_jatuh_tempo_billing'] ?? $doc?->tgl_jatuh_tempo_billing,
+                'nomor_sppb_npe' => $parsed['nomor_sppb_npe'] ?? $doc?->nomor_sppb_npe,
+                'tanggal_sppb_npe' => $parsed['tanggal_sppb_npe'] ?? $doc?->tanggal_sppb_npe,
+                'jalur' => !empty($parsed['jalur']) ? strtoupper((string) $parsed['jalur']) : $doc?->jalur,
                 'raw_payload' => $rawPayload,
             ];
 
+            if (!empty($parsed['last_response']) && is_array($parsed['last_response']) && empty($doc?->last_response)) {
+                $docAttributes['last_response'] = $parsed['last_response'];
+            }
+
             if ($doc) {
+                if (!empty($parsed['status']) && strtoupper((string) $doc->status) === 'DRAFT') {
+                    $docAttributes['status'] = $parsed['status'];
+                }
+                if (!empty($parsed['status_billing']) && strtoupper((string) ($doc->status_billing ?? 'UNPAID')) !== 'PAID') {
+                    $docAttributes['status_billing'] = $parsed['status_billing'];
+                }
                 $doc->update($docAttributes);
             } else {
-                $docAttributes['status'] = 'SUBMITTED';
-                $docAttributes['status_billing'] = 'UNPAID';
-                $docAttributes['status_description'] = 'Diimpor dari file ekspor Portal CEISA 4.0';
+                $docAttributes['status'] = !empty($parsed['status']) ? $parsed['status'] : 'SUBMITTED';
+                $docAttributes['status_billing'] = !empty($parsed['status_billing']) ? $parsed['status_billing'] : 'UNPAID';
+                $docAttributes['status_description'] = !empty($parsed['status_description'])
+                    ? $parsed['status_description']
+                    : 'Diimpor dari file ekspor Portal CEISA 4.0';
                 $docAttributes['created_by_user_id'] = $actorId;
                 $doc = CeisaDocument::create($docAttributes);
             }
@@ -409,6 +429,15 @@ class CeisaExportImportService
             ];
         }
 
+        $jsonMeta = CeisaDocumentSyncService::parseCeisaStatusResponse($data, (string) ($data['kodeDokumen'] ?? '20'));
+        $jsonPungutanTotal = 0.0;
+        foreach (($data['pungutan'] ?? []) as $pung) {
+            $nilai = (float) ($pung['nilaiPungutan'] ?? 0);
+            if ($nilai > 0 && in_array((string) ($pung['kodeFasilitasTarif'] ?? '1'), ['', '1'], true)) {
+                $jsonPungutanTotal += $nilai;
+            }
+        }
+
         return [
             'nomor_aju' => $data['nomorAju'] ?? null,
             'jenis_dokumen' => $data['kodeDokumen'] ?? null,
@@ -442,6 +471,13 @@ class CeisaExportImportService
             'subpos_bc11' => $data['subposBc11'] ?? null,
             'kode_tutup_pu' => $data['kodeTutupPu'] ?? '11',
             'kode_tps' => $data['kodeTps'] ?? null,
+            'kode_billing' => $jsonMeta['kode_billing'] ?? null,
+            'total_billing' => ($jsonMeta['total_billing'] ?? 0) > 0 ? (float) $jsonMeta['total_billing'] : ($jsonPungutanTotal > 0 ? round($jsonPungutanTotal, 2) : null),
+            'tgl_jatuh_tempo_billing' => $jsonMeta['tgl_jatuh_tempo_billing'] ?? null,
+            'nomor_sppb_npe' => $jsonMeta['nomor_sppb_npe'] ?? null,
+            'tanggal_sppb_npe' => $jsonMeta['tanggal_sppb_npe'] ?? null,
+            'jalur' => $jsonMeta['jalur'] ?? null,
+            'status_billing' => $jsonMeta['status_billing'] ?? null,
             'items' => $items,
             'raw_payload' => $data,
         ];
@@ -785,18 +821,103 @@ class CeisaExportImportService
             $result['total_nilai_idr'] = round($result['total_nilai'] * $ndpbm, 2);
         }
 
-        // PUNGUTAN & BANKDEVISA & KOMPONENBIAYA
+        // PUNGUTAN & RESPON & BANKDEVISA & KOMPONENBIAYA
         $pungutanPayload = [];
+        $totalPungutanDibayar = 0.0;
         foreach (($sheets['PUNGUTAN'] ?? []) as $pung) {
             $kdPungutan = strtoupper((string) ($this->pick($pung, ['kode_jenis_pungutan', 'kodejenispungutan']) ?? ''));
             if ($kdPungutan !== '') {
+                $fasilitas = (string) ($this->pick($pung, ['kode_fasilitas_tarif', 'kodefasilitastarif']) ?? '1');
+                $nilaiPungutan = $this->toFloat($this->pick($pung, ['nilai_pungutan', 'nilaipungutan']));
                 $pungutanPayload[] = [
-                    'kodeFasilitasTarif' => (string) ($this->pick($pung, ['kode_fasilitas_tarif', 'kodefasilitastarif']) ?? '1'),
+                    'kodeFasilitasTarif' => $fasilitas,
                     'kodeJenisPungutan' => $kdPungutan,
-                    'nilaiPungutan' => $this->toFloat($this->pick($pung, ['nilai_pungutan', 'nilaipungutan'])),
+                    'nilaiPungutan' => $nilaiPungutan,
                     'npwpBilling' => $this->pick($pung, ['npwp_billing']),
                 ];
+                if ($nilaiPungutan > 0 && in_array(trim($fasilitas), ['', '1'], true)) {
+                    $totalPungutanDibayar += $nilaiPungutan;
+                }
             }
+        }
+
+        if ($totalPungutanDibayar <= 0) {
+            foreach ($barangPayload as $bp) {
+                foreach (($bp['barangTarif'] ?? []) as $bt) {
+                    $nb = (float) ($bt['nilaiBayar'] ?? 0);
+                    if ($nb > 0 && in_array((string) ($bt['kodeFasilitas'] ?? '1'), ['', '1'], true)) {
+                        $totalPungutanDibayar += $nb;
+                    }
+                }
+            }
+        }
+
+        $excelResponRows = [];
+        foreach (($sheets['RESPON'] ?? []) as $rRow) {
+            $kdResp = trim((string) ($this->pick($rRow, ['kode_respon', 'koderespon']) ?? ''));
+            $noResp = trim((string) ($this->pick($rRow, ['nomor_respon', 'nomorrespon']) ?? ''));
+            $tglResp = $this->normalizeDate($this->pick($rRow, ['tanggal_respon', 'tanggalrespon', 'waktu_respon', 'wakturespon']));
+            $ketResp = trim((string) ($this->pick($rRow, ['keterangan', 'uraian_respon']) ?? ''));
+            $pesanResp = trim((string) ($this->pick($rRow, ['pesan', 'catatan']) ?? ''));
+            $kdBillRow = trim((string) ($this->pick($rRow, ['kode_billing', 'kodebilling', 'nomor_billing', 'nomorbilling']) ?? ''));
+            $totBillRow = $this->toFloat($this->pick($rRow, ['total_billing', 'totalbilling', 'nilai_tagihan', 'nominal']));
+
+            if ($kdResp === '' && $noResp === '' && $kdBillRow === '' && $pesanResp === '') {
+                continue;
+            }
+
+            $item = array_filter([
+                'kodeRespon' => $kdResp !== '' ? $kdResp : null,
+                'nomorRespon' => $noResp !== '' ? $noResp : null,
+                'tanggalRespon' => $tglResp,
+                'waktuRespon' => trim((string) ($this->pick($rRow, ['waktu_respon', 'wakturespon']) ?? $tglResp ?? '')) ?: null,
+                'keterangan' => $ketResp !== '' ? $ketResp : null,
+                'pesan' => $pesanResp !== '' ? $pesanResp : null,
+                'kodeBilling' => $kdBillRow !== '' ? $kdBillRow : null,
+                'totalBilling' => $totBillRow > 0 ? $totBillRow : null,
+            ], fn ($v) => $v !== null);
+
+            $excelResponRows[] = $item;
+        }
+
+        $headerKodeBilling = $this->pick($header, ['kode_billing', 'kodebilling', 'nomor_billing', 'nomorbilling']);
+        $headerBuktiBayar = $this->pick($header, ['nomor_bukti_bayar', 'nomorbuktibayar']);
+        $headerTglBuktiBayar = $this->normalizeDate($this->pick($header, ['tanggal_bukti_bayar', 'tanggalbuktibayar']));
+
+        if (!empty($excelResponRows) || $headerKodeBilling || $headerBuktiBayar) {
+            $syntheticCeisa = array_filter([
+                'nomorDaftar' => $result['nomor_daftar'],
+                'tanggalDaftar' => $result['tanggal_daftar'],
+                'kodeBilling' => $headerKodeBilling,
+                'totalBilling' => $totalPungutanDibayar > 0 ? $totalPungutanDibayar : null,
+                'dataRespon' => $excelResponRows,
+            ], fn ($v) => $v !== null && $v !== []);
+
+            $parsedResponMeta = CeisaDocumentSyncService::parseCeisaStatusResponse($syntheticCeisa, $kodeDokumen);
+            $result['kode_billing'] = $parsedResponMeta['kode_billing'] ?: $headerKodeBilling;
+            $result['total_billing'] = ($parsedResponMeta['total_billing'] ?? 0) > 0
+                ? (float) $parsedResponMeta['total_billing']
+                : ($totalPungutanDibayar > 0 ? round($totalPungutanDibayar, 2) : null);
+            $result['tgl_jatuh_tempo_billing'] = $parsedResponMeta['tgl_jatuh_tempo_billing'] ?? null;
+            $result['nomor_sppb_npe'] = $parsedResponMeta['nomor_sppb_npe'] ?? null;
+            $result['tanggal_sppb_npe'] = $parsedResponMeta['tanggal_sppb_npe'] ?? null;
+            $result['jalur'] = $parsedResponMeta['jalur'] ?? null;
+            $result['status'] = !empty($headerBuktiBayar) && ($parsedResponMeta['status'] ?? 'SUBMITTED') === 'SUBMITTED'
+                ? 'PAID'
+                : ($parsedResponMeta['status'] ?? 'SUBMITTED');
+            $result['status_billing'] = (!empty($headerBuktiBayar) || !empty($headerTglBuktiBayar))
+                ? 'PAID'
+                : ($parsedResponMeta['status_billing'] ?? 'UNPAID');
+            $result['status_description'] = $parsedResponMeta['status_description'] ?? null;
+            if (!empty($excelResponRows)) {
+                $result['last_response'] = [
+                    'dataRespon' => $excelResponRows,
+                    'status' => 'Success',
+                    'message' => 'Diimpor dari sheet RESPON Excel CEISA',
+                ];
+            }
+        } elseif ($totalPungutanDibayar > 0) {
+            $result['total_billing'] = round($totalPungutanDibayar, 2);
         }
 
         $bankDevisaPayload = [];

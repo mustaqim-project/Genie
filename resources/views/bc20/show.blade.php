@@ -346,28 +346,62 @@
     ])
 
     <!-- Billing & SPPB Cards if available -->
-    @php $showBillingCard = !empty($bc20->kode_billing) || strtoupper((string) $bc20->status) === 'BILLING'; @endphp
+    @php
+        $showBillingCard = !empty($bc20->kode_billing)
+            || in_array(strtoupper((string) $bc20->status), ['SUBMITTED', 'PROSES', 'BILLING', 'PAID', 'SPPB', 'SPJM', 'JALUR_KUNING', 'JALUR_MERAH', 'GATE_OUT', 'SELESAI'], true);
+        $canUpdateBillingShow = auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.edit', 'document.edit_after_ceisa', 'ceisa.submit', 'finance.manage']);
+    @endphp
     @if($showBillingCard || $bc20->nomor_sppb_npe)
     <div class="grid grid-cols-1 {{ ($showBillingCard && $bc20->nomor_sppb_npe) ? 'md:grid-cols-2' : '' }} gap-5">
         @if($showBillingCard)
-            <div id="billing-card" class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-amber-500/35 border-l-4 border-l-amber-500">
-                <div class="flex items-center justify-between mb-4">
+            <div id="billing-card" x-data="{ editBilling: false }" class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-6 border border-amber-500/35 border-l-4 border-l-amber-500 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="px-2.5 py-0.5 rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-300 font-semibold text-xs">
                         Kode Billing MPN G3 ({{ $bc20->status_billing ?? 'UNPAID' }})
                     </span>
-                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">Batas: {{ $bc20->tgl_jatuh_tempo_billing?->format('d/m/Y H:i') ?? '3 Hari' }}</span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">Batas: {{ $bc20->tgl_jatuh_tempo_billing?->format('d/m/Y H:i') ?? '3 Hari' }}</span>
+                        @if($canUpdateBillingShow)
+                            <button type="button" @click="editBilling = !editBilling"
+                                    class="text-[11px] font-semibold text-[#0284c7] hover:underline cursor-pointer">
+                                {{ $bc20->kode_billing ? 'Ubah' : 'Input Manual' }}
+                            </button>
+                        @endif
+                    </div>
                 </div>
-                <div class="font-mono text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-wide mb-2 tabular-nums">
+                <div class="font-mono text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-wide tabular-nums">
                     {{ $bc20->kode_billing ?: 'Menunggu Kode Billing dari Respon CEISA' }}
                 </div>
-                <div class="text-sm font-medium text-slate-600 dark:text-slate-300 mb-3">
+                <div class="text-sm font-medium text-slate-600 dark:text-slate-300">
                     Total Tagihan: <strong class="text-slate-900 dark:text-white text-lg tabular-nums">Rp {{ number_format($bc20->total_billing ?? 0, 0, ',', '.') }}</strong>
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400">
                     {{ $bc20->kode_billing
                         ? 'Dapat dibayarkan melalui Teller, ATM, Internet Banking, atau bank persepsi via menu Penerimaan Negara / MPN G3.'
-                        : 'Status di CEISA sudah tahap Billing. Silakan cek panel Respon Resmi CEISA di atas atau unduh lampiran PDF respon Billing.' }}
+                        : 'Jika Kode Billing belum muncul otomatis dari API CEISA, klik Tarik Respon di atas atau catat Kode Billing 15-digit dari Portal CEISA Web via tombol Input Manual.' }}
                 </p>
+                @if($canUpdateBillingShow)
+                <form x-show="editBilling" x-cloak action="{{ route('bc20.update-billing', $bc20->id) }}" method="POST"
+                      class="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2.5 text-xs">
+                    @csrf
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input type="text" name="kode_billing" value="{{ $bc20->kode_billing }}" required minlength="6" maxlength="30"
+                               placeholder="Kode Billing (15 digit)"
+                               class="px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono">
+                        <input type="number" step="1" min="0" name="total_billing" value="{{ $bc20->total_billing ? (int) round((float) $bc20->total_billing) : '' }}"
+                               placeholder="Nominal Tagihan (IDR)"
+                               class="px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono">
+                        <select name="status_billing" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white">
+                            <option value="UNPAID" {{ strtoupper((string) ($bc20->status_billing ?? 'UNPAID')) === 'UNPAID' ? 'selected' : '' }}>UNPAID</option>
+                            <option value="PAID" {{ strtoupper((string) ($bc20->status_billing ?? '')) === 'PAID' ? 'selected' : '' }}>PAID</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" @click="editBilling = false" class="btn-apple-gray !h-8 !px-3 !text-xs">Batal</button>
+                        <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-xs">Simpan Billing</button>
+                    </div>
+                </form>
+                @endif
             </div>
         @endif
 

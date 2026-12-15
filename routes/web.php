@@ -131,6 +131,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{bc20}/check-status', [BC20Controller::class, 'checkStatus'])->name('check-status');
         Route::post('/{bc20}/fetch-response', [BC20Controller::class, 'fetchResponse'])->name('fetch-response');
         Route::post('/{bc20}/pull-ceisa', [BC20Controller::class, 'pullFromCeisa'])->name('pull-ceisa');
+        Route::post('/{bc20}/billing', [BC20Controller::class, 'updateBilling'])->name('update-billing');
         Route::get('/{bc20}/ceisa-respon-pdf', [BC20Controller::class, 'downloadCeisaResponPdf'])->name('ceisa-respon-pdf');
     });
 
@@ -160,6 +161,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{bc30}/check-status', [BC30Controller::class, 'checkStatus'])->name('check-status');
         Route::post('/{bc30}/fetch-response', [BC30Controller::class, 'fetchResponse'])->name('fetch-response');
         Route::post('/{bc30}/pull-ceisa', [BC30Controller::class, 'pullFromCeisa'])->name('pull-ceisa');
+        Route::post('/{bc30}/billing', [BC30Controller::class, 'updateBilling'])->name('update-billing');
         Route::get('/{bc30}/ceisa-respon-pdf', [BC30Controller::class, 'downloadCeisaResponPdf'])->name('ceisa-respon-pdf');
     });
 

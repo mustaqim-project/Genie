@@ -104,6 +104,7 @@
         $tsGateOut = (int) ($trafficSummary['gate_out'] ?? 0);
         $tsDelivered = (int) ($trafficSummary['delivered'] ?? 0);
         $tsHijau = (int) ($trafficSummary['hijau'] ?? 0);
+        $tsBelumPenjaluran = (int) ($trafficSummary['belum_penjaluran'] ?? 0);
         $tsKuning = (int) ($trafficSummary['kuning'] ?? 0);
         $tsMerah = (int) ($trafficSummary['merah'] ?? 0);
         $tsHold = (int) ($trafficSummary['hold'] ?? 0);
@@ -154,7 +155,18 @@
             </a>
         </div>
         <div class="border-t border-black/[0.06] dark:border-white/[0.08] overflow-x-auto no-scrollbar">
-            <div class="grid grid-cols-4 min-w-[700px] lg:min-w-0 divide-x divide-black/[0.06] dark:divide-white/[0.08] text-[12px] font-medium">
+            <div class="grid grid-cols-5 min-w-[820px] lg:min-w-0 divide-x divide-black/[0.06] dark:divide-white/[0.08] text-[12px] font-medium">
+                <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'BELUM_PENJALURAN' ? null : 'BELUM_PENJALURAN'])) }}"
+                   class="px-4 py-2.5 flex items-center justify-between gap-2 transition-colors {{ $activeChannel === 'BELUM_PENJALURAN' ? 'bg-slate-500/12 text-slate-900 dark:text-white font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }}">
+                    <span class="inline-flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span>Belum Penjaluran</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2 font-mono tabular-nums">
+                        <span class="font-semibold">{{ $tsBelumPenjaluran }}</span>
+                        <span class="text-[11px] font-sans text-slate-400 dark:text-slate-500">Menunggu</span>
+                    </span>
+                </a>
                 <a href="{{ route('core.traffic.index', array_merge(request()->except('channel', 'page'), ['channel' => $activeChannel === 'HIJAU' ? null : 'HIJAU'])) }}"
                    class="px-4 py-2.5 flex items-center justify-between gap-2 transition-colors {{ $activeChannel === 'HIJAU' ? 'bg-[#34C759]/12 text-[#248A3D] dark:text-[#30D158] font-semibold' : 'text-slate-700 dark:text-slate-200 hover:bg-black/[0.02] dark:hover:bg-white/[0.02]' }}">
                     <span class="inline-flex items-center gap-2">
@@ -341,6 +353,7 @@
                     <select id="trf_filter_channel" name="channel" form="traffic-filter-form"
                             class="w-full h-8 px-2.5 rounded-lg bg-white dark:bg-[#2C2C2E] border border-black/10 dark:border-white/15 text-slate-900 dark:text-white text-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284c7]">
                         <option value="">Semua Jalur</option>
+                        <option value="BELUM_PENJALURAN" {{ $activeChannel === 'BELUM_PENJALURAN' ? 'selected' : '' }}>Belum Penjaluran</option>
                         <option value="HIJAU" {{ $activeChannel === 'HIJAU' ? 'selected' : '' }}>HIJAU (SPPB)</option>
                         <option value="KUNING" {{ $activeChannel === 'KUNING' ? 'selected' : '' }}>KUNING (SPJK)</option>
                         <option value="MERAH" {{ $activeChannel === 'MERAH' ? 'selected' : '' }}>MERAH (SPJM)</option>
@@ -532,7 +545,8 @@
 
                             $isAir = $shp->is_air_freight;
                             $etaInfo = $shp->eta_status_info;
-                            $channel = $shp->customs_channel ?? 'HIJAU';
+                            $rawChannel = strtoupper(trim((string) ($shp->customs_channel ?: ($shp->ceisaDocument?->jalur ?? ''))));
+                            $channel = in_array($rawChannel, ['HIJAU', 'KUNING', 'MERAH', 'HOLD'], true) ? $rawChannel : '';
                             $isDeliveredState = $shp->traffic_work_status === \App\Models\Shipment::WORK_STATUS_SELESAI;
                             $isGateOutState = !$isDeliveredState && in_array($shp->status, ['GATE_OUT', 'TRAFFIC_GATE_OUT'], true);
                             $shipmentNumberLabel = (string) ($shp->shipment_number ?? $shp->project_no ?? '-');
@@ -639,9 +653,15 @@
                             {{-- Col 3: Jalur & Status DO (2 baris ringkas) --}}
                             <td class="py-3 px-4 min-w-[180px]">
                                 <div class="flex flex-wrap items-center gap-1">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono {{ $channel === 'HIJAU' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : ($channel === 'MERAH' ? 'bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]' : 'bg-[#FF9500]/15 text-[#B25E00] dark:text-[#FF9F0A]') }}">
-                                        JALUR {{ $channel }}
-                                    </span>
+                                    @if($channel !== '')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono {{ $channel === 'HIJAU' ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]' : ($channel === 'MERAH' ? 'bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]' : ($channel === 'HOLD' ? 'bg-[#AF52DE]/15 text-[#8E44AD] dark:text-[#BF5AF2]' : 'bg-[#FF9500]/15 text-[#B25E00] dark:text-[#FF9F0A]')) }}">
+                                            JALUR {{ $channel }}
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                                            Belum Penjaluran
+                                        </span>
+                                    @endif
                                     @if($shp->spjm_received)
                                         <span class="px-1.5 py-0.5 rounded text-[10.5px] font-bold bg-[#FF3B30]/15 text-[#FF3B30]">SPJM</span>
                                     @endif
@@ -2840,13 +2860,20 @@ function openTrafficDetailModal(d) {
     if (chWrap) {
         chWrap.replaceChildren();
         const chSpan = document.createElement('span');
-        const chColor = d.channel === 'HIJAU'
-            ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]'
-            : (d.channel === 'MERAH'
-                ? 'bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]'
-                : 'bg-[#FF9500]/15 text-[#B25E00] dark:text-[#FF9F0A]');
-        chSpan.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${chColor}`;
-        chSpan.textContent = `JALUR ${d.channel || 'HIJAU'}`;
+        if (d.channel) {
+            const chColor = d.channel === 'HIJAU'
+                ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]'
+                : (d.channel === 'MERAH'
+                    ? 'bg-[#FF3B30]/15 text-[#C41E17] dark:text-[#FF453A]'
+                    : (d.channel === 'HOLD'
+                        ? 'bg-[#AF52DE]/15 text-[#8E44AD] dark:text-[#BF5AF2]'
+                        : 'bg-[#FF9500]/15 text-[#B25E00] dark:text-[#FF9F0A]'));
+            chSpan.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${chColor}`;
+            chSpan.textContent = `JALUR ${d.channel}`;
+        } else {
+            chSpan.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300';
+            chSpan.textContent = 'Belum Penjaluran';
+        }
         chWrap.appendChild(chSpan);
         [['SPJM', d.spjm, 'bg-[#FF3B30]/15 text-[#FF3B30]'], ['NPD', d.npd, 'bg-[#FF9500]/15 text-[#FF9500]'], ['DNP', d.dnp, 'bg-[#FF9500]/15 text-[#FF9500]']].forEach(([lbl, flag, cls]) => {
             if (flag) {

@@ -16,6 +16,20 @@
             aiModel: 'cx/gpt-6-astra',
             aiLoading: false,
             aiResult: null,
+            billingModalOpen: false,
+            billingForm: { id: '', nomorAju: '', kodeBilling: '', totalBilling: '', statusBilling: 'UNPAID', billingUrl: '', pullUrl: '' },
+            openBillingModal(payload) {
+                this.billingForm = {
+                    id: payload.id || '',
+                    nomorAju: payload.nomorAju || '',
+                    kodeBilling: payload.kodeBilling || '',
+                    totalBilling: payload.totalBilling || '',
+                    statusBilling: payload.statusBilling || 'UNPAID',
+                    billingUrl: payload.billingUrl || '',
+                    pullUrl: payload.pullUrl || '',
+                };
+                this.billingModalOpen = true;
+            },
             async runAiClassify() {
                 if (!this.aiQuery.trim()) {
                     if (window.Swal) {
@@ -312,16 +326,22 @@
                                 <i data-lucide="chevrons-up-down" class="w-3 h-3 opacity-40"></i>
                             </div>
                         </th>
+                        <th class="py-3.5 px-4 cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors" @click="sortBy(1, 'string', $event)">
+                            <div class="flex items-center gap-1">
+                                <span>Perusahaan / Importir</span>
+                                <i data-lucide="chevrons-up-down" class="w-3 h-3 opacity-40"></i>
+                            </div>
+                        </th>
                         <th class="py-3.5 px-4">Kantor Pabean</th>
+                        <th class="py-3.5 px-4 text-center">Status CEISA</th>
                         <th class="py-3.5 px-4">Supplier / Pengirim</th>
                         <th class="py-3.5 px-4">Produk &amp; Status Lartas</th>
-                        <th class="py-3.5 px-4 text-right cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors" @click="sortBy(4, 'number', $event)">
+                        <th class="py-3.5 px-4 text-right cursor-pointer hover:text-slate-800 dark:hover:text-white transition-colors" @click="sortBy(6, 'number', $event)">
                             <div class="flex items-center justify-end gap-1">
                                 <span>Valuasi CIF (Pabean)</span>
                                 <i data-lucide="chevrons-up-down" class="w-3 h-3 opacity-40"></i>
                             </div>
                         </th>
-                        <th class="py-3.5 px-4 text-center">Status CEISA</th>
                         <th class="py-3.5 px-4">Billing MPN G3</th>
                         <th class="py-3.5 px-4 text-center sticky right-0 z-20 bg-white dark:bg-[#1C1C1E] border-l border-black/[0.06] dark:border-white/[0.06] table-freeze-right">Aksi</th>
                     </tr>
@@ -342,9 +362,33 @@
                                     <div class="text-[11px] text-slate-400 dark:text-slate-500 font-sans mt-0.5 tabular-nums">{{ $doc->created_at ? $doc->created_at->format('d M Y, H:i') : '-' }}</div>
                                 @endif
                             </td>
+                            @php
+                                $companyName = trim((string) ($doc->shipment?->client?->name ?: ($doc->nama_perusahaan_lokal ?: '')));
+                                $companySub = $doc->shipment?->project_no ?: ($doc->npwp_perusahaan_lokal ? 'NPWP: ' . $doc->npwp_perusahaan_lokal : '');
+                            @endphp
+                            <td class="py-3.5 px-4" data-sort-value="{{ $companyName !== '' ? $companyName : '-' }}">
+                                <div class="font-semibold text-slate-900 dark:text-white truncate max-w-[190px]" title="{{ $companyName }}">
+                                    {{ $companyName !== '' ? $companyName : '-' }}
+                                </div>
+                                @if($companySub !== '')
+                                    <div class="text-[11px] text-slate-400 dark:text-slate-500 font-mono truncate max-w-[190px]">{{ $companySub }}</div>
+                                @endif
+                            </td>
                             <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300">
                                 <span class="font-semibold text-slate-800 dark:text-white font-mono">{{ $doc->kode_kantor }}</span>
                                 <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate max-w-[140px]">{{ $doc->nama_kantor }}</div>
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $doc->status_badge_class }}">
+                                    {{ $doc->status }}
+                                </span>
+                                @if($doc->jalur)
+                                    <div class="mt-1">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold font-mono {{ strtoupper($doc->jalur) === 'HIJAU' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/80' : (strtoupper($doc->jalur) === 'KUNING' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/80') }}">
+                                            {{ strtoupper($doc->jalur) }}
+                                        </span>
+                                    </div>
+                                @endif
                             </td>
                             <td class="py-3.5 px-4">
                                 <div class="font-medium text-slate-800 dark:text-white truncate max-w-[180px]">{{ $doc->nama_mitra_luar_negeri }}</div>
@@ -376,22 +420,46 @@
                                 <div class="font-bold text-slate-900 dark:text-white font-mono tabular-nums">{{ $doc->kode_valuta }} {{ number_format((float) ($doc->total_nilai ?? 0), 2) }}</div>
                                 <div class="text-[11px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">Rp {{ number_format((float) ($doc->total_nilai_idr ?? 0), 0, ',', '.') }}</div>
                             </td>
-                            <td class="py-3.5 px-4 text-center">
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $doc->status_badge_class }}">
-                                    {{ $doc->status }}
-                                </span>
-                                @if($doc->jalur)
-                                    <div class="mt-1">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold font-mono {{ strtoupper($doc->jalur) === 'HIJAU' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200/80' : (strtoupper($doc->jalur) === 'KUNING' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/80') }}">
-                                            {{ strtoupper($doc->jalur) }}
+                            <td class="py-3.5 px-4 font-mono">
+                                @php
+                                    $billModalPayload = [
+                                        'id' => $doc->id,
+                                        'nomorAju' => $doc->nomor_aju,
+                                        'kodeBilling' => $doc->kode_billing ?? '',
+                                        'totalBilling' => $doc->total_billing ? (string) round((float) $doc->total_billing) : '',
+                                        'statusBilling' => strtoupper((string) ($doc->status_billing ?: 'UNPAID')),
+                                        'billingUrl' => route('bc20.update-billing', $doc->id),
+                                        'pullUrl' => route('bc20.fetch-response', $doc->id),
+                                    ];
+                                    $canManageBilling = auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.edit', 'document.edit_after_ceisa', 'ceisa.submit', 'finance.manage']);
+                                    $isBillPaid = strtoupper((string) ($doc->status_billing ?? 'UNPAID')) === 'PAID';
+                                @endphp
+                                @if($doc->kode_billing)
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-purple-600 dark:text-purple-400 font-bold tabular-nums">{{ $doc->kode_billing }}</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase {{ $isBillPaid ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' }}">
+                                            {{ $isBillPaid ? 'PAID' : 'UNPAID' }}
                                         </span>
                                     </div>
-                                @endif
-                            </td>
-                            <td class="py-3.5 px-4 font-mono">
-                                @if($doc->kode_billing)
-                                    <span class="text-purple-600 dark:text-purple-400 font-bold tabular-nums">{{ $doc->kode_billing }}</span>
                                     <div class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">Rp {{ number_format($doc->total_billing ?? 0, 0, ',', '.') }}</div>
+                                @elseif(strtoupper((string) $doc->status) !== 'DRAFT')
+                                    <div class="space-y-1">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50">
+                                            Menunggu Billing
+                                        </span>
+                                        @if((float) ($doc->total_billing ?? 0) > 0)
+                                            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Rp {{ number_format($doc->total_billing, 0, ',', '.') }}</div>
+                                        @endif
+                                        @if($canManageBilling)
+                                            <div>
+                                                <button type="button"
+                                                        @click="openBillingModal(@js($billModalPayload))"
+                                                        class="text-[10px] font-sans font-semibold text-[#0284c7] hover:underline cursor-pointer">
+                                                    Tarik / Input Billing
+                                                </button>
+                                            </div>
+                                        @endif
+                                    </div>
                                 @else
                                     <span class="text-slate-400 dark:text-slate-500 text-[11px]">-</span>
                                 @endif
@@ -421,6 +489,15 @@
                                             <span>Unduh Draft PDF PIB</span>
                                         </a>
 
+                                        @if($canManageBilling)
+                                            <button type="button"
+                                                    @click="openBillingModal(@js($billModalPayload))"
+                                                    class="action-menu-item text-purple-700 dark:text-purple-400">
+                                                <i data-lucide="receipt" class="w-3.5 h-3.5 shrink-0"></i>
+                                                <span>{{ $doc->kode_billing ? 'Perbarui Billing MPN G3' : 'Tarik / Input Billing' }}</span>
+                                            </button>
+                                        @endif
+
                                         @if($doc->isDraftDeletable() && (auth()->user()?->isSuperAdmin() || auth()->user()?->hasAnyPermission(['document.create', 'document.edit', 'document.delete'])))
                                             <div class="action-menu-divider"></div>
                                             <form action="{{ route('bc20.destroy', $doc->id) }}" method="POST"
@@ -439,7 +516,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="py-12 text-center text-slate-400 dark:text-slate-500">
+                            <td colspan="9" class="py-12 text-center text-slate-400 dark:text-slate-500">
                                 <div class="w-10 h-10 rounded-2xl bg-black/5 dark:bg-white/10 text-slate-400 mx-auto flex items-center justify-center text-lg mb-2">
                                     <i data-lucide="file-text" class="w-5 h-5"></i>
                                 </div>
@@ -629,6 +706,82 @@
                     Tutup
                 </button>
             </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Tarik Respon & Input Billing MPN G3 --}}
+    <div x-show="billingModalOpen"
+         x-cloak
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="bc20-billing-modal-title"
+         @keydown.escape.window="billingModalOpen = false"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div @click.away="billingModalOpen = false"
+             class="w-full max-w-md rounded-2xl bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] shadow-2xl overflow-hidden text-xs">
+            <div class="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between bg-slate-50/70 dark:bg-white/[0.02]">
+                <div>
+                    <h3 id="bc20-billing-modal-title" class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="receipt" class="w-4 h-4 text-purple-600"></i>
+                        <span>Kode Billing MPN G3 (BC 2.0)</span>
+                    </h3>
+                    <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5" x-text="'No. Aju: ' + billingForm.nomorAju"></p>
+                </div>
+                <button type="button" @click="billingModalOpen = false" class="btn-apple-gray !p-2 rounded-full" aria-label="Tutup modal">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                @if(auth()->user()?->isSuperAdmin() || auth()->user()?->hasPermission('ceisa.submit'))
+                <form :action="billingForm.pullUrl" method="POST" class="p-3 rounded-xl border border-sky-200 dark:border-sky-800/50 bg-sky-50/70 dark:bg-sky-950/30 flex items-center justify-between gap-3">
+                    @csrf
+                    <div class="text-[11px] text-sky-900 dark:text-sky-200">
+                        <div class="font-semibold">Sinkron Otomatis dari Gateway CEISA</div>
+                        <div class="text-sky-700/80 dark:text-sky-300/80">Tarik respon billing/PDF terbaru dari API DJBC.</div>
+                    </div>
+                    <button type="submit" class="btn-apple-filled !h-8 !px-3 !text-[11px] shrink-0">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Tarik Respon</span>
+                    </button>
+                </form>
+                @endif
+
+                <form :action="billingForm.billingUrl" method="POST" class="space-y-3">
+                    @csrf
+                    <div>
+                        <label for="idx_kode_billing" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Nomor / Kode Billing MPN G3 (15 Digit) *</label>
+                        <input id="idx_kode_billing" type="text" name="kode_billing" x-model="billingForm.kodeBilling" required minlength="6" maxlength="30"
+                               placeholder="Contoh: 820261208991122"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs font-bold">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="idx_total_billing" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Total Tagihan (IDR)</label>
+                            <input id="idx_total_billing" type="number" step="1" min="0" name="total_billing" x-model="billingForm.totalBilling"
+                                   placeholder="0"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white font-mono text-xs">
+                        </div>
+                        <div>
+                            <label for="idx_status_billing" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Status Bayar</label>
+                            <select id="idx_status_billing" name="status_billing" x-model="billingForm.statusBilling"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-white/15 dark:bg-[#2C2C2E] dark:text-white text-xs font-medium">
+                                <option value="UNPAID">UNPAID (Belum Lunas)</option>
+                                <option value="PAID">PAID (Sudah Dibayar)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-end gap-2">
+                        <button type="button" @click="billingModalOpen = false" class="btn-apple-gray">Batal</button>
+                        <button type="submit" class="btn-apple-filled !bg-purple-600 hover:!bg-purple-700">
+                            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                            <span>Simpan Kode Billing</span>
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

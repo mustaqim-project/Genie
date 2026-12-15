@@ -74,7 +74,7 @@ class CeisaDocumentSyncService
             }
 
             // 2.5 Ekstrak & normalisasi seluruh riwayat dataStatus & dataRespon CEISA 4.0
-            $parsed = self::parseCeisaStatusResponse($ceisaData, $jenisDokumen);
+            $parsed = $this->enrichBillingFromCeisaApi($nomorAju, self::parseCeisaStatusResponse($ceisaData, $jenisDokumen));
             $status = $parsed['status'];
             $keterangan = $parsed['status_description'];
             $nomorDaftar = $parsed['nomor_daftar'];
@@ -1242,8 +1242,11 @@ class CeisaDocumentSyncService
             $ketUpper = strtoupper((string) ($item['keterangan'] ?? ''));
 
             if (
-                in_array($kodeProses, ['200', '201', '205', '210'], true)
+                in_array($kodeProses, ['200', '201', '205', '210', '220', '230', '240'], true)
                 || str_contains($ketUpper, 'BILLING')
+                || str_contains($ketUpper, 'BILING')
+                || str_contains($ketUpper, 'SSPCP')
+                || str_contains($ketUpper, 'PENAGIHAN')
                 || str_contains($ketUpper, 'WAITING PAYMENT')
                 || str_contains($ketUpper, 'MENUNGGU PEMBAYARAN')
                 || str_contains($ketUpper, 'PAYMENT VERIFICATION')
@@ -1253,19 +1256,16 @@ class CeisaDocumentSyncService
             if (
                 str_contains($ketUpper, 'LUNAS')
                 || str_contains($ketUpper, 'TELAH DIBAYAR')
-                || str_contains($ketUpper, 'TERVERIFIKASI')
+                || str_contains($ketUpper, 'SUDAH DIBAYAR')
+                || str_contains($ketUpper, 'PEMBAYARAN TERVERIFIKASI')
+                || str_contains($ketUpper, 'BILLING TERVERIFIKASI')
                 || str_contains($ketUpper, 'PEMBAYARAN DITERIMA')
+                || str_contains($ketUpper, 'PEMBAYARAN BERHASIL')
                 || str_contains($ketUpper, 'PAYMENT CONFIRMED')
                 || str_contains($ketUpper, 'PAYMENT SUCCESS')
+                || str_contains($ketUpper, 'VALIDASI PEMBAYARAN SELESAI')
                 || str_contains($ketUpper, 'BPN')
                 || str_contains($ketUpper, 'NTPN')
-                || (
-                    is_numeric($kodeProses)
-                    && (int) $kodeProses >= 220
-                    && !str_contains($ketUpper, 'WAITING')
-                    && !str_contains($ketUpper, 'MENUNGGU')
-                    && !str_contains($ketUpper, 'BILLING')
-                )
             ) {
                 $hasPaymentVerification = true;
                 $hasConfirmedPayment = true;
@@ -1311,15 +1311,22 @@ class CeisaDocumentSyncService
         $hasSptnp = false;
         $hasReject = false;
         $hasBillingRespon = false;
-        $kodeBilling = !empty($ceisaData['kodeBilling'] ?? $ceisaData['nomorBilling'] ?? null)
-            ? trim((string) ($ceisaData['kodeBilling'] ?? $ceisaData['nomorBilling']))
-            : null;
+        $billingObjRoot = is_array($ceisaData['billing'] ?? null)
+            ? $ceisaData['billing']
+            : (is_array($ceisaData['dataBilling'] ?? null)
+                ? $ceisaData['dataBilling']
+                : (is_array($ceisaData['responBilling'] ?? null) ? $ceisaData['responBilling'] : []));
+        $rootBillingExtract = self::extractBillingFromResponseItem(array_merge($ceisaData, $billingObjRoot), '', null);
+        $kodeBilling = $rootBillingExtract['kode_billing'];
         $kodeBillingSptnp = null;
-        $totalBilling = (float) ($ceisaData['totalBilling'] ?? 0);
-        $tglBillingExpired = $ceisaData['tglJatuhTempoBilling'] ?? null;
+        $totalBilling = (float) ($rootBillingExtract['total_billing'] ?? 0);
+        $tglBillingExpired = $rootBillingExtract['tgl_jatuh_tempo_billing'] ?? ($ceisaData['tglJatuhTempoBilling'] ?? null);
         $billingPdfPath = null;
 
         foreach ($dataRespon as $respon) {
+            if (!is_array($respon)) {
+                continue;
+            }
             $kode = strtoupper(trim((string) ($respon['kodeRespon'] ?? '')));
             $ket = strtoupper(trim((string) ($respon['keterangan'] ?? '')));
             $noResp = !empty($respon['nomorRespon']) ? trim((string) $respon['nomorRespon']) : null;
@@ -1328,6 +1335,15 @@ class CeisaDocumentSyncService
             $pesanText = is_array($pesanRaw)
                 ? implode("\n", array_map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v), $pesanRaw))
                 : (string) $pesanRaw;
+
+            $isExplicitBillingKode = in_array($kode, ['BILLING', 'E-BILLING', 'EBILLING', 'SSPCP', 'BPN', '200', '201', '205', '210', '2000', '2020', '2021', '2022', '2028'], true);
+            $isExplicitBillingKet = str_contains($ket, 'BILLING')
+                || str_contains($ket, 'BILING')
+                || str_contains($ket, 'SSPCP')
+                || str_contains($ket, 'TAGIHAN')
+                || str_contains($ket, 'SIMPONI')
+                || str_contains($ket, 'MPN');
+            $isBillingItem = $isExplicitBillingKode || $isExplicitBillingKet;
 
             if ($kode === 'SPPB' || $kode === 'NPE' || $kode === '2003' || str_contains($ket, 'SPPB') || str_contains($ket, 'NPE')) {
                 $hasSppbNpe = true;
@@ -1351,15 +1367,10 @@ class CeisaDocumentSyncService
             } elseif ($kode === 'NHI' || $kode === '2015' || str_contains($ket, 'NHI') || str_contains($ket, 'NOTA HASIL INTELIJEN')) {
                 $hasNhi = true;
                 $nhiNumber = $noResp ?: $nhiNumber;
-            } elseif (
-                in_array($kode, ['BILLING', '2020', '2021', '2022', '2028', '2000'], true)
-                || str_contains($ket, 'BILLING')
-                || str_contains($ket, 'SSPCP')
-                || str_contains($ket, 'TAGIHAN')
-            ) {
+            } elseif ($isBillingItem) {
                 $isSptnpBilling = str_contains($ket, 'SPTNP') || $kode === '2028';
                 $hasBillingRespon = $hasBillingRespon || !$isSptnpBilling;
-                $extracted = self::extractBillingFromResponseItem($respon, $pesanText, $noResp);
+                $extracted = self::extractBillingFromResponseItem($respon, $pesanText . "\n" . $ket, $noResp);
 
                 if ($isSptnpBilling) {
                     $kodeBillingSptnp = $extracted['kode_billing'] ?? $kodeBillingSptnp;
@@ -1381,11 +1392,24 @@ class CeisaDocumentSyncService
                 $hasReject = true;
             }
 
-            // Fallback: billing code tersembunyi di `pesan` meskipun kodeRespon umum
-            if (!$kodeBilling && $pesanText !== '' && preg_match('/(?:kode|nomor|no\.?)\s*billing\s*[:=\-]?\s*(\d{12,20})/i', $pesanText, $mb)) {
-                $hasBillingRespon = true;
-                $kodeBilling = $mb[1];
-                if (!empty($respon['pdf']) && is_string($respon['pdf']) && !$billingPdfPath) {
+            // Fallback umum: billing code tersembunyi di key JSON item respon atau teks pesan (termasuk respon dengan kode umum)
+            if (!$kodeBilling || $totalBilling <= 0) {
+                $fallbackExtract = self::extractBillingFromResponseItem(
+                    $respon,
+                    $pesanText . "\n" . $ket,
+                    (!$isExplicitBillingKode && $noResp && preg_match('/^82\d{13}$/', $noResp)) ? $noResp : null
+                );
+                if (!$kodeBilling && !empty($fallbackExtract['kode_billing'])) {
+                    $hasBillingRespon = true;
+                    $kodeBilling = $fallbackExtract['kode_billing'];
+                }
+                if ($totalBilling <= 0 && ($fallbackExtract['total_billing'] ?? 0) > 0) {
+                    $totalBilling = $fallbackExtract['total_billing'];
+                }
+                if (empty($tglBillingExpired) && !empty($fallbackExtract['tgl_jatuh_tempo_billing'])) {
+                    $tglBillingExpired = $fallbackExtract['tgl_jatuh_tempo_billing'];
+                }
+                if (!empty($respon['pdf']) && is_string($respon['pdf']) && !$billingPdfPath && ($isBillingItem || $kodeBilling)) {
                     $billingPdfPath = trim($respon['pdf']);
                 }
             }
@@ -1540,7 +1564,7 @@ class CeisaDocumentSyncService
             'total_billing' => $totalBilling,
             'tgl_jatuh_tempo_billing' => $tglBillingExpired,
             'status_billing' => $statusBilling,
-            'has_billing_response' => $hasBillingRespon || !empty($kodeBilling) || !empty($kodeBillingSptnp),
+            'has_billing_response' => $hasBillingRespon || $hasBillingStatus || $hasConfirmedPayment || !empty($kodeBilling) || !empty($kodeBillingSptnp),
             'billing_pdf_path' => $billingPdfPath,
             'sppb_received' => $hasSppbNpe,
             'spjm_received' => $hasSpjm || $hasSpjmStatus,
@@ -1565,38 +1589,76 @@ class CeisaDocumentSyncService
      */
     protected static function extractBillingFromResponseItem(array $respon, string $pesanText, ?string $noResp): array
     {
+        $nested = array_merge(
+            is_array($respon['billing'] ?? null) ? $respon['billing'] : [],
+            is_array($respon['dataBilling'] ?? null) ? $respon['dataBilling'] : [],
+            is_array($respon['responBilling'] ?? null) ? $respon['responBilling'] : [],
+            is_array($respon['data'] ?? null) ? $respon['data'] : []
+        );
+        $source = array_merge($respon, $nested);
+
         $kode = null;
-        foreach ([$respon['kodeBilling'] ?? null, $respon['nomorBilling'] ?? null, $respon['kode_billing'] ?? null, $noResp] as $cand) {
-            if ($cand !== null && trim((string) $cand) !== '') {
-                $kode = trim((string) $cand);
-                break;
+        foreach ([
+            $source['kodeBilling'] ?? null,
+            $source['nomorBilling'] ?? null,
+            $source['noBilling'] ?? null,
+            $source['idBilling'] ?? null,
+            $source['kdBilling'] ?? null,
+            $source['kodeBayar'] ?? null,
+            $source['kodeBillingSimponi'] ?? null,
+            $source['billingCode'] ?? null,
+            $source['kode_billing'] ?? null,
+            $source['nomor_billing'] ?? null,
+            $noResp,
+        ] as $cand) {
+            if ($cand !== null) {
+                $cleanCand = preg_replace('/\s+/', '', trim((string) $cand));
+                if ($cleanCand !== '' && $cleanCand !== '-') {
+                    $kode = $cleanCand;
+                    break;
+                }
             }
         }
 
         $total = 0.0;
-        foreach (['nilaiTagihan', 'totalNominal', 'totalBayar', 'totalBilling', 'nominal'] as $numKey) {
-            if (isset($respon[$numKey]) && (float) $respon[$numKey] > 0) {
-                $total = (float) $respon[$numKey];
+        foreach ([
+            'nilaiTagihan',
+            'totalTagihan',
+            'totalNominal',
+            'totalBayar',
+            'totalBilling',
+            'totalPungutan',
+            'jumlahTagihan',
+            'nominal',
+            'total_billing',
+        ] as $numKey) {
+            if (isset($source[$numKey]) && (float) $source[$numKey] > 0) {
+                $total = (float) $source[$numKey];
                 break;
             }
         }
 
-        $expired = $respon['tglKadaluarsa']
-            ?? $respon['tanggalJatuhTempo']
-            ?? $respon['tglJatuhTempo']
-            ?? $respon['expiredDate']
+        $expired = $source['tglKadaluarsa']
+            ?? $source['tanggalJatuhTempo']
+            ?? $source['tglJatuhTempo']
+            ?? $source['tglJatuhTempoBilling']
+            ?? $source['expiredDate']
+            ?? $source['tglAkhirBilling']
             ?? null;
 
         if ($pesanText !== '') {
             if ($kode === null) {
-                if (preg_match('/(?:kode|nomor|no\.?)\s*billing\s*[:=\-]?\s*(\d{12,20})/i', $pesanText, $m)) {
-                    $kode = $m[1];
+                if (preg_match('/(?:kode|nomor|no\.?|id)\s*(?:billing|biling|pembayaran|simponi)(?:\s*\([^)]+\))?\s*[:=\-]?\s*(\d[\d\s]{10,22}\d)/i', $pesanText, $m)) {
+                    $digitsOnly = preg_replace('/\s+/', '', $m[1]);
+                    if (strlen((string) $digitsOnly) >= 12 && strlen((string) $digitsOnly) <= 20) {
+                        $kode = $digitsOnly;
+                    }
                 } elseif (preg_match('/\b(82\d{13})\b/', $pesanText, $m)) {
                     $kode = $m[1];
                 }
             }
 
-            if ($total <= 0 && preg_match('/(?:total|jumlah|nominal|nilai)\s*(?:bayar|tagihan|billing|pungutan)?\s*[:=\-]?\s*(?:rp\.?\s*)?([\d.,]+)/i', $pesanText, $m)) {
+            if ($total <= 0 && preg_match('/(?:total|jumlah|nominal|nilai)\s*(?:bayar|tagihan|billing|pungutan|setoran)?\s*[:=\-]?\s*(?:rp\.?\s*|idr\s*)?([\d.,]+)/i', $pesanText, $m)) {
                 $parsedNum = self::parseIndonesianCurrency($m[1]);
                 if ($parsedNum > 0) {
                     $total = $parsedNum;
@@ -1619,13 +1681,19 @@ class CeisaDocumentSyncService
      * Jika status CEISA menandakan Billing telah terbit namun `kode_billing` belum ada di JSON `/status/{nomorAju}`,
      * coba tarik & parsing PDF respon (`/download-respon?path=...`) atau endpoint `/respon/billing/{nomorAju}`.
      */
-    protected function enrichBillingFromCeisaApi(string $nomorAju, array $parsed): array
+    public function enrichBillingFromCeisaApi(string $nomorAju, array $parsed): array
     {
         if (!empty($parsed['kode_billing'])) {
             return $parsed;
         }
 
-        if (empty($parsed['has_billing_response']) && empty($parsed['billing_pdf_path'])) {
+        $statusUpper = strtoupper((string) ($parsed['status'] ?? ''));
+        $shouldTryBillingLookup = !empty($parsed['has_billing_response'])
+            || !empty($parsed['billing_pdf_path'])
+            || !empty($parsed['nomor_daftar'])
+            || !in_array($statusUpper, ['DRAFT', 'REJECT', ''], true);
+
+        if (!$shouldTryBillingLookup) {
             return $parsed;
         }
 
@@ -1663,11 +1731,17 @@ class CeisaDocumentSyncService
                 $billingBase = rtrim((string) config('ceisa.endpoints.respon_billing', '/respon/billing'), '/');
                 $billingRes = $this->clientService->send('GET', $billingBase . '/' . $nomorAju, [], $nomorAju);
                 if (!empty($billingRes['success']) && is_array($billingRes['data'] ?? null)) {
-                    $bData = is_array($billingRes['data']['data'] ?? null) ? $billingRes['data']['data'] : $billingRes['data'];
+                    $bData = is_array($billingRes['data']['data'] ?? null)
+                        ? $billingRes['data']['data']
+                        : (is_array($billingRes['data']['item'] ?? null) ? $billingRes['data']['item'] : $billingRes['data']);
                     if (isset($bData[0]) && is_array($bData[0])) {
                         $bData = $bData[0];
                     }
-                    $extracted = self::extractBillingFromResponseItem($bData, json_encode($bData) ?: '', null);
+                    $extracted = self::extractBillingFromResponseItem(
+                        $bData,
+                        json_encode($bData) ?: '',
+                        !empty($bData['nomorRespon']) ? (string) $bData['nomorRespon'] : null
+                    );
                     if (!empty($extracted['kode_billing'])) {
                         $parsed['kode_billing'] = $extracted['kode_billing'];
                     }
@@ -1683,12 +1757,22 @@ class CeisaDocumentSyncService
             }
         }
 
-        if (!empty($parsed['kode_billing']) && str_starts_with((string) ($parsed['status_description'] ?? ''), 'Menunggu Pembayaran Billing')) {
-            $parsed['status_description'] = str_replace(
-                'Menunggu Pembayaran Billing',
-                "Billing MPN G3 ({$parsed['kode_billing']})",
-                (string) $parsed['status_description']
-            );
+        if (!empty($parsed['kode_billing'])) {
+            $parsed['has_billing_response'] = true;
+            if (str_starts_with((string) ($parsed['status_description'] ?? ''), 'Menunggu Pembayaran Billing')) {
+                $parsed['status_description'] = str_replace(
+                    'Menunggu Pembayaran Billing',
+                    "Billing MPN G3 ({$parsed['kode_billing']})",
+                    (string) $parsed['status_description']
+                );
+            } elseif (!str_contains((string) ($parsed['status_description'] ?? ''), (string) $parsed['kode_billing'])) {
+                $parsed['status_description'] = trim((string) ($parsed['status_description'] ?? '')) !== ''
+                    ? "{$parsed['status_description']} • Billing MPN G3 ({$parsed['kode_billing']})"
+                    : "Billing MPN G3 ({$parsed['kode_billing']})";
+            }
+            if (strtoupper((string) ($parsed['status'] ?? '')) === 'SUBMITTED' && strtoupper((string) ($parsed['status_billing'] ?? 'UNPAID')) !== 'PAID') {
+                $parsed['status'] = 'BILLING';
+            }
         }
 
         return $parsed;

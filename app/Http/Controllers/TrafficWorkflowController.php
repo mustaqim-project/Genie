@@ -98,7 +98,8 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
 
         $trafficSummary = [
             'total' => $trafficWorkStatusCounts['all'],
-            'hijau' => (clone $baseTrafficQuery)->where(fn ($q) => $q->where('customs_channel', 'HIJAU')->orWhereNull('customs_channel'))->count(),
+            'belum_penjaluran' => (clone $baseTrafficQuery)->where(fn ($q) => $q->whereNull('customs_channel')->orWhere('customs_channel', ''))->count(),
+            'hijau' => (clone $baseTrafficQuery)->where('customs_channel', 'HIJAU')->count(),
             'kuning' => (clone $baseTrafficQuery)->where('customs_channel', 'KUNING')->count(),
             'merah' => (clone $baseTrafficQuery)->where('customs_channel', 'MERAH')->count(),
             'hold' => (clone $baseTrafficQuery)->where('customs_channel', 'HOLD')->count(),
@@ -118,8 +119,8 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
 
         if ($request->filled('channel')) {
             $channel = strtoupper(trim((string) $request->channel));
-            if ($channel === 'HIJAU') {
-                $query->where(fn ($q) => $q->where('customs_channel', 'HIJAU')->orWhereNull('customs_channel'));
+            if ($channel === 'BELUM_PENJALURAN') {
+                $query->where(fn ($q) => $q->whereNull('customs_channel')->orWhere('customs_channel', ''));
             } else {
                 $query->where('customs_channel', $channel);
             }
@@ -275,7 +276,12 @@ class TrafficWorkflowController extends Controller implements HasMiddleware
         $shipments = $query->latest()->paginate($perPage)->withQueryString();
         $etaMonitoring = Shipment::buildEtaAlertMonitoringData($activeStatuses, 8, function ($q) use ($request): void {
             if ($request->filled('channel')) {
-                $q->where('customs_channel', $request->channel);
+                $chFilter = strtoupper(trim((string) $request->channel));
+                if ($chFilter === 'BELUM_PENJALURAN') {
+                    $q->where(fn ($sub) => $sub->whereNull('customs_channel')->orWhere('customs_channel', ''));
+                } else {
+                    $q->where('customs_channel', $chFilter);
+                }
             }
         });
         $etaAlertSummary = $etaMonitoring['summary'];

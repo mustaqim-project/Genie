@@ -123,7 +123,7 @@ class MultiInvoicePaymentAndDepositTest extends TestCase
         $arCoaId = ChartOfAccount::where('code', '1-1200')->value('id');
         $depCoaId = ChartOfAccount::where('code', '2-1200')->value('id');
 
-        $lines = JournalLine::where('journal_entry_id', $entry->id)->get();
+        $lines = JournalLine::where('entry_id', $entry->id)->get();
         $this->assertEqualsWithDelta(5000000.0, (float) $lines->where('account_id', $bankCoaId)->sum('debit'), 0.01);
         $this->assertEqualsWithDelta(3500000.0, (float) $lines->where('account_id', $arCoaId)->sum('credit'), 0.01);
         $this->assertEqualsWithDelta(1500000.0, (float) $lines->where('account_id', $depCoaId)->sum('credit'), 0.01);

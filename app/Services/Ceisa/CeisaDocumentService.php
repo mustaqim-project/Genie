@@ -405,9 +405,13 @@ class CeisaDocumentService
     protected function applyParsedStatusResponse(CeisaDocument $document, array $data): void
     {
         $ceisaData = is_array($data['data'] ?? null) ? $data['data'] : $data;
-        $parsed = CeisaDocumentSyncService::parseCeisaStatusResponse(
-            $ceisaData,
-            (string) ($document->jenis_dokumen ?? '20')
+        $syncSvc = app(CeisaDocumentSyncService::class);
+        $parsed = $syncSvc->enrichBillingFromCeisaApi(
+            (string) $document->nomor_aju,
+            CeisaDocumentSyncService::parseCeisaStatusResponse(
+                $ceisaData,
+                (string) ($document->jenis_dokumen ?? '20')
+            )
         );
 
         $updates = [

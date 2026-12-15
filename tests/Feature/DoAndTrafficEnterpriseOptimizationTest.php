@@ -516,4 +516,33 @@ class DoAndTrafficEnterpriseOptimizationTest extends TestCase
             ->get(route('core.traffic.pod-file.show', $shipment->id))
             ->assertOk();
     }
+
+    public function test_traffic_without_routing_response_displays_belum_penjaluran_not_jalur_hijau(): void
+    {
+        $unrouted = Shipment::create([
+            'project_no' => 'SHP-UNROUTED-01',
+            'client_id' => $this->client->id,
+            'jenis_layanan' => 'IMPORT_BC20',
+            'nomor_bl_awb' => 'BL-UNROUTED-01',
+            'customs_channel' => null,
+            'status_tahap' => 'CEISA_SUBMITTED',
+            'created_by_user_id' => $this->admin->id,
+        ]);
+
+        // Filter HIJAU tidak boleh menyertakan shipment yang belum penjaluran
+        $this->actingAs($this->admin)
+            ->get(route('core.traffic.index', ['channel' => 'HIJAU']))
+            ->assertOk()
+            ->assertDontSee('SHP-UNROUTED-01');
+
+        // Filter BELUM_PENJALURAN menampilkan Belum Penjaluran, bukan JALUR HIJAU
+        $this->actingAs($this->admin)
+            ->get(route('core.traffic.index', ['channel' => 'BELUM_PENJALURAN']))
+            ->assertOk()
+            ->assertSee('SHP-UNROUTED-01')
+            ->assertSee('Belum Penjaluran')
+            ->assertDontSee('JALUR HIJAU');
+
+        $this->assertNotNull($unrouted->id);
+    }
 }

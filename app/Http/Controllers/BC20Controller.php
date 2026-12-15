@@ -34,6 +34,7 @@ class BC20Controller extends Controller implements HasMiddleware
             new Middleware('permission:document.edit_after_ceisa', only: ['reopenDraft']),
             new Middleware('permission:ceisa.submit|document.verify', only: ['verifyCeisaSubmission']),
             new Middleware('permission:document.edit|document.edit_after_ceisa|ceisa.submit', only: ['pullFromCeisa']),
+            new Middleware('permission:document.edit|document.edit_after_ceisa|ceisa.submit|finance.manage', only: ['updateBilling']),
             new Middleware('permission:document.create|ceisa.submit', only: ['pullByNomorAju']),
             new Middleware('permission:ceisa.submit', only: ['submit', 'retrySubmit', 'checkSchema', 'checkStatus', 'fetchResponse', 'submitFinal']),
         ];
@@ -117,6 +118,7 @@ class BC20Controller extends Controller implements HasMiddleware
                     ->orWhere('nomor_daftar', 'like', "%{$search}%")
                     ->orWhere('nama_mitra_luar_negeri', 'like', "%{$search}%")
                     ->orWhere('nama_perusahaan_lokal', 'like', "%{$search}%")
+                    ->orWhereHas('shipment.client', fn ($cq) => $cq->where('name', 'like', "%{$search}%"))
                     ->orWhere('kode_billing', 'like', "%{$search}%");
             });
         }
@@ -534,6 +536,16 @@ class BC20Controller extends Controller implements HasMiddleware
         $this->ensureBc20($bc20);
 
         return $this->handleDownloadCeisaResponPdf($request, $bc20);
+    }
+
+    /**
+     * Catat atau perbarui Kode Billing MPN G3 secara manual jika respon portal belum muncul di API.
+     */
+    public function updateBilling(Request $request, CeisaDocument $bc20)
+    {
+        $this->ensureBc20($bc20);
+
+        return $this->handleUpdateBilling($request, $bc20);
     }
 
     /**
