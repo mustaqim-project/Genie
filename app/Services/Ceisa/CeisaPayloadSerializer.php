@@ -8,23 +8,41 @@ class CeisaPayloadSerializer
     public const BC30_SCHEMA_VERSION = 'v.0.5.29';
 
     /**
+     * Normalisasi pasangan kodeJenisIdentitas & nomorIdentitas sesuai aturan CEISA 4.0:
+     * - '5' = NPWP 15 digit
+     * - '6' = NITKU 22 digit (NPWP 16 digit otomatis dilengkapi akhiran '000000' TKU Pusat)
+     *
+     * @return array{type: string, number: string}
+     */
+    public static function normalizeIdentity(?string $idNumber, ?string $explicitType = null): array
+    {
+        $cleanDigits = preg_replace('/[^0-9]/', '', (string) $idNumber);
+        $len = strlen($cleanDigits);
+
+        if ($len === 22) {
+            return ['type' => '6', 'number' => $cleanDigits];
+        }
+        if ($len === 16) {
+            return ['type' => '6', 'number' => $cleanDigits . '000000'];
+        }
+        if ($len === 15) {
+            return ['type' => '5', 'number' => $cleanDigits];
+        }
+
+        $type = ($explicitType !== null && in_array((string) $explicitType, ['2', '3', '4', '5', '6'], true))
+            ? (string) $explicitType
+            : '5';
+
+        return ['type' => $type, 'number' => $cleanDigits];
+    }
+
+    /**
      * Tentukan kodeJenisIdentitas resmi DJBC berdasarkan jumlah digit NPWP/identitas.
-     * '5' = NPWP 15 digit, '6' = NPWP 16 digit / NITKU.
+     * '5' = NPWP 15 digit, '6' = NITKU 22 digit (atau NPWP 16 digit yang dipad ke 22 digit).
      */
     public static function resolveIdentityType(?string $idNumber, ?string $explicitType = null): string
     {
-        $cleanDigits = preg_replace('/[^0-9]/', '', (string) $idNumber);
-        if (strlen($cleanDigits) === 15) {
-            return '5';
-        }
-        if (strlen($cleanDigits) === 16) {
-            return '6';
-        }
-        if ($explicitType !== null && in_array((string) $explicitType, ['2', '3', '4', '5', '6'], true)) {
-            return (string) $explicitType;
-        }
-
-        return '5';
+        return self::normalizeIdentity($idNumber, $explicitType)['type'];
     }
 
     /**
@@ -313,6 +331,21 @@ class CeisaPayloadSerializer
             $addErr('kemasan', 'Array kemasan[] wajib minimal 1 baris.');
         }
 
+        // Validasi entitas lokal (kodeJenisIdentitas '6' wajib 22 digit NITKU, '5' wajib 15 digit NPWP)
+        foreach (($serialized['entitas'] ?? []) as $entIdx => $entRow) {
+            $kEnt = (string) ($entRow['kodeEntitas'] ?? '');
+            if (!in_array($kEnt, ['1', '2', '4', '7', '11'], true)) {
+                continue;
+            }
+            $kJenis = (string) ($entRow['kodeJenisIdentitas'] ?? '');
+            $noDigits = preg_replace('/[^0-9]/', '', (string) ($entRow['nomorIdentitas'] ?? ''));
+            if ($kJenis === '6' && strlen($noDigits) !== 22) {
+                $addErr("entitas.{$entIdx}.nomorIdentitas", "Entitas kode {$kEnt} dengan jenis identitas NITKU (6) wajib tepat 22 digit (terisi " . strlen($noDigits) . ' digit).');
+            } elseif ($kJenis === '5' && strlen($noDigits) !== 15) {
+                $addErr("entitas.{$entIdx}.nomorIdentitas", "Entitas kode {$kEnt} dengan jenis identitas NPWP 15 digit (5) wajib tepat 15 digit (terisi " . strlen($noDigits) . ' digit).');
+            }
+        }
+
         // Validasi array pengangkut
         if (empty($serialized['pengangkut']) || !is_array($serialized['pengangkut'])) {
             $addErr('pengangkut', 'Array pengangkut[] wajib minimal 1 baris.');
@@ -377,7 +410,13 @@ class CeisaPayloadSerializer
         $e11 = $byCode->get('11', []);
         $e4 = $byCode->get('4', []);
 
-        $npwp1 = preg_replace('/[^0-9]/', '', (string) ($e1['nomorIdentitas'] ?? config('ceisa.company.npwp', '')));
+        $rawNpwp1 = trim((string) ($e1['nomorIdentitas'] ?? '')) !== '' ? $e1['nomorIdentitas'] : config('ceisa.company.npwp', '');
+        $id1 = self::normalizeIdentity($rawNpwp1, $e1['kodeJenisIdentitas'] ?? null);
+        $rawNpwp7 = trim((string) ($e7['nomorIdentitas'] ?? '')) !== '' ? $e7['nomorIdentitas'] : $rawNpwp1;
+        $id7 = self::normalizeIdentity($rawNpwp7, $e7['kodeJenisIdentitas'] ?? null);
+        $rawNpwp11 = trim((string) ($e11['nomorIdentitas'] ?? '')) !== '' ? $e11['nomorIdentitas'] : $rawNpwp1;
+        $id11 = self::normalizeIdentity($rawNpwp11, $e11['kodeJenisIdentitas'] ?? null);
+
         $nama1 = (string) ($e1['namaEntitas'] ?? '');
         $alamat1 = (string) ($e1['alamatEntitas'] ?? '');
 
@@ -389,8 +428,8 @@ class CeisaPayloadSerializer
             [
                 'seriEntitas' => 1,
                 'kodeEntitas' => '1',
-                'kodeJenisIdentitas' => self::resolveIdentityType($npwp1, $e1['kodeJenisIdentitas'] ?? null),
-                'nomorIdentitas' => $npwp1,
+                'kodeJenisIdentitas' => $id1['type'],
+                'nomorIdentitas' => $id1['number'],
                 'nibEntitas' => preg_replace('/[^0-9]/', '', (string) ($e1['nibEntitas'] ?? config('ceisa.company.nib', ''))),
                 'namaEntitas' => $nama1,
                 'alamatEntitas' => $alamat1,
@@ -400,8 +439,8 @@ class CeisaPayloadSerializer
             [
                 'seriEntitas' => 2,
                 'kodeEntitas' => '7',
-                'kodeJenisIdentitas' => self::resolveIdentityType((string) ($e7['nomorIdentitas'] ?? $npwp1), $e7['kodeJenisIdentitas'] ?? null),
-                'nomorIdentitas' => preg_replace('/[^0-9]/', '', (string) ($e7['nomorIdentitas'] ?? $npwp1)),
+                'kodeJenisIdentitas' => $id7['type'],
+                'nomorIdentitas' => $id7['number'],
                 'namaEntitas' => (string) ($e7['namaEntitas'] ?? $nama1),
                 'alamatEntitas' => (string) ($e7['alamatEntitas'] ?? $alamat1),
                 'kodeAfiliasi' => in_array((string) ($e7['kodeAfiliasi'] ?? 'TAH'), ['AFL', 'CTR', 'FAM', 'TAH'], true) ? (string) ($e7['kodeAfiliasi'] ?? 'TAH') : 'TAH',
@@ -423,21 +462,22 @@ class CeisaPayloadSerializer
             [
                 'seriEntitas' => 5,
                 'kodeEntitas' => '11',
-                'kodeJenisIdentitas' => self::resolveIdentityType((string) ($e11['nomorIdentitas'] ?? $npwp1), $e11['kodeJenisIdentitas'] ?? null),
-                'nomorIdentitas' => preg_replace('/[^0-9]/', '', (string) ($e11['nomorIdentitas'] ?? $npwp1)),
+                'kodeJenisIdentitas' => $id11['type'],
+                'nomorIdentitas' => $id11['number'],
                 'namaEntitas' => (string) ($e11['namaEntitas'] ?? $nama1),
                 'alamatEntitas' => (string) ($e11['alamatEntitas'] ?? $alamat1),
             ],
         ];
 
         $ppjkNama = trim((string) ($e4['namaEntitas'] ?? ''));
-        $ppjkNpwp = preg_replace('/[^0-9]/', '', (string) ($e4['nomorIdentitas'] ?? ''));
-        if ($ppjkNama !== '' || $ppjkNpwp !== '') {
+        $ppjkRaw = (string) ($e4['nomorIdentitas'] ?? '');
+        $idPpjk = self::normalizeIdentity($ppjkRaw, $e4['kodeJenisIdentitas'] ?? null);
+        if ($ppjkNama !== '' || $idPpjk['number'] !== '') {
             $out[] = [
                 'seriEntitas' => 6,
                 'kodeEntitas' => '4',
-                'kodeJenisIdentitas' => self::resolveIdentityType($ppjkNpwp, $e4['kodeJenisIdentitas'] ?? null),
-                'nomorIdentitas' => $ppjkNpwp,
+                'kodeJenisIdentitas' => $idPpjk['type'],
+                'nomorIdentitas' => $idPpjk['number'],
                 'namaEntitas' => $ppjkNama,
                 'alamatEntitas' => (string) ($e4['alamatEntitas'] ?? $alamat1),
             ];
@@ -456,7 +496,11 @@ class CeisaPayloadSerializer
         $e6 = $byCode->get('6', []);
         $e4 = $byCode->get('4', []);
 
-        $npwp2 = preg_replace('/[^0-9]/', '', (string) ($e2['nomorIdentitas'] ?? config('ceisa.company.npwp', '')));
+        $rawNpwp2 = trim((string) ($e2['nomorIdentitas'] ?? '')) !== '' ? $e2['nomorIdentitas'] : config('ceisa.company.npwp', '');
+        $id2 = self::normalizeIdentity($rawNpwp2, $e2['kodeJenisIdentitas'] ?? null);
+        $rawNpwp7 = trim((string) ($e7['nomorIdentitas'] ?? '')) !== '' ? $e7['nomorIdentitas'] : $rawNpwp2;
+        $id7 = self::normalizeIdentity($rawNpwp7, $e7['kodeJenisIdentitas'] ?? null);
+
         $nama2 = (string) ($e2['namaEntitas'] ?? '');
         $alamat2 = (string) ($e2['alamatEntitas'] ?? '');
 
@@ -468,8 +512,8 @@ class CeisaPayloadSerializer
             [
                 'seriEntitas' => 1,
                 'kodeEntitas' => '2',
-                'kodeJenisIdentitas' => self::resolveIdentityType($npwp2, $e2['kodeJenisIdentitas'] ?? null),
-                'nomorIdentitas' => $npwp2,
+                'kodeJenisIdentitas' => $id2['type'],
+                'nomorIdentitas' => $id2['number'],
                 'nibEntitas' => preg_replace('/[^0-9]/', '', (string) ($e2['nibEntitas'] ?? config('ceisa.company.nib', ''))),
                 'namaEntitas' => $nama2,
                 'alamatEntitas' => $alamat2,
@@ -477,8 +521,8 @@ class CeisaPayloadSerializer
             [
                 'seriEntitas' => 2,
                 'kodeEntitas' => '7',
-                'kodeJenisIdentitas' => self::resolveIdentityType((string) ($e7['nomorIdentitas'] ?? $npwp2), $e7['kodeJenisIdentitas'] ?? null),
-                'nomorIdentitas' => preg_replace('/[^0-9]/', '', (string) ($e7['nomorIdentitas'] ?? $npwp2)),
+                'kodeJenisIdentitas' => $id7['type'],
+                'nomorIdentitas' => $id7['number'],
                 'namaEntitas' => (string) ($e7['namaEntitas'] ?? $nama2),
                 'alamatEntitas' => (string) ($e7['alamatEntitas'] ?? $alamat2),
             ],
@@ -499,13 +543,13 @@ class CeisaPayloadSerializer
         ];
 
         $ppjkNama = trim((string) ($e4['namaEntitas'] ?? ''));
-        $ppjkNpwp = preg_replace('/[^0-9]/', '', (string) ($e4['nomorIdentitas'] ?? ''));
-        if ($ppjkNama !== '' || $ppjkNpwp !== '') {
+        $idPpjk = self::normalizeIdentity((string) ($e4['nomorIdentitas'] ?? ''), $e4['kodeJenisIdentitas'] ?? null);
+        if ($ppjkNama !== '' || $idPpjk['number'] !== '') {
             $out[] = [
                 'seriEntitas' => 5,
                 'kodeEntitas' => '4',
-                'kodeJenisIdentitas' => self::resolveIdentityType($ppjkNpwp, $e4['kodeJenisIdentitas'] ?? null),
-                'nomorIdentitas' => $ppjkNpwp,
+                'kodeJenisIdentitas' => $idPpjk['type'],
+                'nomorIdentitas' => $idPpjk['number'],
                 'namaEntitas' => $ppjkNama,
                 'alamatEntitas' => (string) ($e4['alamatEntitas'] ?? $alamat2),
             ];

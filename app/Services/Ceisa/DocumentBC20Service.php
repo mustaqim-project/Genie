@@ -547,26 +547,33 @@ class DocumentBC20Service
 
             // Entitas Kepabeanan BC 2.0 (Importir, Pemilik, Pengirim, Penjual, Pemusatan, PPJK)
             'entitas' => [
-                [
-                    'seriEntitas' => 1,
-                    'kodeEntitas' => '1', // Importir
-                    'kodeJenisIdentitas' => CeisaPayloadSerializer::resolveIdentityType($importirNpwp, $data['importir_jenis_identitas'] ?? null),
-                    'nomorIdentitas' => $importirNpwp,
-                    'nibEntitas' => $importirNib,
-                    'namaEntitas' => $importirNama,
-                    'alamatEntitas' => $importirAlamat,
-                    'kodeJenisApi' => $data['importir_api'] ?? '01', // 01: API-U
-                    'kodeStatus' => (string) ($data['importir_status'] ?? 'LAINNYA'),
-                ],
-                [
-                    'seriEntitas' => 2,
-                    'kodeEntitas' => '7', // Pemilik Barang
-                    'kodeJenisIdentitas' => CeisaPayloadSerializer::resolveIdentityType($data['pemilik_npwp'] ?? $importirNpwp, $data['pemilik_jenis_identitas'] ?? null),
-                    'nomorIdentitas' => preg_replace('/[^0-9]/', '', $data['pemilik_npwp'] ?? $importirNpwp),
-                    'namaEntitas' => $data['pemilik_nama'] ?? $importirNama,
-                    'alamatEntitas' => $data['pemilik_alamat'] ?? $importirAlamat,
-                    'kodeAfiliasi' => $data['kode_afiliasi'] ?? 'TAH', // TAH: Tidak Berhubungan
-                ],
+                (function () use ($importirNpwp, $importirNib, $importirNama, $importirAlamat, $data) {
+                    $idImp = CeisaPayloadSerializer::normalizeIdentity($importirNpwp, $data['importir_jenis_identitas'] ?? null);
+                    return [
+                        'seriEntitas' => 1,
+                        'kodeEntitas' => '1', // Importir
+                        'kodeJenisIdentitas' => $idImp['type'],
+                        'nomorIdentitas' => $idImp['number'],
+                        'nibEntitas' => $importirNib,
+                        'namaEntitas' => $importirNama,
+                        'alamatEntitas' => $importirAlamat,
+                        'kodeJenisApi' => $data['importir_api'] ?? '01', // 01: API-U
+                        'kodeStatus' => (string) ($data['importir_status'] ?? 'LAINNYA'),
+                    ];
+                })(),
+                (function () use ($importirNpwp, $importirNama, $importirAlamat, $data) {
+                    $raw = !empty($data['pemilik_npwp']) ? $data['pemilik_npwp'] : $importirNpwp;
+                    $idPem = CeisaPayloadSerializer::normalizeIdentity($raw, $data['pemilik_jenis_identitas'] ?? null);
+                    return [
+                        'seriEntitas' => 2,
+                        'kodeEntitas' => '7', // Pemilik Barang
+                        'kodeJenisIdentitas' => $idPem['type'],
+                        'nomorIdentitas' => $idPem['number'],
+                        'namaEntitas' => $data['pemilik_nama'] ?? $importirNama,
+                        'alamatEntitas' => $data['pemilik_alamat'] ?? $importirAlamat,
+                        'kodeAfiliasi' => $data['kode_afiliasi'] ?? 'TAH', // TAH: Tidak Berhubungan
+                    ];
+                })(),
                 [
                     'seriEntitas' => 3,
                     'kodeEntitas' => '9', // Pengirim / Supplier LN
@@ -581,22 +588,30 @@ class DocumentBC20Service
                     'namaEntitas' => $data['seller_nama'] ?? $supplierNama,
                     'alamatEntitas' => $data['seller_alamat'] ?? $supplierAlamat,
                 ],
-                [
-                    'seriEntitas' => 5,
-                    'kodeEntitas' => '11', // Pemusatan
-                    'kodeJenisIdentitas' => CeisaPayloadSerializer::resolveIdentityType($data['pemusatan_npwp'] ?? $importirNpwp, $data['pemusatan_jenis_identitas'] ?? null),
-                    'nomorIdentitas' => preg_replace('/[^0-9]/', '', $data['pemusatan_npwp'] ?? $importirNpwp),
-                    'namaEntitas' => $data['pemusatan_nama'] ?? $importirNama,
-                    'alamatEntitas' => $data['pemusatan_alamat'] ?? $importirAlamat,
-                ],
-                [
-                    'seriEntitas' => 6,
-                    'kodeEntitas' => '4', // PPJK
-                    'kodeJenisIdentitas' => CeisaPayloadSerializer::resolveIdentityType($data['ppjk_npwp'] ?? config('ceisa.company.npwp', '012345678012000'), $data['ppjk_jenis_identitas'] ?? null),
-                    'nomorIdentitas' => preg_replace('/[^0-9]/', '', $data['ppjk_npwp'] ?? config('ceisa.company.npwp', '012345678012000')),
-                    'namaEntitas' => $data['ppjk_nama'] ?? config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO'),
-                    'alamatEntitas' => $data['ppjk_alamat'] ?? config('ceisa.company.address', ''),
-                ],
+                (function () use ($importirNpwp, $importirNama, $importirAlamat, $data) {
+                    $raw = !empty($data['pemusatan_npwp']) ? $data['pemusatan_npwp'] : $importirNpwp;
+                    $idPusat = CeisaPayloadSerializer::normalizeIdentity($raw, $data['pemusatan_jenis_identitas'] ?? null);
+                    return [
+                        'seriEntitas' => 5,
+                        'kodeEntitas' => '11', // Pemusatan
+                        'kodeJenisIdentitas' => $idPusat['type'],
+                        'nomorIdentitas' => $idPusat['number'],
+                        'namaEntitas' => $data['pemusatan_nama'] ?? $importirNama,
+                        'alamatEntitas' => $data['pemusatan_alamat'] ?? $importirAlamat,
+                    ];
+                })(),
+                (function () use ($data) {
+                    $raw = !empty($data['ppjk_npwp']) ? $data['ppjk_npwp'] : config('ceisa.company.npwp', '012345678012000');
+                    $idPpjk = CeisaPayloadSerializer::normalizeIdentity($raw, $data['ppjk_jenis_identitas'] ?? null);
+                    return [
+                        'seriEntitas' => 6,
+                        'kodeEntitas' => '4', // PPJK
+                        'kodeJenisIdentitas' => $idPpjk['type'],
+                        'nomorIdentitas' => $idPpjk['number'],
+                        'namaEntitas' => $data['ppjk_nama'] ?? config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO'),
+                        'alamatEntitas' => $data['ppjk_alamat'] ?? config('ceisa.company.address', ''),
+                    ];
+                })(),
             ],
 
             // Dokumen Pelengkap Pabean
@@ -705,8 +720,25 @@ class DocumentBC20Service
             2,
             'IMPORTIR_INVALID',
             'entitas.importir',
-            'Nama & NPWP/NITKU Importir (15/16/22 digit) wajib terisi valid.'
+            'Nama & NPWP/NITKU Importir (15 digit NPWP atau 22 digit NITKU) wajib terisi valid.'
         );
+        foreach ([$eImp, $entitasByKode->get('7', []), $entitasByKode->get('11', []), $ePpjk] as $entCheck) {
+            if (empty($entCheck)) {
+                continue;
+            }
+            $kEnt = (string) ($entCheck['kodeEntitas'] ?? '');
+            $jId = (string) ($entCheck['kodeJenisIdentitas'] ?? '');
+            $idDigits = preg_replace('/[^0-9]/', '', (string) ($entCheck['nomorIdentitas'] ?? ''));
+            if ($jId === '6' && strlen($idDigits) !== 22 && strlen($idDigits) !== 16) {
+                $addCheck(
+                    false,
+                    2,
+                    "NITKU_LENGTH_{$kEnt}",
+                    "entitas.{$kEnt}",
+                    "Identitas NITKU (kode 6) pada entitas {$kEnt} wajib 22 digit (saat ini " . strlen($idDigits) . ' digit).'
+                );
+            }
+        }
         $pengirimNegara = strtoupper(trim((string) ($ePengirim['kodeNegara'] ?? '')));
         $addCheck(
             !empty($ePengirim['namaEntitas'])

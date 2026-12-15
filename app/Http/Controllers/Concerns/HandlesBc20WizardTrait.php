@@ -1020,7 +1020,10 @@ trait HandlesBc20WizardTrait
                 'detected_schema_badges' => is_array($payload['detectedSchemaBadges'] ?? null) ? $payload['detectedSchemaBadges'] : [],
             ],
             'entitas' => [
-                'importir_jenis_identitas' => (string) ($eImp['kodeJenisIdentitas'] ?? '6'),
+                'importir_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
+                    $eImp['nomorIdentitas'] ?? ($bc20->npwp_perusahaan_lokal ?? config('ceisa.company.npwp')),
+                    $eImp['kodeJenisIdentitas'] ?? null
+                ),
                 'importir_npwp' => (string) ($eImp['nomorIdentitas'] ?? ($bc20->npwp_perusahaan_lokal ?? config('ceisa.company.npwp'))),
                 'importir_nama' => (string) ($eImp['namaEntitas'] ?? ($bc20->nama_perusahaan_lokal ?? config('ceisa.company.name'))),
                 'importir_status' => (string) ($eImp['kodeStatus'] ?? 'LAINNYA'),
@@ -1028,13 +1031,19 @@ trait HandlesBc20WizardTrait
                 'importir_nib' => (string) ($eImp['nibEntitas'] ?? ($shipment?->client?->nib ?? config('ceisa.company.nib'))),
                 'importir_alamat' => (string) ($eImp['alamatEntitas'] ?? ($shipment?->client?->address ?? config('ceisa.company.address'))),
 
-                'pemilik_jenis_identitas' => (string) ($ePemilik['kodeJenisIdentitas'] ?? '6'),
+                'pemilik_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
+                    $ePemilik['nomorIdentitas'] ?? ($eImp['nomorIdentitas'] ?? config('ceisa.company.npwp')),
+                    $ePemilik['kodeJenisIdentitas'] ?? null
+                ),
                 'pemilik_npwp' => (string) ($ePemilik['nomorIdentitas'] ?? ($eImp['nomorIdentitas'] ?? '')),
                 'pemilik_nama' => (string) ($ePemilik['namaEntitas'] ?? ($eImp['namaEntitas'] ?? '')),
                 'pemilik_alamat' => (string) ($ePemilik['alamatEntitas'] ?? ($eImp['alamatEntitas'] ?? '')),
                 'kode_afiliasi' => (string) ($ePemilik['kodeAfiliasi'] ?? 'TAH'),
 
-                'pemusatan_jenis_identitas' => (string) ($ePemusatan['kodeJenisIdentitas'] ?? '6'),
+                'pemusatan_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
+                    $ePemusatan['nomorIdentitas'] ?? ($eImp['nomorIdentitas'] ?? config('ceisa.company.npwp')),
+                    $ePemusatan['kodeJenisIdentitas'] ?? null
+                ),
                 'pemusatan_npwp' => (string) ($ePemusatan['nomorIdentitas'] ?? ($eImp['nomorIdentitas'] ?? '')),
                 'pemusatan_nama' => (string) ($ePemusatan['namaEntitas'] ?? ($eImp['namaEntitas'] ?? '')),
                 'pemusatan_alamat' => (string) ($ePemusatan['alamatEntitas'] ?? ($eImp['alamatEntitas'] ?? '')),
@@ -1047,7 +1056,10 @@ trait HandlesBc20WizardTrait
                 'seller_negara' => (string) ($ePenjual['kodeNegara'] ?? ($ePengirim['kodeNegara'] ?? ($bc20->negara_mitra_luar_negeri ?? 'CN'))),
                 'seller_alamat' => (string) ($ePenjual['alamatEntitas'] ?? ($ePengirim['alamatEntitas'] ?? '')),
 
-                'ppjk_jenis_identitas' => (string) ($ePpjk['kodeJenisIdentitas'] ?? '6'),
+                'ppjk_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
+                    $ePpjk['nomorIdentitas'] ?? config('ceisa.company.npwp'),
+                    $ePpjk['kodeJenisIdentitas'] ?? null
+                ),
                 'ppjk_npwp' => (string) ($ePpjk['nomorIdentitas'] ?? config('ceisa.company.npwp')),
                 'ppjk_nama' => (string) ($ePpjk['namaEntitas'] ?? config('ceisa.company.name')),
                 'ppjk_alamat' => (string) ($ePpjk['alamatEntitas'] ?? config('ceisa.company.address')),

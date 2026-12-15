@@ -149,11 +149,12 @@ class DocumentBC30Service
         ];
 
         if ($ppjkNpwp !== '' || $ppjkNama !== '') {
+            $idPpjk = CeisaPayloadSerializer::normalizeIdentity($ppjkNpwp, $data['ppjk_jenis_identitas'] ?? null);
             $entitas[] = [
                 'seriEntitas' => 5,
                 'kodeEntitas' => '4', // PPJK
-                'kodeJenisIdentitas' => strlen($ppjkNpwp) >= 16 ? '6' : '5',
-                'nomorIdentitas' => $ppjkNpwp,
+                'kodeJenisIdentitas' => $idPpjk['type'],
+                'nomorIdentitas' => $idPpjk['number'],
                 'namaEntitas' => $ppjkNama,
                 'alamatEntitas' => $ppjkAlamat,
             ];
@@ -665,8 +666,25 @@ class DocumentBC30Service
             2,
             'EKSPORTIR_INVALID',
             'entitas.eksportir',
-            'Nama & NPWP/NITKU Eksportir (15/16/22 digit) wajib terisi valid.'
+            'Nama & NPWP/NITKU Eksportir (15 digit NPWP atau 22 digit NITKU) wajib terisi valid.'
         );
+        foreach ([$eEksportir, $entitasByKode->get('7', []), $ePpjk] as $entCheck) {
+            if (empty($entCheck)) {
+                continue;
+            }
+            $kEnt = (string) ($entCheck['kodeEntitas'] ?? '');
+            $jId = (string) ($entCheck['kodeJenisIdentitas'] ?? '');
+            $idDigits = preg_replace('/[^0-9]/', '', (string) ($entCheck['nomorIdentitas'] ?? ''));
+            if ($jId === '6' && strlen($idDigits) !== 22 && strlen($idDigits) !== 16) {
+                $addCheck(
+                    false,
+                    2,
+                    "NITKU_LENGTH_{$kEnt}",
+                    "entitas.{$kEnt}",
+                    "Identitas NITKU (kode 6) pada entitas {$kEnt} wajib 22 digit (saat ini " . strlen($idDigits) . ' digit).'
+                );
+            }
+        }
         $addCheck(
             !empty($ePembeli['namaEntitas']),
             2,

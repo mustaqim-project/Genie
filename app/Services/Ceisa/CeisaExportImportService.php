@@ -574,9 +574,12 @@ class CeisaExportImportService
             $nib = (string) ($this->pick($ent, ['nib_entitas', 'nibentitas', 'nib']) ?? '');
             $kodeNegara = strtoupper((string) ($this->pick($ent, ['kode_negara', 'kodenegara']) ?? ''));
             $kodeJenisId = (string) ($this->pick($ent, ['kode_jenis_identitas', 'kodejenisidentitas']) ?? '');
-            if ($kodeJenisId === '' && $noId !== '') {
-                $cleanId = preg_replace('/[^0-9]/', '', $noId);
-                $kodeJenisId = strlen($cleanId) >= 16 ? '6' : '5';
+            if ($noId !== '' && ($kodeJenisId === '' || in_array($kodeJenisId, ['5', '6'], true))) {
+                $normId = CeisaPayloadSerializer::normalizeIdentity($noId, $kodeJenisId !== '' ? $kodeJenisId : null);
+                $kodeJenisId = $normId['type'];
+                $noId = $normId['number'];
+            } elseif ($kodeJenisId === '') {
+                $kodeJenisId = '5';
             }
 
             if ($kode !== '' || $nama !== '') {
