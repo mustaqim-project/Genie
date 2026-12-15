@@ -422,7 +422,7 @@ class CeisaBillingVisibilityAndSyncTest extends TestCase
         $this->assertTrue($doc->canSubmitCeisa());
 
         // Tarik Data CEISA (pullIntoDocument) + sinkronisasi shipment membersihkan status TRAFFIC_HOLD dan SPJM palsu
-        app(CeisaDocumentSyncService::class)->pullIntoDocument($doc, $rejectPayload, $this->admin->id);
+        app(CeisaDocumentSyncService::class)->pullIntoDocument($doc, '04032001234520261214000005', $this->admin->id);
         $doc->refresh();
         $shipment->refresh();
 
@@ -440,7 +440,7 @@ class CeisaBillingVisibilityAndSyncTest extends TestCase
         // Saat unduh PDF respon gagal HTTP 400 dari gateway CEISA, user mendapat pesan jelas beserta isi pesan CEISA
         $this->actingAs($this->admin)
             ->from(route('bc20.show', $doc->id))
-            ->get(route('bc20.download-respon-pdf', ['id' => $doc->id, 'index' => 0]))
+            ->get(route('bc20.ceisa-respon-pdf', ['bc20' => $doc->id, 'index' => 0]))
             ->assertRedirect(route('bc20.show', $doc->id))
             ->assertSessionHas('error', function ($msg) {
                 return str_contains((string) $msg, '2001 REJECT')
