@@ -56,22 +56,51 @@ class CeisaPayloadSerializer
             : self::serializeBc20($rawPayload);
     }
 
+    protected static function firstNonEmpty(mixed ...$candidates): string
+    {
+        foreach ($candidates as $c) {
+            if ($c === null) {
+                continue;
+            }
+            $s = trim((string) $c);
+            if ($s !== '') {
+                return $s;
+            }
+        }
+
+        return '';
+    }
+
+    protected static function firstPositiveFloat(mixed ...$candidates): float
+    {
+        foreach ($candidates as $c) {
+            if ($c === null || $c === '') {
+                continue;
+            }
+            $val = (float) $c;
+            if ($val > 0) {
+                return $val;
+            }
+        }
+
+        return 0.0;
+    }
+
     protected static function serializeBc20(array $p): array
     {
         $h = is_array($p['header'] ?? null) ? $p['header'] : [];
-        $nomorAju = preg_replace('/[^A-Za-z0-9]/', '', (string) ($p['nomorAju'] ?? ($h['nomorAju'] ?? '')));
-        $kodeKantor = (string) ($p['kodeKantor'] ?? ($h['kodeKantor'] ?? config('ceisa.company.default_kode_kantor', '040300')));
-        $kurs = round((float) ($p['ndpbm'] ?? ($h['ndbm'] ?? 15850)), 4);
-        $fob = round((float) ($p['fob'] ?? ($h['fob'] ?? 0)), 2);
-        $freight = round((float) ($p['freight'] ?? ($h['freight'] ?? 0)), 2);
-        $asuransi = round((float) ($p['asuransi'] ?? ($h['asuransi'] ?? 0)), 2);
-        $biayaTambahan = round((float) ($p['biayaTambahan'] ?? 0), 2);
-        $biayaPengurang = round((float) ($p['biayaPengurang'] ?? 0), 2);
-        $cif = round((float) ($p['cif'] ?? ($h['cif'] ?? max(0, $fob + $freight + $asuransi + $biayaTambahan - $biayaPengurang))), 2);
-        $bruto = round((float) ($p['bruto'] ?? ($h['bruto'] ?? 0)), 4);
-        $netto = round((float) ($p['netto'] ?? ($h['netto'] ?? 0)), 4);
-        $volume = round((float) ($p['volume'] ?? 0), 4);
-        $cifRupiah = round($cif * $kurs, 4);
+        $nomorAju = preg_replace('/[^A-Za-z0-9]/', '', self::firstNonEmpty($p['nomorAju'] ?? null, $h['nomorAju'] ?? null));
+        $kodeKantor = self::firstNonEmpty($p['kodeKantor'] ?? null, $h['kodeKantor'] ?? null, config('ceisa.company.default_kode_kantor', '040300'));
+        $kurs = round(self::firstPositiveFloat($p['ndpbm'] ?? null, $p['ndbm_kurs'] ?? null, $h['ndbm'] ?? null, $h['ndpbm'] ?? null, 15850), 4);
+        $fob = round(self::firstPositiveFloat($p['fob'] ?? null, $h['fob'] ?? null), 2);
+        $freight = round((float) (($p['freight'] ?? null) !== '' && ($p['freight'] ?? null) !== null ? $p['freight'] : ($h['freight'] ?? 0)), 2);
+        $asuransi = round((float) (($p['asuransi'] ?? null) !== '' && ($p['asuransi'] ?? null) !== null ? $p['asuransi'] : ($h['asuransi'] ?? 0)), 2);
+        $biayaTambahan = round((float) (($p['biayaTambahan'] ?? null) !== '' && ($p['biayaTambahan'] ?? null) !== null ? $p['biayaTambahan'] : 0), 2);
+        $biayaPengurang = round((float) (($p['biayaPengurang'] ?? null) !== '' && ($p['biayaPengurang'] ?? null) !== null ? $p['biayaPengurang'] : 0), 2);
+        $cif = round(self::firstPositiveFloat($p['cif'] ?? null, $h['cif'] ?? null), 2);
+        $bruto = round(self::firstPositiveFloat($p['bruto'] ?? null, $h['bruto'] ?? null), 4);
+        $netto = round(self::firstPositiveFloat($p['netto'] ?? null, $h['netto'] ?? null), 4);
+        $volume = round((float) (($p['volume'] ?? null) !== '' && ($p['volume'] ?? null) !== null ? $p['volume'] : 0), 4);
 
         $kontainer = self::normalizeKontainer($p['kontainer'] ?? []);
         $kemasan = self::normalizeKemasan($p['kemasan'] ?? []);
@@ -80,6 +109,28 @@ class CeisaPayloadSerializer
         $entitas = self::normalizeEntitasBc20($p['entitas'] ?? []);
         $pengangkut = self::normalizePengangkut($p['pengangkut'] ?? []);
         $barang = self::normalizeBarangBc20($p['barang'] ?? [], $kurs, $dokumenSeriMap);
+
+        if ($fob <= 0 && !empty($barang)) {
+            $itemFobSum = round(array_sum(array_column($barang, 'fob')), 2);
+            if ($itemFobSum > 0) {
+                $fob = $itemFobSum;
+            }
+        }
+        if ($cif <= 0) {
+            $calcCif = round(max(0, $fob + $freight + $asuransi + $biayaTambahan - $biayaPengurang), 2);
+            if ($calcCif > 0) {
+                $cif = $calcCif;
+            } elseif (!empty($barang)) {
+                $cif = round(array_sum(array_column($barang, 'cif')), 2);
+            }
+        }
+        if ($netto <= 0 && !empty($barang)) {
+            $netto = round(array_sum(array_column($barang, 'netto')), 4);
+        }
+        if ($bruto <= 0 && $netto > 0) {
+            $bruto = round(max($netto, array_sum(array_column($barang, 'bruto'))), 4);
+        }
+        $cifRupiah = round($cif * $kurs, 4);
 
         $out = [
             'asalData' => in_array((string) ($p['asalData'] ?? 'S'), ['S', 'SQ'], true) ? (string) ($p['asalData'] ?? 'S') : 'S',
@@ -92,30 +143,30 @@ class CeisaPayloadSerializer
             'flagVd' => in_array((string) ($p['flagVd'] ?? 'T'), ['Y', 'T'], true) ? (string) ($p['flagVd'] ?? 'T') : 'T',
             'fob' => $fob,
             'freight' => $freight,
-            'hargaPenyerahan' => round((float) ($p['hargaPenyerahan'] ?? $cifRupiah), 4),
-            'idPengguna' => (string) ($p['idPengguna'] ?? config('ceisa.api.username', '')),
-            'jabatanTtd' => trim((string) ($p['jabatanTtd'] ?? 'KUASA PENGUSAHA / PPJK')) ?: 'KUASA PENGUSAHA / PPJK',
+            'hargaPenyerahan' => round(self::firstPositiveFloat($p['hargaPenyerahan'] ?? null, $cifRupiah), 4),
+            'idPengguna' => self::firstNonEmpty($p['idPengguna'] ?? null, config('ceisa.api.username', '')),
+            'jabatanTtd' => self::firstNonEmpty($p['jabatanTtd'] ?? null, 'KUASA PENGUSAHA / PPJK'),
             'jumlahKontainer' => count($kontainer),
             'jumlahTandaPengaman' => (int) ($p['jumlahTandaPengaman'] ?? 0),
-            'kodeAsuransi' => in_array(strtoupper((string) ($p['kodeAsuransi'] ?? 'LN')), ['LN', 'DN'], true) ? strtoupper((string) ($p['kodeAsuransi'] ?? 'LN')) : 'LN',
-            'kodeCaraBayar' => (string) ($p['kodeCaraBayar'] ?? '1'),
+            'kodeAsuransi' => in_array(strtoupper(self::firstNonEmpty($p['kodeAsuransi'] ?? null, 'LN')), ['LN', 'DN'], true) ? strtoupper(self::firstNonEmpty($p['kodeAsuransi'] ?? null, 'LN')) : 'LN',
+            'kodeCaraBayar' => self::firstNonEmpty($p['kodeCaraBayar'] ?? null, $h['kodeCaraBayar'] ?? null, '1'),
             'kodeDokumen' => '20',
-            'kodeIncoterm' => (string) ($p['kodeIncoterm'] ?? 'CIF'),
-            'kodeJenisImpor' => (string) ($p['kodeJenisImpor'] ?? '1'),
-            'kodeJenisNilai' => (string) ($p['kodeJenisNilai'] ?? 'KMD'),
-            'kodeJenisProsedur' => (string) ($p['kodeJenisProsedur'] ?? '1'),
+            'kodeIncoterm' => strtoupper(self::firstNonEmpty($p['kodeIncoterm'] ?? null, $h['kodeIncoterm'] ?? null, 'CIF')),
+            'kodeJenisImpor' => self::firstNonEmpty($p['kodeJenisImpor'] ?? null, $h['kodeJenisImpor'] ?? null, '1'),
+            'kodeJenisNilai' => strtoupper(self::firstNonEmpty($p['kodeJenisNilai'] ?? null, 'NTR')),
+            'kodeJenisProsedur' => self::firstNonEmpty($p['kodeJenisProsedur'] ?? null, $h['kodeJenisProsedur'] ?? null, '1'),
             'kodeKantor' => $kodeKantor,
-            'kodePelMuat' => strtoupper(trim((string) ($p['kodePelMuat'] ?? ($h['kodePelMuat'] ?? '')))),
-            'kodePelTujuan' => strtoupper(trim((string) ($p['kodePelTujuan'] ?? ($h['kodePelTujuan'] ?? '')))),
-            'kodeTps' => strtoupper(trim((string) ($p['kodeTps'] ?? 'TPS1'))) ?: 'TPS1',
-            'kodeTutupPu' => in_array((string) ($p['kodeTutupPu'] ?? '11'), ['11', '12', '14'], true) ? (string) ($p['kodeTutupPu'] ?? '11') : '11',
-            'kodeValuta' => strtoupper(trim((string) ($p['kodeValuta'] ?? ($h['kodeValuta'] ?? 'USD')))),
-            'kotaTtd' => trim((string) ($p['kotaTtd'] ?? 'JAKARTA')) ?: 'JAKARTA',
-            'namaTtd' => trim((string) ($p['namaTtd'] ?? '')),
+            'kodePelMuat' => strtoupper(self::firstNonEmpty($p['kodePelMuat'] ?? null, $h['kodePelMuat'] ?? null)),
+            'kodePelTujuan' => strtoupper(self::firstNonEmpty($p['kodePelTujuan'] ?? null, $h['kodePelTujuan'] ?? null)),
+            'kodeTps' => strtoupper(self::firstNonEmpty($p['kodeTps'] ?? null, 'TPS1')),
+            'kodeTutupPu' => in_array(self::firstNonEmpty($p['kodeTutupPu'] ?? null, '11'), ['11', '12', '14'], true) ? self::firstNonEmpty($p['kodeTutupPu'] ?? null, '11') : '11',
+            'kodeValuta' => strtoupper(self::firstNonEmpty($p['kodeValuta'] ?? null, $h['kodeValuta'] ?? null, 'USD')),
+            'kotaTtd' => self::firstNonEmpty($p['kotaTtd'] ?? null, 'JAKARTA'),
+            'namaTtd' => self::firstNonEmpty($p['namaTtd'] ?? null),
             'ndpbm' => $kurs,
             'netto' => $netto,
-            'nilaiBarang' => round((float) ($p['nilaiBarang'] ?? $cif), 2),
-            'nilaiIncoterm' => round((float) ($p['nilaiIncoterm'] ?? $cif), 2),
+            'nilaiBarang' => round(self::firstPositiveFloat($p['nilaiBarang'] ?? null, $cif), 2),
+            'nilaiIncoterm' => round(self::firstPositiveFloat($p['nilaiIncoterm'] ?? null, $cif), 2),
             'nilaiMaklon' => round((float) ($p['nilaiMaklon'] ?? 0), 2),
             'nomorAju' => $nomorAju,
             'seri' => (int) ($p['seri'] ?? 1),
@@ -158,22 +209,22 @@ class CeisaPayloadSerializer
     protected static function serializeBc30(array $p): array
     {
         $h = is_array($p['header'] ?? null) ? $p['header'] : [];
-        $nomorAju = preg_replace('/[^A-Za-z0-9]/', '', (string) ($p['nomorAju'] ?? ($h['nomorAju'] ?? '')));
-        $kodeKantor = (string) ($p['kodeKantor'] ?? ($h['kodeKantor'] ?? config('ceisa.company.default_kode_kantor', '040300')));
-        $kurs = round((float) ($p['ndpbm'] ?? ($h['ndbm'] ?? 15850)), 4);
-        $fob = round((float) ($p['fob'] ?? ($h['fob'] ?? 0)), 2);
-        $freight = round((float) ($p['freight'] ?? ($h['freight'] ?? 0)), 2);
-        $asuransi = round((float) ($p['asuransi'] ?? ($h['asuransi'] ?? 0)), 2);
-        $bruto = round((float) ($p['bruto'] ?? ($h['bruto'] ?? 0)), 4);
-        $netto = round((float) ($p['netto'] ?? ($h['netto'] ?? 0)), 4);
+        $nomorAju = preg_replace('/[^A-Za-z0-9]/', '', self::firstNonEmpty($p['nomorAju'] ?? null, $h['nomorAju'] ?? null));
+        $kodeKantor = self::firstNonEmpty($p['kodeKantor'] ?? null, $h['kodeKantor'] ?? null, config('ceisa.company.default_kode_kantor', '040300'));
+        $kurs = round(self::firstPositiveFloat($p['ndpbm'] ?? null, $p['ndbm_kurs'] ?? null, $h['ndbm'] ?? null, $h['ndpbm'] ?? null, 15850), 4);
+        $fob = round(self::firstPositiveFloat($p['fob'] ?? null, $h['fob'] ?? null), 2);
+        $freight = round((float) (($p['freight'] ?? null) !== '' && ($p['freight'] ?? null) !== null ? $p['freight'] : ($h['freight'] ?? 0)), 2);
+        $asuransi = round((float) (($p['asuransi'] ?? null) !== '' && ($p['asuransi'] ?? null) !== null ? $p['asuransi'] : ($h['asuransi'] ?? 0)), 2);
+        $bruto = round(self::firstPositiveFloat($p['bruto'] ?? null, $h['bruto'] ?? null), 4);
+        $netto = round(self::firstPositiveFloat($p['netto'] ?? null, $h['netto'] ?? null), 4);
 
-        $flagBarkir = in_array(strtoupper((string) ($p['flagBarkir'] ?? 'T')), ['Y', 'T'], true) ? strtoupper((string) ($p['flagBarkir'] ?? 'T')) : 'T';
-        $flagCurah = in_array((string) ($p['flagCurah'] ?? '2'), ['1', '2'], true) ? (string) ($p['flagCurah'] ?? '2') : '2';
-        $flagMigas = in_array((string) ($p['flagMigas'] ?? '2'), ['1', '2'], true) ? (string) ($p['flagMigas'] ?? '2') : '2';
+        $flagBarkir = in_array(strtoupper(self::firstNonEmpty($p['flagBarkir'] ?? null, 'T')), ['Y', 'T'], true) ? strtoupper(self::firstNonEmpty($p['flagBarkir'] ?? null, 'T')) : 'T';
+        $flagCurah = in_array(self::firstNonEmpty($p['flagCurah'] ?? null, '2'), ['1', '2'], true) ? self::firstNonEmpty($p['flagCurah'] ?? null, '2') : '2';
+        $flagMigas = in_array(self::firstNonEmpty($p['flagMigas'] ?? null, '2'), ['1', '2'], true) ? self::firstNonEmpty($p['flagMigas'] ?? null, '2') : '2';
 
-        $pelMuat = strtoupper(trim((string) ($p['kodePelMuat'] ?? ($h['kodePelMuat'] ?? ''))));
-        $pelEkspor = strtoupper(trim((string) ($p['kodePelEkspor'] ?? ($h['kodePelEkspor'] ?? $pelMuat))));
-        $pelTujuan = strtoupper(trim((string) ($p['kodePelTujuan'] ?? ($h['kodePelTujuan'] ?? ''))));
+        $pelMuat = strtoupper(self::firstNonEmpty($p['kodePelMuat'] ?? null, $h['kodePelMuat'] ?? null));
+        $pelEkspor = strtoupper(self::firstNonEmpty($p['kodePelEkspor'] ?? null, $h['kodePelEkspor'] ?? null, $pelMuat));
+        $pelTujuan = strtoupper(self::firstNonEmpty($p['kodePelTujuan'] ?? null, $h['kodePelTujuan'] ?? null));
 
         $kontainer = self::normalizeKontainer($p['kontainer'] ?? []);
         $kemasan = self::normalizeKemasan($p['kemasan'] ?? []);
@@ -181,12 +232,25 @@ class CeisaPayloadSerializer
         $dokumen = self::normalizeDokumenBc30($p['dokumen'] ?? [], $dokumenSeriMap);
         $entitas = self::normalizeEntitasBc30($p['entitas'] ?? []);
         $pengangkut = self::normalizePengangkut($p['pengangkut'] ?? []);
-        $kodeJenisEkspor = (string) ($p['kodeJenisEkspor'] ?? '1');
+        $kodeJenisEkspor = self::firstNonEmpty($p['kodeJenisEkspor'] ?? null, $h['kodeJenisEkspor'] ?? null, '1');
         $barang = self::normalizeBarangBc30($p['barang'] ?? [], $kurs, $kodeJenisEkspor, $dokumenSeriMap);
         $bankDevisa = self::normalizeBankDevisa($p['bankDevisa'] ?? []);
         $kesiapanBarang = self::normalizeKesiapanBarang($p['kesiapanBarang'] ?? [], $entitas, $kontainer, $p);
 
-        $kodeNegaraTujuan = strtoupper(trim((string) ($p['kodeNegaraTujuan'] ?? '')));
+        if ($fob <= 0 && !empty($barang)) {
+            $itemFobSum = round(array_sum(array_column($barang, 'fob')), 2);
+            if ($itemFobSum > 0) {
+                $fob = $itemFobSum;
+            }
+        }
+        if ($netto <= 0 && !empty($barang)) {
+            $netto = round(array_sum(array_column($barang, 'netto')), 4);
+        }
+        if ($bruto <= 0 && $netto > 0) {
+            $bruto = round($netto, 4);
+        }
+
+        $kodeNegaraTujuan = strtoupper(self::firstNonEmpty($p['kodeNegaraTujuan'] ?? null));
         if ($kodeNegaraTujuan === '') {
             $ePenerima = collect($entitas)->firstWhere('kodeEntitas', '8');
             $kodeNegaraTujuan = strtoupper(trim((string) ($ePenerima['kodeNegara'] ?? '')));
@@ -196,40 +260,40 @@ class CeisaPayloadSerializer
             'asalData' => 'S',
             'asuransi' => $asuransi,
             'bruto' => $bruto,
-            'cif' => round((float) ($p['cif'] ?? 0), 2),
-            'disclaimer' => in_array((string) ($p['disclaimer'] ?? '1'), ['0', '1'], true) ? (string) ($p['disclaimer'] ?? '1') : '1',
+            'cif' => round(self::firstPositiveFloat($p['cif'] ?? null, $fob + $freight + $asuransi), 2),
+            'disclaimer' => in_array(self::firstNonEmpty($p['disclaimer'] ?? null, '1'), ['0', '1'], true) ? self::firstNonEmpty($p['disclaimer'] ?? null, '1') : '1',
             'flagBarkir' => $flagBarkir,
             'flagCurah' => $flagCurah,
             'flagMigas' => $flagMigas,
             'fob' => $fob,
             'freight' => $freight,
-            'idPengguna' => (string) ($p['idPengguna'] ?? config('ceisa.api.username', '')),
-            'jabatanTtd' => trim((string) ($p['jabatanTtd'] ?? 'KUASA EKSPOR / PPJK')) ?: 'KUASA EKSPOR / PPJK',
+            'idPengguna' => self::firstNonEmpty($p['idPengguna'] ?? null, config('ceisa.api.username', '')),
+            'jabatanTtd' => self::firstNonEmpty($p['jabatanTtd'] ?? null, 'KUASA EKSPOR / PPJK'),
             'jumlahKontainer' => count($kontainer),
-            'kodeAsuransi' => in_array(strtoupper((string) ($p['kodeAsuransi'] ?? 'LN')), ['LN', 'DN'], true) ? strtoupper((string) ($p['kodeAsuransi'] ?? 'LN')) : 'LN',
-            'kodeCaraBayar' => (string) ($p['kodeCaraBayar'] ?? '1'),
-            'kodeCaraDagang' => (string) ($p['kodeCaraDagang'] ?? '1'),
+            'kodeAsuransi' => in_array(strtoupper(self::firstNonEmpty($p['kodeAsuransi'] ?? null, 'LN')), ['LN', 'DN'], true) ? strtoupper(self::firstNonEmpty($p['kodeAsuransi'] ?? null, 'LN')) : 'LN',
+            'kodeCaraBayar' => self::firstNonEmpty($p['kodeCaraBayar'] ?? null, $h['kodeCaraBayar'] ?? null, '1'),
+            'kodeCaraDagang' => self::firstNonEmpty($p['kodeCaraDagang'] ?? null, $h['kodeCaraDagang'] ?? null, '1'),
             'kodeDokumen' => '30',
-            'kodeIncoterm' => (string) ($p['kodeIncoterm'] ?? 'FOB'),
+            'kodeIncoterm' => strtoupper(self::firstNonEmpty($p['kodeIncoterm'] ?? null, $h['kodeIncoterm'] ?? null, 'FOB')),
             'kodeJenisEkspor' => $kodeJenisEkspor,
-            'kodeJenisNilai' => (string) ($p['kodeJenisNilai'] ?? 'KMD'),
-            'kodeJenisPengangkutan' => (string) ($p['kodeJenisPengangkutan'] ?? ($pengangkut[0]['kodeCaraAngkut'] ?? '1')),
-            'kodeJenisProsedur' => (string) ($p['kodeJenisProsedur'] ?? '1'),
+            'kodeJenisNilai' => strtoupper(self::firstNonEmpty($p['kodeJenisNilai'] ?? null, 'NTR')),
+            'kodeJenisPengangkutan' => self::firstNonEmpty($p['kodeJenisPengangkutan'] ?? null, $pengangkut[0]['kodeCaraAngkut'] ?? null, '1'),
+            'kodeJenisProsedur' => self::firstNonEmpty($p['kodeJenisProsedur'] ?? null, '1'),
             'kodeKantor' => $kodeKantor,
-            'kodeKantorEkspor' => (string) ($p['kodeKantorEkspor'] ?? $kodeKantor),
-            'kodeKantorMuat' => (string) ($p['kodeKantorMuat'] ?? $kodeKantor),
-            'kodeKantorPeriksa' => (string) ($p['kodeKantorPeriksa'] ?? $kodeKantor),
-            'kodeKategoriEkspor' => (string) ($p['kodeKategoriEkspor'] ?? '1'),
-            'kodeLokasi' => in_array((string) ($p['kodeLokasi'] ?? '1'), ['1', '2', '3', '4', '5', '6', '7', '8'], true) ? (string) ($p['kodeLokasi'] ?? '1') : '1',
+            'kodeKantorEkspor' => self::firstNonEmpty($p['kodeKantorEkspor'] ?? null, $h['kodeKantorEkspor'] ?? null, $kodeKantor),
+            'kodeKantorMuat' => self::firstNonEmpty($p['kodeKantorMuat'] ?? null, $kodeKantor),
+            'kodeKantorPeriksa' => self::firstNonEmpty($p['kodeKantorPeriksa'] ?? null, $kodeKantor),
+            'kodeKategoriEkspor' => self::firstNonEmpty($p['kodeKategoriEkspor'] ?? null, $h['kodeKategoriEkspor'] ?? null, '1'),
+            'kodeLokasi' => in_array(self::firstNonEmpty($p['kodeLokasi'] ?? null, '1'), ['1', '2', '3', '4', '5', '6', '7', '8'], true) ? self::firstNonEmpty($p['kodeLokasi'] ?? null, '1') : '1',
             'kodeNegaraTujuan' => $kodeNegaraTujuan,
             'kodePelEkspor' => $pelEkspor,
             'kodePelMuat' => $pelMuat,
             'kodePelTujuan' => $pelTujuan,
-            'kodePelBongkar' => strtoupper(trim((string) ($p['kodePelBongkar'] ?? $pelTujuan))),
-            'kodeTps' => strtoupper(trim((string) ($p['kodeTps'] ?? 'TPS1'))) ?: 'TPS1',
-            'kodeValuta' => strtoupper(trim((string) ($p['kodeValuta'] ?? ($h['kodeValuta'] ?? 'USD')))),
-            'kotaTtd' => trim((string) ($p['kotaTtd'] ?? 'JAKARTA')) ?: 'JAKARTA',
-            'namaTtd' => trim((string) ($p['namaTtd'] ?? '')),
+            'kodePelBongkar' => strtoupper(self::firstNonEmpty($p['kodePelBongkar'] ?? null, $pelTujuan)),
+            'kodeTps' => strtoupper(self::firstNonEmpty($p['kodeTps'] ?? null, 'TPS1')),
+            'kodeValuta' => strtoupper(self::firstNonEmpty($p['kodeValuta'] ?? null, $h['kodeValuta'] ?? null, 'USD')),
+            'kotaTtd' => self::firstNonEmpty($p['kotaTtd'] ?? null, 'JAKARTA'),
+            'namaTtd' => self::firstNonEmpty($p['namaTtd'] ?? null),
             'ndpbm' => $kurs,
             'netto' => $netto,
             'nilaiMaklon' => round((float) ($p['nilaiMaklon'] ?? 0), 2),
@@ -294,6 +358,17 @@ class CeisaPayloadSerializer
             }
         }
 
+        if ((float) ($serialized['ndpbm'] ?? 0) <= 0) {
+            $addErr('ndpbm', 'Kurs NDPBM (ndpbm) wajib lebih besar dari 0.');
+        }
+        if ($isExport) {
+            if ((float) ($serialized['fob'] ?? 0) <= 0) {
+                $addErr('fob', 'Nilai FOB transaksi header wajib lebih besar dari 0.');
+            }
+        } elseif ((float) ($serialized['cif'] ?? 0) <= 0) {
+            $addErr('cif', 'Nilai Pabean CIF header wajib lebih besar dari 0.');
+        }
+
         $expectedKode = $isExport ? '30' : '20';
         if (($serialized['kodeDokumen'] ?? '') !== $expectedKode) {
             $addErr('kodeDokumen', "Field kodeDokumen harus bernilai '{$expectedKode}'.");
@@ -331,9 +406,21 @@ class CeisaPayloadSerializer
             $addErr('kemasan', 'Array kemasan[] wajib minimal 1 baris.');
         }
 
-        // Validasi entitas lokal (kodeJenisIdentitas '6' wajib 22 digit NITKU, '5' wajib 15 digit NPWP)
+        // Validasi entitas lokal (kodeJenisIdentitas '6' wajib 22 digit NITKU, '5' wajib 15 digit NPWP) & nama/alamat wajib
+        $domesticMandatory = $isExport ? ['2', '7', '4'] : ['1', '7', '11', '4'];
+        $foreignMandatory = $isExport ? '8' : '9';
         foreach (($serialized['entitas'] ?? []) as $entIdx => $entRow) {
             $kEnt = (string) ($entRow['kodeEntitas'] ?? '');
+            if (in_array($kEnt, $domesticMandatory, true)) {
+                if (trim((string) ($entRow['namaEntitas'] ?? '')) === '') {
+                    $addErr("entitas.{$entIdx}.namaEntitas", "Entitas kode {$kEnt}: namaEntitas wajib diisi.");
+                }
+                if (trim((string) ($entRow['alamatEntitas'] ?? '')) === '') {
+                    $addErr("entitas.{$entIdx}.alamatEntitas", "Entitas kode {$kEnt}: alamatEntitas wajib diisi.");
+                }
+            } elseif ($kEnt === $foreignMandatory && trim((string) ($entRow['namaEntitas'] ?? '')) === '') {
+                $addErr("entitas.{$entIdx}.namaEntitas", "Entitas mitra LN kode {$kEnt}: namaEntitas wajib diisi.");
+            }
             if (!in_array($kEnt, ['1', '2', '4', '7', '11'], true)) {
                 continue;
             }
@@ -351,8 +438,8 @@ class CeisaPayloadSerializer
             $addErr('pengangkut', 'Array pengangkut[] wajib minimal 1 baris.');
         } else {
             $pk = $serialized['pengangkut'][0] ?? [];
-            foreach (['namaPengangkut', 'kodeCaraAngkut', 'seriPengangkut'] as $pkField) {
-                if (empty($pk[$pkField])) {
+            foreach (['namaPengangkut', 'nomorPengangkut', 'kodeCaraAngkut', 'seriPengangkut'] as $pkField) {
+                if (trim((string) ($pk[$pkField] ?? '')) === '') {
                     $addErr("pengangkut.{$pkField}", "Field pengangkut[0].{$pkField} wajib diisi.");
                 }
             }
@@ -372,6 +459,15 @@ class CeisaPayloadSerializer
                     if (!array_key_exists($ikey, $item) || $item[$ikey] === '' || $item[$ikey] === null) {
                         $addErr("barang[{$idx}].{$ikey}", "Item #{$seri}: field wajib `{$ikey}` belum terisi.");
                     }
+                }
+                if (!preg_match('/^\d{8}$/', (string) ($item['posTarif'] ?? ''))) {
+                    $addErr("barang[{$idx}].posTarif", "Item #{$seri}: posTarif (HS Code) wajib 8 digit angka.");
+                }
+                if ($isExport && (float) ($item['fob'] ?? 0) <= 0) {
+                    $addErr("barang[{$idx}].fob", "Item #{$seri}: nilai FOB barang wajib lebih besar dari 0.");
+                }
+                if (!$isExport && (float) ($item['cif'] ?? 0) <= 0) {
+                    $addErr("barang[{$idx}].cif", "Item #{$seri}: nilai CIF barang wajib lebih besar dari 0.");
                 }
                 if (strlen((string) ($item['merk'] ?? '')) < 2 || strlen((string) ($item['tipe'] ?? '')) < 2) {
                     $addErr("barang[{$idx}].merk", "Item #{$seri}: merk & tipe minimal 2 karakter sesuai JSON Schema DJBC.");
@@ -417,12 +513,12 @@ class CeisaPayloadSerializer
         $rawNpwp11 = trim((string) ($e11['nomorIdentitas'] ?? '')) !== '' ? $e11['nomorIdentitas'] : $rawNpwp1;
         $id11 = self::normalizeIdentity($rawNpwp11, $e11['kodeJenisIdentitas'] ?? null);
 
-        $nama1 = (string) ($e1['namaEntitas'] ?? '');
-        $alamat1 = (string) ($e1['alamatEntitas'] ?? '');
+        $nama1 = self::firstNonEmpty($e1['namaEntitas'] ?? null, config('ceisa.company.name', ''));
+        $alamat1 = self::firstNonEmpty($e1['alamatEntitas'] ?? null, config('ceisa.company.address', ''));
 
-        $supNama = (string) ($e9['namaEntitas'] ?? '');
-        $supAlamat = (string) ($e9['alamatEntitas'] ?? '');
-        $supNegara = strtoupper(trim((string) ($e9['kodeNegara'] ?? '')));
+        $supNama = self::firstNonEmpty($e9['namaEntitas'] ?? null, $e10['namaEntitas'] ?? null);
+        $supAlamat = self::firstNonEmpty($e9['alamatEntitas'] ?? null, $e10['alamatEntitas'] ?? null);
+        $supNegara = strtoupper(self::firstNonEmpty($e9['kodeNegara'] ?? null, $e10['kodeNegara'] ?? null));
 
         $out = [
             [
@@ -430,19 +526,19 @@ class CeisaPayloadSerializer
                 'kodeEntitas' => '1',
                 'kodeJenisIdentitas' => $id1['type'],
                 'nomorIdentitas' => $id1['number'],
-                'nibEntitas' => preg_replace('/[^0-9]/', '', (string) ($e1['nibEntitas'] ?? config('ceisa.company.nib', ''))),
+                'nibEntitas' => preg_replace('/[^0-9]/', '', self::firstNonEmpty($e1['nibEntitas'] ?? null, config('ceisa.company.nib', ''))),
                 'namaEntitas' => $nama1,
                 'alamatEntitas' => $alamat1,
                 'kodeJenisApi' => in_array((string) ($e1['kodeJenisApi'] ?? '01'), ['00', '01', '02'], true) ? (string) ($e1['kodeJenisApi'] ?? '01') : '01',
-                'kodeStatus' => (string) ($e1['kodeStatus'] ?? 'LAINNYA'),
+                'kodeStatus' => self::firstNonEmpty($e1['kodeStatus'] ?? null, 'LAINNYA'),
             ],
             [
                 'seriEntitas' => 2,
                 'kodeEntitas' => '7',
                 'kodeJenisIdentitas' => $id7['type'],
                 'nomorIdentitas' => $id7['number'],
-                'namaEntitas' => (string) ($e7['namaEntitas'] ?? $nama1),
-                'alamatEntitas' => (string) ($e7['alamatEntitas'] ?? $alamat1),
+                'namaEntitas' => self::firstNonEmpty($e7['namaEntitas'] ?? null, $nama1),
+                'alamatEntitas' => self::firstNonEmpty($e7['alamatEntitas'] ?? null, $alamat1),
                 'kodeAfiliasi' => in_array((string) ($e7['kodeAfiliasi'] ?? 'TAH'), ['AFL', 'CTR', 'FAM', 'TAH'], true) ? (string) ($e7['kodeAfiliasi'] ?? 'TAH') : 'TAH',
             ],
             [
@@ -455,22 +551,22 @@ class CeisaPayloadSerializer
             [
                 'seriEntitas' => 4,
                 'kodeEntitas' => '10',
-                'kodeNegara' => strtoupper(trim((string) ($e10['kodeNegara'] ?? $supNegara))),
-                'namaEntitas' => (string) ($e10['namaEntitas'] ?? $supNama),
-                'alamatEntitas' => (string) ($e10['alamatEntitas'] ?? $supAlamat),
+                'kodeNegara' => strtoupper(self::firstNonEmpty($e10['kodeNegara'] ?? null, $supNegara)),
+                'namaEntitas' => self::firstNonEmpty($e10['namaEntitas'] ?? null, $supNama),
+                'alamatEntitas' => self::firstNonEmpty($e10['alamatEntitas'] ?? null, $supAlamat),
             ],
             [
                 'seriEntitas' => 5,
                 'kodeEntitas' => '11',
                 'kodeJenisIdentitas' => $id11['type'],
                 'nomorIdentitas' => $id11['number'],
-                'namaEntitas' => (string) ($e11['namaEntitas'] ?? $nama1),
-                'alamatEntitas' => (string) ($e11['alamatEntitas'] ?? $alamat1),
+                'namaEntitas' => self::firstNonEmpty($e11['namaEntitas'] ?? null, $nama1),
+                'alamatEntitas' => self::firstNonEmpty($e11['alamatEntitas'] ?? null, $alamat1),
             ],
         ];
 
-        $ppjkNama = trim((string) ($e4['namaEntitas'] ?? ''));
-        $ppjkRaw = (string) ($e4['nomorIdentitas'] ?? '');
+        $ppjkNama = self::firstNonEmpty($e4['namaEntitas'] ?? null);
+        $ppjkRaw = self::firstNonEmpty($e4['nomorIdentitas'] ?? null);
         $idPpjk = self::normalizeIdentity($ppjkRaw, $e4['kodeJenisIdentitas'] ?? null);
         if ($ppjkNama !== '' || $idPpjk['number'] !== '') {
             $out[] = [
@@ -478,8 +574,8 @@ class CeisaPayloadSerializer
                 'kodeEntitas' => '4',
                 'kodeJenisIdentitas' => $idPpjk['type'],
                 'nomorIdentitas' => $idPpjk['number'],
-                'namaEntitas' => $ppjkNama,
-                'alamatEntitas' => (string) ($e4['alamatEntitas'] ?? $alamat1),
+                'namaEntitas' => self::firstNonEmpty($ppjkNama, config('ceisa.company.name', $nama1)),
+                'alamatEntitas' => self::firstNonEmpty($e4['alamatEntitas'] ?? null, config('ceisa.company.address', ''), $alamat1),
             ];
         }
 
@@ -501,12 +597,12 @@ class CeisaPayloadSerializer
         $rawNpwp7 = trim((string) ($e7['nomorIdentitas'] ?? '')) !== '' ? $e7['nomorIdentitas'] : $rawNpwp2;
         $id7 = self::normalizeIdentity($rawNpwp7, $e7['kodeJenisIdentitas'] ?? null);
 
-        $nama2 = (string) ($e2['namaEntitas'] ?? '');
-        $alamat2 = (string) ($e2['alamatEntitas'] ?? '');
+        $nama2 = self::firstNonEmpty($e2['namaEntitas'] ?? null, config('ceisa.company.name', ''));
+        $alamat2 = self::firstNonEmpty($e2['alamatEntitas'] ?? null, config('ceisa.company.address', ''));
 
-        $penerimaNama = (string) ($e8['namaEntitas'] ?? '');
-        $penerimaAlamat = (string) ($e8['alamatEntitas'] ?? '');
-        $penerimaNegara = strtoupper(trim((string) ($e8['kodeNegara'] ?? '')));
+        $penerimaNama = self::firstNonEmpty($e8['namaEntitas'] ?? null, $e6['namaEntitas'] ?? null);
+        $penerimaAlamat = self::firstNonEmpty($e8['alamatEntitas'] ?? null, $e6['alamatEntitas'] ?? null);
+        $penerimaNegara = strtoupper(self::firstNonEmpty($e8['kodeNegara'] ?? null, $e6['kodeNegara'] ?? null));
 
         $out = [
             [
@@ -514,7 +610,7 @@ class CeisaPayloadSerializer
                 'kodeEntitas' => '2',
                 'kodeJenisIdentitas' => $id2['type'],
                 'nomorIdentitas' => $id2['number'],
-                'nibEntitas' => preg_replace('/[^0-9]/', '', (string) ($e2['nibEntitas'] ?? config('ceisa.company.nib', ''))),
+                'nibEntitas' => preg_replace('/[^0-9]/', '', self::firstNonEmpty($e2['nibEntitas'] ?? null, config('ceisa.company.nib', ''))),
                 'namaEntitas' => $nama2,
                 'alamatEntitas' => $alamat2,
             ],
@@ -523,8 +619,8 @@ class CeisaPayloadSerializer
                 'kodeEntitas' => '7',
                 'kodeJenisIdentitas' => $id7['type'],
                 'nomorIdentitas' => $id7['number'],
-                'namaEntitas' => (string) ($e7['namaEntitas'] ?? $nama2),
-                'alamatEntitas' => (string) ($e7['alamatEntitas'] ?? $alamat2),
+                'namaEntitas' => self::firstNonEmpty($e7['namaEntitas'] ?? null, $nama2),
+                'alamatEntitas' => self::firstNonEmpty($e7['alamatEntitas'] ?? null, $alamat2),
             ],
             [
                 'seriEntitas' => 3,
@@ -536,13 +632,13 @@ class CeisaPayloadSerializer
             [
                 'seriEntitas' => 4,
                 'kodeEntitas' => '6',
-                'kodeNegara' => strtoupper(trim((string) ($e6['kodeNegara'] ?? $penerimaNegara))),
-                'namaEntitas' => (string) ($e6['namaEntitas'] ?? $penerimaNama),
-                'alamatEntitas' => (string) ($e6['alamatEntitas'] ?? $penerimaAlamat),
+                'kodeNegara' => strtoupper(self::firstNonEmpty($e6['kodeNegara'] ?? null, $penerimaNegara)),
+                'namaEntitas' => self::firstNonEmpty($e6['namaEntitas'] ?? null, $penerimaNama),
+                'alamatEntitas' => self::firstNonEmpty($e6['alamatEntitas'] ?? null, $penerimaAlamat),
             ],
         ];
 
-        $ppjkNama = trim((string) ($e4['namaEntitas'] ?? ''));
+        $ppjkNama = self::firstNonEmpty($e4['namaEntitas'] ?? null);
         $idPpjk = self::normalizeIdentity((string) ($e4['nomorIdentitas'] ?? ''), $e4['kodeJenisIdentitas'] ?? null);
         if ($ppjkNama !== '' || $idPpjk['number'] !== '') {
             $out[] = [
@@ -550,8 +646,8 @@ class CeisaPayloadSerializer
                 'kodeEntitas' => '4',
                 'kodeJenisIdentitas' => $idPpjk['type'],
                 'nomorIdentitas' => $idPpjk['number'],
-                'namaEntitas' => $ppjkNama,
-                'alamatEntitas' => (string) ($e4['alamatEntitas'] ?? $alamat2),
+                'namaEntitas' => self::firstNonEmpty($ppjkNama, config('ceisa.company.name', $nama2)),
+                'alamatEntitas' => self::firstNonEmpty($e4['alamatEntitas'] ?? null, config('ceisa.company.address', ''), $alamat2),
             ];
         }
 
@@ -600,10 +696,10 @@ class CeisaPayloadSerializer
         foreach (array_values($rows) as $idx => $pk) {
             $out[] = [
                 'seriPengangkut' => (int) ($pk['seriPengangkut'] ?? ($idx + 1)),
-                'kodeCaraAngkut' => (string) ($pk['kodeCaraAngkut'] ?? '1'),
-                'namaPengangkut' => (string) ($pk['namaPengangkut'] ?? ''),
-                'nomorPengangkut' => (string) ($pk['nomorPengangkut'] ?? '-'),
-                'kodeBendera' => strtoupper(trim((string) ($pk['kodeBendera'] ?? 'ID'))) ?: 'ID',
+                'kodeCaraAngkut' => self::firstNonEmpty($pk['kodeCaraAngkut'] ?? null, '1'),
+                'namaPengangkut' => self::firstNonEmpty($pk['namaPengangkut'] ?? null, $pk['nama_sarana_pengangkut'] ?? null),
+                'nomorPengangkut' => self::firstNonEmpty($pk['nomorPengangkut'] ?? null, $pk['nomor_voyage'] ?? null, '-'),
+                'kodeBendera' => strtoupper(self::firstNonEmpty($pk['kodeBendera'] ?? null, 'ID')),
             ];
         }
 
@@ -711,17 +807,24 @@ class CeisaPayloadSerializer
         $out = [];
         foreach (array_values($rows) as $idx => $b) {
             $seri = (int) ($b['seriBarang'] ?? ($idx + 1));
-            $merk = trim((string) ($b['merk'] ?? 'TANPA MEREK'));
+            $merk = self::firstNonEmpty($b['merk'] ?? null, 'TANPA MEREK');
             if (strlen($merk) < 2) {
                 $merk = 'TANPA MEREK';
             }
-            $tipe = trim((string) ($b['tipe'] ?? 'TANPA TIPE'));
+            $tipe = self::firstNonEmpty($b['tipe'] ?? null, 'TANPA TIPE');
             if (strlen($tipe) < 2) {
                 $tipe = 'TANPA TIPE';
             }
 
-            $qty = max(0.0001, (float) ($b['jumlahSatuan'] ?? 1));
-            $cif = round((float) ($b['cif'] ?? ($b['fob'] ?? 0)), 2);
+            $qty = max(0.0001, self::firstPositiveFloat($b['jumlahSatuan'] ?? null, $b['jumlah_satuan'] ?? null, 1));
+            $fobItem = round(self::firstPositiveFloat($b['fob'] ?? null, $b['nilai_fob'] ?? null, $b['nilaiFob'] ?? null, $b['nilaiBarang'] ?? null, $b['nilai_barang'] ?? null, $b['cif'] ?? null), 2);
+            $cif = round(self::firstPositiveFloat($b['cif'] ?? null, $fobItem), 2);
+            if ($fobItem <= 0 && $cif > 0) {
+                $fobItem = $cif;
+            }
+            $nettoItem = round(self::firstPositiveFloat($b['netto'] ?? null, $b['bruto'] ?? null), 4);
+            $posTarif = preg_replace('/[^0-9]/', '', self::firstNonEmpty($b['posTarif'] ?? null, $b['hs_code'] ?? null, $b['kode_hs'] ?? null, $b['kodeHs'] ?? null, $b['hs'] ?? null));
+            $uraian = self::firstNonEmpty($b['uraian'] ?? null, $b['uraian_barang'] ?? null, $b['nama_barang'] ?? null);
 
             $tarifs = $b['barangTarif'] ?? [];
             usort($tarifs, function ($a, $bRow) {
@@ -759,29 +862,29 @@ class CeisaPayloadSerializer
 
             $out[] = [
                 'seriBarang' => $seri,
-                'kodeBarang' => (string) ($b['kodeBarang'] ?? ('BRG-' . str_pad((string) $seri, 3, '0', STR_PAD_LEFT))),
-                'posTarif' => preg_replace('/[^0-9]/', '', (string) ($b['posTarif'] ?? '')),
-                'uraian' => (string) ($b['uraian'] ?? ''),
+                'kodeBarang' => self::firstNonEmpty($b['kodeBarang'] ?? null, 'BRG-' . str_pad((string) $seri, 3, '0', STR_PAD_LEFT)),
+                'posTarif' => $posTarif,
+                'uraian' => $uraian,
                 'merk' => $merk,
                 'tipe' => $tipe,
-                'spesifikasiLain' => (string) ($b['spesifikasiLain'] ?? '-'),
-                'kodeKondisiBarang' => (string) ($b['kodeKondisiBarang'] ?? '1'),
-                'kodeNegaraAsal' => strtoupper(trim((string) ($b['kodeNegaraAsal'] ?? 'CN'))),
-                'kodeSatuanBarang' => strtoupper(trim((string) ($b['kodeSatuanBarang'] ?? 'C62'))),
+                'spesifikasiLain' => self::firstNonEmpty($b['spesifikasiLain'] ?? null, '-'),
+                'kodeKondisiBarang' => self::firstNonEmpty($b['kodeKondisiBarang'] ?? null, '1'),
+                'kodeNegaraAsal' => strtoupper(self::firstNonEmpty($b['kodeNegaraAsal'] ?? null, $b['kode_negara_asal'] ?? null, $b['negaraAsal'] ?? null, 'CN')),
+                'kodeSatuanBarang' => strtoupper(self::firstNonEmpty($b['kodeSatuanBarang'] ?? null, $b['kode_satuan'] ?? null, $b['kodeSatuan'] ?? null, 'C62')),
                 'jumlahSatuan' => round($qty, 4),
-                'jumlahKemasan' => round((float) ($b['jumlahKemasan'] ?? 1), 2),
-                'kodeJenisKemasan' => strtoupper(trim((string) ($b['kodeJenisKemasan'] ?? 'PK'))),
-                'netto' => round((float) ($b['netto'] ?? 0), 4),
-                'bruto' => round((float) ($b['bruto'] ?? ($b['netto'] ?? 0)), 4),
+                'jumlahKemasan' => round(self::firstPositiveFloat($b['jumlahKemasan'] ?? null, $b['jumlah_kemasan'] ?? null, 1), 2),
+                'kodeJenisKemasan' => strtoupper(self::firstNonEmpty($b['kodeJenisKemasan'] ?? null, $b['kode_jenis_kemasan'] ?? null, 'PK')),
+                'netto' => $nettoItem,
+                'bruto' => round(self::firstPositiveFloat($b['bruto'] ?? null, $nettoItem), 4),
                 'volume' => round((float) ($b['volume'] ?? 0), 4),
                 'cif' => $cif,
-                'cifRupiah' => round((float) ($b['cifRupiah'] ?? ($cif * $kurs)), 2),
-                'fob' => round((float) ($b['fob'] ?? $cif), 2),
+                'cifRupiah' => round(self::firstPositiveFloat($b['cifRupiah'] ?? null, $cif * $kurs), 2),
+                'fob' => $fobItem,
                 'freight' => round((float) ($b['freight'] ?? 0), 2),
                 'asuransi' => round((float) ($b['asuransi'] ?? 0), 2),
-                'hargaSatuan' => round((float) ($b['hargaSatuan'] ?? ($cif / max(1, $qty))), 4),
-                'hargaPenyerahan' => round((float) ($b['hargaPenyerahan'] ?? ($cif * $kurs)), 2),
-                'hargaPerolehan' => round((float) ($b['hargaPerolehan'] ?? ($cif * $kurs)), 2),
+                'hargaSatuan' => round(self::firstPositiveFloat($b['hargaSatuan'] ?? null, $b['harga_satuan'] ?? null, $cif / max(1, $qty)), 4),
+                'hargaPenyerahan' => round(self::firstPositiveFloat($b['hargaPenyerahan'] ?? null, $cif * $kurs), 2),
+                'hargaPerolehan' => round(self::firstPositiveFloat($b['hargaPerolehan'] ?? null, $cif * $kurs), 2),
                 'hargaPatokan' => round((float) ($b['hargaPatokan'] ?? 0), 2),
                 'hargaEkspor' => round((float) ($b['hargaEkspor'] ?? 0), 2),
                 'diskon' => round((float) ($b['diskon'] ?? 0), 2),
@@ -790,11 +893,11 @@ class CeisaPayloadSerializer
                 'nilaiDevisa' => $cif,
                 'nilaiDanaSawit' => round((float) ($b['nilaiDanaSawit'] ?? 0), 2),
                 'nilaiTambah' => round((float) ($b['nilaiTambah'] ?? 0), 2),
-                'saldoAwal' => round((float) ($b['saldoAwal'] ?? $qty), 4),
-                'saldoAkhir' => round((float) ($b['saldoAkhir'] ?? $qty), 4),
+                'saldoAwal' => round(self::firstPositiveFloat($b['saldoAwal'] ?? null, $qty), 4),
+                'saldoAkhir' => round(self::firstPositiveFloat($b['saldoAkhir'] ?? null, $qty), 4),
                 'pernyataanLartas' => ($b['pernyataanLartas'] ?? 'T') === 'Y' ? 'Y' : 'T',
                 'persentaseImpor' => (int) ($b['persentaseImpor'] ?? 100),
-                'metodePenentuanNilai' => (string) ($b['metodePenentuanNilai'] ?? 'Metode 1'),
+                'metodePenentuanNilai' => self::firstNonEmpty($b['metodePenentuanNilai'] ?? null, 'Metode 1'),
                 'alasanMetodePenentuanNilai' => $b['alasanMetodePenentuanNilai'] ?? null,
                 'statementPerbedaanHarga' => ($b['statementPerbedaanHarga'] ?? 'T') === 'Y' ? 'Y' : 'T',
                 'barangVd' => $barangVd,
@@ -812,23 +915,25 @@ class CeisaPayloadSerializer
         $out = [];
         foreach (array_values($rows) as $idx => $b) {
             $seri = (int) ($b['seriBarang'] ?? ($idx + 1));
-            $merk = trim((string) ($b['merk'] ?? 'TANPA MEREK'));
+            $merk = self::firstNonEmpty($b['merk'] ?? null, 'TANPA MEREK');
             if (strlen($merk) < 2) {
                 $merk = 'TANPA MEREK';
             }
-            $tipe = trim((string) ($b['tipe'] ?? 'TANPA TIPE'));
+            $tipe = self::firstNonEmpty($b['tipe'] ?? null, 'TANPA TIPE');
             if (strlen($tipe) < 2) {
                 $tipe = 'TANPA TIPE';
             }
 
-            $qty = max(0.0001, (float) ($b['jumlahSatuan'] ?? 1));
-            $fob = round((float) ($b['fob'] ?? ($b['nilaiBarang'] ?? 0)), 2);
+            $qty = max(0.0001, self::firstPositiveFloat($b['jumlahSatuan'] ?? null, $b['jumlah_satuan'] ?? null, 1));
+            $fob = round(self::firstPositiveFloat($b['fob'] ?? null, $b['nilai_fob'] ?? null, $b['nilaiFob'] ?? null, $b['nilaiBarang'] ?? null, $b['nilai_barang'] ?? null, $b['cif'] ?? null), 2);
+            $posTarif = preg_replace('/[^0-9]/', '', self::firstNonEmpty($b['posTarif'] ?? null, $b['hs_code'] ?? null, $b['kode_hs'] ?? null, $b['kodeHs'] ?? null, $b['hs'] ?? null));
+            $uraian = self::firstNonEmpty($b['uraian'] ?? null, $b['uraian_barang'] ?? null, $b['nama_barang'] ?? null);
 
             $cleanTarifs = array_values(array_map(fn ($t) => [
                 'kodeJenisPungutan' => (string) ($t['kodeJenisPungutan'] ?? 'BK'),
                 'kodeJenisTarif' => (string) ($t['kodeJenisTarif'] ?? '1'),
                 'kodeFasilitasTarif' => (string) ($t['kodeFasilitasTarif'] ?? '1'),
-                'kodeSatuanBarang' => strtoupper(trim((string) ($t['kodeSatuanBarang'] ?? ($b['kodeSatuanBarang'] ?? 'KGM')))),
+                'kodeSatuanBarang' => strtoupper(self::firstNonEmpty($t['kodeSatuanBarang'] ?? null, $b['kodeSatuanBarang'] ?? null, $b['kode_satuan'] ?? null, 'KGM')),
                 'tarifFasilitas' => round((float) ($t['tarifFasilitas'] ?? 0), 2),
                 'tarif' => round((float) ($t['tarif'] ?? 0), 4),
                 'nilaiBayar' => round((float) ($t['nilaiBayar'] ?? 0), 2),
@@ -854,26 +959,26 @@ class CeisaPayloadSerializer
             $out[] = [
                 'seriBarang' => $seri,
                 'kodeDokumen' => '30',
-                'kodeJenisEkspor' => (string) ($b['kodeJenisEkspor'] ?? $kodeJenisEkspor),
-                'kodeBarang' => (string) ($b['kodeBarang'] ?? ('EXP-' . str_pad((string) $seri, 3, '0', STR_PAD_LEFT))),
-                'posTarif' => preg_replace('/[^0-9]/', '', (string) ($b['posTarif'] ?? '')),
-                'uraian' => (string) ($b['uraian'] ?? ''),
+                'kodeJenisEkspor' => self::firstNonEmpty($b['kodeJenisEkspor'] ?? null, $kodeJenisEkspor),
+                'kodeBarang' => self::firstNonEmpty($b['kodeBarang'] ?? null, 'EXP-' . str_pad((string) $seri, 3, '0', STR_PAD_LEFT)),
+                'posTarif' => $posTarif,
+                'uraian' => $uraian,
                 'merk' => $merk,
                 'tipe' => $tipe,
-                'ukuran' => (string) ($b['ukuran'] ?? '-'),
-                'spesifikasiLain' => (string) ($b['spesifikasiLain'] ?? '-'),
-                'kodeNegaraAsal' => strtoupper(trim((string) ($b['kodeNegaraAsal'] ?? ($b['negaraAsal'] ?? 'ID')))) ?: 'ID',
-                'kodeDaerahAsal' => substr((string) ($b['kodeDaerahAsal'] ?? '3171'), 0, 4),
-                'kodeSatuanBarang' => strtoupper(trim((string) ($b['kodeSatuanBarang'] ?? 'KGM'))),
+                'ukuran' => self::firstNonEmpty($b['ukuran'] ?? null, '-'),
+                'spesifikasiLain' => self::firstNonEmpty($b['spesifikasiLain'] ?? null, '-'),
+                'kodeNegaraAsal' => strtoupper(self::firstNonEmpty($b['kodeNegaraAsal'] ?? null, $b['kode_negara_asal'] ?? null, $b['negaraAsal'] ?? null, 'ID')),
+                'kodeDaerahAsal' => substr(self::firstNonEmpty($b['kodeDaerahAsal'] ?? null, '3171'), 0, 4),
+                'kodeSatuanBarang' => strtoupper(self::firstNonEmpty($b['kodeSatuanBarang'] ?? null, $b['kode_satuan'] ?? null, $b['kodeSatuan'] ?? null, 'KGM')),
                 'jumlahSatuan' => round($qty, 4),
-                'jumlahKemasan' => round((float) ($b['jumlahKemasan'] ?? 1), 2),
-                'kodeJenisKemasan' => strtoupper(trim((string) ($b['kodeJenisKemasan'] ?? 'PK'))),
+                'jumlahKemasan' => round(self::firstPositiveFloat($b['jumlahKemasan'] ?? null, $b['jumlah_kemasan'] ?? null, 1), 2),
+                'kodeJenisKemasan' => strtoupper(self::firstNonEmpty($b['kodeJenisKemasan'] ?? null, $b['kode_jenis_kemasan'] ?? null, 'PK')),
                 'netto' => round((float) ($b['netto'] ?? 0), 4),
                 'fob' => $fob,
-                'hargaEkspor' => round((float) ($b['hargaEkspor'] ?? $fob), 4),
-                'hargaPatokan' => round((float) ($b['hargaPatokan'] ?? $fob), 4),
-                'hargaPerolehan' => round((float) ($b['hargaPerolehan'] ?? ($fob * $kurs)), 2),
-                'hargaSatuan' => round((float) ($b['hargaSatuan'] ?? ($fob / max(1, $qty))), 2),
+                'hargaEkspor' => round(self::firstPositiveFloat($b['hargaEkspor'] ?? null, $fob), 4),
+                'hargaPatokan' => round(self::firstPositiveFloat($b['hargaPatokan'] ?? null, $fob), 4),
+                'hargaPerolehan' => round(self::firstPositiveFloat($b['hargaPerolehan'] ?? null, $fob * $kurs), 2),
+                'hargaSatuan' => round(self::firstPositiveFloat($b['hargaSatuan'] ?? null, $b['harga_satuan'] ?? null, $fob / max(1, $qty)), 2),
                 'ndpbm' => $kurs,
                 'nilaiBarang' => $fob,
                 'nilaiDanaSawit' => round((float) ($b['nilaiDanaSawit'] ?? 0), 2),

@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\Ceisa\CeisaDocumentService;
+use App\Services\Ceisa\CeisaDocumentSyncService;
 use App\Services\Ceisa\CeisaExportImportService;
 use App\Services\Ceisa\CeisaKursService;
 use App\Services\Ceisa\CeisaPayloadSerializer;
@@ -20,6 +21,7 @@ use App\Services\Ceisa\DocumentBC30Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class CeisaComplianceHardeningTest extends TestCase
@@ -370,5 +372,306 @@ class CeisaComplianceHardeningTest extends TestCase
         $badCheck = CeisaPayloadSerializer::validateOfficialSchema($tampered, '20');
         $this->assertFalse($badCheck['valid']);
         $this->assertNotEmpty(array_filter($badCheck['errors'], fn ($e) => str_contains($e['message'], '22 digit')));
+    }
+
+    public function test_empty_strings_and_snake_case_items_serialize_cleanly_for_bc20_and_bc30(): void
+    {
+        config([
+            'ceisa.company.name' => 'PT AGUNG TRANS SOLUSINDO',
+            'ceisa.company.address' => 'JL. PELABUHAN NUSANTARA NO. 12 JAKARTA',
+            'ceisa.company.npwp' => '012345678012000',
+        ]);
+
+        // Raw BC 2.0 payload with empty-string "" entity fields, blank nomorPengangkut,
+        // zero header FOB/CIF, blank kodeJenisNilai, and snake_case item keys.
+        $rawBc20 = [
+            'nomorAju' => '040320012345' . date('Ymd') . '910001',
+            'kodeKantor' => '040300',
+            'kodeValuta' => 'USD',
+            'ndpbm' => 16200,
+            'fob' => 0,
+            'cif' => 0,
+            'freight' => 150,
+            'asuransi' => 50,
+            'bruto' => 0,
+            'netto' => 0,
+            'kodeJenisNilai' => '',
+            'kodePelMuat' => 'CNSHA',
+            'kodePelTujuan' => 'IDTPP',
+            'namaTtd' => 'JOHANA MEGAWATI',
+            'entitas' => [
+                ['kodeEntitas' => '1', 'namaEntitas' => '', 'alamatEntitas' => '', 'nomorIdentitas' => ''],
+                ['kodeEntitas' => '7', 'namaEntitas' => '', 'alamatEntitas' => ''],
+                ['kodeEntitas' => '9', 'namaEntitas' => 'SHANGHAI OVERSEAS LTD', 'alamatEntitas' => '88 PUDONG RD', 'kodeNegara' => 'CN'],
+                ['kodeEntitas' => '11', 'namaEntitas' => '', 'alamatEntitas' => ''],
+                ['kodeEntitas' => '4', 'namaEntitas' => '', 'alamatEntitas' => '', 'nomorIdentitas' => '012345678012000'],
+            ],
+            'pengangkut' => [
+                ['kodeCaraAngkut' => '1', 'namaPengangkut' => 'MV COSCO HARMONY', 'nomorPengangkut' => ''],
+            ],
+            'kemasan' => [
+                ['kodeJenisKemasan' => 'PK', 'jumlahKemasan' => 10, 'merkKemasan' => 'CS'],
+            ],
+            'dokumen' => [
+                ['seriDokumen' => 1, 'kodeDokumen' => '380', 'nomorDokumen' => 'INV-910001', 'tanggalDokumen' => '2026-12-16'],
+            ],
+            'barang' => [
+                [
+                    'hs_code' => '3824.40.00',
+                    'uraian_barang' => 'WATER REDUCER ADMIXTURE',
+                    'jumlah_satuan' => 200,
+                    'kode_satuan' => 'KGM',
+                    'nilai_fob' => 4800,
+                    'netto' => 500,
+                ],
+            ],
+        ];
+
+        $ser20 = CeisaPayloadSerializer::serialize($rawBc20, '20');
+        $ent20 = collect($ser20['entitas'])->keyBy('kodeEntitas');
+        $this->assertSame('PT AGUNG TRANS SOLUSINDO', $ent20['1']['namaEntitas']);
+        $this->assertSame('JL. PELABUHAN NUSANTARA NO. 12 JAKARTA', $ent20['1']['alamatEntitas']);
+        $this->assertSame('PT AGUNG TRANS SOLUSINDO', $ent20['7']['namaEntitas']);
+        $this->assertSame('PT AGUNG TRANS SOLUSINDO', $ent20['11']['namaEntitas']);
+        $this->assertSame('PT AGUNG TRANS SOLUSINDO', $ent20['4']['namaEntitas']);
+        $this->assertSame('-', $ser20['pengangkut'][0]['nomorPengangkut']);
+        $this->assertSame('NTR', $ser20['kodeJenisNilai']);
+        $this->assertEquals(4800.0, $ser20['fob']);
+        $this->assertEquals(5000.0, $ser20['cif']);
+        $this->assertEquals(81000000.0, $ser20['hargaPenyerahan']);
+        $this->assertSame('38244000', $ser20['barang'][0]['posTarif']);
+        $this->assertSame('WATER REDUCER ADMIXTURE', $ser20['barang'][0]['uraian']);
+        $this->assertEquals(4800.0, $ser20['barang'][0]['cif']);
+        $this->assertEquals(4800.0, $ser20['barang'][0]['fob']);
+        $this->assertEquals(24.0, $ser20['barang'][0]['hargaSatuan']);
+
+        $schema20 = CeisaPayloadSerializer::validateOfficialSchema($ser20, '20');
+        $this->assertTrue($schema20['valid'], json_encode($schema20['errors']));
+
+        // Raw BC 3.0 payload with empty-string "" entity fields and snake_case item keys
+        $rawBc30 = [
+            'nomorAju' => '040330012345' . date('Ymd') . '910002',
+            'kodeKantor' => '040300',
+            'kodeValuta' => 'USD',
+            'ndpbm' => 16200,
+            'fob' => 0,
+            'bruto' => 0,
+            'netto' => 0,
+            'kodePelMuat' => 'IDTPP',
+            'kodePelTujuan' => 'SGSIN',
+            'namaTtd' => 'EKO EKSPORTIR',
+            'entitas' => [
+                ['kodeEntitas' => '2', 'namaEntitas' => '', 'alamatEntitas' => '', 'nomorIdentitas' => ''],
+                ['kodeEntitas' => '7', 'namaEntitas' => '', 'alamatEntitas' => ''],
+                ['kodeEntitas' => '8', 'namaEntitas' => 'SINGAPORE BUYER PTE LTD', 'alamatEntitas' => '10 MARINA BLVD', 'kodeNegara' => 'SG'],
+            ],
+            'pengangkut' => [
+                ['kodeCaraAngkut' => '1', 'namaPengangkut' => 'MV EXPORT STAR', 'nomorPengangkut' => ''],
+            ],
+            'kemasan' => [
+                ['kodeJenisKemasan' => 'PK', 'jumlahKemasan' => 5, 'merkKemasan' => 'SG'],
+            ],
+            'dokumen' => [
+                ['seriDokumen' => 1, 'kodeDokumen' => '380', 'nomorDokumen' => 'INV-EXP-910002', 'tanggalDokumen' => '2026-12-16'],
+            ],
+            'bankDevisa' => [
+                ['kodeBank' => '014', 'namaBank' => 'BCA'],
+            ],
+            'kesiapanBarang' => [
+                ['namaPic' => 'EKO EKSPORTIR', 'alamat' => 'TPS PRIOK', 'nomorTelpPic' => '08123456789', 'lokasiSiapPeriksa' => 'TPS PRIOK', 'tanggalPkb' => '2026-12-16'],
+            ],
+            'barang' => [
+                [
+                    'hs_code' => '1511.10.00',
+                    'uraian_barang' => 'CRUDE PALM OIL',
+                    'jumlah_satuan' => 1000,
+                    'kode_satuan' => 'KGM',
+                    'nilai_fob' => 7500,
+                    'netto' => 1000,
+                ],
+            ],
+        ];
+
+        $ser30 = CeisaPayloadSerializer::serialize($rawBc30, '30');
+        $ent30 = collect($ser30['entitas'])->keyBy('kodeEntitas');
+        $this->assertSame('PT AGUNG TRANS SOLUSINDO', $ent30['2']['namaEntitas']);
+        $this->assertSame('PT AGUNG TRANS SOLUSINDO', $ent30['7']['namaEntitas']);
+        $this->assertSame('-', $ser30['pengangkut'][0]['nomorPengangkut']);
+        $this->assertEquals(7500.0, $ser30['fob']);
+        $this->assertSame('15111000', $ser30['barang'][0]['posTarif']);
+        $this->assertEquals(7500.0, $ser30['barang'][0]['fob']);
+
+        $schema30 = CeisaPayloadSerializer::validateOfficialSchema($ser30, '30');
+        $this->assertTrue($schema30['valid'], json_encode($schema30['errors']));
+    }
+
+    public function test_submit_and_check_schema_block_incomplete_entitas_pengangkut_transaksi_or_barang_before_http(): void
+    {
+        Http::fake();
+        $docService = app(CeisaDocumentService::class);
+
+        $incompleteDoc = CeisaDocument::create([
+            'nomor_aju' => '040320012345' . date('Ymd') . '910003',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'status' => 'DRAFT',
+            'kode_valuta' => 'USD',
+            'ndbm_kurs' => 16000,
+            'total_nilai' => 0,
+            'total_nilai_idr' => 0,
+            'total_bruto' => 100,
+            'total_netto' => 90,
+            'raw_payload' => [
+                'nomorAju' => '040320012345' . date('Ymd') . '910003',
+                'kodeKantor' => '040300',
+                'kodeValuta' => 'USD',
+                'ndpbm' => 16000,
+                'cif' => 0,
+                'fob' => 0,
+                'bruto' => 100,
+                'netto' => 90,
+                'kodePelMuat' => 'CNSHA',
+                'kodePelTujuan' => 'IDTPP',
+                'namaTtd' => 'JOHANA MEGAWATI',
+                'entitas' => [
+                    ['kodeEntitas' => '1', 'namaEntitas' => 'PT VALID', 'alamatEntitas' => 'JAKARTA', 'nomorIdentitas' => '012345678012000'],
+                    ['kodeEntitas' => '9', 'namaEntitas' => '', 'alamatEntitas' => '', 'kodeNegara' => 'CN'],
+                ],
+                'pengangkut' => [
+                    ['kodeCaraAngkut' => '1', 'namaPengangkut' => '', 'nomorPengangkut' => ''],
+                ],
+                'kemasan' => [
+                    ['kodeJenisKemasan' => 'PK', 'jumlahKemasan' => 1, 'merkKemasan' => 'NM'],
+                ],
+                'dokumen' => [
+                    ['seriDokumen' => 1, 'kodeDokumen' => '380', 'nomorDokumen' => 'INV-1', 'tanggalDokumen' => '2026-12-16'],
+                ],
+                'barang' => [
+                    ['uraian' => 'BARANG TANPA HS DAN NILAI', 'posTarif' => '', 'cif' => 0, 'fob' => 0, 'jumlahSatuan' => 1],
+                ],
+            ],
+        ]);
+
+        $schemaCheck = $docService->checkSchema($incompleteDoc);
+        $this->assertFalse($schemaCheck['success']);
+        $this->assertSame(422, $schemaCheck['status_code']);
+
+        $submitRes = $docService->submit($incompleteDoc);
+        $this->assertFalse($submitRes['success']);
+        $this->assertSame(422, $submitRes['status_code']);
+        Http::assertNothingSent();
+    }
+
+    public function test_bc20_wizard_update_and_stub_status_sync_preserve_entities_carrier_and_transaction_totals(): void
+    {
+        $doc = CeisaDocument::create([
+            'nomor_aju' => '040320012345' . date('Ymd') . '910004',
+            'jenis_dokumen' => '20',
+            'kode_kantor' => '040300',
+            'status' => 'DRAFT',
+            'kode_valuta' => 'USD',
+            'ndbm_kurs' => 16000,
+            'total_nilai' => 4200,
+            'total_nilai_idr' => 67200000,
+            'total_bruto' => 1100,
+            'total_netto' => 1000,
+            'nama_perusahaan_lokal' => 'PT IMPORTIR UTAMA',
+            'npwp_perusahaan_lokal' => '012345678012000',
+            'nama_mitra_luar_negeri' => 'SHENZHEN SUPPLIER CO',
+            'negara_mitra_luar_negeri' => 'CN',
+        ]);
+
+        $wizardPayload = [
+            'header' => [
+                'kode_kantor' => '040300',
+                'pelabuhan_muat' => 'CNSHA',
+                'pelabuhan_bongkar' => 'IDTPP',
+            ],
+            'entitas' => [
+                'importir_nama' => '',
+                'importir_alamat' => '',
+                'supplier_nama' => 'SHENZHEN SUPPLIER CO',
+                'supplier_negara' => 'CN',
+                'supplier_alamat' => '',
+            ],
+            'dokumen' => [
+                ['seriDokumen' => 1, 'kodeDokumen' => '380', 'nomorDokumen' => 'INV-910004', 'tanggalDokumen' => '2026-12-16'],
+            ],
+            'pengangkut' => [
+                'cara_angkut' => '1',
+                'nama_sarana_pengangkut' => 'MV HARMONY',
+                'nomor_voyage' => 'V.101',
+                'bendera_kapal' => 'SG',
+                'tanggal_tiba' => '2026-12-20',
+                'kode_tps' => 'TPS1',
+            ],
+            'kemasan' => [
+                ['seriKemasan' => 1, 'jumlahKemasan' => 5, 'kodeJenisKemasan' => 'PK', 'merkKemasan' => 'SZ'],
+            ],
+            'kontainer' => [],
+            'transaksi' => [
+                'kode_valuta' => 'USD',
+                'ndbm_kurs' => 16000,
+                'fob' => 0,
+                'freight' => 200,
+                'asuransi' => 50,
+                'bruto' => 1100,
+                'netto' => 1000,
+            ],
+            'barang' => [
+                [
+                    'hs_code' => '85044090',
+                    'uraian' => 'POWER INVERTER UNIT',
+                    'jumlah' => 10,
+                    'satuan' => 'NMB',
+                    'netto' => 1000,
+                    'fob' => 4200,
+                ],
+            ],
+            'pernyataan' => [
+                'nama_ttd' => 'JOHANA MEGAWATI',
+                'tanggal_ttd' => '2026-12-16',
+                'kota_ttd' => 'JAKARTA',
+                'jabatan_ttd' => 'DIREKTUR',
+            ],
+        ];
+
+        $this->actingAs($this->user)
+            ->putJson(route('bc20.update', $doc->id), ['wizard_payload' => $wizardPayload])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $doc->refresh();
+        $saved = $doc->raw_payload;
+        $this->assertNotEmpty($saved['entitas'][0]['namaEntitas']);
+        $this->assertNotEmpty($saved['entitas'][0]['alamatEntitas']);
+        $this->assertSame('MV HARMONY', $saved['pengangkut'][0]['namaPengangkut']);
+        $this->assertEquals(4200.0, (float) $saved['fob']);
+        $this->assertEquals(4450.0, (float) $saved['cif']);
+
+        // Stub /status sync containing empty arrays & zeroed totals must NOT clobber rich payload
+        $syncService = app(CeisaDocumentSyncService::class);
+        $mergeMethod = new \ReflectionMethod(CeisaDocumentSyncService::class, 'mergeCeisaPayload');
+        $mergeMethod->setAccessible(true);
+        $merged = $mergeMethod->invoke($syncService, $saved, [
+            'cif' => 0,
+            'fob' => 0,
+            'entitas' => [
+                ['kodeEntitas' => '1', 'namaEntitas' => '', 'alamatEntitas' => ''],
+            ],
+            'pengangkut' => [
+                ['kodeCaraAngkut' => '1', 'namaPengangkut' => '', 'nomorPengangkut' => ''],
+            ],
+            'barang' => [
+                ['seriBarang' => 1, 'posTarif' => '', 'uraian' => '', 'cif' => 0],
+            ],
+        ], ['nomor_daftar' => '123456', 'tanggal_daftar' => '2026-12-16'], $doc->nomor_aju);
+
+        $this->assertEquals(4450.0, (float) $merged['cif']);
+        $this->assertEquals(4200.0, (float) $merged['fob']);
+        $this->assertSame($saved['entitas'][0]['namaEntitas'], $merged['entitas'][0]['namaEntitas']);
+        $this->assertSame('MV HARMONY', $merged['pengangkut'][0]['namaPengangkut']);
+        $this->assertSame('85044090', $merged['barang'][0]['posTarif']);
+        $this->assertSame('123456', $merged['nomorDaftar']);
     }
 }

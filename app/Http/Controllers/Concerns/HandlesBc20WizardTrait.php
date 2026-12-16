@@ -1019,51 +1019,70 @@ trait HandlesBc20WizardTrait
                 'detected_schema_label' => (string) ($payload['detectedSchemaLabel'] ?? ''),
                 'detected_schema_badges' => is_array($payload['detectedSchemaBadges'] ?? null) ? $payload['detectedSchemaBadges'] : [],
             ],
-            'entitas' => [
-                'importir_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
-                    $eImp['nomorIdentitas'] ?? ($bc20->npwp_perusahaan_lokal ?? config('ceisa.company.npwp')),
-                    $eImp['kodeJenisIdentitas'] ?? null
-                ),
-                'importir_npwp' => (string) ($eImp['nomorIdentitas'] ?? ($bc20->npwp_perusahaan_lokal ?? config('ceisa.company.npwp'))),
-                'importir_nama' => (string) ($eImp['namaEntitas'] ?? ($bc20->nama_perusahaan_lokal ?? config('ceisa.company.name'))),
-                'importir_status' => (string) ($eImp['kodeStatus'] ?? 'LAINNYA'),
-                'importir_api' => (string) ($eImp['kodeJenisApi'] ?? '01'),
-                'importir_nib' => (string) ($eImp['nibEntitas'] ?? ($shipment?->client?->nib ?? config('ceisa.company.nib'))),
-                'importir_alamat' => (string) ($eImp['alamatEntitas'] ?? ($shipment?->client?->address ?? config('ceisa.company.address'))),
+            'entitas' => (function () use ($eImp, $ePemilik, $ePemusatan, $ePengirim, $ePenjual, $ePpjk, $bc20, $shipment) {
+                $firstNonEmpty = static function (mixed ...$vals): string {
+                    foreach ($vals as $v) {
+                        if ($v !== null && trim((string) $v) !== '') {
+                            return trim((string) $v);
+                        }
+                    }
 
-                'pemilik_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
-                    $ePemilik['nomorIdentitas'] ?? ($eImp['nomorIdentitas'] ?? config('ceisa.company.npwp')),
-                    $ePemilik['kodeJenisIdentitas'] ?? null
-                ),
-                'pemilik_npwp' => (string) ($ePemilik['nomorIdentitas'] ?? ($eImp['nomorIdentitas'] ?? '')),
-                'pemilik_nama' => (string) ($ePemilik['namaEntitas'] ?? ($eImp['namaEntitas'] ?? '')),
-                'pemilik_alamat' => (string) ($ePemilik['alamatEntitas'] ?? ($eImp['alamatEntitas'] ?? '')),
-                'kode_afiliasi' => (string) ($ePemilik['kodeAfiliasi'] ?? 'TAH'),
+                    return '';
+                };
+                $impNpwp = $firstNonEmpty($eImp['nomorIdentitas'] ?? null, $bc20->npwp_perusahaan_lokal ?? null, $shipment?->client?->npwp ?? null, config('ceisa.company.npwp'));
+                $impNama = $firstNonEmpty($eImp['namaEntitas'] ?? null, $bc20->nama_perusahaan_lokal ?? null, $shipment?->client?->name ?? null, config('ceisa.company.name'));
+                $impAlamat = $firstNonEmpty($eImp['alamatEntitas'] ?? null, $shipment?->client?->address ?? null, config('ceisa.company.address'));
+                $impNib = $firstNonEmpty($eImp['nibEntitas'] ?? null, $shipment?->client?->nib ?? null, config('ceisa.company.nib'));
+                $supNama = $firstNonEmpty($ePengirim['namaEntitas'] ?? null, $bc20->nama_mitra_luar_negeri ?? null);
+                $supNegara = $firstNonEmpty($ePengirim['kodeNegara'] ?? null, $bc20->negara_mitra_luar_negeri ?? null, 'CN');
+                $supAlamat = $firstNonEmpty($ePengirim['alamatEntitas'] ?? null);
 
-                'pemusatan_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
-                    $ePemusatan['nomorIdentitas'] ?? ($eImp['nomorIdentitas'] ?? config('ceisa.company.npwp')),
-                    $ePemusatan['kodeJenisIdentitas'] ?? null
-                ),
-                'pemusatan_npwp' => (string) ($ePemusatan['nomorIdentitas'] ?? ($eImp['nomorIdentitas'] ?? '')),
-                'pemusatan_nama' => (string) ($ePemusatan['namaEntitas'] ?? ($eImp['namaEntitas'] ?? '')),
-                'pemusatan_alamat' => (string) ($ePemusatan['alamatEntitas'] ?? ($eImp['alamatEntitas'] ?? '')),
+                return [
+                    'importir_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
+                        $impNpwp,
+                        $eImp['kodeJenisIdentitas'] ?? null
+                    ),
+                    'importir_npwp' => $impNpwp,
+                    'importir_nama' => $impNama,
+                    'importir_status' => $firstNonEmpty($eImp['kodeStatus'] ?? null, 'LAINNYA'),
+                    'importir_api' => $firstNonEmpty($eImp['kodeJenisApi'] ?? null, '01'),
+                    'importir_nib' => $impNib,
+                    'importir_alamat' => $impAlamat,
 
-                'supplier_nama' => (string) ($ePengirim['namaEntitas'] ?? ($bc20->nama_mitra_luar_negeri ?? '')),
-                'supplier_negara' => (string) ($ePengirim['kodeNegara'] ?? ($bc20->negara_mitra_luar_negeri ?? 'CN')),
-                'supplier_alamat' => (string) ($ePengirim['alamatEntitas'] ?? ''),
+                    'pemilik_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
+                        $firstNonEmpty($ePemilik['nomorIdentitas'] ?? null, $impNpwp),
+                        $ePemilik['kodeJenisIdentitas'] ?? null
+                    ),
+                    'pemilik_npwp' => $firstNonEmpty($ePemilik['nomorIdentitas'] ?? null, $impNpwp),
+                    'pemilik_nama' => $firstNonEmpty($ePemilik['namaEntitas'] ?? null, $impNama),
+                    'pemilik_alamat' => $firstNonEmpty($ePemilik['alamatEntitas'] ?? null, $impAlamat),
+                    'kode_afiliasi' => $firstNonEmpty($ePemilik['kodeAfiliasi'] ?? null, 'TAH'),
 
-                'seller_nama' => (string) ($ePenjual['namaEntitas'] ?? ($ePengirim['namaEntitas'] ?? ($bc20->nama_mitra_luar_negeri ?? ''))),
-                'seller_negara' => (string) ($ePenjual['kodeNegara'] ?? ($ePengirim['kodeNegara'] ?? ($bc20->negara_mitra_luar_negeri ?? 'CN'))),
-                'seller_alamat' => (string) ($ePenjual['alamatEntitas'] ?? ($ePengirim['alamatEntitas'] ?? '')),
+                    'pemusatan_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
+                        $firstNonEmpty($ePemusatan['nomorIdentitas'] ?? null, $impNpwp),
+                        $ePemusatan['kodeJenisIdentitas'] ?? null
+                    ),
+                    'pemusatan_npwp' => $firstNonEmpty($ePemusatan['nomorIdentitas'] ?? null, $impNpwp),
+                    'pemusatan_nama' => $firstNonEmpty($ePemusatan['namaEntitas'] ?? null, $impNama),
+                    'pemusatan_alamat' => $firstNonEmpty($ePemusatan['alamatEntitas'] ?? null, $impAlamat),
 
-                'ppjk_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
-                    $ePpjk['nomorIdentitas'] ?? config('ceisa.company.npwp'),
-                    $ePpjk['kodeJenisIdentitas'] ?? null
-                ),
-                'ppjk_npwp' => (string) ($ePpjk['nomorIdentitas'] ?? config('ceisa.company.npwp')),
-                'ppjk_nama' => (string) ($ePpjk['namaEntitas'] ?? config('ceisa.company.name')),
-                'ppjk_alamat' => (string) ($ePpjk['alamatEntitas'] ?? config('ceisa.company.address')),
-            ],
+                    'supplier_nama' => $supNama,
+                    'supplier_negara' => $supNegara,
+                    'supplier_alamat' => $supAlamat,
+
+                    'seller_nama' => $firstNonEmpty($ePenjual['namaEntitas'] ?? null, $supNama),
+                    'seller_negara' => $firstNonEmpty($ePenjual['kodeNegara'] ?? null, $supNegara),
+                    'seller_alamat' => $firstNonEmpty($ePenjual['alamatEntitas'] ?? null, $supAlamat),
+
+                    'ppjk_jenis_identitas' => \App\Services\Ceisa\CeisaPayloadSerializer::resolveIdentityType(
+                        $firstNonEmpty($ePpjk['nomorIdentitas'] ?? null, config('ceisa.company.npwp')),
+                        $ePpjk['kodeJenisIdentitas'] ?? null
+                    ),
+                    'ppjk_npwp' => $firstNonEmpty($ePpjk['nomorIdentitas'] ?? null, config('ceisa.company.npwp')),
+                    'ppjk_nama' => $firstNonEmpty($ePpjk['namaEntitas'] ?? null, config('ceisa.company.name')),
+                    'ppjk_alamat' => $firstNonEmpty($ePpjk['alamatEntitas'] ?? null, config('ceisa.company.address')),
+                ];
+            })(),
             'dokumen' => $dokumenList,
             'pengangkut' => [
                 'kode_tutup_pu' => (string) ($payload['kodeTutupPu'] ?? '11'),
@@ -1154,37 +1173,37 @@ trait HandlesBc20WizardTrait
             'kode_jenis_impor' => $h['kode_jenis_impor'] ?? '1',
             'kode_cara_bayar' => $h['kode_cara_bayar'] ?? '1',
 
-            'importir_jenis_identitas' => $e['importir_jenis_identitas'] ?? '6',
-            'importir_npwp' => $e['importir_npwp'] ?? $bc20->npwp_perusahaan_lokal,
-            'importir_nama' => $e['importir_nama'] ?? $bc20->nama_perusahaan_lokal,
-            'importir_status' => $e['importir_status'] ?? 'LAINNYA',
-            'importir_api' => $e['importir_api'] ?? '01',
-            'importir_nib' => $e['importir_nib'] ?? config('ceisa.company.nib'),
-            'importir_alamat' => $e['importir_alamat'] ?? config('ceisa.company.address'),
+            'importir_jenis_identitas' => trim((string) ($e['importir_jenis_identitas'] ?? '')) ?: '6',
+            'importir_npwp' => trim((string) ($e['importir_npwp'] ?? '')) ?: ($bc20->npwp_perusahaan_lokal ?: config('ceisa.company.npwp')),
+            'importir_nama' => trim((string) ($e['importir_nama'] ?? '')) ?: ($bc20->nama_perusahaan_lokal ?: config('ceisa.company.name')),
+            'importir_status' => trim((string) ($e['importir_status'] ?? '')) ?: 'LAINNYA',
+            'importir_api' => trim((string) ($e['importir_api'] ?? '')) ?: '01',
+            'importir_nib' => trim((string) ($e['importir_nib'] ?? '')) ?: config('ceisa.company.nib'),
+            'importir_alamat' => trim((string) ($e['importir_alamat'] ?? '')) ?: config('ceisa.company.address'),
 
-            'pemilik_jenis_identitas' => $e['pemilik_jenis_identitas'] ?? '6',
-            'pemilik_npwp' => $e['pemilik_npwp'] ?? ($e['importir_npwp'] ?? null),
-            'pemilik_nama' => $e['pemilik_nama'] ?? ($e['importir_nama'] ?? null),
-            'pemilik_alamat' => $e['pemilik_alamat'] ?? ($e['importir_alamat'] ?? null),
-            'kode_afiliasi' => $e['kode_afiliasi'] ?? 'TAH',
+            'pemilik_jenis_identitas' => trim((string) ($e['pemilik_jenis_identitas'] ?? '')) ?: '6',
+            'pemilik_npwp' => trim((string) ($e['pemilik_npwp'] ?? '')) ?: (trim((string) ($e['importir_npwp'] ?? '')) ?: $bc20->npwp_perusahaan_lokal),
+            'pemilik_nama' => trim((string) ($e['pemilik_nama'] ?? '')) ?: (trim((string) ($e['importir_nama'] ?? '')) ?: $bc20->nama_perusahaan_lokal),
+            'pemilik_alamat' => trim((string) ($e['pemilik_alamat'] ?? '')) ?: (trim((string) ($e['importir_alamat'] ?? '')) ?: config('ceisa.company.address')),
+            'kode_afiliasi' => trim((string) ($e['kode_afiliasi'] ?? '')) ?: 'TAH',
 
-            'pemusatan_jenis_identitas' => $e['pemusatan_jenis_identitas'] ?? '6',
-            'pemusatan_npwp' => $e['pemusatan_npwp'] ?? ($e['importir_npwp'] ?? null),
-            'pemusatan_nama' => $e['pemusatan_nama'] ?? ($e['importir_nama'] ?? null),
-            'pemusatan_alamat' => $e['pemusatan_alamat'] ?? ($e['importir_alamat'] ?? null),
+            'pemusatan_jenis_identitas' => trim((string) ($e['pemusatan_jenis_identitas'] ?? '')) ?: '6',
+            'pemusatan_npwp' => trim((string) ($e['pemusatan_npwp'] ?? '')) ?: (trim((string) ($e['importir_npwp'] ?? '')) ?: $bc20->npwp_perusahaan_lokal),
+            'pemusatan_nama' => trim((string) ($e['pemusatan_nama'] ?? '')) ?: (trim((string) ($e['importir_nama'] ?? '')) ?: $bc20->nama_perusahaan_lokal),
+            'pemusatan_alamat' => trim((string) ($e['pemusatan_alamat'] ?? '')) ?: (trim((string) ($e['importir_alamat'] ?? '')) ?: config('ceisa.company.address')),
 
-            'supplier_nama' => $e['supplier_nama'] ?? $bc20->nama_mitra_luar_negeri,
-            'supplier_negara' => $e['supplier_negara'] ?? $bc20->negara_mitra_luar_negeri,
-            'supplier_alamat' => $e['supplier_alamat'] ?? 'Overseas Address',
+            'supplier_nama' => trim((string) ($e['supplier_nama'] ?? '')) ?: ($bc20->nama_mitra_luar_negeri ?? ''),
+            'supplier_negara' => trim((string) ($e['supplier_negara'] ?? '')) ?: ($bc20->negara_mitra_luar_negeri ?? 'CN'),
+            'supplier_alamat' => trim((string) ($e['supplier_alamat'] ?? '')) ?: 'Overseas Address',
 
-            'seller_nama' => $e['seller_nama'] ?? ($e['supplier_nama'] ?? $bc20->nama_mitra_luar_negeri),
-            'seller_negara' => $e['seller_negara'] ?? ($e['supplier_negara'] ?? $bc20->negara_mitra_luar_negeri),
-            'seller_alamat' => $e['seller_alamat'] ?? ($e['supplier_alamat'] ?? 'Overseas Address'),
+            'seller_nama' => trim((string) ($e['seller_nama'] ?? '')) ?: (trim((string) ($e['supplier_nama'] ?? '')) ?: ($bc20->nama_mitra_luar_negeri ?? '')),
+            'seller_negara' => trim((string) ($e['seller_negara'] ?? '')) ?: (trim((string) ($e['supplier_negara'] ?? '')) ?: ($bc20->negara_mitra_luar_negeri ?? 'CN')),
+            'seller_alamat' => trim((string) ($e['seller_alamat'] ?? '')) ?: (trim((string) ($e['supplier_alamat'] ?? '')) ?: 'Overseas Address'),
 
-            'ppjk_jenis_identitas' => $e['ppjk_jenis_identitas'] ?? '6',
-            'ppjk_npwp' => $e['ppjk_npwp'] ?? config('ceisa.company.npwp'),
-            'ppjk_nama' => $e['ppjk_nama'] ?? config('ceisa.company.name'),
-            'ppjk_alamat' => $e['ppjk_alamat'] ?? config('ceisa.company.address'),
+            'ppjk_jenis_identitas' => trim((string) ($e['ppjk_jenis_identitas'] ?? '')) ?: '6',
+            'ppjk_npwp' => trim((string) ($e['ppjk_npwp'] ?? '')) ?: config('ceisa.company.npwp'),
+            'ppjk_nama' => trim((string) ($e['ppjk_nama'] ?? '')) ?: config('ceisa.company.name'),
+            'ppjk_alamat' => trim((string) ($e['ppjk_alamat'] ?? '')) ?: config('ceisa.company.address'),
 
             'dokumen' => array_values(array_map(function ($d, $idx) {
                 return [
@@ -1218,11 +1237,13 @@ trait HandlesBc20WizardTrait
             'kemasan' => $w['kemasan'] ?? [],
             'kontainer' => $w['kontainer'] ?? [],
 
-            'kode_valuta' => $t['kode_valuta'] ?? $bc20->kode_valuta,
-            'ndbm_kurs' => (float) ($t['ndbm_kurs'] ?? $bc20->ndbm_kurs),
-            'kode_jenis_nilai' => $t['kode_jenis_nilai'] ?? ($h['kode_jenis_nilai'] ?? 'NTR'),
-            'kode_incoterm' => $t['kode_incoterm'] ?? 'FOB',
-            'fob' => (float) ($t['fob'] ?? 0),
+            'kode_valuta' => trim((string) ($t['kode_valuta'] ?? '')) ?: ($bc20->kode_valuta ?: 'USD'),
+            'ndbm_kurs' => (float) ($t['ndbm_kurs'] ?? 0) > 0 ? (float) $t['ndbm_kurs'] : (float) $bc20->ndbm_kurs,
+            'kode_jenis_nilai' => trim((string) ($t['kode_jenis_nilai'] ?? '')) ?: ($h['kode_jenis_nilai'] ?? 'NTR'),
+            'kode_incoterm' => trim((string) ($t['kode_incoterm'] ?? '')) ?: 'FOB',
+            'fob' => (float) ($t['fob'] ?? 0) > 0
+                ? (float) $t['fob']
+                : (float) collect($w['barang'] ?? [])->sum(fn ($it) => (float) ($it['fob'] ?? ($it['cif'] ?? 0))),
             'biaya_tambahan' => (float) ($t['biaya_tambahan'] ?? 0),
             'biaya_pengurang' => (float) ($t['biaya_pengurang'] ?? 0),
             'freight' => (float) ($t['freight'] ?? 0),

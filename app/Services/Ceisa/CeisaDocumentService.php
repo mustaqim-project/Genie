@@ -63,12 +63,29 @@ class CeisaDocumentService
 
         $jenisDokumen = (string) ($document->jenis_dokumen ?? '20');
         $serializedPayload = CeisaPayloadSerializer::serialize($payload, $jenisDokumen);
+        $officialSchema = CeisaPayloadSerializer::validateOfficialSchema($serializedPayload, $jenisDokumen);
+        if (!($officialSchema['valid'] ?? true)) {
+            $firstSchemaErrs = collect($officialSchema['errors'] ?? [])->take(3)->pluck('message')->implode(' | ');
+            return [
+                'status_code' => 422,
+                'success' => false,
+                'message' => 'Validasi JSON Schema Resmi CEISA gagal: ' . $firstSchemaErrs,
+                'compliance' => $compliance,
+                'official_schema' => $officialSchema,
+                'data' => [
+                    'status' => 'error',
+                    'message' => 'Validasi JSON Schema Resmi CEISA gagal: ' . $firstSchemaErrs,
+                    'official_schema' => $officialSchema,
+                ],
+            ];
+        }
+
         $endpoint = config('ceisa.endpoints.check_schema', '/document/check');
         $result = $this->client->send('POST', $endpoint, $serializedPayload, $document->nomor_aju);
         if ($compliance !== null) {
             $result['compliance'] = $compliance;
         }
-        $result['official_schema'] = CeisaPayloadSerializer::validateOfficialSchema($serializedPayload, $jenisDokumen);
+        $result['official_schema'] = $officialSchema;
 
         return $result;
     }
@@ -187,6 +204,22 @@ class CeisaDocumentService
 
             $serializedPayload = CeisaPayloadSerializer::serialize($payload, $jenisDokumen);
             $officialSchema = CeisaPayloadSerializer::validateOfficialSchema($serializedPayload, $jenisDokumen);
+            if (!($officialSchema['valid'] ?? true)) {
+                $firstSchemaErrs = collect($officialSchema['errors'] ?? [])->take(3)->pluck('message')->implode(' | ');
+                $docLabel = $jenisDokumen === '30' ? 'BC 3.0' : 'BC 2.0';
+                return [
+                    'status_code' => 422,
+                    'success' => false,
+                    'message' => "Validasi JSON Schema {$docLabel} gagal: " . $firstSchemaErrs,
+                    'compliance' => $compliance,
+                    'official_schema' => $officialSchema,
+                    'data' => [
+                        'status' => 'error',
+                        'message' => "Validasi JSON Schema {$docLabel} gagal: " . $firstSchemaErrs,
+                        'official_schema' => $officialSchema,
+                    ],
+                ];
+            }
             $payloadHash = hash('sha256', json_encode($serializedPayload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '');
             $correlationId = (string) Str::uuid();
             $nextRetryCount = in_array($currentStatus, ['SUBMISSION_PENDING_RETRY', 'REJECT'], true)

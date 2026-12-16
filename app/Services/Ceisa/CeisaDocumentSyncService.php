@@ -980,15 +980,23 @@ class CeisaDocumentSyncService
 
         $scalarKeys = [
             'nomorBc11', 'tanggalBc11', 'posBc11', 'subposBc11',
-            'kodeTutupPu', 'kodeTps', 'tanggalTiba', 'kodeValuta', 'ndbm',
+            'kodeTutupPu', 'kodeTps', 'tanggalTiba', 'kodeValuta', 'ndbm', 'ndpbm',
             'cif', 'fob', 'cifRupiah', 'fobRupiah', 'bruto', 'netto',
+            'hargaPenyerahan', 'nilaiBarang', 'nilaiIncoterm', 'biayaTambahan', 'biayaPengurang', 'freight', 'asuransi',
             'pelabuhanMuat', 'pelabuhanBongkar', 'pelabuhanTransit', 'pelabuhanTujuan',
-            'kodeCaraBayar', 'kodeJenisImpor', 'kodeJenisProsedur', 'kodeJenisEkspor',
+            'kodePelMuat', 'kodePelTujuan', 'kodePelEkspor', 'kodeNegaraTujuan',
+            'kodeIncoterm', 'kodeJenisNilai', 'kodeCaraBayar', 'kodeJenisImpor', 'kodeJenisProsedur', 'kodeJenisEkspor',
         ];
+        $positiveNumericKeys = ['ndbm', 'ndpbm', 'cif', 'fob', 'cifRupiah', 'fobRupiah', 'bruto', 'netto', 'hargaPenyerahan', 'nilaiBarang', 'nilaiIncoterm'];
         foreach ($scalarKeys as $k) {
-            if (array_key_exists($k, $ceisaData) && $ceisaData[$k] !== null && $ceisaData[$k] !== '') {
-                $merged[$k] = $ceisaData[$k];
+            if (!array_key_exists($k, $ceisaData) || $ceisaData[$k] === null || $ceisaData[$k] === '') {
+                continue;
             }
+            if (in_array($k, $positiveNumericKeys, true) && (float) $ceisaData[$k] <= 0 && (float) ($merged[$k] ?? 0) > 0) {
+                continue;
+            }
+            $merged[$k] = $ceisaData[$k];
+            $merged['header'][$k] = $ceisaData[$k];
         }
         $incomingKantor = $this->extractKodeKantorFromCeisaData($ceisaData, [], null, false);
         if ($incomingKantor !== '') {
@@ -1007,10 +1015,29 @@ class CeisaDocumentSyncService
             $merged['header']['kodeKantor'] = $merged['kodeKantor'];
         }
 
+        $sectionHasContent = static function (string $section, array $rows): bool {
+            if (empty($rows)) {
+                return false;
+            }
+            if ($section === 'entitas') {
+                return collect($rows)->contains(fn ($r) => trim((string) ($r['namaEntitas'] ?? '')) !== '');
+            }
+            if ($section === 'pengangkut') {
+                return collect($rows)->contains(fn ($r) => trim((string) ($r['namaPengangkut'] ?? ($r['namaSaranaPengangkut'] ?? ''))) !== '');
+            }
+            if ($section === 'barang') {
+                return collect($rows)->contains(fn ($r) => trim((string) ($r['uraian'] ?? '')) !== '' || trim((string) ($r['posTarif'] ?? '')) !== '');
+            }
+
+            return true;
+        };
+
         $arraySections = ['entitas', 'pengangkut', 'kemasan', 'kontainer', 'dokumen', 'barang', 'pungutan', 'bankDevisa', 'kesiapanBarang'];
         foreach ($arraySections as $section) {
             if (!empty($ceisaData[$section]) && is_array($ceisaData[$section])) {
-                $merged[$section] = $ceisaData[$section];
+                if (empty($merged[$section]) || $sectionHasContent($section, $ceisaData[$section])) {
+                    $merged[$section] = $ceisaData[$section];
+                }
             }
         }
 

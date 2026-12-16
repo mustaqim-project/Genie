@@ -77,20 +77,40 @@ class DocumentBC30Service
         $nomorAju = $data['nomor_aju'] ?? self::generateNomorAju($data['kode_kantor'] ?? null);
         $kodeKantor = (string) ($data['kode_kantor'] ?? config('ceisa.company.default_kode_kantor', '040300'));
         $kurs = (float) ($data['ndpbm'] ?? ($data['ndbm_kurs'] ?? 15850.00));
+        if ($kurs <= 0) {
+            $kurs = 15850.00;
+        }
+        $rawBarang = $data['barang'] ?? [];
         $fob = (float) ($data['fob'] ?? 0);
+        if ($fob <= 0 && !empty($rawBarang) && is_array($rawBarang)) {
+            $itemSumFob = 0.0;
+            foreach ($rawBarang as $it) {
+                $itemSumFob += (float) ($it['fob'] ?? ($it['nilai_fob'] ?? ($it['nilaiBarang'] ?? 0)));
+            }
+            if ($itemSumFob > 0) {
+                $fob = round($itemSumFob, 2);
+            }
+        }
         $fobRupiah = round($fob * $kurs);
         $freight = (float) ($data['freight'] ?? 0);
         $asuransi = (float) ($data['asuransi'] ?? 0);
         $cif = $fob + $freight + $asuransi;
-        $kodeValuta = strtoupper(trim((string) ($data['kode_valuta'] ?? 'USD')));
+        $kodeValuta = strtoupper(trim((string) ($data['kode_valuta'] ?? ''))) ?: 'USD';
 
         // 1. Entitas Data (Eksportir, Pemilik, Penerima, Pembeli, PPJK)
-        $eksportirNpwp = preg_replace('/[^0-9]/', '', (string) ($data['eksportir_npwp'] ?? config('ceisa.company.npwp', '012345678012000')));
+        $rawEkspNpwp = trim((string) ($data['eksportir_npwp'] ?? '')) !== '' ? (string) $data['eksportir_npwp'] : (string) config('ceisa.company.npwp', '012345678012000');
+        $eksportirNpwp = preg_replace('/[^0-9]/', '', $rawEkspNpwp);
         $eksportirJenisId = CeisaPayloadSerializer::resolveIdentityType($eksportirNpwp, $data['eksportir_jenis_identitas'] ?? null);
-        $eksportirStatus = (string) ($data['eksportir_status'] ?? 'LAINNYA');
-        $eksportirNama = (string) ($data['eksportir_nama'] ?? config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO'));
-        $eksportirAlamat = (string) ($data['eksportir_alamat'] ?? config('ceisa.company.address', ''));
-        $eksportirNib = (string) ($data['eksportir_nib'] ?? config('ceisa.company.nib', ''));
+        $eksportirStatus = trim((string) ($data['eksportir_status'] ?? '')) ?: 'LAINNYA';
+        $eksportirNama = trim((string) ($data['eksportir_nama'] ?? '')) !== ''
+            ? trim((string) $data['eksportir_nama'])
+            : (string) config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO');
+        $eksportirAlamat = trim((string) ($data['eksportir_alamat'] ?? '')) !== ''
+            ? trim((string) $data['eksportir_alamat'])
+            : (string) config('ceisa.company.address', 'Jl. Pelabuhan Nusantara II No. 12, Tanjung Priok, Jakarta Utara');
+        $eksportirNib = trim((string) ($data['eksportir_nib'] ?? '')) !== ''
+            ? trim((string) $data['eksportir_nib'])
+            : (string) config('ceisa.company.nib', '9120009876543');
 
         $buyerNama = trim((string) ($data['buyer_nama'] ?? ($data['pembeli_nama'] ?? '')));
         $buyerAlamat = trim((string) ($data['buyer_alamat'] ?? ($data['pembeli_alamat'] ?? '')));
@@ -99,7 +119,8 @@ class DocumentBC30Service
             $buyerNegara = strtoupper(substr(trim((string) $data['negara_tujuan']), 0, 2));
         }
 
-        $pemilikNpwp = preg_replace('/[^0-9]/', '', (string) ($data['pemilik_npwp'] ?? $eksportirNpwp));
+        $rawPemNpwp = trim((string) ($data['pemilik_npwp'] ?? '')) !== '' ? (string) $data['pemilik_npwp'] : $eksportirNpwp;
+        $pemilikNpwp = preg_replace('/[^0-9]/', '', $rawPemNpwp);
         $pemilikJenisId = CeisaPayloadSerializer::resolveIdentityType($pemilikNpwp, $data['pemilik_jenis_identitas'] ?? null);
         $pemilikNama = trim((string) ($data['pemilik_nama'] ?? '')) ?: $eksportirNama;
         $pemilikAlamat = trim((string) ($data['pemilik_alamat'] ?? '')) ?: $eksportirAlamat;
@@ -161,7 +182,6 @@ class DocumentBC30Service
         }
 
         // 2. Array Barang, Bea Keluar & Dana Sawit
-        $rawBarang = $data['barang'] ?? [];
         $formattedBarang = [];
         $totalBkDibayar = 0.0;
         $totalBkDitangguhkan = 0.0;

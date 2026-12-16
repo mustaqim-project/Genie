@@ -77,31 +77,53 @@ class DocumentBC20Service
         $nomorAju = $data['nomor_aju'] ?? self::generateNomorAju($data['kode_kantor'] ?? null);
         $kodeKantor = $data['kode_kantor'] ?? config('ceisa.company.default_kode_kantor', '040300');
         $kurs = (float) ($data['ndpbm'] ?? ($data['ndbm_kurs'] ?? 15850.00));
+        if ($kurs <= 0) {
+            $kurs = 15850.00;
+        }
+        $rawBarang = $data['barang'] ?? [];
         $fob = (float) ($data['fob'] ?? 0);
+        if ($fob <= 0 && !empty($rawBarang) && is_array($rawBarang)) {
+            $itemSumFob = 0.0;
+            foreach ($rawBarang as $it) {
+                $itemSumFob += (float) ($it['fob'] ?? ($it['nilai_fob'] ?? ($it['cif'] ?? 0)));
+            }
+            if ($itemSumFob > 0) {
+                $fob = round($itemSumFob, 2);
+            }
+        }
         $freight = (float) ($data['freight'] ?? 0);
         $asuransi = (float) ($data['asuransi'] ?? 0);
         $biayaTambahan = (float) ($data['biaya_tambahan'] ?? 0);
         $biayaPengurang = (float) ($data['biaya_pengurang'] ?? 0);
         $cif = (float) ($data['cif'] ?? max(0, $fob + $freight + $asuransi + $biayaTambahan - $biayaPengurang));
+        if ($cif <= 0 && ($fob + $freight + $asuransi + $biayaTambahan - $biayaPengurang) > 0) {
+            $cif = max(0, $fob + $freight + $asuransi + $biayaTambahan - $biayaPengurang);
+        }
         $cifRupiah = round($cif * $kurs);
-        $kodeValuta = $data['kode_valuta'] ?? 'USD';
+        $kodeValuta = trim((string) ($data['kode_valuta'] ?? '')) !== '' ? strtoupper(trim((string) $data['kode_valuta'])) : 'USD';
 
         // Entitas Data
-        $importirNpwp = preg_replace('/[^0-9]/', '', $data['importir_npwp'] ?? config('ceisa.company.npwp', '012345678012000'));
-        $importirNama = $data['importir_nama'] ?? config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO');
-        $importirAlamat = $data['importir_alamat'] ?? config('ceisa.company.address', 'Jl. Pelabuhan Nusantara II No. 12, Tanjung Priok, Jakarta Utara');
-        $importirNib = $data['importir_nib'] ?? config('ceisa.company.nib', '9120009876543');
+        $rawImpNpwp = trim((string) ($data['importir_npwp'] ?? '')) !== '' ? (string) $data['importir_npwp'] : (string) config('ceisa.company.npwp', '012345678012000');
+        $importirNpwp = preg_replace('/[^0-9]/', '', $rawImpNpwp);
+        $importirNama = trim((string) ($data['importir_nama'] ?? '')) !== ''
+            ? trim((string) $data['importir_nama'])
+            : (string) config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO');
+        $importirAlamat = trim((string) ($data['importir_alamat'] ?? '')) !== ''
+            ? trim((string) $data['importir_alamat'])
+            : (string) config('ceisa.company.address', 'Jl. Pelabuhan Nusantara II No. 12, Tanjung Priok, Jakarta Utara');
+        $importirNib = trim((string) ($data['importir_nib'] ?? '')) !== ''
+            ? trim((string) $data['importir_nib'])
+            : (string) config('ceisa.company.nib', '9120009876543');
 
         $supplierNama = array_key_exists('supplier_nama', $data)
             ? trim((string) $data['supplier_nama'])
             : 'OVERSEAS EXPORT CO., LTD.';
-        $supplierAlamat = array_key_exists('supplier_alamat', $data)
+        $supplierAlamat = array_key_exists('supplier_alamat', $data) && trim((string) $data['supplier_alamat']) !== ''
             ? trim((string) $data['supplier_alamat'])
             : '88 Industrial Park, Harbor City';
         $supplierNegara = strtoupper(substr(trim((string) ($data['supplier_negara'] ?? 'CN')), 0, 2));
 
         // 1. Array Barang & Kalkulasi Pungutan BM/PDRI + Matriks Fasilitas
-        $rawBarang = $data['barang'] ?? [];
         $formattedBarang = [];
         $totalBeaMasuk = 0;
         $totalPpn = 0;
@@ -569,9 +591,9 @@ class DocumentBC20Service
                         'kodeEntitas' => '7', // Pemilik Barang
                         'kodeJenisIdentitas' => $idPem['type'],
                         'nomorIdentitas' => $idPem['number'],
-                        'namaEntitas' => $data['pemilik_nama'] ?? $importirNama,
-                        'alamatEntitas' => $data['pemilik_alamat'] ?? $importirAlamat,
-                        'kodeAfiliasi' => $data['kode_afiliasi'] ?? 'TAH', // TAH: Tidak Berhubungan
+                        'namaEntitas' => trim((string) ($data['pemilik_nama'] ?? '')) !== '' ? trim((string) $data['pemilik_nama']) : $importirNama,
+                        'alamatEntitas' => trim((string) ($data['pemilik_alamat'] ?? '')) !== '' ? trim((string) $data['pemilik_alamat']) : $importirAlamat,
+                        'kodeAfiliasi' => trim((string) ($data['kode_afiliasi'] ?? '')) ?: 'TAH', // TAH: Tidak Berhubungan
                     ];
                 })(),
                 [
@@ -584,9 +606,9 @@ class DocumentBC20Service
                 [
                     'seriEntitas' => 4,
                     'kodeEntitas' => '10', // Penjual / Seller LN
-                    'kodeNegara' => strtoupper(trim((string) ($data['seller_negara'] ?? $supplierNegara))),
-                    'namaEntitas' => $data['seller_nama'] ?? $supplierNama,
-                    'alamatEntitas' => $data['seller_alamat'] ?? $supplierAlamat,
+                    'kodeNegara' => strtoupper(trim((string) ($data['seller_negara'] ?? ''))) ?: $supplierNegara,
+                    'namaEntitas' => trim((string) ($data['seller_nama'] ?? '')) !== '' ? trim((string) $data['seller_nama']) : $supplierNama,
+                    'alamatEntitas' => trim((string) ($data['seller_alamat'] ?? '')) !== '' ? trim((string) $data['seller_alamat']) : $supplierAlamat,
                 ],
                 (function () use ($importirNpwp, $importirNama, $importirAlamat, $data) {
                     $raw = !empty($data['pemusatan_npwp']) ? $data['pemusatan_npwp'] : $importirNpwp;
@@ -596,8 +618,8 @@ class DocumentBC20Service
                         'kodeEntitas' => '11', // Pemusatan
                         'kodeJenisIdentitas' => $idPusat['type'],
                         'nomorIdentitas' => $idPusat['number'],
-                        'namaEntitas' => $data['pemusatan_nama'] ?? $importirNama,
-                        'alamatEntitas' => $data['pemusatan_alamat'] ?? $importirAlamat,
+                        'namaEntitas' => trim((string) ($data['pemusatan_nama'] ?? '')) !== '' ? trim((string) $data['pemusatan_nama']) : $importirNama,
+                        'alamatEntitas' => trim((string) ($data['pemusatan_alamat'] ?? '')) !== '' ? trim((string) $data['pemusatan_alamat']) : $importirAlamat,
                     ];
                 })(),
                 (function () use ($data) {
@@ -608,8 +630,8 @@ class DocumentBC20Service
                         'kodeEntitas' => '4', // PPJK
                         'kodeJenisIdentitas' => $idPpjk['type'],
                         'nomorIdentitas' => $idPpjk['number'],
-                        'namaEntitas' => $data['ppjk_nama'] ?? config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO'),
-                        'alamatEntitas' => $data['ppjk_alamat'] ?? config('ceisa.company.address', ''),
+                        'namaEntitas' => trim((string) ($data['ppjk_nama'] ?? '')) !== '' ? trim((string) $data['ppjk_nama']) : (string) config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO'),
+                        'alamatEntitas' => trim((string) ($data['ppjk_alamat'] ?? '')) !== '' ? trim((string) $data['ppjk_alamat']) : (string) config('ceisa.company.address', ''),
                     ];
                 })(),
             ],
