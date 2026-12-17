@@ -498,7 +498,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                 <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mr-1">Tag:</span>
                                 <button type="button" @click="addHashtag('#FreightForwarding')" class="px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.08] text-[11px] font-mono font-medium text-slate-700 dark:text-slate-300 cursor-pointer">#FreightForwarding</button>
                                 <button type="button" @click="addHashtag('#CustomsClearance')" class="px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.08] text-[11px] font-mono font-medium text-slate-700 dark:text-slate-300 cursor-pointer">#CustomsClearance</button>
-                                <button type="button" @click="addHashtag('#AgungTransLogistics')" class="px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.08] text-[11px] font-mono font-medium text-slate-700 dark:text-slate-300 cursor-pointer">#AgungTransLogistics</button>
+                                <button type="button" @click="addHashtag('#AgungTransSolusindo')" class="px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.08] text-[11px] font-mono font-medium text-slate-700 dark:text-slate-300 cursor-pointer">#AgungTransSolusindo</button>
                                 <button type="button" @click="addHashtag('#SailingSchedule')" class="px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.08] text-[11px] font-mono font-medium text-slate-700 dark:text-slate-300 cursor-pointer">#SailingSchedule</button>
                                 <button type="button" @click="addHashtag('#EksporImpor')" class="px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.08] text-[11px] font-mono font-medium text-slate-700 dark:text-slate-300 cursor-pointer">#EksporImpor</button>
                             </div>
@@ -563,7 +563,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
                                     </div>
                                     <div class="min-w-0 flex-1">
                                         <div class="font-semibold text-slate-900 dark:text-white text-xs flex items-center space-x-1">
-                                            <span class="truncate">PT Agung Trans Logistics</span>
+                                            <span class="truncate">PT Agung Trans Solusindo</span>
                                             <i data-lucide="badge-check" class="w-3.5 h-3.5 text-[#0284c7] shrink-0" aria-hidden="true"></i>
                                         </div>
                                         <div class="text-[11px] text-slate-400 font-mono">

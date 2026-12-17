@@ -1432,7 +1432,7 @@ class LiveRadarTrackingService
         try {
             $timeout = max(2, (int) config('services.radar.timeout', 6));
             $response = Http::withHeaders([
-                'User-Agent' => 'GENIE-Logistics-Platform/2.0',
+                'User-Agent' => 'AgungTrans-ERP/2.0',
                 'Accept' => 'application/json',
             ])->timeout($timeout)->get("{$baseUrl}/callsign/{$cleanCallsign}");
 
@@ -1484,7 +1484,7 @@ class LiveRadarTrackingService
             }
 
             $request = Http::withHeaders([
-                'User-Agent' => 'GENIE-Logistics-Platform/2.0',
+                'User-Agent' => 'AgungTrans-ERP/2.0',
             ])->timeout($timeout);
 
             $user = trim((string) config('services.radar.opensky_username', ''));

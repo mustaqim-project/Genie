@@ -86,7 +86,7 @@ trait HandlesHrmImportExportTrait
                 'TANGGAL_MASUK', 'JENIS_KONTRAK', 'BANK', 'NO_REKENING', 'BPJS_TK', 'BPJS_KES'
             ]);
             fputcsv($file, [
-                'GENIE-00101', 'Ahmad Fadillah', 'ahmad@genie-logistics.test', 'Customs Specialist PPJK', 'DOCUMENT', '7500000',
+                'ATS-00101', 'Ahmad Fadillah', 'ahmad@agungtranssolusindo.com', 'Customs Specialist PPJK', 'DOCUMENT', '7500000',
                 '2025-01-15', 'PKWT', 'BCA', '1234567890', '00012345678', '00087654321'
             ]);
             fclose($file);
@@ -493,7 +493,7 @@ trait HandlesHrmImportExportTrait
                     $name,
                     number_format((float) $slip->net, 2, '.', ''),
                     'GAJI ' . $payrollRun->period,
-                    'GENIE LOGISTICS',
+                    'PT AGUNG TRANS SOLUSINDO',
                 ]));
             }
             fclose($file);

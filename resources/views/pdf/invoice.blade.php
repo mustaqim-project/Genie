@@ -3,6 +3,7 @@
 @php
     $printable = $printable ?? $invoice->buildPrintableBreakdown($invoiceScope ?? 'all');
     $isRembesDoc = (bool) ($printable['is_rembes_document'] ?? false);
+    $companyProfile = \App\Support\CompanyProfile::get();
 @endphp
 <head>
     <meta charset="UTF-8">
@@ -341,12 +342,9 @@
                     @endif
                 </td>
                 <td width="55%" class="company-meta">
-                    <div class="company-name">PT AGUNG TRANS SOLUSINDO</div>
-                    <div>090.556.604.8-034.000</div>
-                    <div>Jl. Trembesi No.Blok D, Pademangan Tim., Kec.</div>
-                    <div>Pademangan, Jakarta Utara</div>
-                    <div>Daerah Khusus Ibukota Jakarta JK 14410</div>
-                    <div>Indonesia</div>
+                    <div class="company-name">{{ strtoupper((string) ($companyProfile['name'] ?? 'PT Agung Trans Solusindo')) }}</div>
+                    <div>{{ $companyProfile['npwp'] ?? '0905566048034000' }}</div>
+                    <div>{{ $companyProfile['address'] ?? '' }}</div>
                 </td>
             </tr>
         </table>
@@ -355,7 +353,7 @@
 
     <!-- Main Invoice Body -->
     <div class="content-wrap">
-        <div class="npwp-row">NPWP: 090.556.604.8-034.000</div>
+        <div class="npwp-row">NPWP: {{ $companyProfile['npwp'] ?? '0905566048034000' }}</div>
 
         <div class="client-name">{{ strtoupper((string) ($invoice->client?->name ?? '-')) }}</div>
 

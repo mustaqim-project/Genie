@@ -52,7 +52,7 @@ class WhatsappSetting extends Model
             [],
             [
                 'display_phone_number' => config('services.whatsapp.display_phone', '+62 812-9000-8888'),
-                'verified_name' => config('services.whatsapp.verified_name', 'PT AGUNG TRANS LOGISTICS'),
+                'verified_name' => config('services.whatsapp.verified_name', 'PT Agung Trans Solusindo'),
                 'phone_number_id' => config('services.whatsapp.phone_number_id', '109283746501928'),
                 'waba_id' => config('services.whatsapp.waba_id', '104928374829103'),
                 'quality_rating' => 'GREEN',

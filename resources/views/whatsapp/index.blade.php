@@ -279,7 +279,7 @@
                 <div>
                     <label for="wa-test-msg" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Pesan Uji Coba</label>
                     <textarea id="wa-test-msg" name="test_message" rows="3" required
-                        class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500">Halo, ini adalah pesan uji coba resmi dari sistem ERP PT Agung Trans Logistics via Meta WABA Cloud API.</textarea>
+                        class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500">Halo, ini adalah pesan uji coba resmi dari sistem ERP PT Agung Trans Solusindo via Meta WABA Cloud API.</textarea>
                 </div>
 
                 <div class="pt-2 flex justify-end space-x-2">
@@ -379,7 +379,7 @@
                         <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl rounded-tr-none p-3.5 border border-black/5 dark:border-white/10 text-xs text-slate-800 dark:text-slate-200 space-y-2">
                             <div class="flex items-center space-x-1.5 pb-2 border-b border-black/[0.06] dark:border-white/[0.08] text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                                 <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true"></i>
-                                <span>PT AGUNG TRANS LOGISTICS</span>
+                                <span>PT Agung Trans Solusindo</span>
                             </div>
 
                             <div x-show="broadcastMediaUrl" class="rounded-xl overflow-hidden max-h-36 bg-slate-100 dark:bg-black/30">
@@ -460,7 +460,7 @@
 
                 <div>
                     <label for="wa-tpl-footer" class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Footer Teks</label>
-                    <input id="wa-tpl-footer" type="text" name="footer_text" value="PT Agung Trans Logistics"
+                    <input id="wa-tpl-footer" type="text" name="footer_text" value="PT Agung Trans Solusindo"
                         class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-[#2C2C2E] text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500">
                 </div>
 

@@ -56,16 +56,16 @@ class DocumentBC30Service
         $kodeValuta = strtoupper(trim((string) ($data['kode_valuta'] ?? ''))) ?: 'USD';
 
         // 1. Entitas Data (Eksportir, Pemilik, Penerima, Pembeli, PPJK)
-        $rawEkspNpwp = trim((string) ($data['eksportir_npwp'] ?? '')) !== '' ? (string) $data['eksportir_npwp'] : (string) config('ceisa.company.npwp', '012345678012000');
+        $rawEkspNpwp = trim((string) ($data['eksportir_npwp'] ?? '')) !== '' ? (string) $data['eksportir_npwp'] : (string) config('ceisa.company.npwp', '0905566048034000');
         $eksportirNpwp = preg_replace('/[^0-9]/', '', $rawEkspNpwp);
         $eksportirJenisId = CeisaPayloadSerializer::resolveIdentityType($eksportirNpwp, $data['eksportir_jenis_identitas'] ?? null);
         $eksportirStatus = trim((string) ($data['eksportir_status'] ?? '')) ?: 'LAINNYA';
         $eksportirNama = trim((string) ($data['eksportir_nama'] ?? '')) !== ''
             ? trim((string) $data['eksportir_nama'])
-            : (string) config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO');
+            : (string) config('ceisa.company.name', 'PT Agung Trans Solusindo');
         $eksportirAlamat = trim((string) ($data['eksportir_alamat'] ?? '')) !== ''
             ? trim((string) $data['eksportir_alamat'])
-            : (string) config('ceisa.company.address', 'Jl. Pelabuhan Nusantara II No. 12, Tanjung Priok, Jakarta Utara');
+            : (string) config('ceisa.company.address', 'THE MANSION TOWER FONTANA LT.30 UNIT BF-30BI JL TREMBESI BANDAR BARU KOMPLEK KEMAYORAN D4 RT. 000 RW. 000, PADEMANGAN TIMUR, PADEMANGAN, KOTA ADM. JAKARTA UTARA, DKI JAKARTA');
         $eksportirNib = trim((string) ($data['eksportir_nib'] ?? '')) !== ''
             ? trim((string) $data['eksportir_nib'])
             : (string) config('ceisa.company.nib', '9120009876543');

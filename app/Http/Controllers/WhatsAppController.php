@@ -147,9 +147,9 @@ class WhatsAppController extends Controller implements HasMiddleware
             'category' => $validated['category'],
             'header_text' => $validated['header_text'] ?? null,
             'body' => $validated['body'],
-            'footer_text' => $validated['footer_text'] ?? 'PT Agung Trans Logistics',
+            'footer_text' => $validated['footer_text'] ?? 'PT Agung Trans Solusindo',
             'buttons' => [
-                ['type' => 'URL', 'text' => 'Buka Portal Pelacakan', 'url' => 'https://genie.agungtrans.com/portal/track/{{1}}'],
+                ['type' => 'URL', 'text' => 'Buka Portal Pelacakan', 'url' => url('/portal/track/{{1}}')],
             ],
             'meta_status' => 'APPROVED',
         ]);

@@ -29,7 +29,7 @@ class CrmOmnichannelSeeder extends Seeder
                 'waba_id' => '104928374829103',
                 'phone_number_id' => '109283746501928',
                 'display_phone_number' => '+62 812-9000-8888',
-                'verified_name' => 'PT AGUNG TRANS LOGISTICS',
+                'verified_name' => 'PT Agung Trans Solusindo',
                 'access_token' => 'EAAK...WABA_SYSTEM_PERMANENT_TOKEN',
                 'app_id' => '948271039482710',
                 'app_secret' => '948271039482710secret',
@@ -52,9 +52,9 @@ class CrmOmnichannelSeeder extends Seeder
                 'category' => 'UTILITY',
                 'header_text' => 'Pemberitahuan Pengeluaran Barang (SPPB Bea Cukai)',
                 'body' => "Halo {{1}},\n\nKabar baik! Dokumen PIB No. Aju *{{2}}* atas shipment *{{3}}* telah resmi diterbitkan *SPPB (Surat Persetujuan Pengeluaran Barang)* oleh Bea Cukai dengan status *JALUR HIJAU*.\n\nEstimasi delivery trucking ke gudang Anda: *{{4}}*.\n\nKlik link di bawah ini untuk melihat detail dokumen dan status peti kemas.",
-                'footer_text' => 'PT Agung Trans Logistics • Sistem Otomasi CEISA 4.0',
+                'footer_text' => 'PT Agung Trans Solusindo • Sistem Otomasi CEISA 4.0',
                 'buttons' => [
-                    ['type' => 'URL', 'text' => 'Lacak Kargo Real-time', 'url' => 'https://genie.agungtrans.com/portal/track/{{2}}'],
+                    ['type' => 'URL', 'text' => 'Lacak Kargo Real-time', 'url' => 'https://bo.agungtranssolusindo.co.id/portal/track/{{2}}'],
                     ['type' => 'QUICK_REPLY', 'text' => 'Hubungi Traffic / Truk'],
                 ],
                 'meta_status' => 'APPROVED',
@@ -66,9 +66,9 @@ class CrmOmnichannelSeeder extends Seeder
                 'category' => 'UTILITY',
                 'header_text' => 'Nota Pelayanan Ekspor (NPE) Terbit',
                 'body' => "Yth. {{1}},\n\nDokumen PEB No. Aju *{{2}}* telah memperoleh *NPE* dari Bea Cukai. Kontainer telah siap muat (stufing) ke kapal *{{3}}* dengan closing time pelabuhan *{{4}}*.\n\nTerima kasih telah mempercayakan pengiriman ekspor bersama Agung Trans.",
-                'footer_text' => 'PT Agung Trans Logistics • Ekspor Divisi',
+                'footer_text' => 'PT Agung Trans Solusindo • Ekspor Divisi',
                 'buttons' => [
-                    ['type' => 'URL', 'text' => 'Unduh NPE Resmi (PDF)', 'url' => 'https://genie.agungtrans.com/portal/npe/{{2}}'],
+                    ['type' => 'URL', 'text' => 'Unduh NPE Resmi (PDF)', 'url' => 'https://bo.agungtranssolusindo.co.id/portal/npe/{{2}}'],
                 ],
                 'meta_status' => 'APPROVED',
             ]);
@@ -81,7 +81,7 @@ class CrmOmnichannelSeeder extends Seeder
                 'body' => "Yth. Finance {{1}},\n\nKode Billing MPN untuk No. Aju *{{2}}* telah terbit sebesar *Rp {{3}}* (Bea Masuk, PPN Impor, PPh 22).\n\nJatuh tempo pembayaran: *{{4}}*.\nHarap segera melakukan setoran via Internet Banking / Bank Persepsi agar jalur pabean dapat segera diproses.",
                 'footer_text' => 'Divisi Keuangan & Billing Bea Cukai',
                 'buttons' => [
-                    ['type' => 'URL', 'text' => 'Salin Kode Billing MPN', 'url' => 'https://genie.agungtrans.com/portal/billing/{{2}}'],
+                    ['type' => 'URL', 'text' => 'Salin Kode Billing MPN', 'url' => 'https://bo.agungtranssolusindo.co.id/portal/billing/{{2}}'],
                 ],
                 'meta_status' => 'APPROVED',
             ]);
@@ -94,7 +94,7 @@ class CrmOmnichannelSeeder extends Seeder
                 'body' => "Halo Rekan Bisnis {{1}},\n\nBerikut update Sailing Schedule pelayaran langsung FCL/LCL dari Port of Shanghai, Ningbo, dan Shenzhen ke Jakarta untuk keberangkatan minggu ini.\n\nNikmati penawaran freight rate spesial dan jaminan space kontainer.",
                 'footer_text' => 'Sales & Commercial Team • PT Agung Trans',
                 'buttons' => [
-                    ['type' => 'URL', 'text' => 'Cek Jadwal & Booking', 'url' => 'https://genie.agungtrans.com/schedule'],
+                    ['type' => 'URL', 'text' => 'Cek Jadwal & Booking', 'url' => 'https://bo.agungtranssolusindo.co.id/schedule'],
                     ['type' => 'QUICK_REPLY', 'text' => 'Minta Penawaran / RFQ'],
                 ],
                 'meta_status' => 'APPROVED',
@@ -150,8 +150,8 @@ class CrmOmnichannelSeeder extends Seeder
             $li = SocialMediaAccount::create([
                 'platform' => 'linkedin',
                 'account_id' => 'urn:li:organization:98471029',
-                'account_name' => 'PT Agung Trans Forwarding & Supply Chain',
-                'username' => 'agung-trans-logistics',
+                'account_name' => 'PT Agung Trans Solusindo',
+                'username' => 'agungtranssolusindo',
                 'profile_picture_url' => 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=200&q=80',
                 'status' => 'active',
                 'followers_count' => 5240,
@@ -165,8 +165,8 @@ class CrmOmnichannelSeeder extends Seeder
             $ig = SocialMediaAccount::create([
                 'platform' => 'instagram',
                 'account_id' => '17841402948201948',
-                'account_name' => 'Agung Trans Logistics Indonesia',
-                'username' => 'agungtrans.logistics',
+                'account_name' => 'PT Agung Trans Solusindo',
+                'username' => 'agungtranssolusindo.id',
                 'profile_picture_url' => 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=200&q=80',
                 'status' => 'active',
                 'followers_count' => 8920,
@@ -179,8 +179,8 @@ class CrmOmnichannelSeeder extends Seeder
             $fb = SocialMediaAccount::create([
                 'platform' => 'facebook',
                 'account_id' => '102938475610293',
-                'account_name' => 'PT Agung Trans Forwarding Services',
-                'username' => 'agungtransofficial',
+                'account_name' => 'PT Agung Trans Solusindo',
+                'username' => 'agungtranssolusindo',
                 'profile_picture_url' => 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=200&q=80',
                 'status' => 'active',
                 'followers_count' => 3450,
@@ -192,8 +192,8 @@ class CrmOmnichannelSeeder extends Seeder
             $tt = SocialMediaAccount::create([
                 'platform' => 'tiktok',
                 'account_id' => 'tt_agungtrans_6749',
-                'account_name' => 'Agung Trans Logistics',
-                'username' => 'agungtrans_official',
+                'account_name' => 'PT Agung Trans Solusindo',
+                'username' => 'agungtranssolusindo',
                 'profile_picture_url' => 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=200&q=80',
                 'status' => 'active',
                 'followers_count' => 14200,

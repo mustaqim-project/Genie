@@ -1679,7 +1679,7 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
             </div>
 
             <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Sesuai ketentuan <span class="font-semibold text-slate-700 dark:text-slate-200">UU Pelindungan Data Pribadi No. 27/2022</span>, data biometrik wajah hanya digunakan secara eksklusif untuk verifikasi absensi kehadiran karyawan PT Agung Trans Logistics.
+                Sesuai ketentuan <span class="font-semibold text-slate-700 dark:text-slate-200">UU Pelindungan Data Pribadi No. 27/2022</span>, data biometrik wajah hanya digunakan secara eksklusif untuk verifikasi absensi kehadiran karyawan PT Agung Trans Solusindo.
             </p>
 
             <form method="POST" action="{{ route('hrm.portal.face-register') }}" class="space-y-4 text-xs">

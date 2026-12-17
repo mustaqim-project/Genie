@@ -6,9 +6,9 @@ use App\Models\SystemSetting;
 
 class CompanyProfile
 {
-    public const DEFAULT_NAME = 'PT AGUNG TRANS SOLUSINDO';
-    public const DEFAULT_NPWP = '090.556.604.8-034.000';
-    public const DEFAULT_ADDRESS = 'Jl. Trembesi No.Blok D, Pademangan Tim., Kec. Pademangan, Jakarta Utara, DKI Jakarta 14410, Indonesia';
+    public const DEFAULT_NAME = 'PT Agung Trans Solusindo';
+    public const DEFAULT_NPWP = '0905566048034000';
+    public const DEFAULT_ADDRESS = 'THE MANSION TOWER FONTANA LT.30 UNIT BF-30BI JL TREMBESI BANDAR BARU KOMPLEK KEMAYORAN D4 RT. 000 RW. 000, PADEMANGAN TIMUR, PADEMANGAN, KOTA ADM. JAKARTA UTARA, DKI JAKARTA';
     public const DEFAULT_PHONE = '02138882136';
     public const DEFAULT_EMAIL = 'admin@agungtranssolusindo.com';
     public const DEFAULT_BANK_BCA = 'BCA, Agung Trans Solusindo 288-8805-333';

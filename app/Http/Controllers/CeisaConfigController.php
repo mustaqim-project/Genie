@@ -450,6 +450,20 @@ class CeisaConfigController extends Controller implements HasMiddleware
         \App\Models\SystemSetting::set('company_kode_kantor', $validated['company_kode_kantor'], 'company', 'Kode Kantor Pabean Default');
         \App\Models\SystemSetting::set('company_id_perusahaan', $validated['company_id_perusahaan'], 'company', 'ID Unik Perusahaan');
 
+        $existingProfile = \App\Models\SystemSetting::get('company_profile', []);
+        $syncedProfile = is_array($existingProfile) ? $existingProfile : [];
+        $syncedProfile['name'] = $validated['company_name'];
+        $syncedProfile['nib'] = $validated['company_nib'];
+        $syncedProfile['npwp'] = $validated['company_npwp'];
+        $syncedProfile['address'] = $validated['company_address'];
+        $syncedProfile['kode_kantor_default'] = $validated['company_kode_kantor'];
+        \App\Models\SystemSetting::set(
+            'company_profile',
+            $syncedProfile,
+            'company',
+            'Identitas resmi perusahaan, legalitas PPJK, NPWP, dan kontak operasional'
+        );
+
         \App\Models\SystemSetting::loadIntoConfig();
         $this->authService->clearToken();
 

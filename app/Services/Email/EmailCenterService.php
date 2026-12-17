@@ -843,7 +843,7 @@ class EmailCenterService
 
     protected function generateMessageId(string $emailAddress): string
     {
-        $domain = str_contains($emailAddress, '@') ? explode('@', $emailAddress, 2)[1] : 'genie-logistics.id';
+        $domain = str_contains($emailAddress, '@') ? explode('@', $emailAddress, 2)[1] : 'agungtranssolusindo.com';
 
         return '<' . Str::uuid() . '@' . $domain . '>';
     }

@@ -7,10 +7,10 @@ return [
     |--------------------------------------------------------------------------
     */
     'company' => [
-        'name' => env('COMPANY_NAME', 'PT AGUNG TRANS SOLUSINDO'),
+        'name' => env('COMPANY_NAME', 'PT Agung Trans Solusindo'),
         'nib' => env('COMPANY_NIB', '9120009876543'),
-        'npwp' => env('COMPANY_NPWP', '012345678012000'),
-        'address' => env('COMPANY_ADDRESS', 'Jl. Pelabuhan Nusantara II No. 12, Tanjung Priok, Jakarta Utara'),
+        'npwp' => env('COMPANY_NPWP', '0905566048034000'),
+        'address' => env('COMPANY_ADDRESS', 'THE MANSION TOWER FONTANA LT.30 UNIT BF-30BI JL TREMBESI BANDAR BARU KOMPLEK KEMAYORAN D4 RT. 000 RW. 000, PADEMANGAN TIMUR, PADEMANGAN, KOTA ADM. JAKARTA UTARA, DKI JAKARTA'),
         'default_kode_kantor' => env('COMPANY_KODE_KANTOR', '040300'),
         'id_perusahaan' => env('COMPANY_ID_PERUSAHAAN', '012345'),
     ],

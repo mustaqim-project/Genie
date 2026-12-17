@@ -61,14 +61,14 @@ class DocumentBC20Service
         $kodeValuta = trim((string) ($data['kode_valuta'] ?? '')) !== '' ? strtoupper(trim((string) $data['kode_valuta'])) : 'USD';
 
         // Entitas Data
-        $rawImpNpwp = trim((string) ($data['importir_npwp'] ?? '')) !== '' ? (string) $data['importir_npwp'] : (string) config('ceisa.company.npwp', '012345678012000');
+        $rawImpNpwp = trim((string) ($data['importir_npwp'] ?? '')) !== '' ? (string) $data['importir_npwp'] : (string) config('ceisa.company.npwp', '0905566048034000');
         $importirNpwp = preg_replace('/[^0-9]/', '', $rawImpNpwp);
         $importirNama = trim((string) ($data['importir_nama'] ?? '')) !== ''
             ? trim((string) $data['importir_nama'])
-            : (string) config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO');
+            : (string) config('ceisa.company.name', 'PT Agung Trans Solusindo');
         $importirAlamat = trim((string) ($data['importir_alamat'] ?? '')) !== ''
             ? trim((string) $data['importir_alamat'])
-            : (string) config('ceisa.company.address', 'Jl. Pelabuhan Nusantara II No. 12, Tanjung Priok, Jakarta Utara');
+            : (string) config('ceisa.company.address', 'THE MANSION TOWER FONTANA LT.30 UNIT BF-30BI JL TREMBESI BANDAR BARU KOMPLEK KEMAYORAN D4 RT. 000 RW. 000, PADEMANGAN TIMUR, PADEMANGAN, KOTA ADM. JAKARTA UTARA, DKI JAKARTA');
         $importirNib = trim((string) ($data['importir_nib'] ?? '')) !== ''
             ? trim((string) $data['importir_nib'])
             : (string) config('ceisa.company.nib', '9120009876543');
@@ -581,14 +581,14 @@ class DocumentBC20Service
                     ];
                 })(),
                 (function () use ($data) {
-                    $raw = !empty($data['ppjk_npwp']) ? $data['ppjk_npwp'] : config('ceisa.company.npwp', '012345678012000');
+                    $raw = !empty($data['ppjk_npwp']) ? $data['ppjk_npwp'] : config('ceisa.company.npwp', '0905566048034000');
                     $idPpjk = CeisaPayloadSerializer::normalizeIdentity($raw, $data['ppjk_jenis_identitas'] ?? null);
                     return [
                         'seriEntitas' => 6,
                         'kodeEntitas' => '4', // PPJK
                         'kodeJenisIdentitas' => $idPpjk['type'],
                         'nomorIdentitas' => $idPpjk['number'],
-                        'namaEntitas' => trim((string) ($data['ppjk_nama'] ?? '')) !== '' ? trim((string) $data['ppjk_nama']) : (string) config('ceisa.company.name', 'PT AGUNG TRANS SOLUSINDO'),
+                        'namaEntitas' => trim((string) ($data['ppjk_nama'] ?? '')) !== '' ? trim((string) $data['ppjk_nama']) : (string) config('ceisa.company.name', 'PT Agung Trans Solusindo'),
                         'alamatEntitas' => trim((string) ($data['ppjk_alamat'] ?? '')) !== '' ? trim((string) $data['ppjk_alamat']) : (string) config('ceisa.company.address', ''),
                     ];
                 })(),

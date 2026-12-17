@@ -195,7 +195,7 @@
     </table>
 
     <div class="footer-note">
-        Dokumen ini diterbitkan secara otomatis oleh Sistem GENIE Logistics ERP ({{ $company['name'] }}). Tembusan: 1. Penerima Gudang, 2. Ekspedisi Trucking, 3. Arsip Pabean PPJK, 4. Finance.
+        Dokumen ini diterbitkan secara otomatis oleh Sistem ERP ({{ $company['name'] }}). Tembusan: 1. Penerima Gudang, 2. Ekspedisi Trucking, 3. Arsip Pabean PPJK, 4. Finance.
     </div>
     </div>
 

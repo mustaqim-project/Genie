@@ -1,8 +1,5 @@
 @php
-    $company = \App\Models\SystemSetting::get('company_profile', [
-        'name' => 'PT AGUNG TRANS SOLUSINDO',
-        'npwp' => '01.234.567.8-012.000',
-    ]);
+    $company = \App\Support\CompanyProfile::get();
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -54,9 +51,9 @@
     <table style="width: 100%; border: 1px solid #000; padding: 6px; margin-bottom: 8px; font-size: 10px;">
         <tr>
             <td style="width: 18%;">NPWP Pemotong Pajak</td>
-            <td style="width: 32%;">: <strong>{{ $company['npwp'] ?? '01.234.567.8-012.000' }}</strong></td>
+            <td style="width: 32%;">: <strong>{{ $company['npwp'] ?? '0905566048034000' }}</strong></td>
             <td style="width: 18%;">Nama Pemotong Pajak</td>
-            <td style="width: 32%;">: <strong>{{ $company['name'] ?? 'PT AGUNG TRANS SOLUSINDO' }}</strong></td>
+            <td style="width: 32%;">: <strong>{{ $company['name'] ?? 'PT Agung Trans Solusindo' }}</strong></td>
         </tr>
     </table>
 

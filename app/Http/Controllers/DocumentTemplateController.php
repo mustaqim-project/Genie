@@ -231,7 +231,7 @@ class DocumentTemplateController extends Controller implements HasMiddleware
             'truck_plate' => 'B 9281 KHA',
             'driver_name' => 'Slamet Supriyadi',
             'custom_notes' => 'Catatan Tambahan: Harap sertakan stempel basah pada lembar serah terima barang.',
-            'bank_info' => "Bank Mandiri Cabang Tanjung Perak: 141-00-9876543-2\nBank BCA KCP Surabaya: 010-8899-771\nAtas Nama: PT GENIE LOGISTIK INDONESIA",
+            'bank_info' => "Bank Central Asia (BCA): 288-8805-333\nBank Mandiri: 118-00156-94481\nAtas Nama: PT Agung Trans Solusindo",
         ];
 
         $rendered = $template->render($sampleData);
@@ -260,7 +260,7 @@ class DocumentTemplateController extends Controller implements HasMiddleware
         $rendered = $template->render([
             'recipient_name' => $request->user()->name,
             'sender_name' => $account->display_name,
-            'company_name' => 'PT GENIE Logistik Indonesia',
+            'company_name' => 'PT Agung Trans Solusindo',
             'client_name' => 'PT INDO SARI MAKMUR',
             'document_number' => 'SHP-SAMPLE-001',
             'transaction_number' => 'INV-SAMPLE-001',

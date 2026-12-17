@@ -699,7 +699,7 @@
                             </span>
                         </div>
                         <h2 class="text-xl font-bold mt-1.5 flex items-center space-x-2">
-                            <span>{{ $waSetting->verified_name ?? 'PT AGUNG TRANS LOGISTICS' }}</span>
+                            <span>{{ $waSetting->verified_name ?? 'PT Agung Trans Solusindo' }}</span>
                             <i data-lucide="badge-check" class="w-5 h-5 text-emerald-400 shrink-0" aria-hidden="true"></i>
                         </h2>
                         <p class="text-xs text-slate-300 font-mono mt-0.5">
