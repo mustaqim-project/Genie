@@ -168,7 +168,7 @@ class BC20Controller extends Controller implements HasMiddleware
 
     public function create(Request $request)
     {
-        $defaultNomorAju = DocumentBC20Service::generateNomorAju();
+        $defaultNomorAju = DocumentBC20Service::previewNomorAju();
         $kantorList = \App\Models\CeisaReference::options('kantor_pabean') ?: config('ceisa.kantor_pabean', []);
         $refOptions = $this->buildReferenceOptions();
 

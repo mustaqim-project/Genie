@@ -15,57 +15,15 @@ class DocumentBC20Service
      */
     public static function generateNomorAju(?string $kodeKantor = null): string
     {
-        $kantor = $kodeKantor ?? config('ceisa.company.default_kode_kantor', '040300');
-        $kantor4 = substr((string) $kantor, 0, 4);
-        $jenisDoc = '20';
-        $idPerusahaan = str_pad(substr((string) config('ceisa.company.id_perusahaan', '012345'), 0, 6), 6, '0', STR_PAD_RIGHT);
-        $today = date('Ymd');
-        $prefix = "{$kantor4}{$jenisDoc}{$idPerusahaan}{$today}";
+        return CeisaNomorAjuService::generate('20', $kodeKantor);
+    }
 
-        $nextFromDocs = static function () use ($prefix): int {
-            $existingAju = CeisaDocument::withTrashed()
-                ->where('nomor_aju', 'like', "{$prefix}%")
-                ->pluck('nomor_aju')
-                ->map(fn ($num) => (int) substr((string) $num, -6))
-                ->toArray();
-
-            return !empty($existingAju) ? max($existingAju) : 0;
-        };
-
-        try {
-            if (Schema::hasTable('ceisa_aju_sequences')) {
-                $seq = DB::transaction(function () use ($prefix, $nextFromDocs): int {
-                    $row = DB::table('ceisa_aju_sequences')->where('prefix', $prefix)->lockForUpdate()->first();
-                    $maxExisting = $nextFromDocs();
-
-                    if (!$row) {
-                        $next = $maxExisting + 1;
-                        DB::table('ceisa_aju_sequences')->insert([
-                            'prefix' => $prefix,
-                            'last_seq' => $next,
-                            'updated_at' => now(),
-                        ]);
-
-                        return $next;
-                    }
-
-                    $next = max((int) $row->last_seq, $maxExisting) + 1;
-                    DB::table('ceisa_aju_sequences')->where('prefix', $prefix)->update([
-                        'last_seq' => $next,
-                        'updated_at' => now(),
-                    ]);
-
-                    return $next;
-                });
-
-                return $prefix . str_pad((string) $seq, 6, '0', STR_PAD_LEFT);
-            }
-        } catch (\Throwable $e) {
-            // Fallback ke query standar jika berjalan di luar konteks database migrasi penuh
-        }
-
-        $seq = $nextFromDocs() + 1;
-        return $prefix . str_pad((string) $seq, 6, '0', STR_PAD_LEFT);
+    /**
+     * Preview Nomor Aju berikutnya secara read-only (tidak menaikkan counter)
+     */
+    public static function previewNomorAju(?string $kodeKantor = null): string
+    {
+        return CeisaNomorAjuService::preview('20', $kodeKantor);
     }
 
     /**

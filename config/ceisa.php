@@ -15,6 +15,11 @@ return [
         'id_perusahaan' => env('COMPANY_ID_PERUSAHAAN', '012345'),
     ],
 
+    'nomor_aju' => [
+        'continuous_start_date' => env('CEISA_AJU_CONTINUOUS_START_DATE', '20261218'),
+        'continuous_start_seq' => (int) env('CEISA_AJU_CONTINUOUS_START_SEQ', 1),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Konfigurasi Gateway & Keamanan CEISA 4.0 DJBC
