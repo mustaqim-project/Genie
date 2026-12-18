@@ -864,6 +864,7 @@ class BC20Controller extends Controller implements HasMiddleware
             'tanggalDokumen' => ($validated['tanggal_dokumen'] ?? null) ?: ($autoClass['tanggal_dokumen'] ?? date('Y-m-d')),
             'shipmentDocumentId' => $doc->id,
             'ecooStatus' => in_array($kodeDok, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true) ? 'Valid / Linked' : '-',
+            'kodeFasilitas' => $autoClass['extracted_fields']['kode_fasilitas'] ?? '',
             'linkedSeri' => '',
         ];
 
@@ -884,6 +885,7 @@ class BC20Controller extends Controller implements HasMiddleware
                     $extractionMode = (string) ($extracted['extraction_mode'] ?? $extractionMode);
 
                     $dokNomor = $syncPayload['sync_data']['dokumen_nomor'] ?? [];
+                    $isSkaUploaded = in_array($kodeDok, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true);
                     if (empty($validated['nomor_dokumen'])) {
                         if ($kodeDok === '380' && !empty($dokNomor['invoice'])) {
                             $docEntry['nomorDokumen'] = $dokNomor['invoice'];
@@ -891,7 +893,7 @@ class BC20Controller extends Controller implements HasMiddleware
                             $docEntry['nomorDokumen'] = $dokNomor['packing_list'];
                         } elseif (in_array($kodeDok, ['704', '705', '740', '741'], true) && !empty($dokNomor['bl'])) {
                             $docEntry['nomorDokumen'] = $dokNomor['bl'];
-                        } elseif ($kodeDok === '861' && !empty($dokNomor['coo'])) {
+                        } elseif ($isSkaUploaded && !empty($dokNomor['coo'])) {
                             $docEntry['nomorDokumen'] = $dokNomor['coo'];
                         }
                     }
@@ -902,9 +904,19 @@ class BC20Controller extends Controller implements HasMiddleware
                             $docEntry['tanggalDokumen'] = $dokNomor['tgl_packing_list'];
                         } elseif (in_array($kodeDok, ['704', '705', '740', '741'], true) && !empty($dokNomor['tgl_bl'])) {
                             $docEntry['tanggalDokumen'] = $dokNomor['tgl_bl'];
-                        } elseif ($kodeDok === '861' && !empty($dokNomor['tgl_coo'])) {
+                        } elseif ($isSkaUploaded && !empty($dokNomor['tgl_coo'])) {
                             $docEntry['tanggalDokumen'] = $dokNomor['tgl_coo'];
                         }
+                    }
+                    if ($isSkaUploaded && empty($docEntry['kodeFasilitas']) && !empty($dokNomor['coo_kode_fasilitas'])) {
+                        $docEntry['kodeFasilitas'] = $dokNomor['coo_kode_fasilitas'];
+                    }
+
+                    // Cegah menimpa/menduplikasi daftar barang saat user hanya mengunggah dokumen non-barang (Form E, B/L, Asuransi, Lartas)
+                    $existingBarangPayload = is_array($bc20->raw_payload['barang'] ?? null) ? $bc20->raw_payload['barang'] : [];
+                    $isItemSourceDoc = in_array($kodeDok, ['380', '217', '325', '804'], true);
+                    if (!$isItemSourceDoc && !empty($existingBarangPayload) && !$this->shouldReplaceBarangPayload($existingBarangPayload)) {
+                        $syncPayload['sync_data']['replace_items'] = false;
                     }
 
                     $this->persistExtractedSyncToDocument($bc20, $shipment, $syncPayload['sync_data'], $extracted, null, $docEntry);
@@ -1002,8 +1014,19 @@ class BC20Controller extends Controller implements HasMiddleware
         $addedRows = 0;
         $detectedFilesMeta = [];
         $replacedSlotsInBundle = [];
+        $seenBundleHashes = [];
 
         foreach ($filesToProcess as $file) {
+            $realUploadPath = $file->getRealPath() ?: $file->getPathname();
+            if ($realUploadPath && is_file($realUploadPath)) {
+                $uploadHash = @hash_file('sha256', $realUploadPath);
+                if ($uploadHash !== false && isset($seenBundleHashes[$uploadHash])) {
+                    continue;
+                }
+                if ($uploadHash !== false) {
+                    $seenBundleHashes[$uploadHash] = true;
+                }
+            }
             $origName = $file->getClientOriginalName();
             $text = $extractionService->extractTextFromFile($file);
 
@@ -1014,6 +1037,7 @@ class BC20Controller extends Controller implements HasMiddleware
             $tglDok = $classification['tanggal_dokumen'];
             $label = $classification['label'];
             $isSkaDoc = in_array($kodeDok, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true);
+            $kodeFasilitas = (string) ($classification['extracted_fields']['kode_fasilitas'] ?? '');
 
             $detectedFilesMeta[] = [
                 'filename' => $origName,
@@ -1061,6 +1085,9 @@ class BC20Controller extends Controller implements HasMiddleware
                 }
                 if ($isSkaDoc) {
                     $currentDokumen[$matchedIdx]['ecooStatus'] = 'Valid / Linked';
+                    if ($kodeFasilitas !== '') {
+                        $currentDokumen[$matchedIdx]['kodeFasilitas'] = $kodeFasilitas;
+                    }
                 }
                 $matchedRows++;
             } else {
@@ -1073,6 +1100,7 @@ class BC20Controller extends Controller implements HasMiddleware
                     'tanggalDokumen' => $tglDok,
                     'shipmentDocumentId' => $doc->id,
                     'ecooStatus' => $isSkaDoc ? 'Valid / Linked' : '-',
+                    'kodeFasilitas' => $kodeFasilitas,
                     'linkedSeri' => '',
                 ];
                 $addedRows++;

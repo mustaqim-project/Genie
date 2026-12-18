@@ -986,7 +986,7 @@ class DocumentBC20Service
             }
         }
 
-        foreach (['861', '860', '864', '865', '863'] as $priorityCode) {
+        foreach (['860', '861', '864', '865', '863'] as $priorityCode) {
             foreach ($normalizedDocs as $nd) {
                 if ($nd['kodeDokumen'] === $priorityCode) {
                     return $nd;

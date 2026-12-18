@@ -154,6 +154,7 @@ trait ExtractsBundleAndCooTrait
         $filesData = [];
         $hasImageOnly = false;
         $tempDirs = [];
+        $seenContentHashes = [];
 
         $flatFiles = [];
         foreach ($files as $key => $item) {
@@ -232,6 +233,11 @@ trait ExtractsBundleAndCooTrait
                             if ($bytes === '') {
                                 continue;
                             }
+                            $zipEntryHash = hash('sha256', $bytes);
+                            if (isset($seenContentHashes[$zipEntryHash])) {
+                                continue;
+                            }
+                            $seenContentHashes[$zipEntryHash] = true;
                             $subName = $baseName;
                             $inMemMime = DocumentUploadGuard::detectMimeFromBytes($bytes);
                             if ($inMemMime !== '' && in_array($inMemMime, $blockedExtractMimes, true)) {
@@ -298,15 +304,31 @@ trait ExtractsBundleAndCooTrait
                 $filePath = null;
                 $extractedRes = ['is_empty_text' => false, 'ocr_used' => false];
                 if ($file instanceof UploadedFile) {
-                    $extractedRes = $this->extractTextAndPages($file);
-                    $text = $extractedRes['text'];
-                    $pages = $extractedRes['pages'];
                     $filePath = $file->getRealPath() ?: $file->getPathname();
-                } elseif (is_string($file) && file_exists($file)) {
+                    if ($filePath && is_file($filePath)) {
+                        $fileHash = @hash_file('sha256', $filePath);
+                        if ($fileHash !== false && isset($seenContentHashes[$fileHash])) {
+                            continue;
+                        }
+                        if ($fileHash !== false) {
+                            $seenContentHashes[$fileHash] = true;
+                        }
+                    }
                     $extractedRes = $this->extractTextAndPages($file);
                     $text = $extractedRes['text'];
                     $pages = $extractedRes['pages'];
+                } elseif (is_string($file) && file_exists($file)) {
                     $filePath = $file;
+                    $fileHash = @hash_file('sha256', $filePath);
+                    if ($fileHash !== false && isset($seenContentHashes[$fileHash])) {
+                        continue;
+                    }
+                    if ($fileHash !== false) {
+                        $seenContentHashes[$fileHash] = true;
+                    }
+                    $extractedRes = $this->extractTextAndPages($file);
+                    $text = $extractedRes['text'];
+                    $pages = $extractedRes['pages'];
                 }
 
                 $classified = $this->classifyBundleFile($origName, $text, is_numeric($key) ? null : $key);

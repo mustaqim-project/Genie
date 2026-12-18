@@ -75,6 +75,127 @@ class CustomsDocumentClassifierService
     }
 
     /**
+     * Ambil ringkasan katalog resmi untuk satu kode dokumen CEISA 4.0 (null jika kode tidak dikenal).
+     *
+     * @return array{kode:string,label:string,category:string,slot:string}|null
+     */
+    public static function catalog(string $kode): ?array
+    {
+        $clean = trim($kode);
+        if ($clean === '') {
+            return null;
+        }
+        $names = CeisaReference::dokumenNameMap();
+        if (!isset($names[$clean])) {
+            return null;
+        }
+
+        return [
+            'kode' => $clean,
+            'label' => (string) $names[$clean],
+            'category' => CeisaReference::dokumenCategoryLabel($clean),
+            'slot' => self::mapKodeToShipmentSlot($clean),
+        ];
+    }
+
+    /**
+     * Resolusi kode fasilitas tarif preferensi resmi CEISA 4.0 / INSW (dokumen[].kodeFasilitas)
+     * berdasarkan jenis skema FTA / Form SKA (PMK 35/2023 & Portal INSW).
+     */
+    public function resolveFacilityCodeFromFormType(?string $formType, ?string $refNo = null, string $text = '', string $fileName = ''): ?string
+    {
+        $haystack = strtoupper(trim("{$fileName} {$formType} {$refNo} " . mb_substr($text, 0, 2500)));
+        if ($haystack === '') {
+            return null;
+        }
+
+        if (preg_match('/\b(FORM[\s_\-]*E|FORME|ACFTA|ASEAN[\-\s]*CHINA)\b/i', $haystack)
+            || ($refNo !== null && preg_match('/^E\d{2}[A-Z0-9]{8,20}$/i', trim($refNo)))) {
+            return '54'; // ACFTA (ASEAN-China)
+        }
+        if (preg_match('/\b(FORM[\s_\-]*D|ATIGA|ASEAN\s+TRADE\s+IN\s+GOODS)\b/i', $haystack)) {
+            return '06'; // ATIGA (ASEAN)
+        }
+        if (preg_match('/\b(IK[\-\s]*CEPA|IKCEPA|INDONESIA[\-\s]*KOREA\s+CEPA)\b/i', $haystack)) {
+            return '72'; // IK-CEPA
+        }
+        if (preg_match('/\b(FORM[\s_\-]*AK|AKFTA|ASEAN[\-\s]*KOREA)\b/i', $haystack)) {
+            return '55'; // AKFTA
+        }
+        if (preg_match('/\b(FORM[\s_\-]*IJ|IJEPA|INDONESIA[\-\s]*JAPAN)\b/i', $haystack)) {
+            return '56'; // IJEPA
+        }
+        if (preg_match('/\b(FORM[\s_\-]*AI|AIFTA|ASEAN[\-\s]*INDIA)\b/i', $haystack)) {
+            return '57'; // AIFTA
+        }
+        if (preg_match('/\b(FORM[\s_\-]*AANZ|AANZFTA|ASEAN[\-\s]*AUSTRALIA)\b/i', $haystack)) {
+            return '58'; // AANZFTA
+        }
+        if (preg_match('/\b(IP[\-\s]*PTA|IPPTA|INDONESIA[\-\s]*PAKISTAN)\b/i', $haystack)) {
+            return '59'; // IP-PTA
+        }
+        if (preg_match('/\b(IA[\-\s]*CEPA|IACEPA|INDONESIA[\-\s]*AUSTRALIA)\b/i', $haystack)) {
+            return '65'; // IA-CEPA
+        }
+        if (preg_match('/\b(IM[\-\s]*PTA|IMPTA|MOZAMBIQUE)\b/i', $haystack)) {
+            return '66'; // IM-PTA
+        }
+        if (preg_match('/\b(RCEP|REGIONAL\s+COMPREHENSIVE\s+ECONOMIC)\b/i', $haystack)) {
+            return '69'; // RCEP
+        }
+        if (preg_match('/\b(FORM[\s_\-]*AJ|AJCEP)\b/i', $haystack)) {
+            return '53'; // AJCEP
+        }
+
+        return null;
+    }
+
+    /**
+     * Tentukan kode SKA resmi CEISA 4.0 & INSW:
+     * - 860 = Electronic Certificate of Origin (e-COO / e-Form E China / e-Form D / e-Form AK / e-SKA INSW)
+     * - 861 = Certificate of Origin (COO / SKA Manual / Hardcopy non-elektronik)
+     *
+     * Sesuai regulasi DJBC CEISA 4.0, INSW Tracking e-COO, & PMK 35/2023:
+     * Form E China (ACFTA / GACC / CCPIT, format ref E26...) wajib menggunakan kode 860 (e-COO) + kodeFasilitas 54,
+     * sedangkan COO manual/umum non-elektronik wajib 861 agar tidak ditolak validasi INSW.
+     */
+    public function resolveCooCodeFromMetadata(?string $formType, ?string $refNo = null, string $text = '', string $fileName = ''): string
+    {
+        $haystack = strtoupper(trim("{$fileName} {$formType} {$refNo} " . mb_substr($text, 0, 5000)));
+        if ($haystack === '') {
+            return '861';
+        }
+
+        $explicitElectronic = (bool) preg_match(
+            '/\b(E[\-]?COO|ECOO|ELECTRONIC\s+CERTIFICATE\s+OF\s+ORIGIN|E[\-]?FORM\s*[EDAK]?|EFORM|E[\-]?SKA|ESKA|INATRADE\s+SKA|INSW\s+E[\-]?COO|ASW\s+E[\-]?FORM|E[\-]CO\s+ASEAN|ISSUED\s+ELECTRONICALLY|ELECTRONICALLY\s+SIGNED|QR\s*CODE\s+VERIF|ORIGIN\.CUSTOMS\.GOV\.CN|CHECK\.ECIQ\.CN|SWAPP\.SINGLEWINDOW\.CN|CCPIT\.ORG|E\-SKA\.KEMENDAG\.GO\.ID)\b/i',
+            $haystack
+        );
+
+        $explicitManual = (bool) preg_match(
+            '/\b(MANUAL[\s_\-]*(?:COO|SKA|FORM)|HARDCOPY|HARD\s+COPY|PAPER[\s_\-]*(?:COO|BASED)|NON[\-\s]*ELECTRONIC|PHYSICAL\s+COO|ORIGINAL\s+BLUE\s+PAPER)\b/i',
+            $haystack
+        );
+
+        if ($explicitManual && !$explicitElectronic) {
+            return '861';
+        }
+
+        if ($explicitElectronic) {
+            return '860';
+        }
+
+        // Form E / ACFTA (China–Indonesia): di CEISA 4.0 & INSW pertukaran e-Form E (GACC/CCPIT, prefix FE / ref E26...) berstatus 860 (e-COO)
+        $isChinaFormE = (bool) preg_match('/\b(FORM[\s_\-]*E|FORME|FE|ACFTA|ASEAN[\-\s]*CHINA\s+FREE\s+TRADE|GENERAL\s+ADMINISTRATION\s+OF\s+CUSTOMS|CHINA\s+COUNCIL\s+FOR\s+THE\s+PROMOTION|E\d{2}[A-Z0-9]{8,20})\b/i', $haystack)
+            || ($refNo !== null && preg_match('/^E\d{2}[A-Z0-9]{8,20}$/i', trim($refNo)));
+        if ($isChinaFormE) {
+            return '860';
+        }
+
+        // Default untuk COO umum / Chamber of Commerce / Form AI / Form IJ manual / Form D/AK non-elektronik
+        return '861';
+    }
+
+    /**
      * Ambil informasi penempatan PIB & PEB untuk satu kode dokumen.
      *
      * @return array{
@@ -131,6 +252,7 @@ class CustomsDocumentClassifierService
         $cleanStem = strtoupper(trim((string) preg_replace('/[_\-.]+/', ' ', $baseStem)));
         $upperText = strtoupper(mb_substr($text, 0, 12000));
         $headText = strtoupper(mb_substr($text, 0, 1500));
+        $titleText = strtoupper(mb_substr(trim($text), 0, 450));
 
         $scores = [];
         foreach (self::detectionDefinitions($isExport) as $kode => $def) {
@@ -144,7 +266,9 @@ class CustomsDocumentClassifierService
 
             if ($upperText !== '') {
                 foreach ($def['text_phrases'] as [$pattern, $weight]) {
-                    if (@preg_match($pattern, $headText) === 1) {
+                    if (@preg_match($pattern, $titleText) === 1) {
+                        $score += $weight + 25; // Judul utama dokumen di 450 karakter pertama punya prioritas tertinggi
+                    } elseif (@preg_match($pattern, $headText) === 1) {
                         $score += $weight + 15; // Header dokumen punya bobot lebih kuat daripada referensi kaki halaman
                     } elseif (@preg_match($pattern, $upperText) === 1) {
                         $score += $weight;
@@ -157,18 +281,53 @@ class CustomsDocumentClassifierService
             }
         }
 
-        // Terapkan aturan disambiguasi khusus agar sub-jenis lebih spesifik menang atas jenis umum
+        // Terapkan aturan disambiguasi khusus agar sub-jenis lebih spesifik & judul dokumen utama menang atas referensi silang di isi teks
         $combined = trim($cleanStem . ' ' . $headText);
+        $titleZone = trim($cleanStem . ' ' . $titleText);
         $allCombined = trim($cleanStem . ' ' . $upperText);
+
+        // 0. Proteksi Judul Dokumen Utama (Title-Zone Guard) agar referensi "Invoice No:", "P/O No:", "NIB:", "T/T" di kotak consignee/payment tidak membajak klasifikasi
+        $titleIsPackingList = (bool) preg_match('/\b(PACKING\s+LIST|PACKING\s*&\s*WEIGHT\s+LIST|装箱单|装货单|パッキングリスト)\b/i', $titleZone)
+            && !preg_match('/\b(COMMERCIAL\s+INVOICE\s*(?:&|AND|\/)\s*PACKING\s+LIST)\b/i', $titleZone);
+        $titleIsCommercialInvoice = (bool) preg_match('/\b(COMMERCIAL\s+INVOICE|商业发票)\b/i', $titleZone)
+            && !$titleIsPackingList
+            && !preg_match('/\b(PROFORMA\s+INVOICE|DEBIT\s+NOTE|CREDIT\s+NOTE|FAKTUR\s+PAJAK)\b/i', $titleZone);
+        $titleIsBillOfLading = (bool) preg_match('/\b(BILL\s+OF\s+LADING|OCEAN\s+BILL\s+OF\s+LADING|HOUSE\s+BILL\s+OF\s+LADING|MASTER\s+BILL\s+OF\s+LADING|KONOSEMEN)\b/i', $titleZone);
+        $titleIsCoo = (bool) preg_match('/\b(CERTIFICATE\s+OF\s+ORIGIN|ELECTRONIC\s+CERTIFICATE\s+OF\s+ORIGIN|FORM[\s_\-]*E|FORME|ACFTA|ATIGA|FORM[\s_\-]*D|FORM[\s_\-]*AK|FORM[\s_\-]*AI|FORM[\s_\-]*IJ|E[\-]?COO|ECOO)\b/i', $titleZone);
+
+        if ($titleIsPackingList) {
+            $scores['217'] = ($scores['217'] ?? 0) + 95;
+            // Referensi "Commercial Invoice No: ..." di dalam header Packing List bukan berarti berkas ini adalah Invoice 380
+            if (isset($scores['380']) && !preg_match('/\b(INV|INVOICE)\b/i', $cleanStem)) {
+                $scores['380'] = max(0, $scores['380'] - 80);
+            }
+        }
+        if ($titleIsCommercialInvoice) {
+            $scores['380'] = ($scores['380'] ?? 0) + 90;
+            // Referensi P/O No, NIB/API Importir, Payment T/T atau L/C di badan Invoice tidak boleh membajak 380
+            foreach (['331', '454', '465', '920', '383', '384'] as $incidentalCode) {
+                if (isset($scores[$incidentalCode]) && !preg_match('/\b(PURCHASE[_\s-]*ORDER|TELEGRAPHIC|MT103|LETTER[_\s-]*OF[_\s-]*CREDIT|NIB|OSS|DEBIT[_\s-]*NOTE|CREDIT[_\s-]*NOTE)\b/i', $cleanStem)) {
+                    $scores[$incidentalCode] = max(0, $scores[$incidentalCode] - 90);
+                }
+            }
+        }
+        if ($titleIsBillOfLading || $titleIsPackingList || $titleIsCoo) {
+            // Referensi NIB/API Importir atau P/O No di kotak Consignee B/L, PL, atau Form E bukan dokumen NIB (920) atau PO (331)
+            foreach (['920', '331', '454', '465'] as $incidentalCode) {
+                if (isset($scores[$incidentalCode]) && !preg_match('/\b(NIB|OSS|PURCHASE[_\s-]*ORDER|TELEGRAPHIC|LETTER[_\s-]*OF[_\s-]*CREDIT)\b/i', $cleanStem)) {
+                    $scores[$incidentalCode] = max(0, $scores[$incidentalCode] - 90);
+                }
+            }
+        }
 
         // 1. Proforma Invoice (325), Debit Note (383), Credit Note (384), Faktur Pajak (388) vs Commercial Invoice (380)
         if (isset($scores['325']) && preg_match('/\b(PROFORMA\s+INVOICE|PRO\s*FORMA|P\/I)\b/i', $combined)) {
             $scores['325'] += 80;
         }
-        if (isset($scores['383']) && preg_match('/\b(DEBIT\s+NOTE)\b/i', $combined)) {
+        if (isset($scores['383']) && preg_match('/\b(DEBIT\s+NOTE|NOTA\s+DEBET)\b/i', $titleZone)) {
             $scores['383'] += 80;
         }
-        if (isset($scores['384']) && preg_match('/\b(CREDIT\s+NOTE)\b/i', $combined)) {
+        if (isset($scores['384']) && preg_match('/\b(CREDIT\s+NOTE|NOTA\s+KREDIT)\b/i', $titleZone)) {
             $scores['384'] += 80;
         }
         if (isset($scores['388']) && preg_match('/\b(FAKTUR\s+PAJAK|E\-?FAKTUR|NSFP|PPN\s+TERUTANG)\b/i', $combined)) {
@@ -182,8 +341,11 @@ class CustomsDocumentClassifierService
         if (isset($scores['741']) && preg_match('/\b(MASTER\s+AIR\s+WAYBILL|MASTER\s+AWB|MAWB)\b/i', $allCombined)) {
             $scores['741'] += 75;
         }
-        if (isset($scores['706']) && preg_match('/\b(SEA\s+WAYBILL|NON[\-\s]*NEGOTIABLE\s+(?:BILL|B\/L)|SEAWAY\s*BILL|SWB)\b/i', $allCombined)) {
+        // Sea Waybill (706): hanya menang jika benar-benar Sea Waybill / SWB / Express Release (bukan sekadar cap "COPY NON-NEGOTIABLE" pada B/L biasa)
+        if (isset($scores['706']) && preg_match('/\b(SEA\s+WAYBILL|SEAWAY\s*BILL|SWB|EXPRESS\s+RELEASE\s+(?:B\/L|BILL)|NON[\-\s]*NEGOTIABLE\s+SEA\s+WAYBILL)\b/i', $allCombined)) {
             $scores['706'] += 75;
+        } elseif (isset($scores['706']) && $titleIsBillOfLading && !preg_match('/\b(SEA\s+WAYBILL|SEAWAY\s*BILL|SWB|EXPRESS\s+RELEASE)\b/i', $allCombined)) {
+            $scores['706'] = max(0, $scores['706'] - 80);
         }
         $isHouseManifest = (bool) preg_match('/\b(HOUSE\s+MANIFEST|CONSOLIDATION\s+MANIFEST|BREAKBULK\s+MANIFEST|POS\s+MASTER\s+BC\s*1\.?1|POS[\s_]*BC[\s\._]*1\.?1)\b/i', $allCombined);
         if (isset($scores['714']) && $isHouseManifest) {
@@ -208,7 +370,7 @@ class CustomsDocumentClassifierService
             }
         }
 
-        // 5. LS Ekspor (880) vs LS Impor (814) & V-Legal (854)
+        // 5. LS Ekspor (880) vs LS Impor (814 / 958) & V-Legal (854)
         if ($isExport && isset($scores['814']) && !isset($scores['880'])) {
             $scores['880'] = $scores['814'] + 25;
         }
@@ -226,18 +388,41 @@ class CustomsDocumentClassifierService
             }
         }
 
-        // 7. SKA sub-types: 860 e-COO, 864 Origin Declaration, 865 Back-to-Back, 863 Non-Pref vs 861 umum
+        // 7. SKA / COO disambiguasi CEISA 4.0 & INSW:
+        //    - 864 Origin Declaration, 865 Back-to-Back, 863 Non-Pref menang atas 860/861 jika eksplisit
+        //    - Antara 860 (e-COO / e-Form E) vs 861 (COO Manual): tentukan secara deterministik melalui resolveCooCodeFromMetadata()
         if (isset($scores['864']) && preg_match('/\b(INVOICE\s+DECLARATION|ORIGIN\s+DECLARATION|SELF[\-\s]*CERTIFICATION)\b/i', $allCombined)) {
-            $scores['864'] += 70;
+            $scores['864'] += 75;
         }
         if (isset($scores['865']) && preg_match('/\b(BACK[\-\s]*TO[\-\s]*BACK|MOVEMENT\s+CERTIFICATE|EUR\.?1)\b/i', $allCombined)) {
-            $scores['865'] += 70;
+            $scores['865'] += 75;
         }
         if (isset($scores['863']) && preg_match('/\b(NON[\-\s]*PREFEREN|SKA\s+UMUM|CERTIFICATE\s+OF\s+ORIGIN\s+NON)\b/i', $allCombined)) {
-            $scores['863'] += 70;
+            $scores['863'] += 75;
         }
-        if (isset($scores['860']) && preg_match('/\b(E[\-\s]*COO|E[\-\s]*CO|ELECTRONIC\s+CERTIFICATE\s+OF\s+ORIGIN|INW\s*COO)\b/i', $allCombined) && !preg_match('/\b(FORM\s+E|ACFTA|ATIGA|FORM\s+D|FORM\s+AK)\b/i', $cleanStem)) {
-            $scores['860'] += 40;
+        $hasSpecificSkaSubType = (bool) (
+            (isset($scores['864']) && preg_match('/\b(INVOICE\s+DECLARATION|ORIGIN\s+DECLARATION|SELF[\-\s]*CERTIFICATION|ORIGIN[_\s-]*DECL|INVOICE[_\s-]*DECL)\b/i', $allCombined))
+            || (isset($scores['865']) && preg_match('/\b(BACK[\-\s]*TO[\-\s]*BACK|MOVEMENT\s+CERTIFICATE|EUR\.?1|BACK[_\s-]*TO[_\s-]*BACK|MOVEMENT[_\s-]*CERT)\b/i', $allCombined))
+            || (isset($scores['863']) && preg_match('/\b(NON[\-\s]*PREFEREN|SKA\s+UMUM|CERTIFICATE\s+OF\s+ORIGIN\s+NON|SKA[_\s-]*NON|NON[_\s-]*PREF)\b/i', $allCombined))
+        );
+        if (!$hasSpecificSkaSubType && (isset($scores['860']) || isset($scores['861']))) {
+            $skaBaseScore = max((int) ($scores['860'] ?? 0), (int) ($scores['861'] ?? 0));
+            $refCand = null;
+            if (preg_match('/\b(E\d{2}[A-Z0-9]{8,20})\b/i', $allCombined, $refM)) {
+                $refCand = strtoupper($refM[1]);
+            }
+            $resolvedSka = $this->resolveCooCodeFromMetadata(null, $refCand, $text, $fileName);
+            if ($resolvedSka === '860') {
+                $scores['860'] = $skaBaseScore + 35;
+                if (isset($scores['861'])) {
+                    $scores['861'] = max(0, $skaBaseScore - 10);
+                }
+            } else {
+                $scores['861'] = $skaBaseScore + 35;
+                if (isset($scores['860'])) {
+                    $scores['860'] = max(0, $skaBaseScore - 10);
+                }
+            }
         }
 
         // 8. Lindungi dokumen spesialis (COA 800, Spec 801, Brosur 802, MSDS 803, MTC 806, Manifest 707, DO 640, NOA 750, SKEP, Lartas, NIB 920)
@@ -252,10 +437,10 @@ class CustomsDocumentClassifierService
         ];
         foreach ($specializedHighCodes as $sc) {
             if (isset($scores[$sc]) && $scores[$sc] >= 80) {
-                if (isset($scores['380']) && !preg_match('/\b(COMMERCIAL\s+INVOICE)\b/i', $cleanStem . ' ' . mb_substr($headText, 0, 200))) {
+                if (isset($scores['380']) && !$titleIsCommercialInvoice && !preg_match('/\b(COMMERCIAL\s+INVOICE)\b/i', $cleanStem . ' ' . mb_substr($headText, 0, 200))) {
                     $scores['380'] = max(0, $scores['380'] - 45);
                 }
-                if (isset($scores['705']) && !preg_match('/\b(BILL\s+OF\s+LADING|HOUSE\s+B\/L|HBL)\b/i', $cleanStem . ' ' . mb_substr($headText, 0, 200))) {
+                if (isset($scores['705']) && !$titleIsBillOfLading && !preg_match('/\b(BILL\s+OF\s+LADING|HOUSE\s+B\/L|HBL)\b/i', $cleanStem . ' ' . mb_substr($headText, 0, 200))) {
                     $scores['705'] = max(0, $scores['705'] - 45);
                 }
             }
@@ -464,11 +649,14 @@ class CustomsDocumentClassifierService
             $fields['spesifikasi_ringkas'] = mb_substr(implode(' | ', array_slice($specParts, 0, 3)), 0, 120);
         }
 
-        // 7. SKA / COO (860, 861, 863, 864, 865)
+        // 7. SKA / COO (860, 861, 863, 864, 865) + kodeFasilitas resmi CEISA 4.0 / INSW
         if (in_array($kode, self::SKA_CODES, true)) {
-            $docSample = ['kodeDokumen' => $kode, 'nomorDokumen' => $this->extractDocumentNumber($kode, $fileName, $text), 'namaDokumen' => $fileName . ' ' . mb_substr($text, 0, 400)];
+            $docNo = $this->extractDocumentNumber($kode, $fileName, $text);
+            $docSample = ['kodeDokumen' => $kode, 'nomorDokumen' => $docNo, 'namaDokumen' => $fileName . ' ' . mb_substr($text, 0, 400)];
             $scheme = $kode === '863' ? 'SKA_UMUM' : DocumentBC20Service::detectColumn33Scheme($docSample, '', []);
             $fields['coo_scheme'] = $scheme;
+            $fields['kode_fasilitas'] = $kode === '863' ? '' : ($this->resolveFacilityCodeFromFormType($scheme, $docNo, $text, $fileName) ?? '');
+            $fields['is_electronic_coo'] = ($kode === '860');
             $fields['ecoo_status'] = in_array($kode, ['860', '861', '864', '865'], true) ? 'Valid / Linked' : '-';
         }
 
@@ -706,7 +894,7 @@ class CustomsDocumentClassifierService
                 'text_phrases' => [['/\b(NOTICE\s+OF\s+ARRIVAL|SURAT\s+PEMBERITAHUAN\s+KEDATANGAN\s+KAPAL)\b/i', 95]],
             ],
             '640' => [
-                'file_phrases' => [['/\b(DO|DELIVERY[_\s-]*ORDER)\b/i', 90]],
+                'file_phrases' => [['/(?:^DO[\s_\-]*[A-Z0-9]|[\s_\-]DO[\s_\-]*[A-Z0-9]+|\bDELIVERY[_\s-]*ORDER\b|\bD\/O\b)/i', 90]],
                 'text_phrases' => [['/\b(DELIVERY\s+ORDER|SURAT\s+PENYERAHAN\s+KONTAINER|SP2|GATE\s+PASS\s+IMPORT)\b/i', 95]],
             ],
             '760' => [
@@ -731,10 +919,10 @@ class CustomsDocumentClassifierService
             ],
             '706' => [
                 'file_phrases' => [['/\b(SWB|SEAWAYBILL|SEA[_\s-]*WAYBILL)\b/i', 95]],
-                'text_phrases' => [['/\b(SEA\s+WAYBILL|SEAWAYBILL|NON[\-\s]*NEGOTIABLE\s+BILL\s+OF\s+LADING|EXPRESS\s+RELEASE\s+B\/L)\b/i', 95]],
+                'text_phrases' => [['/\b(SEA\s+WAYBILL|SEAWAYBILL|NON[\-\s]*NEGOTIABLE\s+SEA\s+WAYBILL|EXPRESS\s+RELEASE\s+(?:B\/L|BILL))\b/i', 95]],
             ],
             '740' => [
-                'file_phrases' => [['/\b(AWB|HAWB|SI|SHIPPING[_\s-]*INSTRUCTION)\b/i', 90]],
+                'file_phrases' => [['/(?:\b(?:AWB|HAWB|SHIPPING[_\s-]*INSTRUCTION)\b|^SI[\s_\-]*\d+)/i', 90]],
                 'text_phrases' => [['/\b(AIR\s+WAYBILL|HOUSE\s+AIR\s+WAYBILL|HAWB|SHIPPING\s+INSTRUCTION)\b/i', 90]],
             ],
             '705' => [
@@ -751,11 +939,11 @@ class CustomsDocumentClassifierService
                 'text_phrases' => [['/\b(PROFORMA\s+INVOICE|PRO\s*FORMA\s+INVOICE)\b/i', 100]],
             ],
             '383' => [
-                'file_phrases' => [['/\b(DEBIT[_\s-]*NOTE|DN)\b/i', 90]],
+                'file_phrases' => [['/(?:\bDEBIT[_\s-]*NOTE\b|^DN[\s_\-]*\d+|\bDN\d{2,}\b)/i', 90]],
                 'text_phrases' => [['/\b(DEBIT\s+NOTE|NOTA\s+DEBET)\b/i', 100]],
             ],
             '384' => [
-                'file_phrases' => [['/\b(CREDIT[_\s-]*NOTE|CN)\b/i', 90]],
+                'file_phrases' => [['/(?:\bCREDIT[_\s-]*NOTE\b|^CN[\s_\-]*\d+|\bCN\d{2,}\b)/i', 90]],
                 'text_phrases' => [['/\b(CREDIT\s+NOTE|NOTA\s+KREDIT)\b/i', 100]],
             ],
             '388' => [
@@ -768,7 +956,7 @@ class CustomsDocumentClassifierService
             ],
             '331' => [
                 'file_phrases' => [['/\b(PO|PURCHASE[_\s-]*ORDER)\b/i', 90]],
-                'text_phrases' => [['/\b(PURCHASE\s+ORDER|P\/O\s+NO|ORDER\s+PEMBELIAN)\b/i', 95]],
+                'text_phrases' => [['/\b(PURCHASE\s+ORDER|ORDER\s+PEMBELIAN)\b/i', 95]],
             ],
             '410' => [
                 'file_phrases' => [['/\b(PROMISSORY|SANGGUP)\b/i', 95]],
@@ -776,11 +964,11 @@ class CustomsDocumentClassifierService
             ],
             '454' => [
                 'file_phrases' => [['/\b(TT|TELEGRAPHIC|SWIFT|MT103|BUKTI[_\s-]*TRANSFER|PAYMENT)\b/i', 90]],
-                'text_phrases' => [['/\b(TELEGRAPHIC\s+TRANSFER|T\/T\s+REMITTANCE|SWIFT\s+MT\s*103|BUKTI\s+TRANSFER|PAYMENT\s+SLIP)\b/i', 95]],
+                'text_phrases' => [['/\b(TELEGRAPHIC\s+TRANSFER\s+REMITTANCE|T\/T\s+REMITTANCE|SWIFT\s+MT\s*103|BUKTI\s+TRANSFER|PAYMENT\s+SLIP)\b/i', 95]],
             ],
             '465' => [
                 'file_phrases' => [['/\b(LC|L_C|LETTER[_\s-]*OF[_\s-]*CREDIT)\b/i', 95]],
-                'text_phrases' => [['/\b(LETTER\s+OF\s+CREDIT|IRREVOCABLE\s+DOCUMENTARY\s+CREDIT|L\/C\s+NO|MT\s*700)\b/i', 95]],
+                'text_phrases' => [['/\b(IRREVOCABLE\s+DOCUMENTARY\s+CREDIT|LETTER\s+OF\s+CREDIT\s+ADVICE|MT\s*700)\b/i', 95]],
             ],
             '111' => [
                 'file_phrases' => [['/\b(DHE|BANK[_\s-]*DEVISA|REKSUS)\b/i', 95]],
@@ -802,10 +990,10 @@ class CustomsDocumentClassifierService
                 ],
             ],
 
-            // === SKA / COO & Preferensi Tarif ===
+            // === SKA / COO & Preferensi Tarif (CEISA 4.0 & INSW: 860 = e-COO / e-Form E, 861 = COO Manual) ===
             '860' => [
-                'file_phrases' => [['/\b(ECOO|E[\s_-]*COO)\b/i', 95]],
-                'text_phrases' => [['/\b(ELECTRONIC\s+CERTIFICATE\s+OF\s+ORIGIN|E[\-\s]*COO|E[\-\s]*CO\s+ASEAN|INATRADE\s+SKA)\b/i', 95]],
+                'file_phrases' => [['/\b(ECOO|E[\s_-]*COO|E[\s_-]*FORM|E[\s_-]*SKA|FORME|FORM[_\s-]*E|FE|ACFTA|E\d{2}[A-Z0-9]{8,20})\b/i', 95]],
+                'text_phrases' => [['/\b(ELECTRONIC\s+CERTIFICATE\s+OF\s+ORIGIN|E[\-]?COO|E[\-]?FORM\s*[EDAK]?|E[\-]?CO\s+ASEAN|INATRADE\s+SKA|ASEAN[\-\s]*CHINA\s+FREE\s+TRADE|FORM\s+E|ACFTA|ORIGIN\.CUSTOMS\.GOV\.CN|CHECK\.ECIQ\.CN|SWAPP\.SINGLEWINDOW\.CN)\b/i', 95]],
             ],
             '864' => [
                 'file_phrases' => [['/\b(ORIGIN[_\s-]*DECL|INVOICE[_\s-]*DECL)\b/i', 95]],
@@ -820,14 +1008,14 @@ class CustomsDocumentClassifierService
                 'text_phrases' => [['/\b(NON[\-\s]*PREFERENTIAL\s+CERTIFICATE\s+OF\s+ORIGIN|SKA\s+NON[\-\s]*PREFERENSI)\b/i', 95]],
             ],
             '861' => [
-                'file_phrases' => [['/\b(COO|SKA|FORME|FORM[_\s-]*[ED]|FORM[_\s-]*AK|FORM[_\s-]*AI|FORM[_\s-]*AJ|FE|FD|ACFTA|ATIGA|IJEPA|RCEP)\b/i', 90]],
-                'text_phrases' => [['/\b(CERTIFICATE\s+OF\s+ORIGIN|ASEAN[\-\s]*CHINA|FORM\s+E|FORM\s+D|FORM\s+AK|FORM\s+AJ|FORM\s+AI|IJEPA|ATIGA|ACFTA|AANZFTA|RCEP)\b/i', 90]],
+                'file_phrases' => [['/\b(COO|SKA|FORM[_\s-]*D|FORM[_\s-]*AK|FORM[_\s-]*AI|FORM[_\s-]*AJ|FORM[_\s-]*IJ|FD|ATIGA|AKFTA|IJEPA|AIFTA|AANZFTA|RCEP)\b/i', 90]],
+                'text_phrases' => [['/\b(CERTIFICATE\s+OF\s+ORIGIN|FORM\s+D|FORM\s+AK|FORM\s+AJ|FORM\s+AI|FORM\s+IJ|IJEPA|ATIGA|AKFTA|AIFTA|AANZFTA|RCEP|CHAMBER\s+OF\s+COMMERCE)\b/i', 90]],
             ],
 
             // === Perizinan Lartas & Instansi Teknis K/L (19 Kode) ===
             '810' => [
-                'file_phrases' => [['/\b(PI|PE|PERSETUJUAN[_\s-]*IMPOR|PERSETUJUAN[_\s-]*EKSPOR)\b/i', 90]],
-                'text_phrases' => [['/\b(PERSETUJUAN\s+IMPOR|PERSETUJUAN\s+EKSPOR|KEMENDAG|INATRADE|ANGKA\s+PENGENAL\s+IMPOR)\b/i', 90]],
+                'file_phrases' => [['/\b(PERSETUJUAN[_\s-]*IMPOR|PERSETUJUAN[_\s-]*EKSPOR|PI[_\s-]*(?:KEMENDAG|BAJA|BESI|TEKSTIL|BMTB|810)|PE[_\s-]*(?:KEMENDAG|810))\b/i', 90]],
+                'text_phrases' => [['/\b(PERSETUJUAN\s+IMPOR\s+KEMENDAG|PERSETUJUAN\s+EKSPOR\s+KEMENDAG|04\.PI\-[0-9]|INATRADE\s+KEMENDAG)\b/i', 90]],
             ],
             '814' => [
                 'file_phrases' => [['/\b(LS|LAPORAN[_\s-]*SURVEYOR|SURVEYOR)\b/i', 90]],
@@ -932,7 +1120,7 @@ class CustomsDocumentClassifierService
                 'text_phrases' => [['/\b(KITE\s+PEMBEBASAN|KITE\s+PENGEMBALIAN|KEMUDAHAN\s+IMPOR\s+TUJUAN\s+EKSPOR|NIPER)\b/i', 95]],
             ],
             '914' => [
-                'file_phrases' => [['/\b(TPB|KB|KEK|KAWASAN[_\s-]*BERIKAT)\b/i', 95]],
+                'file_phrases' => [['/\b(TPB|SKEP[_\s-]*KB|KEK|KAWASAN[_\s-]*BERIKAT|BONDED[_\s-]*ZONE)\b/i', 95]],
                 'text_phrases' => [['/\b(KAWASAN\s+BERIKAT|TEMPAT\s+PENIMBUNAN\s+BERIKAT|KAWASAN\s+EKONOMI\s+KHUSUS|PDKB)\b/i', 95]],
             ],
             '915' => [
@@ -946,8 +1134,8 @@ class CustomsDocumentClassifierService
 
             // === Legalitas & Dokumen Pendukung Lainnya ===
             '920' => [
-                'file_phrases' => [['/\b(NIB|API|OSS)\b/i', 95]],
-                'text_phrases' => [['/\b(NOMOR\s+INDUK\s+BERUSAHA|NIB|ANGKA\s+PENGENAL\s+IMPORTIR|API[\-\s]*[UP]|OSS\s+RBA)\b/i', 95]],
+                'file_phrases' => [['/\b(NIB|API[_\s-]*[UP]|OSS)\b/i', 95]],
+                'text_phrases' => [['/\b(NOMOR\s+INDUK\s+BERUSAHA|ANGKA\s+PENGENAL\s+IMPORTIR|OSS\s+RBA|PERIZINAN\s+BERUSAHA\s+BERBASIS\s+RISIKO)\b/i', 95]],
             ],
             '921' => [
                 'file_phrases' => [['/\b(KUASA|POA|SURAT[_\s-]*KUASA)\b/i', 95]],

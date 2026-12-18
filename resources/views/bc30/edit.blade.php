@@ -151,7 +151,8 @@ function bc30WizardManager() {
             { code: '707', short: 'Manifest' },
             { code: '801', short: 'Spesifikasi' },
             { code: '803', short: 'MSDS' },
-            { code: '861', short: 'COO / SKA' },
+            { code: '860', short: 'e-COO / e-SKA' },
+            { code: '861', short: 'COO Manual' },
             { code: '854', short: 'V-Legal' },
             { code: '999', short: 'Lainnya' },
         ],
@@ -1377,10 +1378,11 @@ function bc30WizardManager() {
                     }
                 }
                 if (sd.dokumen_nomor.coo || sd.dokumen_nomor.tgl_coo) {
-                    const cooDoc = this.w.dokumen.find(d => d.kodeDokumen === '861');
+                    const cooDoc = this.w.dokumen.find(d => ['860', '861', '863', '864', '865'].includes(String(d.kodeDokumen)));
                     if (cooDoc) {
                         if (sd.dokumen_nomor.coo) cooDoc.nomorDokumen = sd.dokumen_nomor.coo;
                         if (sd.dokumen_nomor.tgl_coo) cooDoc.tanggalDokumen = sd.dokumen_nomor.tgl_coo;
+                        if (sd.dokumen_nomor.coo_kode_fasilitas && !cooDoc.kodeFasilitas) cooDoc.kodeFasilitas = sd.dokumen_nomor.coo_kode_fasilitas;
                     }
                 }
             }
@@ -1434,10 +1436,22 @@ function bc30WizardManager() {
                 }
             }
 
-            // 7. Barang Ekspor (perbarui sesuai urutan baris asli Invoice saat ekstraksi/resync)
-            if (Array.isArray(sd.items) && sd.items.length > 0) {
+            // 7. Barang Ekspor (anti-duplikasi & jangan timpa saat upload dokumen non-barang)
+            const shouldApplyItems = sd.replace_items !== false || !Array.isArray(this.w.barang) || this.w.barang.length === 0;
+            if (shouldApplyItems && Array.isArray(sd.items) && sd.items.length > 0) {
                 const orderedItems = [...sd.items].sort((a, b) => Number(a.nomor_urut ?? 0) - Number(b.nomor_urut ?? 0));
-                this.w.barang = orderedItems.map((it, idx) => {
+                const seenKeys = new Set();
+                const uniqueItems = [];
+                for (const it of orderedItems) {
+                    const descNorm = String(it.uraian_barang || '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+                    const fobNorm = Number(it.nilai_fob ?? it.nilai_barang ?? 0).toFixed(2);
+                    const qtyNorm = Number(it.jumlah_satuan ?? it.jumlah_kemasan ?? 0).toFixed(2);
+                    const dedupKey = descNorm ? `${descNorm}|${fobNorm}|${qtyNorm}` : '';
+                    if (dedupKey && seenKeys.has(dedupKey)) continue;
+                    if (dedupKey) seenKeys.add(dedupKey);
+                    uniqueItems.push(it);
+                }
+                this.w.barang = uniqueItems.map((it, idx) => {
                     const rawHs = String(it.kode_hs ?? it.pos_tarif ?? '').replace(/\./g, '');
                     return {
                         seri: idx + 1,

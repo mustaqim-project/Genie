@@ -141,11 +141,11 @@ class DocumentExtractionService
         $filesData = $expanded['files_data'];
         $sections = $this->extractDocumentSections($filesData);
         $blSource = trim($sections['bl_text']) !== '' ? $sections['bl_text'] : $rawTextCombined;
-        $invoiceSource = trim($sections['invoice_text']) !== '' ? $sections['invoice_text'] : $rawTextCombined;
+        $invoiceOnlySource = trim($sections['invoice_text']);
+        $invoiceSource = $invoiceOnlySource !== '' ? $invoiceOnlySource : $rawTextCombined;
         $packingSource = trim($sections['packing_text']);
         $cooSource = trim((string) ($sections['coo_text'] ?? ''));
-        $pibItemsSource = trim($sections['invoice_text'] . "\n" . $packingSource);
-        $hasStructuredItemSource = $pibItemsSource !== '';
+        $hasStructuredItemSource = ($invoiceOnlySource !== '' || $packingSource !== '');
 
         // 1. Jenis Layanan sesuai pilihan eksplisit pengguna (Impor BC 2.0 atau Ekspor BC 3.0)
         $isExport = ($normalizedType === 'EXPORT');
@@ -479,11 +479,40 @@ class DocumentExtractionService
         $defaultPpnRate = TaxRule::activeRate('PPN_UMUM', null, 11.0);
 
         // 14. Deteksi Rincian Item Barang Kargo & Pos Tarif HS Code BTKI 2022
+        // Pisahkan sumber Invoice vs Packing List agar baris Packing List tidak menduplikasi item Invoice,
+        // namun tetap melengkapi bobot NW/GW maupun item tambahan sah yang hanya tercantum di Packing List.
+        $extractStructuredItems = function () use ($invoiceOnlySource, $packingSource, $jenisLayanan, $packageData, $commercialData, $aiModel): array {
+            $invItems = [];
+            if ($invoiceOnlySource !== '') {
+                $invItems = $this->detectCargoItems(
+                    $invoiceOnlySource,
+                    $jenisLayanan,
+                    $packageData,
+                    $commercialData,
+                    $aiModel,
+                    false,
+                    $packingSource !== '' ? $packingSource : null
+                );
+            }
+            $plItems = [];
+            if ($packingSource !== '') {
+                $plItems = $this->detectCargoItems($packingSource, $jenisLayanan, $packageData, $commercialData, $aiModel, false);
+                foreach ($plItems as &$pi) {
+                    $pi['__from_packing_list'] = true;
+                }
+                unset($pi);
+            }
+            if (!empty($invItems) && !empty($plItems)) {
+                return array_merge($invItems, $plItems);
+            }
+            return !empty($invItems) ? $invItems : $plItems;
+        };
+
         $cargoItems = [];
         if ($aiUsed && !empty($aiBundle['items']) && is_array($aiBundle['items'])) {
             $ruleItemsByNo = [];
             if ($hasStructuredItemSource) {
-                foreach ($this->detectCargoItems($pibItemsSource, $jenisLayanan, $packageData, $commercialData, $aiModel, false) as $ri) {
+                foreach ($extractStructuredItems() as $ri) {
                     $ruleItemsByNo[(int) ($ri['nomor_urut'] ?? (count($ruleItemsByNo) + 1))] = $ri;
                 }
             }
@@ -557,7 +586,7 @@ class DocumentExtractionService
         }
 
         if (empty($cargoItems) && $hasStructuredItemSource) {
-            $cargoItems = $this->detectCargoItems($pibItemsSource, $jenisLayanan, $packageData, $commercialData, $aiModel, false);
+            $cargoItems = $extractStructuredItems();
         }
         if (empty($cargoItems)) {
             $cargoItems = $this->detectCargoItems($rawTextCombined, $jenisLayanan, $packageData, $commercialData, $aiModel, false);
@@ -582,6 +611,10 @@ class DocumentExtractionService
         $dedupResult = $this->deduplicateCargoItems($cargoItems);
         $cargoItems = $dedupResult['items'];
         $duplicateItemsRemoved = $dedupResult['duplicates_removed'];
+        foreach ($cargoItems as &$ciClean) {
+            unset($ciClean['__from_packing_list']);
+        }
+        unset($ciClean);
 
         // Jika total_cif belum terdeteksi dari ringkasan teks, gunakan akumulasi total FOB/nilai baris Invoice
         if ((float) ($commercialData['value'] ?? 0) <= 0 && !empty($cargoItems)) {
@@ -654,12 +687,48 @@ class DocumentExtractionService
         $extraEtd = null;
         $extraContainers = null;
 
+        $aiClassByFile = [];
+        if ($aiUsed && !empty($aiBundle['file_classifications']) && is_array($aiBundle['file_classifications'])) {
+            foreach ($aiBundle['file_classifications'] as $fc) {
+                if (is_array($fc) && !empty($fc['filename'])) {
+                    $aiClassByFile[strtolower(trim((string) $fc['filename']))] = $fc;
+                }
+            }
+        }
+
+        $detectedCooCeisaCode = null;
+        $detectedCooKodeFasilitas = null;
+
         foreach ($filesData as $fEntry) {
             $fName = (string) ($fEntry['filename'] ?? ($fEntry['name'] ?? 'document.pdf'));
             $fText = (string) ($fEntry['text'] ?? '');
             $cRes = $classifier->classify($fName, $fText, $isExport);
+            $aiFc = $aiClassByFile[strtolower(trim($fName))] ?? null;
+
+            // Jika teks OCR kosong/minim (PDF scan gambar) dan AI Vision mengembalikan kode CEISA yang valid, upgrade klasifikasi
+            if ($aiFc !== null && (strlen(trim($fText)) < 40 || ($cRes['kode_dokumen'] ?? '999') === '999')) {
+                $aiKode = trim((string) ($aiFc['kode_dokumen'] ?? ''));
+                if ($aiKode !== '' && \App\Services\Ceisa\CustomsDocumentClassifierService::catalog($aiKode) !== null) {
+                    $cat = \App\Services\Ceisa\CustomsDocumentClassifierService::catalog($aiKode);
+                    $cRes['kode_dokumen'] = $aiKode;
+                    $cRes['label'] = $cat['label'] ?? $cRes['label'];
+                    $cRes['category'] = $cat['category'] ?? $cRes['category'];
+                    $cRes['slot'] = $cat['slot'] ?? $cRes['slot'];
+                    $cRes['placement'] = \App\Services\Ceisa\CustomsDocumentClassifierService::placementFor($aiKode);
+                    $cRes['confidence'] = max((int) ($cRes['confidence'] ?? 60), (int) ($aiFc['confidence'] ?? 85));
+                }
+            }
+
             $kodeDok = $cRes['kode_dokumen'];
             $flds = $cRes['extracted_fields'] ?? [];
+            if (in_array($kodeDok, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true)) {
+                if ($detectedCooCeisaCode === null || $kodeDok === '860') {
+                    $detectedCooCeisaCode = $kodeDok;
+                }
+                if (empty($detectedCooKodeFasilitas) && !empty($flds['kode_fasilitas'])) {
+                    $detectedCooKodeFasilitas = (string) $flds['kode_fasilitas'];
+                }
+            }
 
             $detectedSupportingDocs[] = [
                 'kode_dokumen' => $kodeDok,
@@ -845,6 +914,8 @@ class DocumentExtractionService
             'coo_date' => $cooDetails['coo_date'] ?? null,
             'coo_form_type' => $cooDetails['coo_form_type'] ?? null,
             'coo_origin_country' => $cooDetails['coo_origin_country'] ?? null,
+            'coo_ceisa_code' => $detectedCooCeisaCode ?? $classifier->resolveCooCodeFromMetadata($cooDetails['coo_form_type'] ?? null, $bundleExtras['coo_number'] ?? null, $cooSource),
+            'coo_kode_fasilitas' => $detectedCooKodeFasilitas ?? $classifier->resolveFacilityCodeFromFormType($cooDetails['coo_form_type'] ?? null, $bundleExtras['coo_number'] ?? null, $cooSource),
             'sc_po_number' => $bundleExtras['sc_po_number'],
             'nomor_bc11' => $integratedFields['nomor_bc11'],
             'tanggal_bc11' => $integratedFields['tanggal_bc11'],

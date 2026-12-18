@@ -118,7 +118,7 @@ class CustomsAutoDetectionAndPlacementIntegrationTest extends TestCase
         $response->assertOk()->assertJsonPath('success', true);
 
         $detectedCodes = collect($response->json('detected_files'))->pluck('kode_dokumen')->all();
-        foreach (['704', '707', '800', '801', '430', '861', '814'] as $expectedCode) {
+        foreach (['704', '707', '800', '801', '430', '860', '814'] as $expectedCode) {
             $this->assertContains($expectedCode, $detectedCodes, "Dokumen kode {$expectedCode} gagal terdeteksi di bundle BC 2.0");
         }
 
@@ -139,10 +139,12 @@ class CustomsAutoDetectionAndPlacementIntegrationTest extends TestCase
 
         $docSeriByKode = collect($raw['dokumen'])->pluck('seriDokumen', 'kodeDokumen')->all();
         $linkedSeris = collect($item0['barangDokumen'] ?? [])->pluck('seriDokumen')->map(fn ($v) => (int) $v)->all();
-        foreach (['800', '801', '861', '814'] as $autoLinkKode) {
+        foreach (['800', '801', '860', '814'] as $autoLinkKode) {
             $this->assertArrayHasKey($autoLinkKode, $docSeriByKode);
             $this->assertContains((int) $docSeriByKode[$autoLinkKode], $linkedSeris);
         }
+        $formEDoc = collect($raw['dokumen'])->firstWhere('kodeDokumen', '860');
+        $this->assertSame('54', $formEDoc['kodeFasilitas'] ?? null);
 
         $col33 = DocumentBC20Service::resolveDefaultColumn33($item0, $raw['dokumen']);
         $this->assertStringContainsString('ACFTA', strtoupper($col33));

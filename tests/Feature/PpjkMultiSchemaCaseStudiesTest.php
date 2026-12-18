@@ -283,7 +283,7 @@ class PpjkMultiSchemaCaseStudiesTest extends TestCase
             'IMPORT'
         );
 
-        $this->assertContains('861', collect($extracted['detected_supporting_docs'])->pluck('kode_dokumen')->all());
+        $this->assertContains('860', collect($extracted['detected_supporting_docs'])->pluck('kode_dokumen')->all());
 
         $payload = DocumentBC20Service::buildPayload([
             'kode_kantor' => '040300',
@@ -1252,7 +1252,7 @@ class PpjkMultiSchemaCaseStudiesTest extends TestCase
         $detectedCodes = collect($extracted['detected_supporting_docs'])->pluck('kode_dokumen')->all();
         $this->assertContains('854', $detectedCodes);
         $this->assertContains('862', $detectedCodes);
-        $this->assertContains('810', $detectedCodes);
+        $this->assertContains('820', $detectedCodes);
         $this->assertContains('880', $detectedCodes);
 
         $res = $this->post(route('bc30.store'), [

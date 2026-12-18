@@ -1193,7 +1193,10 @@ class CeisaHsCodeService
         // Ambil seluruh dokumen pelengkap yang terlampir pada shipment items
         $allItemDocs = \App\Models\ShipmentItemDocument::where('shipment_id', $shipment->id)->get();
 
-        $shipmentDocs = $shipment->documents()->whereNotNull('file_path')->get();
+        $shipmentDocs = $shipment->documents()->where('is_current', true)->whereNotNull('file_path')->get();
+        if ($shipmentDocs->isEmpty()) {
+            $shipmentDocs = $shipment->documents()->whereNotNull('file_path')->get();
+        }
         $findUploadedDoc = function (array $types) use ($shipmentDocs) {
             return $shipmentDocs->firstWhere(fn($d) => in_array($d->jenis_dokumen, $types, true) && $d->is_current)
                 ?? $shipmentDocs->firstWhere(fn($d) => in_array($d->jenis_dokumen, $types, true));
@@ -1204,10 +1207,12 @@ class CeisaHsCodeService
         $plUpload = $findUploadedDoc(['PACKING_LIST', 'PL']);
         $cooUpload = $findUploadedDoc(['COO_FORME', 'COO']);
 
-        // Ekstrak metadata pengirim/pembeli, dokumen fisik, & qty/satuan Invoice dari dokumen fisik jika tersedia
+        // Ekstrak metadata pengirim/pembeli, dokumen fisik, & qty/satuan Invoice dari dokumen fisik aktif (deduplikasi path & hash)
         $docExtracted = [];
         if ($shipmentDocs->isNotEmpty()) {
             $physicalPaths = [];
+            $seenPaths = [];
+            $seenHashes = [];
             foreach ($shipmentDocs as $sDoc) {
                 $relPath = (string) ($sDoc->file_path ?? '');
                 if ($relPath === '') {
@@ -1218,7 +1223,14 @@ class CeisaHsCodeService
                         if (\Illuminate\Support\Facades\Storage::disk($diskName)->exists($relPath)) {
                             $absPath = \Illuminate\Support\Facades\Storage::disk($diskName)->path($relPath);
                             if (is_file($absPath) && !isset($seenPaths[$absPath])) {
+                                $fileHash = (string) ($sDoc->file_hash ?: (@hash_file('sha256', $absPath) ?: ''));
+                                if ($fileHash !== '' && isset($seenHashes[$fileHash])) {
+                                    break;
+                                }
                                 $seenPaths[$absPath] = true;
+                                if ($fileHash !== '') {
+                                    $seenHashes[$fileHash] = true;
+                                }
                                 $physicalPaths[] = [
                                     'path' => $absPath,
                                     'name' => $sDoc->nama_file ?: basename($absPath),
@@ -1300,11 +1312,19 @@ class CeisaHsCodeService
                 } catch (\Throwable) {
                 }
             }
+            $classifierSvc = app(\App\Services\Ceisa\CustomsDocumentClassifierService::class);
+            $cooCode = !empty($docExtracted['coo_ceisa_code']) && in_array((string) $docExtracted['coo_ceisa_code'], \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true)
+                ? (string) $docExtracted['coo_ceisa_code']
+                : $classifierSvc->resolveCooCodeFromMetadata($docExtracted['coo_form_type'] ?? null, $cooNum, '', (string) ($cooUpload->nama_file ?? ''));
+            $cooFasilitas = (string) ($docExtracted['coo_kode_fasilitas']
+                ?? $classifierSvc->resolveFacilityCodeFromFormType($docExtracted['coo_form_type'] ?? null, $cooNum, '', (string) ($cooUpload->nama_file ?? ''))
+                ?? '');
             $headerDokumen[] = [
                 'seriDokumen' => $seriDocCounter,
-                'kodeDokumen' => '861', // e-COO / Certificate of Origin / Form E / SKA
+                'kodeDokumen' => $cooCode, // 860 = e-COO / e-Form E (INSW), 861 = COO Manual
                 'nomorDokumen' => $cooNum ?: ('COO/' . ($shipment->nomor_bl_awb ?? date('Ymd'))),
                 'tanggalDokumen' => $cooDate ?: $docDate,
+                'kodeFasilitas' => $cooFasilitas,
                 'shipmentDocumentId' => $cooUpload?->id,
             ];
             $seriDocCounter++;

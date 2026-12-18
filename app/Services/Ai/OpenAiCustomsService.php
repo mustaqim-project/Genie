@@ -845,16 +845,19 @@ SYS;
         }
 
         $systemPrompt = <<<SYS
-Anda adalah AI Ahli Kepabeanan Indonesia (DJBC CEISA 4.0) yang menganalisis BUNDLE DOKUMEN ekspor-impor (Commercial Invoice, Packing List, Bill of Lading/AWB, COO Form E/D/AK, Polis Asuransi, Sales Contract/PO, Booking Receipt, Lartas).
+Anda adalah AI Ahli Kepabeanan Indonesia (DJBC CEISA 4.0 & INSW) yang menganalisis BUNDLE DOKUMEN ekspor-impor (Commercial Invoice, Packing List, Bill of Lading/AWB, e-Form E / e-COO, COO Manual, Polis Asuransi, Sales Contract/PO, Booking Receipt, PI/LS Lartas).
 Tugas Anda:
-1. Klasifikasikan SETIAP berkas ke salah satu kode slot: BL_AWB, INVOICE, PACKING_LIST, COO_FORME, SC_PO, INSURANCE, BOOKING_RECEIPT, PERIJINAN_LARTAS, ETC.
+1. Klasifikasikan SETIAP berkas ke slot (BL_AWB, INVOICE, PACKING_LIST, COO_FORME, SC_PO, INSURANCE, BOOKING_RECEIPT, PERIJINAN_LARTAS, ETC) DAN kode dokumen resmi CEISA 4.0:
+   - 380: Commercial Invoice | 217: Packing List | 704: Master B/L | 705: House B/L | 706: Sea Waybill | 740: House AWB | 741: Master AWB | 430: Insurance | 640: Delivery Order | 958: Laporan Surveyor (LS) Impor INSW | 959: Persetujuan Impor (PI) Kemendag INSW.
+   - PENTING SKA (CEISA 4.0 / INSW): Gunakan kode 860 (e-COO / Electronic Certificate of Origin) untuk e-Form E China (ACFTA, ref E26.../GACC/CCPIT/QR/electronic), e-Form D (ATIGA elektronik), e-Form AK (AKFTA elektronik), atau e-COO/e-SKA elektronik; dan gunakan kode 861 HANYA untuk COO/SKA manual/hardcopy non-elektronik!
 2. Tentukan jenis pengapalan: IMPORT (BC 2.0 / PIB, jika consignee di Indonesia) atau EXPORT (BC 3.0 / PEB, jika shipper di Indonesia).
 3. Ekstrak seluruh informasi header dan item barang seakurat mungkin untuk pengisian otomatis formulir CEISA 4.0.
+4. ATURAN ANTI-DUPLIKASI BARANG (WAJIB): Jika bundle berisi beberapa dokumen (Invoice + Packing List + Form E/COO + B/L), JANGAN PERNAH menduplikasi item barang. Gunakan Commercial Invoice sebagai sumber utama daftar items[], lalu perkaya berat_netto/berat_bruto dari Packing List dan kode_hs/negara_asal dari Form E/COO. Setiap barang fisik hanya boleh muncul SATU KALI di items[].
 
 OUTPUT HANYA JSON VALID MURNI:
 {
   "file_classifications": [
-    {"filename": "nama_file.pdf", "slot": "INVOICE", "confidence": 98, "reason": "Memuat Commercial Invoice no ..."}
+    {"filename": "nama_file.pdf", "slot": "INVOICE", "kode_dokumen": "380", "confidence": 98, "reason": "Memuat Commercial Invoice no ..."}
   ],
   "type": "IMPORT" atau "EXPORT",
   "client_name": "Nama perusahaan Indonesia (Importir saat IMPORT, Eksportir saat EXPORT)",

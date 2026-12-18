@@ -155,13 +155,17 @@
         '7' => 'LNS',
     ];
 
+    $fallbackCooCode = $cooShipDoc
+        ? app(\App\Services\Ceisa\CustomsDocumentClassifierService::class)->resolveCooCodeFromMetadata(null, (string) ($cooShipDoc->nomor_dokumen ?? ''), (string) ($cooShipDoc->catatan ?? ''), (string) ($cooShipDoc->nama_file ?? ''))
+        : '861';
+
     $pdfDokumenForCol33 = $payloadDocsRaw->isNotEmpty()
         ? $payloadDocsRaw->values()->all()
         : array_values(array_filter([
             ['seriDokumen' => 1, 'kodeDokumen' => '705', 'nomorDokumen' => trim((string) ($shipment->nomor_bl_awb ?? '')), 'tanggalDokumen' => $shipment->bl_date?->format('Y-m-d') ?? ''],
             ['seriDokumen' => 2, 'kodeDokumen' => '380', 'nomorDokumen' => trim((string) ($shipment->nomor_invoice ?? '')), 'tanggalDokumen' => $shipment->invoice_date?->format('Y-m-d') ?? ''],
             ['seriDokumen' => 3, 'kodeDokumen' => '217', 'nomorDokumen' => trim((string) ($shipment->nomor_packing_list ?? '')), 'tanggalDokumen' => $shipment->invoice_date?->format('Y-m-d') ?? ''],
-            $cooShipDoc ? ['seriDokumen' => 4, 'kodeDokumen' => '861', 'nomorDokumen' => trim((string) ($cooShipDoc->nomor_dokumen ?? $cooShipDoc->nama_file ?? '')), 'tanggalDokumen' => $cooShipDoc->created_at?->format('Y-m-d') ?? ''] : null,
+            $cooShipDoc ? ['seriDokumen' => 4, 'kodeDokumen' => $fallbackCooCode, 'nomorDokumen' => trim((string) ($cooShipDoc->nomor_dokumen ?? $cooShipDoc->nama_file ?? '')), 'tanggalDokumen' => $cooShipDoc->created_at?->format('Y-m-d') ?? ''] : null,
         ]));
 
     $buildRenderRow = static function (int $idx, ?array $pbRow, ?\App\Models\ShipmentItem $si, string $defaultNegara) use ($fasilitasLabelMap, $pdfDokumenForCol33): array {
@@ -466,7 +470,7 @@
             ['no' => 1, 'kode' => '705', 'nama' => $docNameMap['705'] ?? 'HOUSE BILL OF LADING (B/L)', 'nomor' => $blNo, 'tanggal' => $blDate, 'status' => ($blNo && $blNo !== '-') ? 'YA' : 'TIDAK'],
             ['no' => 2, 'kode' => '380', 'nama' => $docNameMap['380'] ?? 'COMMERCIAL INVOICE', 'nomor' => $invNo, 'tanggal' => $invDate, 'status' => ($invNo && $invNo !== '-') ? 'YA' : 'TIDAK'],
             ['no' => 3, 'kode' => '217', 'nama' => $docNameMap['217'] ?? 'PACKING LIST', 'nomor' => $plNo, 'tanggal' => $plDate, 'status' => ($plNo && $plNo !== '-') ? 'YA' : 'TIDAK'],
-            ['no' => 4, 'kode' => '861', 'nama' => $docNameMap['861'] ?? 'CERTIFICATE OF ORIGIN (COO / SKA)', 'nomor' => $cooNo, 'tanggal' => $cooDate, 'status' => ($cooNo && $cooNo !== '-') ? 'YA' : 'TIDAK'],
+            ['no' => 4, 'kode' => $fallbackCooCode, 'nama' => $docNameMap[$fallbackCooCode] ?? ($fallbackCooCode === '860' ? 'ELECTRONIC CERTIFICATE OF ORIGIN (E-COO / E-FORM E)' : 'CERTIFICATE OF ORIGIN (COO / SKA)'), 'nomor' => $cooNo, 'tanggal' => $cooDate, 'status' => ($cooNo && $cooNo !== '-') ? 'YA' : 'TIDAK'],
         ];
     }
 

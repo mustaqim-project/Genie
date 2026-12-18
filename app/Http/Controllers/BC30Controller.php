@@ -928,6 +928,7 @@ class BC30Controller extends Controller implements HasMiddleware
             'nomorDokumen' => $nomorDokInput ?: ($autoClass['nomor_dokumen'] ?? pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)),
             'tanggalDokumen' => $tglDokInput ?: ($autoClass['tanggal_dokumen'] ?? date('Y-m-d')),
             'shipmentDocumentId' => $doc->id,
+            'kodeFasilitas' => $autoClass['extracted_fields']['kode_fasilitas'] ?? '',
         ];
 
         $syncPayload = ['sync_data' => null, 'extracted' => null, 'summary' => null];
@@ -947,6 +948,7 @@ class BC30Controller extends Controller implements HasMiddleware
                     $extractionMode = (string) ($extracted['extraction_mode'] ?? $extractionMode);
 
                     $dokNomor = $syncPayload['sync_data']['dokumen_nomor'] ?? [];
+                    $isSkaUploaded = in_array($kodeDok, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true);
                     if (empty($nomorDokInput)) {
                         if ($kodeDok === '380' && !empty($dokNomor['invoice'])) {
                             $docEntry['nomorDokumen'] = $dokNomor['invoice'];
@@ -954,7 +956,7 @@ class BC30Controller extends Controller implements HasMiddleware
                             $docEntry['nomorDokumen'] = $dokNomor['packing_list'];
                         } elseif (in_array($kodeDok, ['704', '705', '740', '741'], true) && !empty($dokNomor['bl'])) {
                             $docEntry['nomorDokumen'] = $dokNomor['bl'];
-                        } elseif ($kodeDok === '861' && !empty($dokNomor['coo'])) {
+                        } elseif ($isSkaUploaded && !empty($dokNomor['coo'])) {
                             $docEntry['nomorDokumen'] = $dokNomor['coo'];
                         }
                     }
@@ -965,9 +967,19 @@ class BC30Controller extends Controller implements HasMiddleware
                             $docEntry['tanggalDokumen'] = $dokNomor['tgl_packing_list'];
                         } elseif (in_array($kodeDok, ['704', '705', '740', '741'], true) && !empty($dokNomor['tgl_bl'])) {
                             $docEntry['tanggalDokumen'] = $dokNomor['tgl_bl'];
-                        } elseif ($kodeDok === '861' && !empty($dokNomor['tgl_coo'])) {
+                        } elseif ($isSkaUploaded && !empty($dokNomor['tgl_coo'])) {
                             $docEntry['tanggalDokumen'] = $dokNomor['tgl_coo'];
                         }
+                    }
+                    if ($isSkaUploaded && empty($docEntry['kodeFasilitas']) && !empty($dokNomor['coo_kode_fasilitas'])) {
+                        $docEntry['kodeFasilitas'] = $dokNomor['coo_kode_fasilitas'];
+                    }
+
+                    // Cegah menimpa/menduplikasi daftar barang saat user hanya mengunggah dokumen non-barang (Form E, B/L, V-Legal, PE, dll.)
+                    $existingBarangPayload = is_array($bc30->raw_payload['barang'] ?? null) ? $bc30->raw_payload['barang'] : [];
+                    $isItemSourceDoc = in_array($kodeDok, ['380', '217', '325', '804'], true);
+                    if (!$isItemSourceDoc && !empty($existingBarangPayload) && !$this->shouldReplaceBarangPayload($existingBarangPayload)) {
+                        $syncPayload['sync_data']['replace_items'] = false;
                     }
 
                     $this->persistExtractedSyncToDocument($bc30, $shipment, $syncPayload['sync_data'], $extracted, null, $docEntry);
@@ -1068,8 +1080,19 @@ class BC30Controller extends Controller implements HasMiddleware
         $addedRows = 0;
         $detectedFilesMeta = [];
         $replacedSlotsInBundle = [];
+        $seenBundleHashes = [];
 
         foreach ($filesToProcess as $file) {
+            $realUploadPath = $file->getRealPath() ?: $file->getPathname();
+            if ($realUploadPath && is_file($realUploadPath)) {
+                $uploadHash = @hash_file('sha256', $realUploadPath);
+                if ($uploadHash !== false && isset($seenBundleHashes[$uploadHash])) {
+                    continue;
+                }
+                if ($uploadHash !== false) {
+                    $seenBundleHashes[$uploadHash] = true;
+                }
+            }
             $origName = $file->getClientOriginalName();
             $text = $extractionService->extractTextFromFile($file);
 
@@ -1079,6 +1102,7 @@ class BC30Controller extends Controller implements HasMiddleware
             $nomorDok = $classification['nomor_dokumen'];
             $tglDok = $classification['tanggal_dokumen'];
             $label = $classification['label'];
+            $kodeFasilitas = (string) ($classification['extracted_fields']['kode_fasilitas'] ?? '');
 
             $detectedFilesMeta[] = [
                 'filename' => $origName,
@@ -1122,6 +1146,9 @@ class BC30Controller extends Controller implements HasMiddleware
                 if (empty($currentDokumen[$matchedIdx]['tanggalDokumen']) || $currentDokumen[$matchedIdx]['tanggalDokumen'] === '-') {
                     $currentDokumen[$matchedIdx]['tanggalDokumen'] = $tglDok;
                 }
+                if ($kodeFasilitas !== '') {
+                    $currentDokumen[$matchedIdx]['kodeFasilitas'] = $kodeFasilitas;
+                }
                 $matchedRows++;
             } else {
                 $currentDokumen[] = [
@@ -1131,6 +1158,7 @@ class BC30Controller extends Controller implements HasMiddleware
                     'nomorDokumen' => $nomorDok,
                     'tanggalDokumen' => $tglDok,
                     'shipmentDocumentId' => $doc->id,
+                    'kodeFasilitas' => $kodeFasilitas,
                 ];
                 $addedRows++;
             }

@@ -294,8 +294,10 @@ trait ParsesCargoAndCommercialTrait
     /**
      * Deteksi Rincian Seluruh Item Barang Kargo & Pos Tarif HS Code BTKI 2022
      * Secara default berjalan 100% tanpa AI (rule-based + BTKI database).
+     *
+     * @param  string|null  $packingText  Segmen Packing List terpisah agar tidak memicu duplikasi item dengan Invoice.
      */
-    public function detectCargoItems(string $text, string $jenisLayanan, array $packages, array $commercial, ?string $aiModel = null, bool $useAi = false): array
+    public function detectCargoItems(string $text, string $jenisLayanan, array $packages, array $commercial, ?string $aiModel = null, bool $useAi = false, ?string $packingText = null): array
     {
         // 0. Hanya panggil AI Gateway jika user mengaktifkan mode AI secara eksplisit
         if ($useAi) {
@@ -304,7 +306,7 @@ trait ParsesCargoAndCommercialTrait
                 $aiService = app(\App\Services\Ai\OpenAiCustomsService::class);
                 $aiMatch = $aiService->matchPackingList($text, $aiModel, $jenisLayanan);
                 if ($aiMatch['success'] && !empty($aiMatch['items'])) {
-                    return $aiMatch['items'];
+                    return $this->deduplicateCargoItems($aiMatch['items'])['items'];
                 }
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning("AI matchPackingList fallback to rule-based: " . $e->getMessage());
@@ -313,6 +315,9 @@ trait ParsesCargoAndCommercialTrait
 
         $rawLines = explode("\n", $text);
         $lines = $this->mergeWrappedItemLines($rawLines);
+        $packingLines = ($packingText !== null && trim($packingText) !== '')
+            ? $this->mergeWrappedItemLines(explode("\n", $packingText))
+            : $lines;
         $invoiceItems = [];
         $packingItems = [];
         $defaultPpnRate = TaxRule::activeRate('PPN_UMUM', null, 11.0);
@@ -328,9 +333,23 @@ trait ParsesCargoAndCommercialTrait
         );
 
         $lineCount = count($lines);
+        $inNonInvoiceSection = false;
         foreach ($lines as $lineIdx => $line) {
             $trimmed = trim((string) preg_replace('/\s*\|\s*/', ' ', trim($line)));
             if ($trimmed === '') {
+                continue;
+            }
+
+            // Deteksi batas antar dokumen pada berkas gabungan agar baris Packing List / COO / B/L tidak menimpa atau menduplikasi item Invoice
+            if (preg_match('/^(?:---\s*FILE:.*\((?:PL|COO|BL)\)|(?:PACKING\s+LIST|WEIGHT\s+LIST|CERTIFICATE\s+OF\s+ORIGIN|BILL\s+OF\s+LADING|OVERLEAF\s+NOTES)\s*$)/iu', $trimmed)) {
+                if (!empty($invoiceItems)) {
+                    $inNonInvoiceSection = true;
+                    continue;
+                }
+            } elseif (preg_match('/^(?:---\s*FILE:.*\(INV\)|(?:COMMERCIAL\s+INVOICE|PROFORMA\s+INVOICE|TAX\s+INVOICE)\s*$)/iu', $trimmed)) {
+                $inNonInvoiceSection = false;
+            }
+            if ($inNonInvoiceSection) {
                 continue;
             }
 
@@ -492,7 +511,7 @@ trait ParsesCargoAndCommercialTrait
 
         // 2. Ekstraksi Item dari Tabel Packing List (Mendapatkan Netto & Bruto per baris jika tersedia)
         $inPackingTotalFooter = false;
-        foreach ($lines as $line) {
+        foreach ($packingLines as $line) {
             $trimmed = trim((string) preg_replace('/\s*\|\s*/', ' ', trim($line)));
             if (empty($trimmed)) continue;
 
@@ -550,7 +569,7 @@ trait ParsesCargoAndCommercialTrait
         // 2b. Fallback baris Packing List 7-kolom tanpa nomor urut
         if (empty($packingItems)) {
             $plNo = 1;
-            foreach ($lines as $line) {
+            foreach ($packingLines as $line) {
                 $trimmed = trim($line);
                 if ($trimmed === '' || preg_match('/^(?:TOTAL|SUBTOTAL|GRAND\s+TOTAL)\b/i', $trimmed)) {
                     continue;
@@ -714,11 +733,23 @@ trait ParsesCargoAndCommercialTrait
     {
         $items = [];
         $seq = 1;
+        $inNonInvoiceSection = false;
         $rowRegex = '/^([\p{L}][^\r\n]{2,140}?)\s+(?:' . $currToken . '\s*)?([0-9][0-9\.,]*)(?:\s*' . $currToken . ')?\s+(?:' . $currToken . '\s*)?([0-9][0-9\.,]*)(?:\s*' . $currToken . ')?$/iu';
 
         foreach ($lines as $line) {
             $trimmed = trim((string) $line);
             if ($trimmed === '') {
+                continue;
+            }
+            if (preg_match('/^(?:---\s*FILE:.*\((?:PL|COO|BL)\)|(?:PACKING\s+LIST|WEIGHT\s+LIST|CERTIFICATE\s+OF\s+ORIGIN|BILL\s+OF\s+LADING|OVERLEAF\s+NOTES)\s*$)/iu', $trimmed)) {
+                if (!empty($items)) {
+                    $inNonInvoiceSection = true;
+                    continue;
+                }
+            } elseif (preg_match('/^(?:---\s*FILE:.*\(INV\)|(?:COMMERCIAL\s+INVOICE|PROFORMA\s+INVOICE|TAX\s+INVOICE)\s*$)/iu', $trimmed)) {
+                $inNonInvoiceSection = false;
+            }
+            if ($inNonInvoiceSection) {
                 continue;
             }
             if (preg_match('/\b(OCEAN\s*FREIGHT|AIR\s*FREIGHT|FREIGHT|INSURANCE|TOTAL|SUBTOTAL|AMOUNT\s+DUE|GRAND\s+TOTAL|INVOICE\s*NO|BL\s*NO|B\/L|BILL\s+OF\s+LADING|VESSEL|VOYAGE|PORT\s+OF|SHIPPER|CONSIGNEE|IMPORTER|EXPORTER|BANK|SWIFT|ACCOUNT|TAX\s*ID|NPWP)\b|总计|合計|합계/iu', $trimmed)) {
@@ -1414,37 +1445,176 @@ trait ParsesCargoAndCommercialTrait
     }
 
     /**
-     * Deduplikasi item kargo lintas dokumen (Invoice + Packing List + COO) agar tidak tumpang tindih,
-     * sambil menjaga urutan asli Invoice.
+     * Normalisasi uraian barang untuk pencocokan duplikasi lintas dokumen (Invoice vs Packing List vs COO/Form E).
      */
-    protected function deduplicateCargoItems(array $items): array
+    protected function canonicalizeCargoDescription(string $desc): string
+    {
+        $clean = strtoupper(trim($desc));
+        $clean = (string) preg_replace('/^\d{1,3}[\.\)\-]\s*/', '', $clean);
+        $clean = (string) preg_replace('/\bHS\s*(?:CODE)?\s*[:\.\-#]*\s*[0-9]{4}(?:\.?[0-9]{2}){1,2}\b/i', ' ', $clean);
+        $clean = (string) preg_replace('/\b(?:USD|CNY|RMB|EUR|SGD|JPY|IDR|AUD|GBP|MYR|KRW)\s*[0-9][0-9,\.]*\b/i', ' ', $clean);
+        $clean = (string) preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $clean);
+        $clean = (string) preg_replace('/\s+/', ' ', trim($clean));
+
+        return $clean;
+    }
+
+    /**
+     * Hitung kemiripan token uraian barang (Jaccard / containment pada token bermakna >= 2 karakter).
+     */
+    protected function cargoDescriptionSimilarity(string $canonA, string $canonB): float
+    {
+        if ($canonA === '' || $canonB === '') {
+            return 0.0;
+        }
+        if ($canonA === $canonB) {
+            return 1.0;
+        }
+        $stopWords = ['PCS', 'PC', 'PCE', 'SET', 'SETS', 'UNIT', 'UNITS', 'KG', 'KGS', 'KGM', 'CTN', 'CTNS', 'PKG', 'PKGS', 'PK', 'ROLL', 'ROLLS', 'RO', 'BOX', 'BAG', 'PLT', 'LOT', 'THE', 'AND', 'FOR', 'WITH', 'OF', 'IN', 'TO'];
+        $tokensA = array_values(array_unique(array_filter(
+            explode(' ', $canonA),
+            static fn (string $t) => strlen($t) >= 2 && !in_array($t, $stopWords, true)
+        )));
+        $tokensB = array_values(array_unique(array_filter(
+            explode(' ', $canonB),
+            static fn (string $t) => strlen($t) >= 2 && !in_array($t, $stopWords, true)
+        )));
+
+        if (empty($tokensA) || empty($tokensB)) {
+            return 0.0;
+        }
+
+        $intersect = count(array_intersect($tokensA, $tokensB));
+        $minCount = min(count($tokensA), count($tokensB));
+        $unionCount = count(array_unique(array_merge($tokensA, $tokensB)));
+
+        $jaccard = $unionCount > 0 ? ($intersect / $unionCount) : 0.0;
+        $containment = ($minCount >= 2) ? ($intersect / $minCount) : $jaccard;
+
+        return max($jaccard, $containment * 0.95);
+    }
+
+    /**
+     * Gabungkan field kaya dari item duplikat ke item utama tanpa kehilangan data bobot/HS/nilai.
+     *
+     * @param  array<string, mixed>  $base
+     * @param  array<string, mixed>  $dup
+     * @return array<string, mixed>
+     */
+    protected function mergeDuplicateCargoItem(array $base, array $dup): array
+    {
+        $baseFob = (float) ($base['nilai_fob'] ?? 0);
+        $dupFob = (float) ($dup['nilai_fob'] ?? 0);
+        if ($baseFob <= 0 && $dupFob > 0) {
+            $base['nilai_fob'] = $dupFob;
+        }
+
+        if ((float) ($base['berat_netto'] ?? 0) <= 0 && (float) ($dup['berat_netto'] ?? 0) > 0) {
+            $base['berat_netto'] = (float) $dup['berat_netto'];
+        }
+        if ((float) ($base['berat_bruto'] ?? 0) <= 0 && (float) ($dup['berat_bruto'] ?? 0) > 0) {
+            $base['berat_bruto'] = (float) $dup['berat_bruto'];
+        }
+        if ((float) ($base['jumlah_satuan'] ?? 0) <= 0 && (float) ($dup['jumlah_satuan'] ?? 0) > 0) {
+            $base['jumlah_satuan'] = (float) $dup['jumlah_satuan'];
+        }
+        if ((int) ($base['jumlah_kemasan'] ?? 0) <= 0 && (int) ($dup['jumlah_kemasan'] ?? 0) > 0) {
+            $base['jumlah_kemasan'] = (int) $dup['jumlah_kemasan'];
+        }
+
+        $baseHs = preg_replace('/[^0-9]/', '', (string) ($base['kode_hs'] ?? ''));
+        $dupHs = preg_replace('/[^0-9]/', '', (string) ($dup['kode_hs'] ?? ''));
+        if (strlen($dupHs) > strlen($baseHs)) {
+            $base['kode_hs'] = $dup['kode_hs'];
+            foreach (['tarif_bm_persen', 'tarif_ppn_persen', 'tarif_pph_persen', 'has_lartas', 'lartas_info', 'hs_legal_basis'] as $tKey) {
+                if (array_key_exists($tKey, $dup)) {
+                    $base[$tKey] = $dup[$tKey];
+                }
+            }
+        }
+        if (empty($base['satuan_cipl']) && !empty($dup['satuan_cipl'])) {
+            $base['satuan_cipl'] = $dup['satuan_cipl'];
+        }
+        if (empty($base['negara_asal']) && !empty($dup['negara_asal'])) {
+            $base['negara_asal'] = $dup['negara_asal'];
+        }
+
+        return $base;
+    }
+
+    /**
+     * Deduplikasi item kargo lintas dokumen (Invoice + Packing List + COO/Form E + AI Bundle)
+     * agar tidak terjadi penginputan ganda, sambil menjaga urutan asli Invoice & menggabungkan data terkaya.
+     */
+    public function deduplicateCargoItems(array $items): array
     {
         if (count($items) <= 1) {
             return ['items' => array_values($items), 'duplicates_removed' => 0];
         }
 
         $merged = [];
+        $meta = [];
         $duplicatesRemoved = 0;
 
         foreach ($items as $item) {
-            $descKey = preg_replace('/\s+/', ' ', strtoupper(trim((string) ($item['uraian_barang'] ?? ''))));
-            $hsKey = preg_replace('/[^0-9]/', '', (string) ($item['kode_hs'] ?? ''));
-            $fobKey = number_format((float) ($item['nilai_fob'] ?? 0), 2, '.', '');
-            $signature = md5("{$hsKey}|{$descKey}|{$fobKey}");
+            if (!is_array($item)) {
+                continue;
+            }
+            $descRaw = (string) ($item['uraian_barang'] ?? $item['uraian'] ?? '');
+            $canonDesc = $this->canonicalizeCargoDescription($descRaw);
+            $hsKey = preg_replace('/[^0-9]/', '', (string) ($item['kode_hs'] ?? $item['pos_tarif'] ?? ''));
+            $fobVal = round((float) ($item['nilai_fob'] ?? $item['fob'] ?? 0), 2);
+            $qtyVal = round((float) ($item['jumlah_satuan'] ?? $item['jumlah'] ?? 0), 3);
+            $pkgVal = (int) ($item['jumlah_kemasan'] ?? 0);
 
-            if (isset($merged[$signature])) {
+            $matchedIdx = null;
+            $itemFromPl = !empty($item['__from_packing_list']);
+            foreach ($merged as $idx => $existing) {
+                $exMeta = $meta[$idx];
+                $sameCanon = ($canonDesc !== '' && $canonDesc === $exMeta['canon']);
+                $fobBothPositive = ($fobVal > 0 && $exMeta['fob'] > 0);
+                $sameFob = $fobBothPositive && abs($fobVal - $exMeta['fob']) <= max(0.05, $exMeta['fob'] * 0.002);
+                $oneFobZero = ($fobVal <= 0 || $exMeta['fob'] <= 0);
+                $oneFromPacking = ($itemFromPl || $exMeta['from_pl']);
+                $sameQty = ($qtyVal > 0 && $exMeta['qty'] > 0 && abs($qtyVal - $exMeta['qty']) <= 0.01);
+                $samePkg = ($pkgVal > 0 && $exMeta['pkg'] > 0 && $pkgVal === $exMeta['pkg']);
+                $hsCompatible = ($hsKey === '' || $exMeta['hs'] === '' || $hsKey === $exMeta['hs']
+                    || str_starts_with($hsKey, substr($exMeta['hs'], 0, 6))
+                    || str_starts_with($exMeta['hs'], substr($hsKey, 0, 6)));
+
+                // Tier 1: Uraian kanonik sama persis + (FOB sama / salah satu 0 / berasal dari PL / qty+pkg identik & HS kompatibel)
+                if ($sameCanon && ($sameFob || $oneFobZero || $oneFromPacking || (($sameQty || $samePkg) && $hsCompatible))) {
+                    $matchedIdx = $idx;
+                    break;
+                }
+
+                // Tier 2: Kemiripan token tinggi (>= 0.82) pada uraian + kondisi kompatibel atau salah satu dari Packing List
+                if ($canonDesc !== '' && $exMeta['canon'] !== '' && strlen($canonDesc) >= 5 && strlen($exMeta['canon']) >= 5) {
+                    $sim = $this->cargoDescriptionSimilarity($canonDesc, $exMeta['canon']);
+                    if ($sim >= 0.82 && ($sameFob || $oneFobZero || $oneFromPacking || ($sameQty && $samePkg && $hsCompatible))) {
+                        $matchedIdx = $idx;
+                        break;
+                    }
+                }
+            }
+
+            if ($matchedIdx !== null) {
                 $duplicatesRemoved++;
-                // Lengkapi field yang masih kosong dari duplikat
-                if ((float) ($merged[$signature]['berat_netto'] ?? 0) <= 0 && (float) ($item['berat_netto'] ?? 0) > 0) {
-                    $merged[$signature]['berat_netto'] = (float) $item['berat_netto'];
-                }
-                if ((float) ($merged[$signature]['berat_bruto'] ?? 0) <= 0 && (float) ($item['berat_bruto'] ?? 0) > 0) {
-                    $merged[$signature]['berat_bruto'] = (float) $item['berat_bruto'];
-                }
+                $merged[$matchedIdx] = $this->mergeDuplicateCargoItem($merged[$matchedIdx], $item);
+                $meta[$matchedIdx]['fob'] = round((float) ($merged[$matchedIdx]['nilai_fob'] ?? $merged[$matchedIdx]['fob'] ?? 0), 2);
+                $meta[$matchedIdx]['hs'] = preg_replace('/[^0-9]/', '', (string) ($merged[$matchedIdx]['kode_hs'] ?? $merged[$matchedIdx]['pos_tarif'] ?? ''));
                 continue;
             }
 
-            $merged[$signature] = $item;
+            $merged[] = $item;
+            $meta[] = [
+                'canon' => $canonDesc,
+                'hs' => $hsKey,
+                'fob' => $fobVal,
+                'qty' => $qtyVal,
+                'pkg' => $pkgVal,
+                'from_pl' => $itemFromPl,
+            ];
         }
 
         $reindexed = [];
@@ -1468,10 +1638,22 @@ trait ParsesCargoAndCommercialTrait
         $idx = 1;
         $headerMap = [];
         $unitMap = $this->getInvoiceUnitMap();
+        $inNonInvoiceSection = false;
 
         foreach ($lines as $line) {
             $trimmed = trim($line);
-            if ($trimmed === '' || preg_match('/^(?:TOTAL|SUBTOTAL|GRAND|---)/i', $trimmed)) {
+            if ($trimmed === '') {
+                continue;
+            }
+            if (preg_match('/^(?:---\s*FILE:.*\((?:PL|COO|BL)\)|(?:PACKING\s+LIST|WEIGHT\s+LIST|CERTIFICATE\s+OF\s+ORIGIN|BILL\s+OF\s+LADING|OVERLEAF\s+NOTES)\s*$)/iu', $trimmed)) {
+                if (!empty($items)) {
+                    $inNonInvoiceSection = true;
+                    continue;
+                }
+            } elseif (preg_match('/^(?:---\s*FILE:.*\(INV\)|(?:COMMERCIAL\s+INVOICE|PROFORMA\s+INVOICE|TAX\s+INVOICE)\s*$)/iu', $trimmed)) {
+                $inNonInvoiceSection = false;
+            }
+            if ($inNonInvoiceSection || preg_match('/^(?:TOTAL|SUBTOTAL|GRAND|---)/i', $trimmed)) {
                 continue;
             }
             // Abaikan baris alamat / header kotak B/L agar tidak dianggap item kargo saat B/L diproses terpisah

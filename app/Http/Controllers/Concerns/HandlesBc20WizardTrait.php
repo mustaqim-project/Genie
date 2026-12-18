@@ -92,6 +92,8 @@ trait HandlesBc20WizardTrait
                 'coo' => $extracted['coo_number'] ?? null,
                 'tgl_coo' => $extracted['coo_date'] ?? null,
                 'coo_form_type' => $extracted['coo_form_type'] ?? null,
+                'coo_ceisa_code' => $extracted['coo_ceisa_code'] ?? null,
+                'coo_kode_fasilitas' => $extracted['coo_kode_fasilitas'] ?? null,
                 'sc_po' => $extracted['sc_po_number'] ?? null,
             ],
             'dokumen_tambahan' => $extracted['detected_supporting_docs'] ?? [],
@@ -188,9 +190,16 @@ trait HandlesBc20WizardTrait
         $kodeToSlotMap = [
             '380' => ['INVOICE', 'INV'],
             '705' => ['BL_AWB', 'BL'],
+            '704' => ['BL_AWB', 'BL'],
+            '706' => ['BL_AWB', 'BL'],
             '740' => ['BL_AWB', 'BL'],
+            '741' => ['BL_AWB', 'BL'],
             '217' => ['PACKING_LIST', 'PL'],
+            '860' => ['COO_FORME', 'COO'],
             '861' => ['COO_FORME', 'COO'],
+            '863' => ['COO_FORME', 'COO'],
+            '864' => ['COO_FORME', 'COO'],
+            '865' => ['COO_FORME', 'COO'],
             '430' => ['INSURANCE', 'INS'],
         ];
 
@@ -236,21 +245,21 @@ trait HandlesBc20WizardTrait
             'BL' => '705',
             'PACKING_LIST' => '217',
             'PL' => '217',
-            'COO_FORME' => '861',
+            'COO_FORME' => '860',
             'COO' => '861',
             'INSURANCE' => '430',
             'INS' => '430',
-            'PERIJINAN_LARTAS' => '860',
-            'LARTAS' => '860',
+            'PERIJINAN_LARTAS' => '959',
+            'LARTAS' => '959',
         ];
         foreach ($uploadedDocs as $u) {
             if ($u->is_current && !in_array($u->id, $linkedIds, true)) {
                 $autoDet = app(\App\Services\Ceisa\CustomsDocumentClassifierService::class)
                     ->classify((string) $u->nama_file, (string) ($u->catatan ?? ''), false);
-                $fallbackKode = $slotToKodeMap[$u->jenis_dokumen] ?? $autoDet['kode_dokumen'] ?? '999';
-                if ($fallbackKode === '860' && ($autoDet['kode_dokumen'] ?? '999') !== '999') {
-                    $fallbackKode = $autoDet['kode_dokumen'];
-                }
+                $autoKode = (string) ($autoDet['kode_dokumen'] ?? '999');
+                $fallbackKode = ($autoKode !== '999')
+                    ? $autoKode
+                    : ($slotToKodeMap[$u->jenis_dokumen] ?? '999');
                 $dokumenList[] = [
                     'seriDokumen' => count($dokumenList) + 1,
                     'kodeDokumen' => $fallbackKode,
@@ -258,7 +267,8 @@ trait HandlesBc20WizardTrait
                     'nomorDokumen' => $autoDet['nomor_dokumen'] ?: pathinfo((string) $u->nama_file, PATHINFO_FILENAME),
                     'tanggalDokumen' => optional($u->created_at)->format('Y-m-d') ?? date('Y-m-d'),
                     'shipmentDocumentId' => $u->id,
-                    'ecooStatus' => in_array($fallbackKode, ['860', '861', '864', '865'], true) ? 'Valid / Linked' : '-',
+                    'ecooStatus' => in_array($fallbackKode, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true) ? 'Valid / Linked' : '-',
+                    'kodeFasilitas' => (string) ($autoDet['extracted_fields']['kode_fasilitas'] ?? ''),
                     'linkedSeri' => '',
                 ];
                 $linkedIds[] = $u->id;
@@ -562,11 +572,17 @@ trait HandlesBc20WizardTrait
         }
 
         $dNomor = $syncData['dokumen_nomor'] ?? [];
+        $resolvedCooDefault = trim((string) ($dNomor['coo_ceisa_code'] ?? ''));
+        if (!in_array($resolvedCooDefault, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true)) {
+            $resolvedCooDefault = app(\App\Services\Ceisa\CustomsDocumentClassifierService::class)
+                ->resolveCooCodeFromMetadata($dNomor['coo_form_type'] ?? null, $dNomor['coo'] ?? null);
+        }
+        $resolvedCooFasilitas = trim((string) ($dNomor['coo_kode_fasilitas'] ?? ''));
         $syncDocTargets = [
-            ['codes' => ['380'], 'default' => '380', 'num' => $dNomor['invoice'] ?? null, 'date' => $dNomor['tgl_invoice'] ?? null, 'ecoo' => '-'],
-            ['codes' => ['217'], 'default' => '217', 'num' => $dNomor['packing_list'] ?? null, 'date' => $dNomor['tgl_packing_list'] ?? ($dNomor['tgl_invoice'] ?? null), 'ecoo' => '-'],
-            ['codes' => ['705', '704', '740', '741'], 'default' => '705', 'num' => $dNomor['bl'] ?? null, 'date' => $dNomor['tgl_bl'] ?? null, 'ecoo' => '-'],
-            ['codes' => ['861'], 'default' => '861', 'num' => $dNomor['coo'] ?? null, 'date' => $dNomor['tgl_coo'] ?? null, 'ecoo' => 'Valid / Linked'],
+            ['codes' => ['380'], 'default' => '380', 'num' => $dNomor['invoice'] ?? null, 'date' => $dNomor['tgl_invoice'] ?? null, 'ecoo' => '-', 'fasilitas' => ''],
+            ['codes' => ['217'], 'default' => '217', 'num' => $dNomor['packing_list'] ?? null, 'date' => $dNomor['tgl_packing_list'] ?? ($dNomor['tgl_invoice'] ?? null), 'ecoo' => '-', 'fasilitas' => ''],
+            ['codes' => ['705', '704', '706', '740', '741'], 'default' => '705', 'num' => $dNomor['bl'] ?? null, 'date' => $dNomor['tgl_bl'] ?? null, 'ecoo' => '-', 'fasilitas' => ''],
+            ['codes' => \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, 'default' => $resolvedCooDefault, 'num' => $dNomor['coo'] ?? null, 'date' => $dNomor['tgl_coo'] ?? null, 'ecoo' => 'Valid / Linked', 'fasilitas' => $resolvedCooFasilitas],
         ];
         foreach ($syncDocTargets as $target) {
             $num = trim((string) ($target['num'] ?? ''));
@@ -589,8 +605,11 @@ trait HandlesBc20WizardTrait
                 if ($targetDate !== '') {
                     $dokumenList[$foundIdx]['tanggalDokumen'] = $targetDate;
                 }
-                if ($target['default'] === '861') {
+                if (in_array($target['default'], \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true)) {
                     $dokumenList[$foundIdx]['ecooStatus'] = 'Valid / Linked';
+                    if (!empty($target['fasilitas']) && empty($dokumenList[$foundIdx]['kodeFasilitas'])) {
+                        $dokumenList[$foundIdx]['kodeFasilitas'] = $target['fasilitas'];
+                    }
                 }
             } else {
                 $dokumenList[] = [
@@ -599,6 +618,7 @@ trait HandlesBc20WizardTrait
                     'nomorDokumen' => $num,
                     'tanggalDokumen' => ($targetDate !== '' ? $targetDate : date('Y-m-d')),
                     'ecooStatus' => $target['ecoo'],
+                    'kodeFasilitas' => $target['fasilitas'],
                     'linkedSeri' => '',
                 ];
             }

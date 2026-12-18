@@ -74,9 +74,10 @@ class CustomsDocumentClassifierServiceTest extends TestCase
             ['809', 'CFS_GMP_Certificate.txt', "CERTIFICATE OF FREE SALE (CFS) / GMP\nCertificate No: CFS-2026-66", false],
             ['815', 'Test_Report_Conformity.txt', "CERTIFICATE OF CONFORMITY / LAB TEST REPORT\nReport No: TR-2026-815", false],
 
-            // SKA / COO & Preferensi
+            // SKA / COO & Preferensi (CEISA 4.0 & INSW: 860 = e-COO / e-Form E China, 861 = COO Manual)
             ['860', 'eCOO_Inatrade_860.txt', "ELECTRONIC CERTIFICATE OF ORIGIN (E-COO)\nE-COO No: ID-2026-E860123", true],
-            ['861', 'Form_E_ACFTA_2026.txt', "CERTIFICATE OF ORIGIN FORM E ASEAN-CHINA (ACFTA)\nReference No: E263201009911", false],
+            ['860', 'Form_E_ACFTA_2026.txt', "CERTIFICATE OF ORIGIN FORM E ASEAN-CHINA (ACFTA)\nReference No: E263201009911", false],
+            ['861', 'COO_Manual_Form_AI_2026.txt', "CERTIFICATE OF ORIGIN FORM AI ASEAN-INDIA\nHardcopy Manual COO No: IN-2026-861001", false],
             ['863', 'SKA_Non_Preferensi_01.txt', "NON-PREFERENTIAL CERTIFICATE OF ORIGIN\nReference No: NP-2026-863", false],
             ['864', 'Origin_Declaration_RCEP.txt', "INVOICE DECLARATION / ORIGIN DECLARATION\nCertified Exporter Declaration Ref: OD-2026-864", false],
             ['865', 'Back_To_Back_COO_SG.txt', "BACK-TO-BACK CERTIFICATE OF ORIGIN\nReference No: B2B-SG-2026-865", false],

@@ -86,6 +86,8 @@ trait HandlesBc30WizardTrait
                 'coo' => $extracted['coo_number'] ?? null,
                 'tgl_coo' => $extracted['coo_date'] ?? null,
                 'coo_form_type' => $extracted['coo_form_type'] ?? null,
+                'coo_ceisa_code' => $extracted['coo_ceisa_code'] ?? null,
+                'coo_kode_fasilitas' => $extracted['coo_kode_fasilitas'] ?? null,
                 'sc_po' => $extracted['sc_po_number'] ?? null,
             ],
             'dokumen_tambahan' => $extracted['detected_supporting_docs'] ?? [],
@@ -157,9 +159,16 @@ trait HandlesBc30WizardTrait
         $kodeToSlotMap = [
             '380' => ['INVOICE', 'INV'],
             '705' => ['BL_AWB', 'BL'],
+            '704' => ['BL_AWB', 'BL'],
+            '706' => ['BL_AWB', 'BL'],
             '740' => ['BL_AWB', 'BL'],
+            '741' => ['BL_AWB', 'BL'],
             '217' => ['PACKING_LIST', 'PL'],
+            '860' => ['COO_FORME', 'COO'],
             '861' => ['COO_FORME', 'COO'],
+            '863' => ['COO_FORME', 'COO'],
+            '864' => ['COO_FORME', 'COO'],
+            '865' => ['COO_FORME', 'COO'],
             '430' => ['INSURANCE', 'INS'],
         ];
 
@@ -491,11 +500,17 @@ trait HandlesBc30WizardTrait
         }
 
         $dNomor = $syncData['dokumen_nomor'] ?? [];
+        $resolvedCooDefault = trim((string) ($dNomor['coo_ceisa_code'] ?? ''));
+        if (!in_array($resolvedCooDefault, \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, true)) {
+            $resolvedCooDefault = app(\App\Services\Ceisa\CustomsDocumentClassifierService::class)
+                ->resolveCooCodeFromMetadata($dNomor['coo_form_type'] ?? null, $dNomor['coo'] ?? null);
+        }
+        $resolvedCooFasilitas = trim((string) ($dNomor['coo_kode_fasilitas'] ?? ''));
         $syncDocTargets = [
-            ['codes' => ['380'], 'default' => '380', 'num' => $dNomor['invoice'] ?? null, 'date' => $dNomor['tgl_invoice'] ?? null],
-            ['codes' => ['217'], 'default' => '217', 'num' => $dNomor['packing_list'] ?? null, 'date' => $dNomor['tgl_packing_list'] ?? ($dNomor['tgl_invoice'] ?? null)],
-            ['codes' => ['705', '704', '740', '741'], 'default' => '705', 'num' => $dNomor['bl'] ?? null, 'date' => $dNomor['tgl_bl'] ?? null],
-            ['codes' => ['861'], 'default' => '861', 'num' => $dNomor['coo'] ?? null, 'date' => $dNomor['tgl_coo'] ?? null],
+            ['codes' => ['380'], 'default' => '380', 'num' => $dNomor['invoice'] ?? null, 'date' => $dNomor['tgl_invoice'] ?? null, 'fasilitas' => ''],
+            ['codes' => ['217'], 'default' => '217', 'num' => $dNomor['packing_list'] ?? null, 'date' => $dNomor['tgl_packing_list'] ?? ($dNomor['tgl_invoice'] ?? null), 'fasilitas' => ''],
+            ['codes' => ['705', '704', '706', '740', '741'], 'default' => '705', 'num' => $dNomor['bl'] ?? null, 'date' => $dNomor['tgl_bl'] ?? null, 'fasilitas' => ''],
+            ['codes' => \App\Services\Ceisa\CustomsDocumentClassifierService::SKA_CODES, 'default' => $resolvedCooDefault, 'num' => $dNomor['coo'] ?? null, 'date' => $dNomor['tgl_coo'] ?? null, 'fasilitas' => $resolvedCooFasilitas],
         ];
         foreach ($syncDocTargets as $target) {
             $num = trim((string) ($target['num'] ?? ''));
@@ -518,12 +533,16 @@ trait HandlesBc30WizardTrait
                 if ($targetDate !== '') {
                     $dokumenList[$foundIdx]['tanggalDokumen'] = $targetDate;
                 }
+                if (!empty($target['fasilitas']) && empty($dokumenList[$foundIdx]['kodeFasilitas'])) {
+                    $dokumenList[$foundIdx]['kodeFasilitas'] = $target['fasilitas'];
+                }
             } else {
                 $dokumenList[] = [
                     'seriDokumen' => count($dokumenList) + 1,
                     'kodeDokumen' => $target['default'],
                     'nomorDokumen' => $num,
                     'tanggalDokumen' => ($targetDate !== '' ? $targetDate : date('Y-m-d')),
+                    'kodeFasilitas' => $target['fasilitas'],
                 ];
             }
         }

@@ -184,7 +184,7 @@ class EnterpriseCoreExtractionTest extends TestCase
             $this->assertContains('380', $dokCodes);
             $this->assertContains('705', $dokCodes);
             $this->assertContains('217', $dokCodes);
-            $this->assertContains('861', $dokCodes);
+            $this->assertContains('860', $dokCodes);
             $this->assertNotContains('810', $dokCodes);
             $this->assertNotContains('814', $dokCodes);
 
@@ -1592,8 +1592,8 @@ TXT;
         $this->assertSame('EGSU0469334', $p20['kontainer'][0]['nomorKontainer']);
 
         $dokCodes20 = collect($p20['dokumen'])->keyBy('kodeDokumen');
-        $this->assertTrue($dokCodes20->has('861'));
-        $this->assertSame('E26MADBXWWL38440', $dokCodes20->get('861')['nomorDokumen']);
+        $this->assertTrue($dokCodes20->has('860'));
+        $this->assertSame('E26MADBXWWL38440', $dokCodes20->get('860')['nomorDokumen']);
 
         $this->assertContains($p20['barang'][0]['posTarif'], ['44219170', '48219000', '48219090']);
         $this->assertContains($p20['barang'][1]['posTarif'], ['27122000', '27101900', '27101990']);

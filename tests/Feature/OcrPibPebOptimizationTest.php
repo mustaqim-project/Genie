@@ -390,7 +390,8 @@ class OcrPibPebOptimizationTest extends TestCase
         ]);
         $this->actingAs($this->admin)->get(route('bc30.edit', $bc30->id))
             ->assertOk()
-            ->assertSee('this.w.barang = orderedItems.map', false);
+            ->assertSee('const orderedItems = [...sd.items].sort', false)
+            ->assertSee('this.w.barang = uniqueItems.map', false);
     }
 
     private function makeValidIso6346(string $tenChars): string

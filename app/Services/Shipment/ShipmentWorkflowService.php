@@ -369,9 +369,10 @@ class ShipmentWorkflowService
             }
         }
 
-        // 5. Simpan Item Barang Hasil Deteksi
+        // 5. Simpan Item Barang Hasil Deteksi (deduplikasi pengaman sebelum simpan)
         if (!empty($extracted['items'])) {
-            foreach ($extracted['items'] as $itemData) {
+            $dedupItems = $this->extractionService->deduplicateCargoItems($extracted['items'])['items'];
+            foreach ($dedupItems as $itemData) {
                 $itemData['shipment_id'] = $shipment->id;
                 ShipmentItem::create($itemData);
             }
@@ -579,21 +580,69 @@ class ShipmentWorkflowService
         ]);
 
         if (!empty($extracted['items'])) {
-            $existingSignatures = $shipment->items()
-                ->get(['kode_hs', 'uraian_barang'])
-                ->map(fn ($it) => md5(preg_replace('/[^0-9]/', '', (string) $it->kode_hs) . '|' . strtoupper(trim((string) $it->uraian_barang))))
-                ->flip();
+            $dedupedItems = $this->extractionService->deduplicateCargoItems($extracted['items'])['items'];
+            $existingItems = $shipment->items()->orderBy('nomor_urut')->get();
 
-            $nextUrut = (int) ($shipment->items()->max('nomor_urut') ?? 0) + 1;
-            foreach ($extracted['items'] as $itemData) {
-                $sig = md5(preg_replace('/[^0-9]/', '', (string) ($itemData['kode_hs'] ?? '')) . '|' . strtoupper(trim((string) ($itemData['uraian_barang'] ?? ''))));
-                if ($existingSignatures->has($sig)) {
+            $normalizeDescKey = static function (?string $text): string {
+                $clean = strtoupper(trim((string) $text));
+                $clean = (string) preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $clean);
+                return (string) preg_replace('/\s+/', ' ', trim($clean));
+            };
+
+            $matchedExistingIds = [];
+            $nextUrut = (int) ($existingItems->max('nomor_urut') ?? 0) + 1;
+
+            foreach ($dedupedItems as $itemData) {
+                $canonNew = $normalizeDescKey($itemData['uraian_barang'] ?? '');
+                $newFob = round((float) ($itemData['nilai_fob'] ?? 0), 2);
+                $matchedExisting = null;
+
+                foreach ($existingItems as $exItem) {
+                    if (in_array($exItem->id, $matchedExistingIds, true)) {
+                        continue;
+                    }
+                    $canonEx = $normalizeDescKey($exItem->uraian_barang);
+                    $exFob = round((float) ($exItem->nilai_fob ?? 0), 2);
+                    $sameDesc = ($canonNew !== '' && $canonNew === $canonEx);
+                    $sameUrutAndNearFob = ((int) ($itemData['nomor_urut'] ?? 0) > 0
+                        && (int) $exItem->nomor_urut === (int) ($itemData['nomor_urut'] ?? 0)
+                        && ($newFob <= 0 || $exFob <= 0 || abs($newFob - $exFob) <= max(0.05, $exFob * 0.01)));
+
+                    if ($sameDesc || $sameUrutAndNearFob) {
+                        $matchedExisting = $exItem;
+                        break;
+                    }
+                }
+
+                if ($matchedExisting !== null) {
+                    $matchedExistingIds[] = $matchedExisting->id;
+                    $updates = [];
+                    $newHs = preg_replace('/[^0-9]/', '', (string) ($itemData['kode_hs'] ?? ''));
+                    $oldHs = preg_replace('/[^0-9]/', '', (string) ($matchedExisting->kode_hs ?? ''));
+                    if (strlen($newHs) > strlen($oldHs)) {
+                        $updates['kode_hs'] = $itemData['kode_hs'];
+                        if (isset($itemData['tarif_bm_persen'])) {
+                            $updates['tarif_bm_persen'] = $itemData['tarif_bm_persen'];
+                        }
+                    }
+                    if ((float) ($matchedExisting->berat_netto ?? 0) <= 0 && (float) ($itemData['berat_netto'] ?? 0) > 0) {
+                        $updates['berat_netto'] = (float) $itemData['berat_netto'];
+                    }
+                    if ((float) ($matchedExisting->berat_bruto ?? 0) <= 0 && (float) ($itemData['berat_bruto'] ?? 0) > 0) {
+                        $updates['berat_bruto'] = (float) $itemData['berat_bruto'];
+                    }
+                    if ((float) ($matchedExisting->nilai_fob ?? 0) <= 0 && $newFob > 0) {
+                        $updates['nilai_fob'] = $newFob;
+                    }
+                    if (!empty($updates)) {
+                        $matchedExisting->update($updates);
+                    }
                     continue;
                 }
+
                 $itemData['shipment_id'] = $shipment->id;
                 $itemData['nomor_urut'] = $nextUrut++;
                 ShipmentItem::create($itemData);
-                $existingSignatures->put($sig, true);
             }
         }
 
@@ -613,13 +662,26 @@ class ShipmentWorkflowService
             ->where('jenis_dokumen', $jenisDokumen)
             ->max('version') ?? 0);
 
+        $incomingHash = null;
+        if (is_object($file) && method_exists($file, 'getClientOriginalName')) {
+            $realPathPre = $file->getRealPath() ?: $file->getPathname();
+            if ($realPathPre && file_exists($realPathPre)) {
+                $incomingHash = hash_file('sha256', $realPathPre) ?: null;
+            }
+        }
+
         // Nonaktifkan seluruh entri aktif sebelumnya di slot yang sama jika $replaceSlot = true (re-upload revisi),
-        // atau hanya placeholder tanpa berkas agar multi-dokumen berbeda dalam 1 slot (mis. COA + Spec / berbagai Lartas) tetap aktif.
+        // atau placeholder tanpa berkas / berkas ber-hash identik agar multi-dokumen berbeda tetap aktif tanpa duplikasi file identik.
         $deactivateQuery = ShipmentDocument::where('shipment_id', $shipment->id)
             ->where('jenis_dokumen', $jenisDokumen)
             ->where('is_current', true);
         if (!$replaceSlot) {
-            $deactivateQuery->whereNull('file_path');
+            $deactivateQuery->where(function ($q) use ($incomingHash) {
+                $q->whereNull('file_path');
+                if ($incomingHash !== null) {
+                    $q->orWhere('file_hash', $incomingHash);
+                }
+            });
         }
         $deactivateQuery->update(['is_current' => false]);
 

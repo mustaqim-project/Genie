@@ -877,7 +877,10 @@
                     <option value="380">380 - Commercial Invoice</option>
                     <option value="217">217 - Packing List</option>
                     <option value="705">705 - Bill of Lading (B/L) / Sea Waybill</option>
-                    <option value="861">861 - Certificate of Origin (e-COO / Form E/D/AK)</option>
+                    <option value="860">860 - Electronic Certificate of Origin (e-COO / e-Form E/D/AK)</option>
+                    <option value="861">861 - Certificate of Origin (COO / SKA Manual)</option>
+                    <option value="958">958 - Laporan Surveyor (LS Impor Kemendag / INSW)</option>
+                    <option value="959">959 - Persetujuan Impor (PI Kemendag / INSW)</option>
                     <option value="430">430 - Polis Asuransi Kargo</option>
                     <option value="999">999 - Dokumen Pelengkap / Perijinan Lainnya</option>
                 </select>

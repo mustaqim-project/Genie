@@ -540,16 +540,21 @@
         @php
             $dokumenRef = [
                 '380' => 'Invoice (Commercial Invoice)',
-                '705' => 'Bill of Lading (B/L)',
-                '740' => 'Air Waybill (AWB)',
+                '704' => 'Master Bill of Lading (MBL)',
+                '705' => 'House Bill of Lading (HBL / B/L)',
+                '706' => 'Sea Waybill (SWB)',
+                '740' => 'House Air Waybill (HAWB)',
+                '741' => 'Master Air Waybill (MAWB)',
                 '217' => 'Packing List',
-                '861' => 'Certificate of Origin (e-COO / SKA)',
-                '854' => 'Laporan Surveyor Ekspor (LS Kemendag)',
-                '860' => 'Persetujuan Ekspor Kemendag (PE)',
-                '810' => 'Sertifikat Standar / Mutu Ekspor',
-                '831' => 'Sertifikat Fitosanitari / Karantina',
-                '880' => 'Dokumen V-Legal / SVLK (KLHK)',
-                '872' => 'Eksportir Terdaftar (ET) Sawit / CPO',
+                '860' => 'Electronic Certificate of Origin (e-COO / e-Form E/D/AK)',
+                '861' => 'Certificate of Origin (COO / SKA Manual)',
+                '820' => 'Persetujuan Ekspor Kemendag (PE)',
+                '854' => 'Dokumen V-Legal / SVLK (KLHK)',
+                '880' => 'Laporan Surveyor Ekspor (LS Ekspor)',
+                '810' => 'Persetujuan Impor / Ekspor (Kemendag)',
+                '831' => 'Sertifikat Karantina (Barantan)',
+                '862' => 'Phytosanitary Certificate',
+                '872' => 'Rekomendasi ESDM / Migas',
                 '430' => 'Polis Asuransi Kargo',
             ];
         @endphp
@@ -897,9 +902,11 @@
                     <option value="380">380 - Commercial Invoice</option>
                     <option value="217">217 - Packing List</option>
                     <option value="705">705 - Bill of Lading (B/L) / Booking Confirmation</option>
-                    <option value="861">861 - Certificate of Origin (COO / Form E/D/AK)</option>
-                    <option value="860">860 - Persetujuan Ekspor (PE Kemendag)</option>
-                    <option value="880">880 - Dokumen V-Legal / SVLK (KLHK)</option>
+                    <option value="860">860 - Electronic Certificate of Origin (e-COO / e-SKA)</option>
+                    <option value="861">861 - Certificate of Origin (COO / SKA Manual)</option>
+                    <option value="820">820 - Persetujuan Ekspor (PE Kemendag)</option>
+                    <option value="854">854 - Dokumen V-Legal / SVLK (KLHK)</option>
+                    <option value="880">880 - Laporan Surveyor Ekspor (LS Ekspor)</option>
                     <option value="430">430 - Polis Asuransi Kargo</option>
                     <option value="999">999 - Dokumen Pelengkap / Perijinan Lainnya</option>
                 </select>
