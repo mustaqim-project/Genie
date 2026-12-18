@@ -279,6 +279,58 @@ trait HandlesBc20WizardTrait
     }
 
     /**
+     * Label human-readable untuk cakupan sinkronisasi per tab wizard BC 2.0.
+     */
+    protected function syncScopeLabel(string $scope): string
+    {
+        return match (strtolower(trim($scope))) {
+            'header' => 'Tab Header & Skema',
+            'entitas' => 'Tab Entitas',
+            'dokumen' => 'Tab Dokumen',
+            'pengangkut' => 'Tab Pengangkut & Manifes',
+            'kemasan' => 'Tab Kemasan & Peti Kemas',
+            'transaksi' => 'Tab Transaksi & Nilai',
+            'barang' => 'Tab Barang & HS Code',
+            default => 'Seluruh Tab PIB',
+        };
+    }
+
+    /**
+     * Saring payload sync_data sesuai tab yang dipilih agar editan manual di tab lain tidak tersentuh.
+     *
+     * @param  array<string, mixed>  $syncData
+     * @return array<string, mixed>
+     */
+    protected function filterSyncPayloadByScope(array $syncData, string $scope): array
+    {
+        $scope = strtolower(trim($scope)) ?: 'all';
+        if ($scope === 'all') {
+            return $syncData;
+        }
+
+        $allowedKeys = match ($scope) {
+            'header' => ['header', 'ref_updates'],
+            'entitas' => ['entitas', 'ref_updates'],
+            'dokumen' => ['dokumen_nomor', 'dokumen_tambahan', 'detected_lartas_codes', 'detected_facility_codes', 'item_spec_notes', 'ref_updates'],
+            'pengangkut' => ['pengangkut', 'ref_updates'],
+            'kemasan' => ['kemasan', 'kontainer', 'ref_updates'],
+            'transaksi' => ['transaksi', 'ref_updates'],
+            'barang' => ['items', 'item_spec_notes', 'detected_lartas_codes', 'detected_facility_codes', 'ref_updates'],
+            default => array_keys($syncData),
+        };
+
+        $filtered = [];
+        foreach ($allowedKeys as $key) {
+            if (array_key_exists($key, $syncData)) {
+                $filtered[$key] = $syncData[$key];
+            }
+        }
+        $filtered['sync_scope'] = $scope;
+
+        return $filtered;
+    }
+
+    /**
      * Persist hasil ekstraksi ke raw_payload CEISA BC 2.0 & kolom Shipment agar tidak hilang saat refresh halaman.
      *
      * @param  array<string, mixed>  $syncData
@@ -293,11 +345,15 @@ trait HandlesBc20WizardTrait
         array $extracted = [],
         ?array $overrideDokumen = null,
         ?array $singleDocEntry = null,
-        bool $forceReplaceBarang = false
+        bool $forceReplaceBarang = false,
+        string $syncScope = 'all'
     ): void {
         if (!$bc20->canEditData()) {
             return;
         }
+
+        $syncScope = strtolower(trim($syncScope)) ?: 'all';
+        $shouldSync = static fn (string $tab): bool => $syncScope === 'all' || $syncScope === $tab;
 
         $payload = is_array($bc20->raw_payload) ? $bc20->raw_payload : [];
         \App\Models\CeisaReference::syncFromData(array_merge($syncData, [
@@ -308,248 +364,262 @@ trait HandlesBc20WizardTrait
         // 0. Header Kantor & Pelabuhan
         $hSync = $syncData['header'] ?? [];
         $pSync = $syncData['pengangkut'] ?? [];
+        $mSync = $syncData['kemasan'] ?? [];
+        $eSync = $syncData['entitas'] ?? [];
 
-        if (!empty($hSync['kode_kantor']) && empty($bc20->kode_kantor)) {
-            $payload['kodeKantor'] = (string) $hSync['kode_kantor'];
-            $bc20->kode_kantor = (string) $hSync['kode_kantor'];
-        }
-        if (!empty($hSync['kode_jenis_prosedur'])) {
-            $payload['kodeJenisProsedur'] = (string) $hSync['kode_jenis_prosedur'];
-        }
-        if (!empty($hSync['kode_jenis_impor'])) {
-            $payload['kodeJenisImpor'] = (string) $hSync['kode_jenis_impor'];
-        }
-        if (!empty($hSync['kode_cara_bayar'])) {
-            $payload['kodeCaraBayar'] = (string) $hSync['kode_cara_bayar'];
-        }
-        if (!empty($hSync['kode_tutup_pu'])) {
-            $payload['kodeTutupPu'] = (string) $hSync['kode_tutup_pu'];
-        }
-        if (!empty($hSync['kode_jenis_nilai'])) {
-            $payload['kodeJenisNilai'] = (string) $hSync['kode_jenis_nilai'];
-        }
-        if (!empty($hSync['flag_vd'])) {
-            $payload['flagVd'] = (string) $hSync['flag_vd'];
-        }
-        if (!empty($hSync['detected_schema_label'])) {
-            $payload['detectedSchemaLabel'] = (string) $hSync['detected_schema_label'];
-        }
-        if (!empty($hSync['detected_schema_badges']) && is_array($hSync['detected_schema_badges'])) {
-            $payload['detectedSchemaBadges'] = array_values($hSync['detected_schema_badges']);
-        }
-        $pol = trim((string) ($pSync['pelabuhan_muat'] ?? ''));
-        if ($pol !== '') {
-            $payload['kodePelMuat'] = strtoupper($pol);
-            if (is_array($payload['header'] ?? null)) {
-                $payload['header']['kodePelMuat'] = strtoupper($pol);
+        if ($shouldSync('header')) {
+            if (!empty($hSync['kode_kantor']) && empty($bc20->kode_kantor)) {
+                $payload['kodeKantor'] = (string) $hSync['kode_kantor'];
+                $bc20->kode_kantor = (string) $hSync['kode_kantor'];
             }
-            $shipment->pelabuhan_muat = strtoupper($pol);
-        }
-        $pod = trim((string) ($pSync['pelabuhan_bongkar'] ?? ($hSync['pelabuhan_bongkar'] ?? '')));
-        if ($pod !== '') {
-            $payload['kodePelTujuan'] = strtoupper($pod);
-            if (is_array($payload['header'] ?? null)) {
-                $payload['header']['kodePelTujuan'] = strtoupper($pod);
+            if (!empty($hSync['kode_jenis_prosedur'])) {
+                $payload['kodeJenisProsedur'] = (string) $hSync['kode_jenis_prosedur'];
             }
-            $shipment->pelabuhan_bongkar = strtoupper($pod);
+            if (!empty($hSync['kode_jenis_impor'])) {
+                $payload['kodeJenisImpor'] = (string) $hSync['kode_jenis_impor'];
+            }
+            if (!empty($hSync['kode_cara_bayar'])) {
+                $payload['kodeCaraBayar'] = (string) $hSync['kode_cara_bayar'];
+            }
+            if (!empty($hSync['kode_tutup_pu'])) {
+                $payload['kodeTutupPu'] = (string) $hSync['kode_tutup_pu'];
+            }
+            if (!empty($hSync['kode_jenis_nilai'])) {
+                $payload['kodeJenisNilai'] = (string) $hSync['kode_jenis_nilai'];
+            }
+            if (!empty($hSync['flag_vd'])) {
+                $payload['flagVd'] = (string) $hSync['flag_vd'];
+            }
+            if (!empty($hSync['detected_schema_label'])) {
+                $payload['detectedSchemaLabel'] = (string) $hSync['detected_schema_label'];
+            }
+            if (!empty($hSync['detected_schema_badges']) && is_array($hSync['detected_schema_badges'])) {
+                $payload['detectedSchemaBadges'] = array_values($hSync['detected_schema_badges']);
+            }
+        }
+        if ($shouldSync('header') || $shouldSync('pengangkut')) {
+            $pol = trim((string) ($pSync['pelabuhan_muat'] ?? ''));
+            if ($pol !== '') {
+                $payload['kodePelMuat'] = strtoupper($pol);
+                if (is_array($payload['header'] ?? null)) {
+                    $payload['header']['kodePelMuat'] = strtoupper($pol);
+                }
+                $shipment->pelabuhan_muat = strtoupper($pol);
+            }
+            $pod = trim((string) ($pSync['pelabuhan_bongkar'] ?? ($hSync['pelabuhan_bongkar'] ?? '')));
+            if ($pod !== '') {
+                $payload['kodePelTujuan'] = strtoupper($pod);
+                if (is_array($payload['header'] ?? null)) {
+                    $payload['header']['kodePelTujuan'] = strtoupper($pod);
+                }
+                $shipment->pelabuhan_bongkar = strtoupper($pod);
+            }
         }
 
         // 1. Pengangkut
-        $angkut = isset($payload['pengangkut'][0]) && is_array($payload['pengangkut'][0])
-            ? $payload['pengangkut'][0]
-            : ['seriPengangkut' => 1];
-        $angkut['seriPengangkut'] = $angkut['seriPengangkut'] ?? 1;
+        if ($shouldSync('pengangkut')) {
+            $angkut = isset($payload['pengangkut'][0]) && is_array($payload['pengangkut'][0])
+                ? $payload['pengangkut'][0]
+                : ['seriPengangkut' => 1];
+            $angkut['seriPengangkut'] = $angkut['seriPengangkut'] ?? 1;
 
-        if (!empty($pSync['cara_angkut'])) {
-            $angkut['kodeCaraAngkut'] = (string) $pSync['cara_angkut'];
-        }
-        if (!empty($pSync['nama_sarana_pengangkut'])) {
-            $angkut['namaPengangkut'] = (string) $pSync['nama_sarana_pengangkut'];
-            $shipment->nama_kapal = (string) $pSync['nama_sarana_pengangkut'];
-        }
-        if (!empty($pSync['nomor_voyage'])) {
-            $angkut['nomorPengangkut'] = (string) $pSync['nomor_voyage'];
-            $shipment->voyage_no = (string) $pSync['nomor_voyage'];
-        }
-        if (!empty($pSync['bendera_kapal'])) {
-            $angkut['kodeBendera'] = strtoupper((string) $pSync['bendera_kapal']);
-        }
-        if (!empty($pSync['tanggal_tiba'])) {
-            $payload['tanggalTiba'] = (string) $pSync['tanggal_tiba'];
-            $bc20->tanggal_tiba = $pSync['tanggal_tiba'];
-            $shipment->eta_date = $pSync['tanggal_tiba'];
-        }
-        if (!empty($pSync['nomor_bc11'])) {
-            $payload['nomorBc11'] = (string) $pSync['nomor_bc11'];
-            $bc20->nomor_bc11 = (string) $pSync['nomor_bc11'];
-        }
-        if (!empty($pSync['tanggal_bc11'])) {
-            $payload['tanggalBc11'] = (string) $pSync['tanggal_bc11'];
-            $bc20->tanggal_bc11 = (string) $pSync['tanggal_bc11'];
-        }
-        if (!empty($pSync['pos_bc11'])) {
-            $payload['posBc11'] = (string) $pSync['pos_bc11'];
-            $bc20->pos_bc11 = (string) $pSync['pos_bc11'];
-        }
-        if (!empty($pSync['subpos_bc11'])) {
-            $payload['subposBc11'] = (string) $pSync['subpos_bc11'];
-            $bc20->subpos_bc11 = (string) $pSync['subpos_bc11'];
-        }
-        if (!empty($pSync['kode_tps'])) {
-            $tpsClean = strtoupper(trim((string) $pSync['kode_tps']));
-            $payload['kodeTps'] = $tpsClean;
-            $bc20->kode_tps = $tpsClean;
-            if (empty($shipment->tps_location)) {
-                $shipment->tps_location = $tpsClean;
+            if (!empty($pSync['cara_angkut'])) {
+                $angkut['kodeCaraAngkut'] = (string) $pSync['cara_angkut'];
             }
+            if (!empty($pSync['nama_sarana_pengangkut'])) {
+                $angkut['namaPengangkut'] = (string) $pSync['nama_sarana_pengangkut'];
+                $shipment->nama_kapal = (string) $pSync['nama_sarana_pengangkut'];
+            }
+            if (!empty($pSync['nomor_voyage'])) {
+                $angkut['nomorPengangkut'] = (string) $pSync['nomor_voyage'];
+                $shipment->voyage_no = (string) $pSync['nomor_voyage'];
+            }
+            if (!empty($pSync['bendera_kapal'])) {
+                $angkut['kodeBendera'] = strtoupper((string) $pSync['bendera_kapal']);
+            }
+            if (!empty($pSync['tanggal_tiba'])) {
+                $payload['tanggalTiba'] = (string) $pSync['tanggal_tiba'];
+                $bc20->tanggal_tiba = $pSync['tanggal_tiba'];
+                $shipment->eta_date = $pSync['tanggal_tiba'];
+            }
+            if (!empty($pSync['nomor_bc11'])) {
+                $payload['nomorBc11'] = (string) $pSync['nomor_bc11'];
+                $bc20->nomor_bc11 = (string) $pSync['nomor_bc11'];
+            }
+            if (!empty($pSync['tanggal_bc11'])) {
+                $payload['tanggalBc11'] = (string) $pSync['tanggal_bc11'];
+                $bc20->tanggal_bc11 = (string) $pSync['tanggal_bc11'];
+            }
+            if (!empty($pSync['pos_bc11'])) {
+                $payload['posBc11'] = (string) $pSync['pos_bc11'];
+                $bc20->pos_bc11 = (string) $pSync['pos_bc11'];
+            }
+            if (!empty($pSync['subpos_bc11'])) {
+                $payload['subposBc11'] = (string) $pSync['subpos_bc11'];
+                $bc20->subpos_bc11 = (string) $pSync['subpos_bc11'];
+            }
+            if (!empty($pSync['kode_tps'])) {
+                $tpsClean = strtoupper(trim((string) $pSync['kode_tps']));
+                $payload['kodeTps'] = $tpsClean;
+                $bc20->kode_tps = $tpsClean;
+                if (empty($shipment->tps_location)) {
+                    $shipment->tps_location = $tpsClean;
+                }
+            }
+            $payload['pengangkut'] = [$angkut];
         }
-        $payload['pengangkut'] = [$angkut];
 
         // 2. Kontainer & Kemasan
-        $kSync = $syncData['kontainer'] ?? [];
-        $cDetails = is_array($kSync['details'] ?? null) ? $kSync['details'] : [];
-        $cNomorStr = trim((string) ($kSync['nomor_kontainer'] ?? ''));
-        if (empty($cDetails) && $cNomorStr !== '') {
-            $nums = preg_split('/[\s,;\n]+/', $cNomorStr, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-            foreach ($nums as $idx => $num) {
-                $cDetails[] = ['seri' => $idx + 1, 'nomor' => strtoupper(trim($num)), 'ukuran' => '40', 'jenis' => 'F', 'tipe' => '1'];
-            }
-        }
-        if (!empty($cDetails)) {
-            $kontainerPayload = [];
-            $nomorList = [];
-            foreach (array_values($cDetails) as $idx => $c) {
-                $nomor = strtoupper(trim((string) ($c['nomor'] ?? '')));
-                if ($nomor === '') {
-                    continue;
+        if ($shouldSync('kemasan')) {
+            $kSync = $syncData['kontainer'] ?? [];
+            $cDetails = is_array($kSync['details'] ?? null) ? $kSync['details'] : [];
+            $cNomorStr = trim((string) ($kSync['nomor_kontainer'] ?? ''));
+            if (empty($cDetails) && $cNomorStr !== '') {
+                $nums = preg_split('/[\s,;\n]+/', $cNomorStr, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                foreach ($nums as $idx => $num) {
+                    $cDetails[] = ['seri' => $idx + 1, 'nomor' => strtoupper(trim($num)), 'ukuran' => '40', 'jenis' => 'F', 'tipe' => '1'];
                 }
-                $nomorList[] = $nomor;
-                $tipeRaw = (string) ($c['tipe'] ?? '1');
-                $kontainerPayload[] = [
-                    'seriKontainer' => $idx + 1,
-                    'nomorKontainer' => $nomor,
-                    'kodeUkuranKontainer' => (string) ($c['ukuran'] ?? '40'),
-                    'kodeJenisKontainer' => (($c['jenis'] ?? 'F') === 'L') ? '7' : '8',
-                    'kodeTipeKontainer' => in_array($tipeRaw, ['2', '3', '4', '5'], true) ? $tipeRaw : '1',
-                ];
             }
-            if (!empty($kontainerPayload)) {
-                $payload['kontainer'] = $kontainerPayload;
-                $shipment->nomor_kontainer = implode(', ', $nomorList);
-                $shipment->total_kontainer = count($kontainerPayload);
+            if (!empty($cDetails)) {
+                $kontainerPayload = [];
+                $nomorList = [];
+                foreach (array_values($cDetails) as $idx => $c) {
+                    $nomor = strtoupper(trim((string) ($c['nomor'] ?? '')));
+                    if ($nomor === '') {
+                        continue;
+                    }
+                    $nomorList[] = $nomor;
+                    $tipeRaw = (string) ($c['tipe'] ?? '1');
+                    $kontainerPayload[] = [
+                        'seriKontainer' => $idx + 1,
+                        'nomorKontainer' => $nomor,
+                        'kodeUkuranKontainer' => (string) ($c['ukuran'] ?? '40'),
+                        'kodeJenisKontainer' => (($c['jenis'] ?? 'F') === 'L') ? '7' : '8',
+                        'kodeTipeKontainer' => in_array($tipeRaw, ['2', '3', '4', '5'], true) ? $tipeRaw : '1',
+                    ];
+                }
+                if (!empty($kontainerPayload)) {
+                    $payload['kontainer'] = $kontainerPayload;
+                    $shipment->nomor_kontainer = implode(', ', $nomorList);
+                    $shipment->total_kontainer = count($kontainerPayload);
+                }
             }
-        }
 
-        $mSync = $syncData['kemasan'] ?? [];
-        $totKemasan = (int) ($mSync['total_kemasan'] ?? 0);
-        if ($totKemasan > 0) {
-            $jenisKem = (string) (($mSync['jenis_kemasan'] ?? '') ?: 'PK');
-            $merkKem = (string) (($mSync['merk_kemasan'] ?? '') ?: 'N/M');
-            $payload['kemasan'] = [[
-                'seriKemasan' => 1,
-                'kodeJenisKemasan' => $jenisKem,
-                'jumlahKemasan' => $totKemasan,
-                'merkKemasan' => $merkKem,
-            ]];
-            $bc20->total_kemasan = $totKemasan;
-            $shipment->total_kemasan = $totKemasan;
-            $shipment->jenis_kemasan = $jenisKem;
+            $totKemasan = (int) ($mSync['total_kemasan'] ?? 0);
+            if ($totKemasan > 0) {
+                $jenisKem = (string) (($mSync['jenis_kemasan'] ?? '') ?: 'PK');
+                $merkKem = (string) (($mSync['merk_kemasan'] ?? '') ?: 'N/M');
+                $payload['kemasan'] = [[
+                    'seriKemasan' => 1,
+                    'kodeJenisKemasan' => $jenisKem,
+                    'jumlahKemasan' => $totKemasan,
+                    'merkKemasan' => $merkKem,
+                ]];
+                $bc20->total_kemasan = $totKemasan;
+                $shipment->total_kemasan = $totKemasan;
+                $shipment->jenis_kemasan = $jenisKem;
+            }
         }
 
         // 3. Transaksi & Bobot
-        $tSync = $syncData['transaksi'] ?? [];
-        if (!empty($tSync['kode_valuta'])) {
-            $bc20->kode_valuta = (string) $tSync['kode_valuta'];
-            $shipment->kode_valuta = (string) $tSync['kode_valuta'];
-            $payload['kodeValuta'] = (string) $tSync['kode_valuta'];
-        }
-        if ((float) ($tSync['ndbm_kurs'] ?? 0) > 0) {
-            $bc20->ndbm_kurs = (float) $tSync['ndbm_kurs'];
-            $shipment->ndbm_kurs = (float) $tSync['ndbm_kurs'];
-        }
-        if (!empty($tSync['kode_incoterm'])) {
-            $payload['kodeIncoterm'] = (string) $tSync['kode_incoterm'];
-        }
-        $fobVal = (float) ($tSync['fob'] ?? ($tSync['cif'] ?? 0));
-        if ($fobVal > 0) {
-            $payload['fob'] = $fobVal;
-            if (is_array($payload['header'] ?? null)) {
-                $payload['header']['fob'] = $fobVal;
+        if ($shouldSync('transaksi')) {
+            $tSync = $syncData['transaksi'] ?? [];
+            if (!empty($tSync['kode_valuta'])) {
+                $bc20->kode_valuta = (string) $tSync['kode_valuta'];
+                $shipment->kode_valuta = (string) $tSync['kode_valuta'];
+                $payload['kodeValuta'] = (string) $tSync['kode_valuta'];
             }
-            $bc20->total_nilai = $fobVal;
-            $shipment->total_nilai_valuta = $fobVal;
-        }
-        if ((float) ($tSync['freight'] ?? 0) > 0) {
-            $payload['freight'] = (float) $tSync['freight'];
-            if (is_array($payload['header'] ?? null)) {
-                $payload['header']['freight'] = (float) $tSync['freight'];
+            if ((float) ($tSync['ndbm_kurs'] ?? 0) > 0) {
+                $bc20->ndbm_kurs = (float) $tSync['ndbm_kurs'];
+                $shipment->ndbm_kurs = (float) $tSync['ndbm_kurs'];
             }
-        }
-        if ((float) ($tSync['asuransi'] ?? 0) > 0) {
-            $payload['asuransi'] = (float) $tSync['asuransi'];
-            if (is_array($payload['header'] ?? null)) {
-                $payload['header']['asuransi'] = (float) $tSync['asuransi'];
+            if (!empty($tSync['kode_incoterm'])) {
+                $payload['kodeIncoterm'] = (string) $tSync['kode_incoterm'];
             }
-        }
-        if (!empty($tSync['kode_asuransi'])) {
-            $payload['kodeAsuransi'] = strtoupper((string) $tSync['kode_asuransi']);
-        }
-        if ((float) ($tSync['bruto'] ?? 0) > 0) {
-            $payload['bruto'] = (float) $tSync['bruto'];
-            $bc20->total_bruto = (float) $tSync['bruto'];
-            $shipment->total_bruto = (float) $tSync['bruto'];
-        }
-        if ((float) ($tSync['netto'] ?? 0) > 0) {
-            $payload['netto'] = (float) $tSync['netto'];
-            $bc20->total_netto = (float) $tSync['netto'];
-            $shipment->total_netto = (float) $tSync['netto'];
+            $fobVal = (float) ($tSync['fob'] ?? ($tSync['cif'] ?? 0));
+            if ($fobVal > 0) {
+                $payload['fob'] = $fobVal;
+                if (is_array($payload['header'] ?? null)) {
+                    $payload['header']['fob'] = $fobVal;
+                }
+                $bc20->total_nilai = $fobVal;
+                $shipment->total_nilai_valuta = $fobVal;
+            }
+            if ((float) ($tSync['freight'] ?? 0) > 0) {
+                $payload['freight'] = (float) $tSync['freight'];
+                if (is_array($payload['header'] ?? null)) {
+                    $payload['header']['freight'] = (float) $tSync['freight'];
+                }
+            }
+            if ((float) ($tSync['asuransi'] ?? 0) > 0) {
+                $payload['asuransi'] = (float) $tSync['asuransi'];
+                if (is_array($payload['header'] ?? null)) {
+                    $payload['header']['asuransi'] = (float) $tSync['asuransi'];
+                }
+            }
+            if (!empty($tSync['kode_asuransi'])) {
+                $payload['kodeAsuransi'] = strtoupper((string) $tSync['kode_asuransi']);
+            }
+            if ((float) ($tSync['bruto'] ?? 0) > 0) {
+                $payload['bruto'] = (float) $tSync['bruto'];
+                $bc20->total_bruto = (float) $tSync['bruto'];
+                $shipment->total_bruto = (float) $tSync['bruto'];
+            }
+            if ((float) ($tSync['netto'] ?? 0) > 0) {
+                $payload['netto'] = (float) $tSync['netto'];
+                $bc20->total_netto = (float) $tSync['netto'];
+                $shipment->total_netto = (float) $tSync['netto'];
+            }
         }
 
         // 4. Entitas Mitra Luar Negeri
-        $eSync = $syncData['entitas'] ?? [];
-        $entitas = is_array($payload['entitas'] ?? null) ? $payload['entitas'] : [];
-        if (!empty($eSync['importir_nib'])) {
-            foreach ($entitas as $ei => $row) {
-                if ((string) ($row['kodeEntitas'] ?? '') === '1' && empty($row['nibEntitas'])) {
-                    $entitas[$ei]['nibEntitas'] = (string) $eSync['importir_nib'];
-                }
-            }
-            $payload['entitas'] = array_values($entitas);
-        }
-        if (!empty($eSync['supplier_nama'])) {
-            $bc20->nama_mitra_luar_negeri = (string) $eSync['supplier_nama'];
-            if (!empty($eSync['supplier_negara'])) {
-                $bc20->negara_mitra_luar_negeri = strtoupper((string) $eSync['supplier_negara']);
-            }
-            foreach (['9', '10'] as $kodeEnt) {
-                $foundIdx = null;
+        if ($shouldSync('entitas')) {
+            $entitas = is_array($payload['entitas'] ?? null) ? $payload['entitas'] : [];
+            if (!empty($eSync['importir_nib'])) {
                 foreach ($entitas as $ei => $row) {
-                    if ((string) ($row['kodeEntitas'] ?? '') === $kodeEnt) {
-                        $foundIdx = $ei;
-                        break;
+                    if ((string) ($row['kodeEntitas'] ?? '') === '1' && empty($row['nibEntitas'])) {
+                        $entitas[$ei]['nibEntitas'] = (string) $eSync['importir_nib'];
                     }
                 }
-                $entry = $foundIdx !== null ? $entitas[$foundIdx] : ['kodeEntitas' => $kodeEnt];
-                $entry['namaEntitas'] = (string) $eSync['supplier_nama'];
-                if (!empty($eSync['supplier_negara'])) {
-                    $entry['kodeNegara'] = strtoupper((string) $eSync['supplier_negara']);
-                }
-                if (!empty($eSync['supplier_alamat'])) {
-                    $entry['alamatEntitas'] = (string) $eSync['supplier_alamat'];
-                }
-                if ($foundIdx !== null) {
-                    $entitas[$foundIdx] = $entry;
-                } else {
-                    $entitas[] = $entry;
-                }
+                $payload['entitas'] = array_values($entitas);
             }
-            $payload['entitas'] = array_values($entitas);
+            if (!empty($eSync['supplier_nama'])) {
+                $bc20->nama_mitra_luar_negeri = (string) $eSync['supplier_nama'];
+                if (!empty($eSync['supplier_negara'])) {
+                    $bc20->negara_mitra_luar_negeri = strtoupper((string) $eSync['supplier_negara']);
+                }
+                foreach (['9', '10'] as $kodeEnt) {
+                    $foundIdx = null;
+                    foreach ($entitas as $ei => $row) {
+                        if ((string) ($row['kodeEntitas'] ?? '') === $kodeEnt) {
+                            $foundIdx = $ei;
+                            break;
+                        }
+                    }
+                    $entry = $foundIdx !== null ? $entitas[$foundIdx] : ['kodeEntitas' => $kodeEnt];
+                    $entry['namaEntitas'] = (string) $eSync['supplier_nama'];
+                    if (!empty($eSync['supplier_negara'])) {
+                        $entry['kodeNegara'] = strtoupper((string) $eSync['supplier_negara']);
+                    }
+                    if (!empty($eSync['supplier_alamat'])) {
+                        $entry['alamatEntitas'] = (string) $eSync['supplier_alamat'];
+                    }
+                    if ($foundIdx !== null) {
+                        $entitas[$foundIdx] = $entry;
+                    } else {
+                        $entitas[] = $entry;
+                    }
+                }
+                $payload['entitas'] = array_values($entitas);
+            }
         }
 
-        // 5. Dokumen (380, 705, 861)
+        // 5. Dokumen (380, 705, 860/861)
         $dokumenList = $overrideDokumen !== null
             ? array_values($overrideDokumen)
             : (is_array($payload['dokumen'] ?? null) ? array_values($payload['dokumen']) : []);
+
+        if ($shouldSync('dokumen')) {
 
         if ($singleDocEntry !== null) {
             $matchedSingle = false;
@@ -659,11 +729,12 @@ trait HandlesBc20WizardTrait
         }
         unset($dRow);
         $payload['dokumen'] = $dokumenList;
+        }
 
         // 6. Barang (isi jika kosong/belum terklasifikasi, atau timpa ulang saat user menjalankan Re-Sync Ekstraksi)
         $syncItems = $syncData['items'] ?? [];
         $existingBarang = is_array($payload['barang'] ?? null) ? $payload['barang'] : [];
-        if (!empty($syncItems) && ($forceReplaceBarang || $this->shouldReplaceBarangPayload($existingBarang))) {
+        if ($shouldSync('barang') && !empty($syncItems) && ($forceReplaceBarang || $this->shouldReplaceBarangPayload($existingBarang))) {
             $defaultPpnRate = \App\Models\TaxRule::activeRate('PPN_UMUM', null, 11.0);
             $fallbackOriginCountry = strtoupper(trim((string) ($eSync['supplier_negara'] ?? '')));
             if ($fallbackOriginCountry === '') {
@@ -738,7 +809,7 @@ trait HandlesBc20WizardTrait
         }
 
         // 7. Penempatan Terintegrasi Dokumen ke Rincian Barang (barangDokumen, Lartas, Fasilitas SKEP, & Spek COA/MSDS/Teknik)
-        if (!empty($payload['barang']) && is_array($payload['barang'])) {
+        if (($shouldSync('barang') || $shouldSync('dokumen')) && !empty($payload['barang']) && is_array($payload['barang'])) {
             $autoLinkDocs = [];
             $hasLartasDoc = false;
             $detectedFacilityDoc = null;

@@ -80,6 +80,25 @@ window.bc20WizardManager = function bc20WizardManager() {
         previewZoom: 100,
         saving: false,
         resyncing: false,
+        stepScopeMap: {
+            1: 'header',
+            2: 'entitas',
+            3: 'dokumen',
+            4: 'pengangkut',
+            5: 'kemasan',
+            6: 'transaksi',
+            7: 'barang',
+        },
+        syncScopeLabels: {
+            all: 'Semua Tab (Header - Barang)',
+            header: 'Tab 1: Header & Skema',
+            entitas: 'Tab 2: Entitas',
+            dokumen: 'Tab 3: Dokumen',
+            pengangkut: 'Tab 4: Pengangkut',
+            kemasan: 'Tab 5: Kemasan & Peti Kemas',
+            transaksi: 'Tab 6: Transaksi & Nilai',
+            barang: 'Tab 7: Barang & HS Code',
+        },
         carrierDetecting: false,
         carrierRadar: null,
         aiConfigured: Boolean(aiOptions.configured),
@@ -1008,12 +1027,22 @@ window.bc20WizardManager = function bc20WizardManager() {
             );
         },
 
-        async resyncFromDocuments() {
+        async resyncFromDocuments(requestedScope = 'all') {
             if (this.resyncing) return;
+            const initialScope = this.syncScopeLabels[requestedScope] ? requestedScope : 'all';
+            const scopeOptionsHtml = Object.entries(this.syncScopeLabels)
+                .map(([val, lbl]) => `<option value="${val}" ${val === initialScope ? 'selected' : ''}>${lbl}</option>`)
+                .join('');
             const confirmResult = await Swal.fire({
-                title: 'Sinkronisasi Ulang Berkas',
+                title: initialScope === 'all' ? 'Sinkronisasi Ulang Berkas' : `Sinkronkan ${this.syncScopeLabels[initialScope]}`,
                 html: `
-                    <p class="text-sm text-slate-600 mb-3">Baca ulang seluruh berkas fisik PDF/gambar tersimpan untuk menyinkronkan data form wizard PIB ini.</p>
+                    <p class="text-sm text-slate-600 mb-3">Baca ulang berkas fisik PDF/gambar tersimpan. Pilih cakupan tab agar editan manual di tab lain tetap aman.</p>
+                    <div class="text-left mb-3">
+                        <label for="swalBc20SyncScope" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cakupan Sinkronisasi</label>
+                        <select id="swalBc20SyncScope" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-semibold">
+                            ${scopeOptionsHtml}
+                        </select>
+                    </div>
                     <label class="flex items-start gap-2.5 p-3 rounded-xl border ${this.aiConfigured ? 'border-indigo-200 bg-indigo-50/60 cursor-pointer' : 'border-slate-200 bg-slate-50 opacity-70 cursor-not-allowed'} text-left text-xs">
                         <input type="checkbox" id="swalBc20UseAi" class="mt-0.5 rounded text-indigo-600" ${this.useAiExtraction ? 'checked' : ''} ${this.aiConfigured ? '' : 'disabled'}>
                         <span>
@@ -1030,12 +1059,17 @@ window.bc20WizardManager = function bc20WizardManager() {
                 cancelButtonText: 'Batal',
                 preConfirm: () => {
                     const cb = document.getElementById('swalBc20UseAi');
-                    return { useAi: Boolean(cb && cb.checked && !cb.disabled) };
+                    const sel = document.getElementById('swalBc20SyncScope');
+                    return {
+                        useAi: Boolean(cb && cb.checked && !cb.disabled),
+                        scope: (sel && sel.value) ? sel.value : initialScope,
+                    };
                 }
             });
             if (!confirmResult.isConfirmed) {
                 return;
             }
+            const selectedScope = confirmResult.value?.scope || initialScope;
             if (confirmResult.value) {
                 this.useAiExtraction = confirmResult.value.useAi;
                 try { localStorage.setItem('genie_wizard_use_ai', this.useAiExtraction ? '1' : '0'); } catch (_) {}
@@ -1052,7 +1086,8 @@ window.bc20WizardManager = function bc20WizardManager() {
                     },
                     body: JSON.stringify({
                         use_ai: this.useAiExtraction,
-                        ai_model: this.aiModel
+                        ai_model: this.aiModel,
+                        scope: selectedScope
                     })
                 });
                 const data = await res.json();
@@ -1063,7 +1098,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 const s = data.sync_data;
                 if (!s) throw new Error('Data ekstraksi kosong.');
 
-                this.applyExtractedSyncData(s);
+                this.applyExtractedSyncData(s, data.scope || selectedScope);
                 this.showToast(data.message);
                 if (window.lucide) window.lucide.createIcons();
             } catch (err) {
@@ -1073,15 +1108,17 @@ window.bc20WizardManager = function bc20WizardManager() {
             }
         },
 
-        applyExtractedSyncData(s) {
+        applyExtractedSyncData(s, scope = 'all') {
             if (!s) return;
+            const activeScope = String(s.sync_scope || scope || 'all').toLowerCase();
+            const allow = (tab) => activeScope === 'all' || activeScope === tab;
 
             if (s.ref_updates) {
                 this.mergeRefUpdates(s.ref_updates);
             }
 
             // 0. Sinkron Header Kantor, Pelabuhan & Skema PIB (Auto-Deteksi OCR)
-            if (s.header) {
+            if (allow('header') && s.header) {
                 if (s.header.kode_kantor && !this.w.header.kode_kantor) this.w.header.kode_kantor = s.header.kode_kantor;
                 if (s.header.pelabuhan_bongkar) this.w.header.pelabuhan_bongkar = s.header.pelabuhan_bongkar;
                 if (s.header.kode_jenis_prosedur) this.w.header.kode_jenis_prosedur = String(s.header.kode_jenis_prosedur);
@@ -1101,7 +1138,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             }
 
             // 1. Sinkron Entitas
-            if (s.entitas) {
+            if (allow('entitas') && s.entitas) {
                 if (s.entitas.supplier_nama) this.w.entitas.supplier_nama = s.entitas.supplier_nama;
                 if (s.entitas.supplier_negara) this.w.entitas.supplier_negara = s.entitas.supplier_negara;
                 if (s.entitas.supplier_alamat) this.w.entitas.supplier_alamat = s.entitas.supplier_alamat;
@@ -1126,7 +1163,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             }
 
             // 2. Sinkron Pengangkut, Manifes BC 1.1 & TPS
-            if (s.pengangkut) {
+            if (allow('pengangkut') && s.pengangkut) {
                 if (s.pengangkut.cara_angkut) this.w.pengangkut.cara_angkut = s.pengangkut.cara_angkut;
                 if (s.pengangkut.nama_sarana_pengangkut) this.w.pengangkut.nama_sarana_pengangkut = s.pengangkut.nama_sarana_pengangkut;
                 if (s.pengangkut.nomor_voyage) this.w.pengangkut.nomor_voyage = s.pengangkut.nomor_voyage;
@@ -1142,7 +1179,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             }
 
             // 3. Sinkron Transaksi & Nilai (mendukung key CEISA & kompatibilitas)
-            if (s.transaksi) {
+            if (allow('transaksi') && s.transaksi) {
                 const cifVal = Number(s.transaksi.cif ?? s.transaksi.harga_barang ?? 0);
                 const fobVal = Number(s.transaksi.fob ?? s.transaksi.harga_barang ?? 0);
                 const frVal = Number(s.transaksi.freight ?? 0);
@@ -1163,7 +1200,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             }
 
             // 4. Sinkron Nomor Dokumen (Invoice, Packing List, BL/AWB, COO) & 72 Dokumen Pelengkap Tambahan
-            if (Array.isArray(s.dokumen_tambahan) && Array.isArray(this.w.dokumen)) {
+            if (allow('dokumen') && Array.isArray(s.dokumen_tambahan) && Array.isArray(this.w.dokumen)) {
                 s.dokumen_tambahan.forEach((ed) => {
                     const edKode = String(ed.kode_dokumen || '').trim();
                     const edNomor = String(ed.nomor_dokumen || '').trim();
@@ -1186,7 +1223,7 @@ window.bc20WizardManager = function bc20WizardManager() {
                 });
                 this.renumberDocs();
             }
-            if (s.dokumen_nomor && Array.isArray(this.w.dokumen)) {
+            if (allow('dokumen') && s.dokumen_nomor && Array.isArray(this.w.dokumen)) {
                 if (s.dokumen_nomor.invoice || s.dokumen_nomor.tgl_invoice) {
                     const invDoc = this.w.dokumen.find(d => d.kodeDokumen === '380');
                     if (invDoc) {
@@ -1219,7 +1256,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             }
 
             // 5. Sinkron Kontainer dari dokumen B/L (prioritaskan detail ukuran & tipe aktual)
-            if (s.kontainer && (s.kontainer.nomor_kontainer || (Array.isArray(s.kontainer.details) && s.kontainer.details.length > 0))) {
+            if (allow('kemasan') && s.kontainer && (s.kontainer.nomor_kontainer || (Array.isArray(s.kontainer.details) && s.kontainer.details.length > 0))) {
                 const details = Array.isArray(s.kontainer.details) && s.kontainer.details.length > 0
                     ? s.kontainer.details
                     : s.kontainer.nomor_kontainer.split(/[\s,;\n]+/).filter(Boolean).map((num, idx) => ({
@@ -1237,7 +1274,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             }
 
             // 6. Sinkron Kemasan dari dokumen B/L
-            if (s.kemasan && s.kemasan.total_kemasan > 0) {
+            if (allow('kemasan') && s.kemasan && s.kemasan.total_kemasan > 0) {
                 if (!Array.isArray(this.w.kemasan) || this.w.kemasan.length === 0) {
                     this.w.kemasan = [{
                         seriKemasan: 1,
@@ -1257,7 +1294,7 @@ window.bc20WizardManager = function bc20WizardManager() {
             }
 
             // 7. Sinkron Barang dari dokumen Invoice sesuai urutan baris asli Invoice (anti-duplikasi & jangan timpa saat upload non-barang)
-            const shouldApplyItems = s.replace_items !== false || !Array.isArray(this.w.barang) || this.w.barang.length === 0;
+            const shouldApplyItems = allow('barang') && (s.replace_items !== false || !Array.isArray(this.w.barang) || this.w.barang.length === 0);
             if (shouldApplyItems && Array.isArray(s.items) && s.items.length > 0) {
                 const orderedItems = [...s.items].sort((a, b) => Number(a.nomor_urut ?? 0) - Number(b.nomor_urut ?? 0));
                 const seenKeys = new Set();
@@ -1303,10 +1340,14 @@ window.bc20WizardManager = function bc20WizardManager() {
                     };
                 });
             }
-            this.syncIntegratedDocPlacementToItems(s.item_spec_notes || '');
-            this.syncKolom33FromFormE(false);
+            if (allow('barang') || allow('dokumen')) {
+                this.syncIntegratedDocPlacementToItems(s.item_spec_notes || '');
+                this.syncKolom33FromFormE(false);
+            }
 
-            this.recalculatePungutan(false);
+            if (allow('barang') || allow('transaksi')) {
+                this.recalculatePungutan(false);
+            }
             if (this.showPreview && this.pdfMode === 'canvas') {
                 this.$nextTick(() => this.refreshPdfHighlights());
             }
@@ -3134,25 +3175,37 @@ if (window.Alpine && typeof window.Alpine.data === 'function') {
 
                 <div x-show="editorMode === 'wizard'" class="space-y-4">
                     <!-- 9-Stage Horizontal Stepper -->
-                    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-2 border border-black/[0.06] dark:border-white/[0.08] overflow-x-auto">
-                        <div class="flex items-center gap-1 min-w-max">
-                            <template x-for="st in steps" :key="st.id">
-                                <button type="button" @click="goToStep(st.id)"
-                                        :class="activeStep === st.id
-                                            ? 'bg-[#0284c7]/10 border-[#0284c7]/40 text-[#0284c7] font-bold'
-                                            : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04] font-medium'"
-                                        class="px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer">
-                                    <span :class="activeStep === st.id
-                                            ? 'bg-[#0284c7] text-white border-[#0284c7]'
-                                            : (isStepComplete(st.id) ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-600 dark:text-emerald-400' : 'bg-slate-100 dark:bg-white/10 border-slate-300 dark:border-white/20 text-slate-500 dark:text-slate-400')"
-                                          class="w-5 h-5 rounded-full border text-[11px] font-bold flex items-center justify-center shrink-0">
-                                        <span x-show="isStepComplete(st.id) && activeStep !== st.id">&check;</span>
-                                        <span x-show="!isStepComplete(st.id) || activeStep === st.id" x-text="st.id"></span>
-                                    </span>
-                                    <span x-text="st.label"></span>
-                                </button>
-                            </template>
+                    <div class="bg-white dark:bg-[#1C1C1E] rounded-2xl p-2 border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+                        <div class="overflow-x-auto flex-1 min-w-0">
+                            <div class="flex items-center gap-1 min-w-max">
+                                <template x-for="st in steps" :key="st.id">
+                                    <button type="button" @click="goToStep(st.id)"
+                                            :class="activeStep === st.id
+                                                ? 'bg-[#0284c7]/10 border-[#0284c7]/40 text-[#0284c7] font-bold'
+                                                : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04] font-medium'"
+                                            class="px-3 py-2 rounded-xl border text-xs flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer">
+                                        <span :class="activeStep === st.id
+                                                ? 'bg-[#0284c7] text-white border-[#0284c7]'
+                                                : (isStepComplete(st.id) ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-600 dark:text-emerald-400' : 'bg-slate-100 dark:bg-white/10 border-slate-300 dark:border-white/20 text-slate-500 dark:text-slate-400')"
+                                              class="w-5 h-5 rounded-full border text-[11px] font-bold flex items-center justify-center shrink-0">
+                                            <span x-show="isStepComplete(st.id) && activeStep !== st.id">&check;</span>
+                                            <span x-show="!isStepComplete(st.id) || activeStep === st.id" x-text="st.id"></span>
+                                        </span>
+                                        <span x-text="st.label"></span>
+                                    </button>
+                                </template>
+                            </div>
                         </div>
+                        <template x-if="!isReadOnly && stepScopeMap[activeStep]">
+                            <button type="button"
+                                    @click="resyncFromDocuments(stepScopeMap[activeStep])"
+                                    :disabled="resyncing"
+                                    title="Sinkronkan ulang hanya tab aktif ini dari berkas tersimpan tanpa mengubah tab lain"
+                                    class="shrink-0 px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/80 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0" :class="resyncing ? 'animate-spin' : ''"></i>
+                                <span x-text="resyncing ? 'Menyinkronkan...' : 'Sinkron Tab Ini'"></span>
+                            </button>
+                        </template>
                     </div>
 
                     <!-- Stage Contents -->

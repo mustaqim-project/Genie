@@ -1257,7 +1257,9 @@ class BC30Controller extends Controller implements HasMiddleware
         $request->validate([
             'use_ai' => 'nullable',
             'ai_model' => 'nullable|string|max:100',
+            'scope' => 'nullable|string|in:all,header,entitas,dokumen,pengangkut,kemasan,transaksi,barang',
         ]);
+        $scope = strtolower(trim((string) $request->input('scope', 'all'))) ?: 'all';
         $rawUseAi = $request->input('use_ai', false);
         $isAutoAi = is_string($rawUseAi) && in_array(strtolower(trim($rawUseAi)), ['auto', 'if_available'], true);
         $useAi = !$isAutoAi && $request->boolean('use_ai', false);
@@ -1287,14 +1289,19 @@ class BC30Controller extends Controller implements HasMiddleware
                 : $extractionService->extractFromDocuments($filePaths, $shipment->client_id, $aiModel, $useAi, 'EXPORT');
 
             $payload = $this->buildBc30WizardSyncPayload($extracted);
-            $this->persistExtractedSyncToDocument($bc30, $shipment, $payload['sync_data'], $extracted, null, null, true);
+            $forceReplaceBarang = in_array($scope, ['all', 'barang'], true);
+            $this->persistExtractedSyncToDocument($bc30, $shipment, $payload['sync_data'], $extracted, null, null, $forceReplaceBarang, $scope);
             $aiUsed = (bool) ($extracted['ai_used'] ?? false);
+            $scopedSyncData = $this->filterSyncPayloadByScope($payload['sync_data'], $scope);
+            $scopeLabel = $this->syncScopeLabel($scope);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Berhasil membaca ulang ' . count($filePaths) . ' berkas fisik ekspor' . ($aiUsed ? ' menggunakan AI/Vision' : ' (Rule Engine)') . ' dan menyinkronkan data PEB BC 3.0.',
+                'message' => 'Berhasil menyinkronkan ' . $scopeLabel . ' dari ' . count($filePaths) . ' berkas fisik ekspor' . ($aiUsed ? ' menggunakan AI/Vision' : ' (Rule Engine)') . '.',
+                'scope' => $scope,
+                'scope_label' => $scopeLabel,
                 'files_count' => count($filePaths),
-                'sync_data' => $payload['sync_data'],
+                'sync_data' => $scopedSyncData,
                 'extracted' => $payload['extracted'],
                 'summary' => $payload['summary'],
                 'ai_used' => $aiUsed,
