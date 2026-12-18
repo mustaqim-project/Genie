@@ -204,6 +204,36 @@
         return true;
     }
 
+    function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function scoreOptionMatch(opt, rawQueryLower, tokens) {
+        var valLower = String(opt.value || '').toLowerCase().trim();
+        var textLower = String(opt.text || '').toLowerCase().trim();
+        var firstToken = tokens[0] || rawQueryLower;
+
+        if (valLower === rawQueryLower || textLower.indexOf(rawQueryLower + ' -') === 0) {
+            return 0;
+        }
+        if (valLower === firstToken || textLower.indexOf(firstToken + ' -') === 0) {
+            return 1;
+        }
+        if (valLower.indexOf(rawQueryLower) === 0 || textLower.indexOf(rawQueryLower) === 0) {
+            return 2;
+        }
+        if (valLower.indexOf(firstToken) === 0) {
+            return 3;
+        }
+
+        var wordBoundaryRe = new RegExp('(?:^|[\\s\\-\\(\\/])' + escapeRegExp(firstToken));
+        if (wordBoundaryRe.test(textLower)) {
+            return 4;
+        }
+
+        return 5;
+    }
+
     function createOptionButton(opt) {
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -275,51 +305,100 @@
 
         var frag = document.createDocumentFragment();
 
-        for (var i = 0; i < structure.length; i++) {
-            var entry = structure[i];
-            if (entry.type === 'group') {
-                var matchedGroupOpts = entry.options.filter(function (o) {
-                    return matchesQuery(o, tokens);
-                });
-                if (matchedGroupOpts.length === 0) continue;
+        if (tokens.length > 0) {
+            var rawQueryLower = rawQuery.toLowerCase();
+            var flatMatches = [];
+            var orderSeq = 0;
 
-                matchCount += matchedGroupOpts.length;
-                if (renderedCount >= MAX_RENDERED_OPTIONS) {
-                    for (var sg = 0; sg < matchedGroupOpts.length; sg++) {
-                        if (matchedGroupOpts[sg].selected && !matchedGroupOpts[sg].disabled) {
-                            deferredSelectedOpt = matchedGroupOpts[sg];
+            for (var si = 0; si < structure.length; si++) {
+                var sEntry = structure[si];
+                if (sEntry.type === 'group') {
+                    for (var gi = 0; gi < sEntry.options.length; gi++) {
+                        var gItem = sEntry.options[gi];
+                        if (matchesQuery(gItem, tokens)) {
+                            flatMatches.push({
+                                opt: gItem,
+                                score: scoreOptionMatch(gItem, rawQueryLower, tokens),
+                                order: orderSeq++,
+                            });
                         }
                     }
-                    continue;
+                } else if (matchesQuery(sEntry, tokens)) {
+                    flatMatches.push({
+                        opt: sEntry,
+                        score: scoreOptionMatch(sEntry, rawQueryLower, tokens),
+                        order: orderSeq++,
+                    });
                 }
+            }
 
-                var grpHeader = document.createElement('div');
-                grpHeader.className = 'genie-ss-group';
-                grpHeader.textContent = entry.label;
-                frag.appendChild(grpHeader);
+            flatMatches.sort(function (a, b) {
+                if (a.score !== b.score) return a.score - b.score;
+                return a.order - b.order;
+            });
 
-                for (var g = 0; g < matchedGroupOpts.length; g++) {
-                    var gOpt = matchedGroupOpts[g];
+            matchCount = flatMatches.length;
+            var lastGroupRendered = null;
+            for (var mi = 0; mi < flatMatches.length && renderedCount < MAX_RENDERED_OPTIONS; mi++) {
+                var mOpt = flatMatches[mi].opt;
+                if (mOpt.groupLabel && mOpt.groupLabel !== lastGroupRendered) {
+                    var mGrpHeader = document.createElement('div');
+                    mGrpHeader.className = 'genie-ss-group';
+                    mGrpHeader.textContent = mOpt.groupLabel;
+                    frag.appendChild(mGrpHeader);
+                    lastGroupRendered = mOpt.groupLabel;
+                }
+                if (mOpt.selected && !mOpt.disabled && selectedItemIdx === -1) {
+                    selectedItemIdx = renderedItems.length;
+                }
+                frag.appendChild(createOptionButton(mOpt));
+                renderedCount++;
+            }
+        } else {
+            for (var i = 0; i < structure.length; i++) {
+                var entry = structure[i];
+                if (entry.type === 'group') {
+                    var matchedGroupOpts = entry.options;
+                    if (matchedGroupOpts.length === 0) continue;
+
+                    matchCount += matchedGroupOpts.length;
+                    if (renderedCount >= MAX_RENDERED_OPTIONS) {
+                        for (var sg = 0; sg < matchedGroupOpts.length; sg++) {
+                            if (matchedGroupOpts[sg].selected && !matchedGroupOpts[sg].disabled) {
+                                deferredSelectedOpt = matchedGroupOpts[sg];
+                            }
+                        }
+                        continue;
+                    }
+
+                    var grpHeader = document.createElement('div');
+                    grpHeader.className = 'genie-ss-group';
+                    grpHeader.textContent = entry.label;
+                    frag.appendChild(grpHeader);
+
+                    for (var g = 0; g < matchedGroupOpts.length; g++) {
+                        var gOpt = matchedGroupOpts[g];
+                        if (renderedCount < MAX_RENDERED_OPTIONS) {
+                            if (gOpt.selected && !gOpt.disabled && selectedItemIdx === -1) {
+                                selectedItemIdx = renderedItems.length;
+                            }
+                            frag.appendChild(createOptionButton(gOpt));
+                            renderedCount++;
+                        } else if (gOpt.selected && !gOpt.disabled) {
+                            deferredSelectedOpt = gOpt;
+                        }
+                    }
+                } else {
+                    matchCount++;
                     if (renderedCount < MAX_RENDERED_OPTIONS) {
-                        if (gOpt.selected && !gOpt.disabled && selectedItemIdx === -1) {
+                        if (entry.selected && !entry.disabled && selectedItemIdx === -1) {
                             selectedItemIdx = renderedItems.length;
                         }
-                        frag.appendChild(createOptionButton(gOpt));
+                        frag.appendChild(createOptionButton(entry));
                         renderedCount++;
-                    } else if (gOpt.selected && !gOpt.disabled) {
-                        deferredSelectedOpt = gOpt;
+                    } else if (entry.selected && !entry.disabled) {
+                        deferredSelectedOpt = entry;
                     }
-                }
-            } else if (matchesQuery(entry, tokens)) {
-                matchCount++;
-                if (renderedCount < MAX_RENDERED_OPTIONS) {
-                    if (entry.selected && !entry.disabled && selectedItemIdx === -1) {
-                        selectedItemIdx = renderedItems.length;
-                    }
-                    frag.appendChild(createOptionButton(entry));
-                    renderedCount++;
-                } else if (entry.selected && !entry.disabled) {
-                    deferredSelectedOpt = entry;
                 }
             }
         }
