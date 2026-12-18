@@ -17,6 +17,13 @@ class CeisaReference extends Model
     protected $keyType = 'string';
     public $incrementing = false;
 
+    /**
+     * Cache memori proses untuk katalog lengkap UN/ECE Rec 20 agar pemanggilan berulang O(1).
+     *
+     * @var array<string, string>|null
+     */
+    private static ?array $cachedDefaultSatuanCatalog = null;
+
     protected static function booted(): void
     {
         static::creating(function (self $ref): void {
@@ -206,7 +213,26 @@ class CeisaReference extends Model
      */
     public static function defaultSatuanCatalog(): array
     {
-        return [
+        if (self::$cachedDefaultSatuanCatalog !== null) {
+            return self::$cachedDefaultSatuanCatalog;
+        }
+
+        $catalog = [];
+        $datasetPath = database_path('data/ceisa_satuan_unece_rec20.php');
+        if (is_file($datasetPath)) {
+            $unece = require $datasetPath;
+            if (is_array($unece)) {
+                foreach ($unece as $uCode => $uName) {
+                    $cleanCode = strtoupper(trim((string) $uCode));
+                    $cleanName = trim((string) $uName);
+                    if ($cleanCode !== '' && $cleanName !== '') {
+                        $catalog[$cleanCode] = "{$cleanCode} - {$cleanName}";
+                    }
+                }
+            }
+        }
+
+        $curated = [
             // --- Kemasan, Gulungan (Roll/Reel/Coil), Lembaran, Wadah ---
             '08' => '08 - Heat Lot (Bundle / Lot)',
             '10' => '10 - Group (Kelompok / Grup)',
@@ -258,6 +284,7 @@ class CeisaReference extends Model
             'PLT' => 'PLT - Pallet (Palet)',
             'PO' => 'PO - Pouch (Kantong / Pouch)',
             'PX' => 'PX - Pallet (PLT)',
+            'RK' => 'RK - Roll Metric Measure (ROLL)',
             'RL' => 'RL - Reel / Roll (Gulungan / Gelendong)',
             'RLL' => 'RLL - Roll (Gulungan)',
             'RO' => 'RO - Roll (ROLL)',
@@ -441,6 +468,11 @@ class CeisaReference extends Model
             'WEE' => 'WEE - Week (Minggu)',
             'WTT' => 'WTT - Watt (Daya)',
         ];
+
+        $merged = array_replace($catalog, $curated);
+        ksort($merged, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return self::$cachedDefaultSatuanCatalog = $merged;
     }
 
     /**
@@ -515,6 +547,7 @@ class CeisaReference extends Model
             'PRS' => 'PRS',
             'NPR' => 'PRS',
             'RO' => 'ROLL',
+            'RK' => 'ROLL',
             'RL' => 'ROLL/REEL',
             'ROL' => 'ROLL',
             'RLL' => 'ROLL',

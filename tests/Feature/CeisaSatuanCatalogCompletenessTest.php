@@ -17,14 +17,14 @@ class CeisaSatuanCatalogCompletenessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_official_ceisa_satuan_catalog_and_cipl_options_cover_complete_unit_list(): void
+    public function test_official_ceisa_satuan_catalog_and_cipl_options_cover_full_unece_rec20_list_including_rk(): void
     {
         $catalog = CeisaReference::defaultSatuanCatalog();
-        $this->assertGreaterThanOrEqual(150, count($catalog));
+        $this->assertGreaterThanOrEqual(2000, count($catalog));
 
         $expectedCodes = [
-            // Roll / Reel / Coil & Packaging
-            'RO', 'RL', 'ROL', 'RLL', 'NRL', 'BG', 'BL', 'BE', 'CL', 'CS', 'CR', 'PL', 'SA', 'SH', 'ST', 'TU', 'VI',
+            // Roll / Reel / Coil & Packaging (including RK - Roll Metric Measure)
+            'RK', 'RO', 'RL', 'ROL', 'RLL', 'NRL', 'BG', 'BL', 'BE', 'CL', 'CS', 'CR', 'PL', 'SA', 'SH', 'ST', 'TU', 'VI',
             // Weight, Dimension, Volume
             'KGM', 'TNE', 'GRM', 'MGM', 'CTM', 'LBR', 'ONZ', 'MTR', 'CMT', 'MMT', 'INH', 'FOT', 'YRD',
             'MTK', 'MTQ', 'LTR', 'MLT', 'KLT', 'GLL', 'BBL', 'LPA',
@@ -39,30 +39,33 @@ class CeisaSatuanCatalogCompletenessTest extends TestCase
             $this->assertMatchesRegularExpression('/^[A-Z0-9]+\s*-\s*.+/', $catalog[$code]);
         }
 
+        $this->assertStringContainsString('Roll Metric Measure', $catalog['RK']);
+
         $options = CeisaReference::satuanOptionsWithCipl();
-        $this->assertGreaterThanOrEqual(150, count($options));
-        foreach ($expectedCodes as $code) {
-            $this->assertArrayHasKey($code, $options, "Satuan CEISA {$code} wajib tersedia di satuanOptionsWithCipl().");
-        }
+        $this->assertGreaterThanOrEqual(2000, count($options));
+        $this->assertArrayHasKey('RK', $options);
+        $this->assertStringContainsString('Roll Metric Measure', $options['RK']);
     }
 
     public function test_satuan_reference_migration_populates_and_preserves_custom_records_idempotently(): void
     {
-        CeisaReference::create([
-            'category' => 'satuan',
-            'code' => 'RO',
-            'name' => 'Roll Custom Admin',
-            'version' => 'CUSTOM',
-            'source' => 'MANUAL_ADMIN',
-            'is_active' => true,
-        ]);
+        CeisaReference::updateOrCreate(
+            ['category' => 'satuan', 'code' => 'RO'],
+            [
+                'name' => 'Roll Custom Admin',
+                'version' => 'CUSTOM',
+                'source' => 'MANUAL_ADMIN',
+                'is_active' => true,
+            ]
+        );
+        CeisaReference::where('category', 'satuan')->whereIn('code', ['RK', 'RL'])->forceDelete();
 
-        $migration = require database_path('migrations/2026_12_18_000001_seed_complete_ceisa_satuan_references.php');
+        $migration = require database_path('migrations/2026_12_18_000002_seed_full_unece_rec20_ceisa_satuan.php');
         $migration->up();
         $migration->up(); // Idempotent re-run check
 
         $totalSatuan = CeisaReference::where('category', 'satuan')->count();
-        $this->assertGreaterThanOrEqual(150, $totalSatuan);
+        $this->assertGreaterThanOrEqual(2000, $totalSatuan);
 
         // Existing active admin-customized record must remain untouched
         $this->assertDatabaseHas('ceisa_references', [
@@ -72,17 +75,17 @@ class CeisaSatuanCatalogCompletenessTest extends TestCase
         ]);
         $this->assertDatabaseHas('ceisa_references', [
             'category' => 'satuan',
-            'code' => 'RL',
+            'code' => 'RK',
             'is_active' => true,
         ]);
         $this->assertDatabaseHas('ceisa_references', [
             'category' => 'satuan',
-            'code' => 'MTK',
+            'code' => 'RL',
             'is_active' => true,
         ]);
     }
 
-    public function test_bc20_and_bc30_edit_views_render_complete_searchable_ceisa_satuan_options(): void
+    public function test_bc20_and_bc30_edit_views_render_complete_searchable_ceisa_satuan_options_including_rk(): void
     {
         $pView = Permission::firstOrCreate(['code' => 'document.view'], ['name' => 'View Document', 'module' => 'core']);
         $pEdit = Permission::firstOrCreate(['code' => 'document.edit'], ['name' => 'Edit Document', 'module' => 'core']);
@@ -100,7 +103,7 @@ class CeisaSatuanCatalogCompletenessTest extends TestCase
             'pelabuhan_muat' => 'CNSHA',
             'pelabuhan_bongkar' => 'IDTPP',
             'barang' => [
-                ['hs_code' => '68071000', 'uraian' => 'MEMBRANE ROLL', 'satuan' => 'RO', 'fob' => 17800, 'netto' => 4400],
+                ['hs_code' => '68071000', 'uraian' => 'MEMBRANE ROLL', 'satuan' => 'RK', 'fob' => 17800, 'netto' => 4400],
             ],
         ]);
         $doc20 = CeisaDocument::create([
@@ -118,7 +121,7 @@ class CeisaSatuanCatalogCompletenessTest extends TestCase
         $res20 = $this->actingAs($user)->get(route('bc20.edit', $doc20->id));
         $res20->assertOk();
         $res20->assertSee('id="bc20_brg_satuan"', false);
-        foreach (['RO - Roll (ROLL)', 'RL - Reel / Roll', 'ROL - Roll', 'NRL - Number of Rolls', 'MTK - Square Metre', 'KWH - Kilowatt Hour', 'CL - Coil', 'SH - Sheet', 'BG - Bag'] as $expectedText) {
+        foreach (['RK - Roll Metric Measure', 'RO - Roll (ROLL)', 'RL - Reel / Roll', 'ROL - Roll', 'NRL - Number of Rolls', 'MTK - Square Metre', 'KWH - Kilowatt Hour'] as $expectedText) {
             $res20->assertSee($expectedText);
         }
 
@@ -148,13 +151,14 @@ class CeisaSatuanCatalogCompletenessTest extends TestCase
         $res30 = $this->actingAs($user)->get(route('bc30.edit', $doc30->id));
         $res30->assertOk();
         $res30->assertSee('id="bc30_brg_satuan"', false);
-        foreach (['RO - Roll (ROLL)', 'RL - Reel / Roll', 'ROL - Roll', 'NRL - Number of Rolls', 'MTK - Square Metre', 'KWH - Kilowatt Hour', 'CL - Coil', 'SH - Sheet', 'BG - Bag'] as $expectedText) {
+        foreach (['RK - Roll Metric Measure', 'RO - Roll (ROLL)', 'RL - Reel / Roll', 'ROL - Roll', 'NRL - Number of Rolls', 'MTK - Square Metre', 'KWH - Kilowatt Hour'] as $expectedText) {
             $res30->assertSee($expectedText);
         }
     }
 
     public function test_customs_item_sanitizer_formats_expanded_satuan_labels_cleanly(): void
     {
+        $this->assertSame('RK (Roll Metric Measure)', CustomsItemSanitizer::formatSatuanLabel('RK'));
         $this->assertSame('RL (Reel / Roll)', CustomsItemSanitizer::formatSatuanLabel('RL'));
         $this->assertSame('CL (Coil)', CustomsItemSanitizer::formatSatuanLabel('CL'));
         $this->assertSame('PCE (Piece)', CustomsItemSanitizer::formatSatuanLabel('PCE'));

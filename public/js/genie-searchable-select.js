@@ -251,6 +251,7 @@
     function renderOptions(query) {
         if (!activeSelect || !listEl) return;
 
+        var MAX_RENDERED_OPTIONS = 200;
         var rawQuery = String(query || '').trim();
         var tokens = rawQuery === '' ? [] : rawQuery.toLowerCase().split(/\s+/).filter(Boolean);
 
@@ -268,7 +269,11 @@
 
         var structure = collectSelectStructure(activeSelect);
         var matchCount = 0;
+        var renderedCount = 0;
         var selectedItemIdx = -1;
+        var deferredSelectedOpt = null;
+
+        var frag = document.createDocumentFragment();
 
         for (var i = 0; i < structure.length; i++) {
             var entry = structure[i];
@@ -278,27 +283,63 @@
                 });
                 if (matchedGroupOpts.length === 0) continue;
 
+                matchCount += matchedGroupOpts.length;
+                if (renderedCount >= MAX_RENDERED_OPTIONS) {
+                    for (var sg = 0; sg < matchedGroupOpts.length; sg++) {
+                        if (matchedGroupOpts[sg].selected && !matchedGroupOpts[sg].disabled) {
+                            deferredSelectedOpt = matchedGroupOpts[sg];
+                        }
+                    }
+                    continue;
+                }
+
                 var grpHeader = document.createElement('div');
                 grpHeader.className = 'genie-ss-group';
                 grpHeader.textContent = entry.label;
-                listEl.appendChild(grpHeader);
+                frag.appendChild(grpHeader);
 
                 for (var g = 0; g < matchedGroupOpts.length; g++) {
                     var gOpt = matchedGroupOpts[g];
-                    if (gOpt.selected && !gOpt.disabled && selectedItemIdx === -1) {
-                        selectedItemIdx = renderedItems.length;
+                    if (renderedCount < MAX_RENDERED_OPTIONS) {
+                        if (gOpt.selected && !gOpt.disabled && selectedItemIdx === -1) {
+                            selectedItemIdx = renderedItems.length;
+                        }
+                        frag.appendChild(createOptionButton(gOpt));
+                        renderedCount++;
+                    } else if (gOpt.selected && !gOpt.disabled) {
+                        deferredSelectedOpt = gOpt;
                     }
-                    listEl.appendChild(createOptionButton(gOpt));
-                    matchCount++;
                 }
             } else if (matchesQuery(entry, tokens)) {
-                if (entry.selected && !entry.disabled && selectedItemIdx === -1) {
-                    selectedItemIdx = renderedItems.length;
-                }
-                listEl.appendChild(createOptionButton(entry));
                 matchCount++;
+                if (renderedCount < MAX_RENDERED_OPTIONS) {
+                    if (entry.selected && !entry.disabled && selectedItemIdx === -1) {
+                        selectedItemIdx = renderedItems.length;
+                    }
+                    frag.appendChild(createOptionButton(entry));
+                    renderedCount++;
+                } else if (entry.selected && !entry.disabled) {
+                    deferredSelectedOpt = entry;
+                }
             }
         }
+
+        if (deferredSelectedOpt && tokens.length === 0 && selectedItemIdx === -1) {
+            var selBtn = createOptionButton(deferredSelectedOpt);
+            var selItem = renderedItems.pop();
+            renderedItems.unshift(selItem);
+            frag.insertBefore(selBtn, frag.firstChild);
+            selectedItemIdx = 0;
+        }
+
+        if (matchCount > MAX_RENDERED_OPTIONS) {
+            var moreNotice = document.createElement('div');
+            moreNotice.className = 'genie-ss-empty';
+            moreNotice.textContent = 'Menampilkan ' + MAX_RENDERED_OPTIONS + ' dari ' + matchCount + ' pilihan — ketik kode atau nama untuk mempersempit';
+            frag.appendChild(moreNotice);
+        }
+
+        listEl.appendChild(frag);
 
         if (countEl) {
             countEl.textContent = String(matchCount);

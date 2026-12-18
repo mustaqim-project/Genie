@@ -402,11 +402,13 @@ class CeisaReferenceSeeder extends Seeder
             }
         }
 
-        CeisaReference::upsert(
-            $rows,
-            ['category', 'code'],
-            ['name', 'version', 'source', 'is_active', 'updated_at']
-        );
+        foreach (array_chunk($rows, 250) as $chunk) {
+            CeisaReference::upsert(
+                $chunk,
+                ['category', 'code'],
+                ['name', 'version', 'source', 'is_active', 'updated_at']
+            );
+        }
 
         CeisaReference::clearCache();
     }
